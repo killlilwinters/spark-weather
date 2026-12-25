@@ -2,8 +2,8 @@ package com.sunsetweather.core.shaders
 
 import com.sunsetweather.core.model.WeatherCondition
 import com.sunsetweather.core.model.WeatherSceneState
+import com.sunsetweather.core.shaders.SkyMath.smoothstep
 import kotlin.math.PI
-import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.ln
@@ -31,14 +31,9 @@ fun nightClarity(scene: WeatherSceneState): Float {
     val canBeClear = scene.condition == WeatherCondition.CLEAR_NIGHT ||
         scene.condition == WeatherCondition.PARTLY_CLOUDY_NIGHT
     if (!canBeClear) return 0f
-    val night = 1f - smooth(-14f, -5f, scene.solarElevationDeg)
-    val open = 1f - smooth(0.22f, 0.66f, scene.cloudCover)
+    val night = 1f - smoothstep(-14f, -5f, scene.solarElevationDeg)
+    val open = 1f - smoothstep(0.22f, 0.66f, scene.cloudCover)
     return night * open
-}
-
-private fun smooth(from: Float, to: Float, x: Float): Float {
-    val t = ((x - from) / (to - from)).coerceIn(0f, 1f)
-    return t * t * (3f - 2f * t)
 }
 
 /**
@@ -170,7 +165,7 @@ class StarFlare {
         val p = (t - start) / length
         light = when {
             p < 0f -> 0f
-            p < 0.22f -> smooth(0f, 0.22f, p)
+            p < 0.22f -> smoothstep(0f, 0.22f, p)
             p < 1f -> { val d = 1f - (p - 0.22f) / 0.78f; d * d }
             else -> 0f
         }
@@ -232,7 +227,7 @@ class FallingStar {
         x = fromX + dirX * travel * p
         y = fromY + dirY * travel * p
         tail = fullTail * min(1f, p * 3.5f)
-        light = smooth(0f, 0.18f, p) * (1f - smooth(0.62f, 1f, p))
+        light = smoothstep(0f, 0.18f, p) * (1f - smoothstep(0.62f, 1f, p))
     }
 
     internal fun clear() {
@@ -299,7 +294,7 @@ class NightSkyEvents(private val random: Random = Random.Default) {
     }
 
     private fun isNearMoon(field: StarField, x: Int, y: Int): Boolean =
-        hypot(abs(x / field.height.toFloat() - 0.76f * field.width / field.height), y / field.height.toFloat() - 0.185f) < 0.14f
+        hypot(x - SkyDisc.MOON_X * field.width, y - SkyDisc.MOON_Y * field.height) < 0.14f * field.height
 
     private fun flareGap() = wait(STAR_FLARE_MEAN_INTERVAL_S, STAR_FLARE_MIN_GAP_S)
     private fun fallGap() = wait(FALLING_STAR_MEAN_INTERVAL_S, FALLING_STAR_MIN_GAP_S)

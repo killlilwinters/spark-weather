@@ -192,7 +192,6 @@ fun HoistedBackdropHost(
 
     val upscaleCache = remember { UpscaleEffectCache() }
 
-    val isStill = LocalAccessibilityStyle.current.reduceMotion
     val timeSecondsState = remember { mutableStateOf(0f) }
     val skyRevisionState = remember { mutableLongStateOf(0L) }
     val isStill = LocalAccessibilityStyle.current.reduceMotion

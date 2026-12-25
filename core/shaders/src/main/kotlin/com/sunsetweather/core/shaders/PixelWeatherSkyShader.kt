@@ -37,6 +37,7 @@ uniform float uLightning;
 uniform float uMoonPhase;
 uniform float uTransition;
 uniform float uPrevMode; // 0=HEAVY_RAIN, 1=CLOUDY_NIGHT, 2=CLEAR_DAY, 3=SUNSET, 4=THUNDERSTORM, 5=SNOW, 6=FOG, 7=CLEAR_NIGHT
+uniform float4 uDisc;         // SkyDisc: x, y, light, 1 = sun or 0 = moon
 uniform shader uStars;        // StarField.map: r brightness, g star id, b clarity it appears at
 uniform float uClarity;       // nightClarity(): 1 = dark, clear night
 uniform float3 uFlareA;       // cell x, cell y, light
@@ -89,7 +90,7 @@ float sampleCloudDens(float2 cp, float2 uv, float2 celPos, float aspect, float w
 
     float verticalMask = smoothstep(1.02, 0.16, uv.y) * smoothstep(-0.08, 0.08, uv.y);
     float breakDist = length((uv - celPos) * float2(aspect * 1.12, 1.48));
-    float breakHole = smoothstep(0.28, 0.04, breakDist) * (1.0 - 0.30 * uIsStorm) * 0.26;
+    float breakHole = smoothstep(0.28, 0.04, breakDist) * uDisc.z * (1.0 - 0.30 * uIsStorm) * 0.26;
 
     float threshold = mix(0.73, 0.28, cover);
     return clamp(
@@ -287,18 +288,13 @@ half4 main(float2 fragCoord) {
     float2 uv = (cell + 0.5) / gridSize;
     float aspect = gridSize.x / max(gridSize.y, 1.0);
 
-    float elevNorm = clamp((uSolarElev + 30.0) / 75.0, 0.0, 1.0);
     float isDay = smoothstep(-6.0, 16.0, uSolarElev);
     float isSunset = (1.0 - smoothstep(10.0, 26.0, abs(uSolarElev - 4.0))) * (1.0 - smoothstep(0.55, 0.85, uCloudCover));
     float stormFactor = clamp(uIsStorm * 0.95 + uPrecip * 0.72 * uCloudCover * (1.0 - uIsSnow), 0.0, 1.0);
 
     // 1. Light source (sun / moon break) position
-    float2 celPos = float2(0.76, 0.185);
-    if (uSolarElev > 0.0 && uIsFog < 0.5 && isSunset < 0.4 && stormFactor < 0.5) {
-        celPos = float2(0.74, 0.19 - 0.05 * elevNorm);
-    } else if (isSunset >= 0.4) {
-        celPos = float2(0.60, 0.32);
-    }
+    float2 celPos = uDisc.xy;
+    float discLight = uDisc.z;
     float2 dCel = (uv - celPos) * float2(aspect, 1.0);
     float distCel = length(dCel);
 
@@ -316,7 +312,10 @@ half4 main(float2 fragCoord) {
     skyLum = mix(skyLum, mix(0.02, 0.46, pow(clamp(uv.y * 1.15, 0.0, 1.0), 0.95)), clear);
 
     // Atmospheric forward-scattered glow halo around sun / moon break (softer so moon pops cleanly)
-    float haloGlow = exp(-distCel * distCel * mix(11.5, 26.0, clear)) * mix(0.46, 0.56, stormFactor);
+    // Tighter around a low sun, which stands beside the header's text
+    float lowSun = uDisc.w * smoothstep(0.24, 0.42, celPos.y);
+    float haloGlow = discLight * exp(-distCel * distCel * mix(mix(11.5, 26.0, clear), 19.0, lowSun))
+        * mix(mix(0.46, 0.56, stormFactor), 0.27, lowSun);
     skyLum += haloGlow * (1.0 - uIsSnow * 0.35);
 
     // 3. Physically inspired volumetric clouds: 2-step light march toward celPos
@@ -343,7 +342,7 @@ half4 main(float2 fragCoord) {
         float hg = (1.0 - 0.4624) / (12.566 * pow(max(1.4624 - 1.36 * cosTheta, 0.08), 1.5));
 
         float directLight = beer * (0.52 + 0.72 * powder) * (0.45 + clamp(hg * 0.95, 0.0, 1.35));
-        float silverLining = exp(-distCel * 3.2) * (1.0 - dens * 0.58) * (0.45 + 0.55 * beer);
+        float silverLining = discLight * exp(-distCel * 3.2) * (1.0 - dens * 0.58) * (0.45 + 0.55 * beer);
         float ambientLight = mix(0.11, 0.36, isDay * (1.0 - stormFactor * 0.68)) * (1.0 - dens * 0.38);
 
         float cloudLum = clamp(ambientLight + directLight * 0.68 + silverLining * 0.48, 0.04, 1.0);
@@ -369,11 +368,11 @@ half4 main(float2 fragCoord) {
     // 5. Crisp sun, or moon disc with real phase and near-side maria (hidden on heavy overcast storm/snow)
     float showDisc = (1.0 - step(0.62, uCloudCover)) * (1.0 - step(0.12, uPrecip)) * (1.0 - step(0.35, stormFactor)) * (1.0 - step(0.6, uIsSnow));
     if (showDisc > 0.5) {
-        float discMask = smoothstep(0.056, 0.048, distCel);
+        float discMask = discLight * smoothstep(0.056, 0.048, distCel);
         if (discMask > 0.01) {
-            float discLum = isDay > 0.5 ? 0.98 : 0.96;
+            float discLum = 0.98;
             float lit = 1.0;
-            if (isDay < 0.5) {
+            if (uDisc.w < 0.5) {
                 float2 m = float2(dCel.x, -dCel.y) * 18.6;
                 float mz = sqrt(max(1.0 - dot(m, m), 0.0));
                 // Procellarum, Imbrium, Crisium, Nubium-Humorum + sheared Serenitatis-Tranquillitatis
@@ -509,6 +508,8 @@ class WeatherSkyShaderHolder {
         events.advance(timeSeconds, field, isStill)
         val (flareA, flareB) = events.flares
         val fall = events.fallingStar
+        val disc = SkyDisc.of(scene)
+        shader.setFloatUniform("uDisc", disc.x, disc.y, disc.light, if (disc.isSun) 1f else 0f)
         shader.setFloatUniform("uClarity", nightClarity(scene))
         shader.setFloatUniform("uFlareA", flareA.x, flareA.y, flareA.light)
         shader.setFloatUniform("uFlareB", flareB.x, flareB.y, flareB.light)
