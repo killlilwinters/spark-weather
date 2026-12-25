@@ -72,6 +72,7 @@ How it works:
 - `HoistedBackdropHost` draws the sky and provides `LocalGlassBackdrop`: the sky at virtual resolution, a small blurred copy shared by all cards, and the whole scene.
 - While pages move, the next picture of the sky is painted in bands, one per frame, and shown when it is complete (`SkyBands`). At rest it is painted in one go.
 - Between two cities, the weather itself changes in stages with the finger (`SkyTransition`, `SkyDirector`, `PagerSky`)—stopping precipitation, moving the sun or moon and light, gathering or clearing clouds, then starting the new precipitation—and follows the same stages on a clock when a city's weather changes in place. Jumps (app start, opening from the city list) show the new sky at once.
+- Rain and snow fall down the picture and to the side the phone is tilted to (`FallLean`), at both depths alike; wind comes on top. Only the sideways tilt counts, so a phone tipped back or lying on a table changes nothing. A level phone gives exactly the upright picture. What moves is added up over time (`SkyFlow`): never multiply the time by a speed or a slope that can change, or everything in the air leaps.
 - Cards are cheap frosted glass over the shared blurred sky. Their sky, frost and light are layers of their own: a card that only moves is not recorded again. Floating controls refract the full scene, so text and icons bend at their rims.
 - Glass outside that host needs a backdrop: `RecordedBackdropProvider` with `recordBackdropOnce`. Several small controls side by side share one blur (`FrostedBackdrop`, `rememberSoftBackdrop`), since the number of blurs costs more than their size.
 - Glass must never sample itself.
@@ -127,7 +128,7 @@ The stretch, highlight, haptics, cancelling and Reduce Motion then come for free
 
 Read `LocalAccessibilityStyle`:
 
-- `reduceMotion` (also on when Android's animations are off): no large moves, a plain fade instead.
+- `reduceMotion` (also on when Android's animations are off): no large moves, a plain fade instead. Rain and snow don't lean, and no motion sensor listens.
 - `reduceTransparency`: near-opaque glass without refraction.
 - `increaseContrast`: brighter secondary text and visible edges.
 

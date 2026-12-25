@@ -114,6 +114,7 @@ import com.sparkweather.core.model.WeatherMapLayer
 import com.sparkweather.core.model.WeatherSnapshot
 import com.sparkweather.core.data.shortAirportName
 import com.sparkweather.core.model.LocationList
+import com.sparkweather.core.model.PixelScale
 import com.sparkweather.core.model.WindUnit
 import com.sparkweather.core.model.formatTemp
 import com.sparkweather.core.shaders.HoistedBackdropHost
@@ -415,6 +416,7 @@ internal fun Phase1ShowcaseScreen(
                     isPaused = detailCovering || mapCovering || !transitionState.showDetailLayer,
                     isMoving = { pagerState.isScrollInProgress },
                     skyAim = pagerSky,
+                    gravity = gravity,
                     scrollableContent = {
                         // White text over a bright daytime sky needs the sky turned down
                         if (accessibility.increaseContrast) {
@@ -895,7 +897,7 @@ private fun LabAngle(name: String, degrees: Float, onChange: (Float) -> Unit) {
     )
 }
 
-private val PixelSizes = listOf(2f, 3f, 4f)
+private val PixelSizes = listOf(PixelScale.FINEST, PixelScale.DEFAULT, PixelScale.BOLDEST)
 
 /** The segmented lens with words in it. */
 @Composable

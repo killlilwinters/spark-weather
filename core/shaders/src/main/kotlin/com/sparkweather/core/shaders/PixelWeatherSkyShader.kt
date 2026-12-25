@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.sparkweather.core.model.PixelScale
 import com.sparkweather.core.model.WeatherSceneState
+import kotlin.math.abs
 import kotlin.math.floor
 
 private const val EMIT_AGSL = """// Turns up light without changing its hue. 1 leaves the colour exactly as it is
@@ -62,7 +63,11 @@ uniform float4 uEmission;     // how far above white, linear: sun or moon, stars
 uniform float3 uSkyGlow;      // SkyGlow: empty sky at the top, at the bottom, and the curve between
 uniform float uDiscShown;     // 0 under a closed sky, where the sun or moon only lights the clouds
 uniform float uBolts;         // 1 while lightning strikes by itself
-uniform float3 uFlow;         // SkyFlow: how far the clouds, the far rain and the snow's wind have come
+uniform float uCloudFlow;     // SkyFlow: how far each has come
+uniform float3 uRainFlow;     // Down, each column at its own pace; down, all together; across
+uniform float3 uSnowFlow;     // Down, across, and with the wind
+uniform float2 uRainLean;     // FallLean: which way it falls, 0, 1 for straight down
+uniform float2 uSnowLean;
 uniform float uUnit;          // Size of a cell in the units rain and snow are measured in, see FALL_UNIT_PX
 
 $EMIT_AGSL
@@ -152,53 +157,73 @@ float3 applyWeatherPalette(float lum, float2 cell, float plain) {
     return mix(c, selectRamp6(band, uPlainRamp[0], uPlainRamp[1], uPlainRamp[2], uPlainRamp[3], uPlainRamp[4], uPlainRamp[5]), plain);
 }
 
-// Crisp diagonal rain streak layer (downward Y-down flow, per-column desynchronized speed & phase).
-// [t] times [speed] is how far it has fallen: distance, so that rain growing heavier never skips.
-// [at] and all sizes are in fall units: only the streak's width is always one cell
-float rainLayer(
-    float2 at,
-    float t,
+// The streak of column [colId] at p, whose x runs along the columns. It is one cell wide, a faint
+// tail behind a bright tip, and lies the way the drop falls: [dir], 1 long downwards when upright
+float rainStreak(
+    float2 p,
+    float colId,
+    float2 dir,
     float speed,
-    float scaleX,
-    float scaleY,
+    float2 scale,
     float density,
     float slant,
     float minLen,
     float maxLen,
     float layerSeed
 ) {
-    float2 p = at;
-    p.x += p.y * slant;
-
-    float colId = floor(p.x / scaleX);
-    float fx = fract(p.x / scaleX);
-
     // Independent per-column speed & phase so neighboring drops never march in sync
     float colHash = hash21(float2(colId, layerSeed + 3.1));
-    float colSpeed = speed * (0.72 + 0.56 * colHash);
-    float colPhase = fract(colHash * 17.31) * scaleY * 6.0;
+    float colPace = 0.72 + 0.56 * colHash;
+    float colPhase = fract(colHash * 17.31) * scale.y * 6.0;
 
-    // Subtract t * colSpeed in Y-down coordinates so drops fall DOWNWARD
-    float yFlow = p.y - t * colSpeed + colPhase;
-    float rowId = floor(yFlow / scaleY);
-    float fy = fract(yFlow / scaleY);
+    // Subtract the way fallen in Y-down coordinates so drops fall DOWNWARD
+    float yFlow = p.y - speed * (uRainFlow.x * colPace + uRainFlow.y) + colPhase;
+    float rowId = floor(yFlow / scale.y);
 
     float2 id = float2(colId, rowId);
     float r = hash21(id + float2(layerSeed * 7.3, 13.1));
     if (r > density) return 0.0;
 
     float xTarget = 0.14 + 0.72 * hash21(id * 1.9 + float2(layerSeed, 11.3));
-    float distX = abs(fx - xTarget);
-
     float segLen = mix(minLen, maxLen, hash21(id * 3.1 + float2(layerSeed, 5.7)));
-    float segStart = (1.0 - segLen) * hash21(id * 4.7 + float2(layerSeed, 9.3));
-    float inY = step(segStart, fy) * step(fy, segStart + segLen);
+    float segEnd = (1.0 - segLen) * hash21(id * 4.7 + float2(layerSeed, 9.3)) + segLen;
 
-    // Thin 1-virtual-pixel streak; faint tail at top (segStart), bright droplet tip at bottom (segStart + segLen)
-    float w = 0.65 * uUnit / max(scaleX, 1.0);
-    float headFade = pow(clamp((fy - segStart) / max(segLen, 0.001), 0.0, 1.0), 1.4);
+    // From here to the tip on the screen, and how far back along the streak that is
+    float2 tip = float2(xTarget, segEnd) * scale - float2(p.x - colId * scale.x, yFlow - rowId * scale.y);
+    tip.x -= slant * tip.y;
+    bool isSteep = abs(dir.y) >= abs(dir.x);
+    float back = isSteep ? tip.y / dir.y : tip.x / dir.x;
+    float2 off = abs(tip - back * dir);
+    float len = segLen * scale.y;
+    if (back < 0.0 || back > len || max(off.x, off.y) > 0.65 * uUnit) return 0.0;
+
+    float headFade = pow(clamp(1.0 - back / len, 0.0, 1.0), 1.4);
     float dropBright = 0.50 + 0.50 * hash21(id * 5.3 + float2(layerSeed, 2.1));
-    return step(distX, w) * inY * dropBright * (0.10 + 0.90 * headFade);
+    return dropBright * (0.10 + 0.90 * headFade);
+}
+
+// Crisp rain streak layer: a grid of columns along the upright fall. When the phone leans, the grid
+// is carried across and only the streaks turn, so that no drop is ever torn from its path.
+// [at] and all sizes are in fall units
+float rainLayer(
+    float2 at,
+    float speed,
+    float2 scale,
+    float density,
+    float slant,
+    float minLen,
+    float maxLen,
+    float layerSeed
+) {
+    float2 p = float2(at.x + at.y * slant - speed * uRainFlow.z, at.y);
+    float2 dir = float2(uRainLean.x - slant, uRainLean.y);
+    float colId = floor(p.x / scale.x);
+    float hit = rainStreak(p, colId, dir, speed, scale, density, slant, minLen, maxLen, layerSeed);
+    // A leaning streak reaches back into the next column, never further
+    if (uRainLean.x != 0.0) {
+        hit = max(hit, rainStreak(p, colId + sign(uRainLean.x), dir, speed, scale, density, slant, minLen, maxLen, layerSeed));
+    }
+    return hit;
 }
 
 float lightningBolt(float2 uv, float aspect, float t) {
@@ -281,7 +306,7 @@ half4 main(float2 fragCoord) {
 
     // 3. Physically inspired volumetric clouds: 2-step light march toward celPos
     //    Beer-Lambert optical depth + multi-scatter powder + Henyey-Greenstein silver lining
-    float windShift = uFlow.x;
+    float windShift = uCloudFlow;
     float yWarp = mix(1.02, 1.60, clamp(uv.y, 0.0, 1.0));
     float2 cp = float2(uv.x * aspect * 2.35, uv.y * yWarp * 2.55);
 
@@ -397,8 +422,8 @@ half4 main(float2 fragCoord) {
     // 8. Fast, sparse far-distance rain mist (foreground rain is PixelPrecipitationOverlay)
     if (uPrecip > 0.04 && uIsSnow < 0.5) {
         float slant = 0.16 + 0.10 * uWindSpeed;
-        float rFar = rainLayer(fallAt, uFlow.y, 0.85, 46.0, 120.0, 0.14 * uPrecip, slant,        0.18, 0.34, 1.0);
-        float rMid = rainLayer(fallAt, uFlow.y, 1.10, 58.0, 148.0, 0.15 * uPrecip, slant * 1.04, 0.22, 0.40, 2.0);
+        float rFar = rainLayer(fallAt, 0.85, float2(46.0, 120.0), 0.14 * uPrecip, slant,        0.18, 0.34, 1.0);
+        float rMid = rainLayer(fallAt, 1.10, float2(58.0, 148.0), 0.15 * uPrecip, slant * 1.04, 0.22, 0.40, 2.0);
         float3 rainTint = float3(0.86, 0.93, 0.98);
         col = mix(col, rainTint, clamp(rFar * 0.15 + rMid * 0.26, 0.0, 0.26));
     }
@@ -409,8 +434,8 @@ half4 main(float2 fragCoord) {
         for (int i = 0; i < 3; i++) {
             float layer = float(i) + 1.0;
             float sz = mix(14.0, 30.0, float(i) * 0.5);
-            float drift = sin(uTime * (0.7 + layer * 0.3) + fallAt.y * 0.02 + layer * 2.1) * (6.0 * layer);
-            float2 sp = float2(fallAt.x + drift + uFlow.z * layer, fallAt.y - uTime * (18.0 + 12.0 * layer));
+            float drift = sin(uTime * (0.7 + layer * 0.3) + fallAt.y * 0.02 + layer * 2.1) * (6.0 * layer) * uSnowLean.y;
+            float2 sp = float2(fallAt.x + drift + uSnowFlow.z * layer, fallAt.y) - uSnowFlow.yx * (18.0 + 12.0 * layer);
             float2 id = floor(sp / sz);
             float2 f = fract(sp / sz);
             float rnd = hash21(id + layer * 17.3);
@@ -477,13 +502,38 @@ private class SkyProgram(agsl: String) {
 internal class SkyFlow {
     var clouds = 0f
         private set
-    var farRain = 0f
+
+    /** Far rain on its way down, times each column's own pace. */
+    var rainDown = 0f
+        private set
+
+    /** What it came down with all columns at one pace, as it does when the phone leans. */
+    var rainTogether = 0f
+        private set
+
+    /** What it came across the slanted columns, to the right. */
+    var rainAcross = 0f
+        private set
+
+    /** Snow on its way down and across, as seconds of falling, and what the wind did to it. */
+    var snowDown = 0f
+        private set
+    var snowAcross = 0f
         private set
     var snowWind = 0f
         private set
     private var at = Float.NaN
 
-    fun advance(t: Float, wind: Float, precip: Float) {
+    /** The sky at [t] seconds. Rain and snow fall along ([rainX], [rainY]) and ([snowX], [snowY]), see [FallLean]. */
+    fun advance(
+        t: Float,
+        wind: Float,
+        precip: Float,
+        rainX: Float = 0f,
+        rainY: Float = 1f,
+        snowX: Float = 0f,
+        snowY: Float = 1f
+    ) {
         val cloudSpeed = 0.025f + 0.048f * wind
         val rainSpeed = 510f + 315f * precip
         val snowWindSpeed = 8f * wind
@@ -491,18 +541,35 @@ internal class SkyFlow {
         // First picture, the clock went back, or a long pause: as if this weather had always been
         if (at.isNaN() || dt < 0f || dt > LONGEST_STEP_S) {
             clouds = t * cloudSpeed
-            farRain = t * rainSpeed
+            rainDown = t * rainSpeed
+            rainTogether = 0f
+            rainAcross = 0f
+            snowDown = t
+            snowAcross = 0f
             snowWind = t * snowWindSpeed
         } else {
             clouds += dt * cloudSpeed
-            farRain += dt * rainSpeed
+            // Falling askew to their columns, drops of different pace would take different ways
+            val alone = 1f - SkyMath.smoothstep(LEANS_FROM, LEANS_TO, abs(rainX))
+            rainDown += dt * rainSpeed * rainY * alone
+            rainTogether += dt * rainSpeed * rainY * (1f - alone)
+            rainAcross += dt * rainSpeed * (rainX - rainSlant(wind) * (1f - rainY))
+            snowDown += dt * snowY
+            snowAcross += dt * snowX
             snowWind += dt * snowWindSpeed
         }
         at = t
     }
 
-    private companion object {
-        const val LONGEST_STEP_S = 1f
+    companion object {
+        private const val LONGEST_STEP_S = 1f
+
+        /** Sines of the leans, about 5 and 30 degrees, between which columns lose their own pace. */
+        private const val LEANS_FROM = 0.09f
+        private const val LEANS_TO = 0.5f
+
+        /** How far the wind carries upright rain to the left for each step down, near and far alike. */
+        fun rainSlant(wind: Float): Float = 0.16f + 0.10f * wind
     }
 }
 
@@ -569,14 +636,20 @@ class WeatherSkyShaderHolder {
         timeSeconds: Float,
         pixelSizePx: Float,
         isStill: Boolean = false,
-        headroom: Float = 1f
+        headroom: Float = 1f,
+        /** Straight down without it. */
+        lean: FallLean? = null
     ) {
         val field = starField(gridW.toInt(), gridH.toInt())
         val sky = if (headroom > 1f) hdrSky else sdrSky
         val shader = sky.shader
         sky.setStars(field)
         events.advance(timeSeconds, field, isStill)
-        flow.advance(timeSeconds, frame.wind, frame.precip)
+        val rainX = lean?.rainX ?: 0f
+        val rainY = lean?.rainY ?: 1f
+        val snowX = lean?.snowX ?: 0f
+        val snowY = lean?.snowY ?: 1f
+        flow.advance(timeSeconds, frame.wind, frame.precip, rainX, rainY, snowX, snowY)
         val (flareA, flareB) = events.flares
         val fall = events.fallingStar
 
@@ -611,7 +684,11 @@ class WeatherSkyShaderHolder {
         shader.setFloatUniform("uResolution", gridW, gridH)
         shader.setFloatUniform("uTime", timeSeconds)
         shader.setFloatUniform("uUnit", pixelSizePx / FALL_UNIT_PX)
-        shader.setFloatUniform("uFlow", flow.clouds, flow.farRain, flow.snowWind)
+        shader.setFloatUniform("uCloudFlow", flow.clouds)
+        shader.setFloatUniform("uRainFlow", flow.rainDown, flow.rainTogether, flow.rainAcross)
+        shader.setFloatUniform("uSnowFlow", flow.snowDown, flow.snowAcross, flow.snowWind)
+        shader.setFloatUniform("uRainLean", rainX, rainY)
+        shader.setFloatUniform("uSnowLean", snowX, snowY)
         shader.setFloatUniform("uSolarElev", frame.solarElevationDeg)
         shader.setFloatUniform("uCloudCover", frame.cloudCover)
         shader.setFloatUniform("uPrecip", frame.precip)

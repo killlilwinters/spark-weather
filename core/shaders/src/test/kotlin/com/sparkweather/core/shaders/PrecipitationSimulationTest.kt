@@ -1,5 +1,7 @@
 package com.sparkweather.core.shaders
 
+import kotlin.math.cos
+import kotlin.math.sin
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -85,5 +87,46 @@ class PrecipitationSimulationTest {
         val frames = untilAsleep(isSnow = true)
         assertTrue("$frames", frames < 400)
         assertEquals(0, frame(0f, isSnow = true))
+    }
+
+    /** Cells drawn over ten seconds in each ninth of the screen, row by row, for a phone at [degrees]. */
+    private fun spread(degrees: Float, isSnow: Boolean): FloatArray {
+        val a = Math.toRadians(degrees.toDouble()).toFloat()
+        val sim = PrecipitationSimulation(WeatherCardBoundsRegistry())
+        val lit = FloatArray(9)
+        for (f in 1..1200) {
+            sim.step(
+                frameNanos = f * 16_666_667L, precip = 0.8f, isSnow = isSnow, windSpeed = 0.5f,
+                rightPageFrom = 2f, snowsOnLeft = isSnow, snowsOnRight = false,
+                viewportW = 1080f, viewportH = 2160f, pixelSizePx = 4f, density = 2.75f, rootX = 0f, rootY = 0f,
+                rainLeanX = sin(a), rainLeanY = cos(a), snowLeanX = sin(a), snowLeanY = cos(a)
+            )
+            if (f < 600) continue
+            batch.begin(null)
+            sim.draw(batch)
+            for (q in 0 until batch.quadCount) {
+                val x = batch.verts[q * 8]
+                val y = batch.verts[q * 8 + 1]
+                val area = (batch.verts[q * 8 + 6] - x) * (batch.verts[q * 8 + 7] - y)
+                val col = (x / 360f).toInt().coerceIn(0, 2)
+                val row = (y / 720f).toInt().coerceIn(0, 2)
+                lit[row * 3 + col] += area
+            }
+        }
+        return lit
+    }
+
+    @Test
+    fun leaningRainAndSnowFillTheScreenAsEvenlyAndAsDenselyAsUpright() {
+        for (isSnow in listOf(false, true)) {
+            val upright = spread(0f, isSnow).average()
+            for (degrees in listOf(-60f, -30f, -5f, 5f, 30f, 60f)) {
+                val lit = spread(degrees, isSnow)
+                val text = "snow $isSnow, $degrees: ${lit.joinToString { "%.2f".format(it / upright) }}"
+                // As many drops, but the streak of a slower drop is shorter
+                assertTrue(text, lit.average() / upright in 0.65..1.2)
+                assertTrue(text, lit.all { it / lit.average() in 0.65..1.4 })
+            }
+        }
     }
 }

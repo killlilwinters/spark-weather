@@ -38,12 +38,17 @@ import kotlin.math.sqrt
  *
  * What falls is read from [sky] while drawing, so it follows a change of weather under the finger:
  * as rain thins out, the drops in the air still reach the ground and no new ones start.
+ *
+ * Everything falls the way [lean] says. It listens to [gravity] only while something falls here; a
+ * dry, covered or paused sky does not.
  */
 @Composable
 internal fun PixelPrecipitationOverlay(
     sky: SkyDirector,
     backdrop: LiquidGlassBackdropState,
     registry: WeatherCardBoundsRegistry,
+    lean: FallLean,
+    gravity: ScreenGravity,
     isPaused: Boolean,
     modifier: Modifier = Modifier
 ) {
@@ -51,19 +56,27 @@ internal fun PixelPrecipitationOverlay(
     val batch = remember { PixelQuadBatch() }
     val tick = remember { mutableLongStateOf(0L) }
 
-    LaunchedEffect(simulation, sky, isPaused) {
+    LaunchedEffect(simulation, sky, gravity, isPaused) {
         if (isPaused) return@LaunchedEffect
         val onFrame: (Long) -> Unit = { tick.longValue = it }
         // Parked while the sky is dry; woken when rain or snow starts, also in the middle of a swipe
         snapshotFlow { sky.precipStarts }.collectLatest {
             simulation.wake()
-            while (simulation.isActive) withFrameNanos(onFrame)
+            try {
+                while (simulation.isActive) {
+                    gravity.listen(simulation, simulation.isFalling)
+                    withFrameNanos(onFrame)
+                }
+            } finally {
+                gravity.listen(simulation, false)
+            }
         }
     }
 
     Canvas(modifier = modifier.graphicsLayer { }) {
         val frameNanos = tick.longValue
         val origin = backdrop.rootOrigin
+        if (frameNanos != 0L) lean.advance(frameNanos, gravity.read(frameNanos))
         simulation.step(
             frameNanos = frameNanos,
             precip = sky.frame.precip,
@@ -77,7 +90,11 @@ internal fun PixelPrecipitationOverlay(
             pixelSizePx = backdrop.pixelSizePx,
             density = density,
             rootX = origin.x,
-            rootY = origin.y
+            rootY = origin.y,
+            rainLeanX = lean.rainX,
+            rainLeanY = lean.rainY,
+            snowLeanX = lean.snowX,
+            snowLeanY = lean.snowY
         )
         drawIntoCanvas { canvas ->
             batch.begin(canvas.nativeCanvas)
@@ -251,6 +268,10 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
     var isActive = true
         private set
 
+    /** Rain or snow is in the air. Not so while only the last snow on a card melts. */
+    var isFalling = false
+        private set
+
     private val rng = FastRandom(0x5EED1E55)
     private val cards = ArrayList<CardPhysics>()
 
@@ -266,9 +287,16 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
     private var density = REFERENCE_DENSITY
     private var unit = 1f
     private var wind = 0f
+
+    // Which way rain and snow fall, see [FallLean]
+    private var rainLeanX = 0f
+    private var rainLeanY = 1f
+    private var snowLeanX = 0f
+    private var snowLeanY = 1f
     private var collidableCards = 0
 
-    // Rain: (x, y) is the streak head; slope is dx/dy.
+    // Rain: (x, y) is the streak head. Speed, length and slope (dx/dy, the wind's part) are those of
+    // upright rain; what the lean makes of them is worked out as they are used.
     private val rainLive = BooleanArray(RAIN_CAPACITY)
     private val rainX = FloatArray(RAIN_CAPACITY)
     private val rainY = FloatArray(RAIN_CAPACITY)
@@ -323,7 +351,11 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
         pixelSizePx: Float,
         density: Float,
         rootX: Float,
-        rootY: Float
+        rootY: Float,
+        rainLeanX: Float = 0f,
+        rainLeanY: Float = 1f,
+        snowLeanX: Float = 0f,
+        snowLeanY: Float = 1f
     ) {
         if (viewportW < 2f || viewportH < 2f) return
         w = viewportW
@@ -332,6 +364,10 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
         this.density = density
         unit = density / REFERENCE_DENSITY
         wind = windSpeed
+        this.rainLeanX = rainLeanX
+        this.rainLeanY = rainLeanY
+        this.snowLeanX = snowLeanX
+        this.snowLeanY = snowLeanY
         syncCards(rootX, rootY, rightPageFrom * viewportW, snowsOnLeft, snowsOnRight)
 
         // Tick 0 is the pre-loop composition draw. A repeated tick is a redraw of the same frame.
@@ -348,8 +384,9 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
 
         var busy = raining || snowing
         busy = stepRain(dt, raining, precip) or busy
-        busy = stepSplashes(dt) or busy
         busy = stepFlakes(dt, snowing, precip) or busy
+        isFalling = busy
+        busy = stepSplashes(dt) or busy
         for (i in 0 until cards.size) {
             val card = cards[i]
             if (card.bounds.collidesWithWeather) {
@@ -432,10 +469,11 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
 
     private fun stepRain(dt: Float, raining: Boolean, precip: Float): Boolean {
         // Same leftward slant as the far rain in WEATHER_SKY_AGSL so both depths agree on wind.
-        val slant = 0.16f + 0.10f * wind
+        val slant = SkyFlow.rainSlant(wind)
         val spread = slant * h
+        // Leaning, drops come in over two edges and leave by the others, so none is ever beside the screen
         val target = if (raining) {
-            ((40f + 70f * precip) * (1f + spread / w)).toInt().coerceAtMost(RAIN_CAPACITY)
+            ((40f + 70f * precip) * (if (rainLeanX == 0f) 1f + spread / w else 1f)).toInt().coerceAtMost(RAIN_CAPACITY)
         } else {
             0
         }
@@ -454,27 +492,54 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
             }
 
             val prevY = rainY[i]
-            val dy = rainVy[i] * dt
+            val dy = rainVy[i] * rainLeanY * dt
+            val slope = rainSlopeNow(i)
             val nextY = prevY + dy
             if (rainStopY[i].isNaN()) {
                 val hit = findRainHit(i, prevY, nextY)
                 if (hit >= 0) {
                     val card = cards[hit]
-                    val hitX = rainX[i] + (card.top - prevY) * rainSlope[i]
+                    val hitX = rainX[i] + (card.top - prevY) * slope
                     rainStopY[i] = card.top
                     spawnSplash(hit, hitX - card.left)
                 }
             }
-            rainX[i] += dy * rainSlope[i]
+            rainX[i] += dy * slope
             rainY[i] = nextY
 
             // After a hit the head is held at the card top while the tail drains into it.
             val stop = if (rainStopY[i].isNaN()) h else rainStopY[i]
-            if (nextY - rainLen[i] > stop) {
+            val height = rainLen[i] * rainLeanY
+            if (nextY - height > stop || isPastSide(rainX[i] - height * slope, slope)) {
                 if (i < target) spawnRain(i, slant, spread) else rainLive[i] = false
             }
         }
         return any
+    }
+
+    /** dx/dy of a drop right now: gravity where the phone leans, and the wind on top of it. */
+    private fun rainSlopeNow(i: Int): Float = (rainLeanX + rainSlope[i]) / rainLeanY
+
+    /** True if the end of a leaning streak at [tailX] has left the screen on the side it falls to. */
+    private fun isPastSide(tailX: Float, slope: Float): Boolean =
+        rainLeanX != 0f && (if (slope < 0f) tailX < 0f else tailX > w)
+
+    /**
+     * Where a drop comes in when the phone leans: anywhere along the top or the side the rain comes
+     * from, as often as rain crosses each. From the top alone it would leave a corner dry.
+     */
+    private fun enterLeaning(i: Int, slant: Float) {
+        val across = rainLeanX - slant
+        val throughSide = h * abs(across)
+        val throughBoth = throughSide + w * rainLeanY
+        if (rng.next() * throughBoth < throughSide) {
+            rainX[i] = if (across < 0f) w else 0f
+            rainY[i] = rng.next() * h
+        } else {
+            rainX[i] = rng.next() * w
+        }
+        // Its way through the screen is shorter, and so is the pause: as much rain as upright
+        rainWait[i] *= w / throughBoth
     }
 
     private fun spawnRain(i: Int, slant: Float, spread: Float) {
@@ -493,6 +558,7 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
         rainWait[i] = rng.next() * 0.34f
         rainSkip[i] = pickSkip()
         rainStopY[i] = Float.NaN
+        if (rainLeanX != 0f) enterLeaning(i, slant)
     }
 
     /** Index of the first collidable card whose top edge the head crosses this step, or -1. */
@@ -503,7 +569,7 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
             val card = cards[c]
             val top = card.top
             if (!card.bounds.collidesWithWeather || !card.topVisible || top <= prevY || top > nextY || top >= hitTop) continue
-            if (!card.canLandAt(rainX[i] + (top - prevY) * rainSlope[i])) continue
+            if (!card.canLandAt(rainX[i] + (top - prevY) * rainSlopeNow(i))) continue
             hit = c
             hitTop = top
         }
@@ -517,34 +583,71 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
     private fun drawRain(out: PixelQuadBatch) {
         for (i in 0 until RAIN_CAPACITY) {
             if (!rainLive[i] || rainWait[i] > 0f) continue
-            val headY = rainY[i]
-            val len = rainLen[i]
-            val stopY = if (rainStopY[i].isNaN()) h else min(rainStopY[i], h)
-            val lastRow = floor(min(headY, stopY) / px).toInt() - 1
-            val firstRow = max(floor((headY - len) / px).toInt(), 0)
+            val slope = rainSlopeNow(i)
+            val height = rainLen[i] * rainLeanY
+            if (abs(slope) <= 1f) drawSteepStreak(out, i, slope, height) else drawShallowStreak(out, i, slope, height)
+        }
+    }
 
-            // Walk the slanted streak row by row, merging rows that share a cell column.
-            var runStart = firstRow
-            var runCol = Int.MIN_VALUE
-            for (row in firstRow..lastRow + 1) {
-                var col = Int.MIN_VALUE
-                if (row <= lastRow) {
-                    val y = (row + 0.5f) * px
-                    val x = rainX[i] + (y - headY) * rainSlope[i]
-                    if (x >= 0f && x < w && !occluded(x, y)) col = floor(x / px).toInt()
+    private fun drawSteepStreak(out: PixelQuadBatch, i: Int, slope: Float, len: Float) {
+        val headY = rainY[i]
+        val stopY = if (rainStopY[i].isNaN()) h else min(rainStopY[i], h)
+        val lastRow = floor(min(headY, stopY) / px).toInt() - 1
+        val firstRow = max(floor((headY - len) / px).toInt(), 0)
+
+        // Walk the slanted streak row by row, merging rows that share a cell column.
+        var runStart = firstRow
+        var runCol = Int.MIN_VALUE
+        for (row in firstRow..lastRow + 1) {
+            var col = Int.MIN_VALUE
+            if (row <= lastRow) {
+                val y = (row + 0.5f) * px
+                val x = rainX[i] + (y - headY) * slope
+                if (x >= 0f && x < w && !occluded(x, y)) col = floor(x / px).toInt()
+            }
+            if (col != runCol || row - runStart >= RAIN_MAX_RUN_CELLS) {
+                if (runCol != Int.MIN_VALUE) {
+                    val mid = (runStart + row) * 0.5f * px
+                    val t = (1f - (headY - mid) / len).coerceIn(0f, 1f)
+                    out.quad(
+                        runCol * px, runStart * px, (runCol + 1) * px, row * px,
+                        argb(RAIN_RGB, rainAlpha[i] * (0.12f + 0.88f * t * sqrt(t)))
+                    )
                 }
-                if (col != runCol || row - runStart >= RAIN_MAX_RUN_CELLS) {
-                    if (runCol != Int.MIN_VALUE) {
-                        val mid = (runStart + row) * 0.5f * px
-                        val t = (1f - (headY - mid) / len).coerceIn(0f, 1f)
-                        out.quad(
-                            runCol * px, runStart * px, (runCol + 1) * px, row * px,
-                            argb(RAIN_RGB, rainAlpha[i] * (0.12f + 0.88f * t * sqrt(t)))
-                        )
-                    }
-                    runStart = row
-                    runCol = col
+                runStart = row
+                runCol = col
+            }
+        }
+    }
+
+    /** The same for a streak that is wider than it is high: column by column, so that it has no gaps. */
+    private fun drawShallowStreak(out: PixelQuadBatch, i: Int, slope: Float, height: Float) {
+        val headX = rainX[i]
+        val stopY = if (rainStopY[i].isNaN()) h else min(rainStopY[i], h)
+        val tailX = headX - height * slope
+        val firstCol = max(floor(min(headX, tailX) / px).toInt(), 0)
+        val lastCol = min(floor(max(headX, tailX) / px).toInt(), floor(w / px).toInt())
+
+        var runStart = firstCol
+        var runRow = Int.MIN_VALUE
+        for (col in firstCol..lastCol + 1) {
+            var row = Int.MIN_VALUE
+            if (col <= lastCol) {
+                val x = (col + 0.5f) * px
+                val y = rainY[i] + (x - headX) / slope
+                if (x < w && y >= 0f && y < stopY && !occluded(x, y)) row = floor(y / px).toInt()
+            }
+            if (row != runRow || col - runStart >= RAIN_MAX_RUN_CELLS) {
+                if (runRow != Int.MIN_VALUE) {
+                    val mid = (runStart + col) * 0.5f * px
+                    val t = (1f - (headX - mid) / (headX - tailX)).coerceIn(0f, 1f)
+                    out.quad(
+                        runStart * px, runRow * px, col * px, (runRow + 1) * px,
+                        argb(RAIN_RGB, rainAlpha[i] * (0.12f + 0.88f * t * sqrt(t)))
+                    )
                 }
+                runStart = col
+                runRow = row
             }
         }
     }
@@ -571,11 +674,13 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
 
     private fun stepSplashes(dt: Float): Boolean {
         var any = false
-        val g = SPLASH_GRAVITY * unit
+        val g = SPLASH_GRAVITY * unit * rainLeanY
+        val gx = SPLASH_GRAVITY * unit * rainLeanX
         for (s in 0 until SPLASH_CAPACITY) {
             if (splashLife[s] <= 0f) continue
             splashAge[s] += dt
-            splashX[s] += splashVx[s] * dt
+            splashX[s] += splashVx[s] * dt + 0.5f * gx * dt * dt
+            splashVx[s] += gx * dt
             splashY[s] += splashVy[s] * dt + 0.5f * g * dt * dt
             splashVy[s] += g * dt
             // Expired, or fell back onto the card top it bounced from.
@@ -628,9 +733,10 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
             val prevY = flakeY[i]
             val sway = sin(flakePhase[i])
             // Fluttering flakes fall slightly slower at the ends of each swing.
-            val nextY = prevY + flakeVy[i] * (1f - 0.16f * sway * sway) * dt
+            val nextY = prevY + flakeVy[i] * (1f - 0.16f * sway * sway) * snowLeanY * dt
             flakeY[i] = nextY
-            flakeX[i] += (drift * (0.55f + 0.25f * flakeTier[i]) + flakeSway[i] * sway) * dt
+            // The wind blows and gravity pulls it across; flutter fades as that turns into its way
+            flakeX[i] += (drift * (0.55f + 0.25f * flakeTier[i]) + flakeSway[i] * sway * snowLeanY + flakeVy[i] * snowLeanX) * dt
             if (flakeX[i] < -4f * px) flakeX[i] += w + 8f * px
             if (flakeX[i] > w + 4f * px) flakeX[i] -= w + 8f * px
 
