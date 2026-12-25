@@ -63,7 +63,13 @@ internal fun WeatherDetailHost(
         current.snapshot
     }
 
-    DetailSheetShell(state = sheet, interactive = request != null, pixelSizePx = prefs.pixelSizePx) {
+    DetailSheetShell(
+        state = sheet,
+        interactive = request != null,
+        pixelSizePx = prefs.pixelSizePx,
+        // The Moon sheet is darker than the others, and the shell shows under the navigation bar
+        surface = if (current.request.metric == DetailMetric.MOON) MoonColors.Sheet else DetailColors.Sheet
+    ) {
         key(current.opening) {
             if (current.request.metric == DetailMetric.MOON) {
                 MoonDetailSheet(snapshot = live, onDismiss = onDismiss)

@@ -140,6 +140,7 @@ internal fun DetailSheetShell(
     state: DetailSheetState,
     interactive: Boolean,
     pixelSizePx: Float,
+    surface: Color = DetailColors.Sheet,
     content: @Composable BoxScope.() -> Unit
 ) {
     val cell = pixelSizePx.coerceAtLeast(1f)
@@ -168,7 +169,7 @@ internal fun DetailSheetShell(
                     val shifted = Path().apply { addPath(path, Offset(0f, cell)) }
                     onDrawWithContent {
                         clipPath(path) {
-                            drawRect(DetailColors.Sheet)
+                            drawRect(surface)
                             this@onDrawWithContent.drawContent()
                             // One-cell highlight along the top edge: the rim minus itself shifted down
                             clipPath(shifted, ClipOp.Difference) {

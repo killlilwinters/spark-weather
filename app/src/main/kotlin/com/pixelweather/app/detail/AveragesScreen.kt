@@ -225,7 +225,7 @@ private fun PrecipitationAverages(normals: ClimateNormals, units: UnitFormat, su
             "$label: ${units.precipAmount(normals.last30DaysMm.getOrNull(index))}, " +
                 "usually ${units.precipAmount(normals.average30DaysMm.getOrNull(index))}"
         } else {
-            "Last 30 days: ${units.precipAmount(actual)} (${units.precip.label})"
+            "Last 30 days: ${units.precipAmount(actual)}"
         }
     )
     Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
