@@ -304,7 +304,7 @@ private fun WeatherMapScreen(
         ) {
             MapGlassPanel(glass, Modifier.fillMaxWidth().height(112.dp)) {
                 MapTimeline(
-                    state, zoneOf(selected), isPlaying,
+                    state, zoneOf(selected), isPlaying && isOpen,
                     hasSpans = hasQuarterHours,
                     onPlayingChange = { isPlaying = it },
                     onSpanChange = {
