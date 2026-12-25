@@ -215,16 +215,6 @@ fun FreezableGlassCircleButton(
     }
 }
 
-/** Frost on the edges of a card, over all of it: [strength] is read while drawing. See [FrozenGlassStyle.OnCards]. */
-@Composable
-fun FrostOnCard(seed: Int, cornerRadius: Dp, strength: () -> Float, modifier: Modifier = Modifier) {
-    val frost = remember(seed) { FrostPictures(seed) }
-    val cell = LocalGlassBackdrop.current?.pixelSizePx ?: 2f
-    FrostLayer(modifier) { opacity ->
-        drawFrost(frost, cornerRadius.toPx(), cell, strength(), opacity * FrozenGlassStyle.CardOpacity)
-    }
-}
-
 @Composable
 private fun FrostLayer(
     modifier: Modifier,

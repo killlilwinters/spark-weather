@@ -68,7 +68,6 @@ internal fun CityPage(
     val days = remember(demoOverride, snapshot) { demoOverride?.let { SampleWeatherData.dailyFor(it) } ?: snapshot.daily }
     val sunEvents = remember(demoOverride, snapshot) { if (demoOverride == null) snapshot.sunEvents else emptyList() }
     val units = remember(prefs) { prefs.unitFormat() }
-    val coldC = demoOverride?.defaultTempC?.toFloat() ?: snapshot.frostTemperatureC()
     val windowHeight = LocalWindowInfo.current.containerSize.height
     val scroll = rememberScrollState()
     val pinLine = remember(scroll) { CardPinLine { scroll.value } }
@@ -117,33 +116,29 @@ internal fun CityPage(
             // All but the header makes way for the map
             Column(modifier = Modifier.fadesBehindMap(mapMorph), horizontalAlignment = Alignment.CenterHorizontally) {
                 if (parts > CityPagePart.HOURS) {
-                    FrostedCard(0, 30.dp, coldC) {
-                        HourlyForecastCard(
-                            selectedTab = forecastTab,
-                            onSelectTab = onSelectTab,
-                            onOpenDetail = { onOpenDetail(DetailRequest(forecastTab.detailMetric)) },
-                            hours = hours,
-                            sunEvents = sunEvents,
-                            timezoneId = snapshot.location.timezoneId,
-                            useFahrenheit = prefs.useFahrenheit,
-                            windUnit = prefs.windUnit
-                        )
-                    }
+                    HourlyForecastCard(
+                        selectedTab = forecastTab,
+                        onSelectTab = onSelectTab,
+                        onOpenDetail = { onOpenDetail(DetailRequest(forecastTab.detailMetric)) },
+                        hours = hours,
+                        sunEvents = sunEvents,
+                        timezoneId = snapshot.location.timezoneId,
+                        useFahrenheit = prefs.useFahrenheit,
+                        windUnit = prefs.windUnit
+                    )
                 }
                 if (parts > CityPagePart.DAYS) {
                     Spacer(modifier = Modifier.height(CardGap))
-                    FrostedCard(1, 30.dp, coldC) {
-                        TenDayForecastCard(
-                            selectedTab = forecastTab,
-                            onOpenDay = { onOpenDetail(DetailRequest(forecastTab.detailMetric, it)) },
-                            items = days,
-                            nowC = demoOverride?.defaultTempC ?: snapshot.current.tempC,
-                            timezoneId = snapshot.location.timezoneId,
-                            useFahrenheit = prefs.useFahrenheit,
-                            windUnit = prefs.windUnit,
-                            units = units
-                        )
-                    }
+                    TenDayForecastCard(
+                        selectedTab = forecastTab,
+                        onOpenDay = { onOpenDetail(DetailRequest(forecastTab.detailMetric, it)) },
+                        items = days,
+                        nowC = demoOverride?.defaultTempC ?: snapshot.current.tempC,
+                        timezoneId = snapshot.location.timezoneId,
+                        useFahrenheit = prefs.useFahrenheit,
+                        windUnit = prefs.windUnit,
+                        units = units
+                    )
                 }
                 if (parts > CityPagePart.MAP) {
                     Spacer(modifier = Modifier.height(CardGap))

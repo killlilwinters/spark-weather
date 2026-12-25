@@ -68,11 +68,6 @@ object FrozenGlassStyle {
     const val CloseMs = 200
     const val Shards = 11
     const val ShardSeconds = 0.7f
-
-    /** The same frost on the edges of a frozen city's cards. An experiment, not decided yet. */
-    const val OnCards = false
-    /** Cards are read, so theirs is fainter. */
-    const val CardOpacity = 0.8f
 }
 
 /**

@@ -1,6 +1,5 @@
 package com.sparkweather.app
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -10,11 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.Dp
 import com.sparkweather.core.model.WeatherSnapshot
-import com.sparkweather.core.shaders.FrostOnCard
-import com.sparkweather.core.shaders.FrozenGlassStyle
 import com.sparkweather.core.shaders.GlassIce
 import com.sparkweather.core.shaders.frostBetween
 import com.sparkweather.core.shaders.frostStrength
@@ -212,14 +207,4 @@ internal fun rememberCityFrost(
     val frost = remember(pager) { CityFrost(pager, ThawedGlass.ofThisRun) { currentCold.value(it) } }
     LaunchedEffect(frost, fades) { frost.run(fades) { currentHidden.value() } }
     return frost
-}
-
-/** [FrozenGlassStyle.OnCards], an experiment: [content] is one card, or several of the same corners. */
-@Composable
-internal fun FrostedCard(index: Int, cornerRadius: Dp, tempC: Float?, content: @Composable () -> Unit) {
-    if (!FrozenGlassStyle.OnCards) return content()
-    Box {
-        content()
-        FrostOnCard(seed = 4711 + index, cornerRadius = cornerRadius, strength = { frostStrength(tempC) }, modifier = Modifier.matchParentSize())
-    }
 }
