@@ -311,9 +311,10 @@ fun HoistedBackdropHost(
                     }
                     if (parts > 1) {
                         skyHolder.prepare(grid.width.toFloat(), grid.height.toFloat(), director.frame, now, headroom = hdr.headroom)
-                        bands.begin(grid.width, grid.height, parts)
+                        bands.begin(grid.width, grid.height, parts, tick)
                         paintBand()
                     } else {
+                        bands.giveUp()
                         show()
                     }
                 }
@@ -389,7 +390,7 @@ fun HoistedBackdropHost(
 
                                 // The sky of this tick is in the bands, with the weather it had
                                 // when they were begun; otherwise it is painted here in one go
-                                val isInBands = bands.isReady && !isStill &&
+                                val isInBands = bands.isReadyFor(skyRev) && !isStill &&
                                     grid.width == gridW && grid.height == gridH && grid.revision != skyRev
                                 if (!isInBands) {
                                     bands.giveUp()
