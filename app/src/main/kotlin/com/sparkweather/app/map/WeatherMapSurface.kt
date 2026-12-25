@@ -280,7 +280,11 @@ private fun BoxScope.MapPin(
                         // In its own render node, which moves without being recorded again
                         placeable.placeWithLayer(
                             x.roundToInt() - placeable.width / 2,
-                            (y - pinPoint((bubble + pinStem(isSelected)).toPx(), state.cellPx)).roundToInt()
+                            (y - pinPoint(
+                                (bubble + pinStem(isSelected)).toPx(),
+                                state.cellPx,
+                                (if (isSelected) 2.5.dp else 1.8.dp).toPx()
+                            )).roundToInt()
                         ) { alpha = morph.pin.value }
                     }
                 }
@@ -303,7 +307,10 @@ private fun BoxScope.MapPin(
 
 private fun pinStem(isSelected: Boolean): Dp = if (isSelected) 20.dp else 14.dp
 /** Distance from the top of a pin to the spot it marks. */
-private fun pinPoint(height: Float, cellPx: Int): Float = (floor(height / cellPx) - 3f) * cellPx
+private fun pinPoint(height: Float, cellPx: Int, dotRadiusPx: Float): Float {
+    val dotCells = (dotRadiusPx / cellPx).roundToInt().coerceAtLeast(1)
+    return (floor(height / cellPx) - dotCells - 1f) * cellPx
+}
 
 internal val PinShadow = Shadow(color = LabelOutline, offset = Offset(0f, 3f), blurRadius = 3f)
 
@@ -316,7 +323,17 @@ internal fun PinBubble(layer: WeatherMapLayer, reading: PlaceReading, isSelected
         contentAlignment = Alignment.TopCenter,
         modifier = Modifier
             .size(width = diameter, height = diameter + pinStem(isSelected))
-            .drawBehind { drawBubble(fill, if (layer == WeatherMapLayer.PRECIPITATION) LabelOutline else LabelInk, isSelected, diameter.toPx(), cellPx.toFloat()) }
+            .drawBehind {
+                drawBubble(
+                    fill = fill,
+                    ring = if (layer == WeatherMapLayer.PRECIPITATION) LabelOutline else LabelInk,
+                    diameter = diameter.toPx(),
+                    cell = cellPx.toFloat(),
+                    ringWidthPx = (if (isSelected) 1.6.dp else 1.1.dp).toPx(),
+                    tailHeightPx = (if (isSelected) 3.5.dp else 2.2.dp).toPx(),
+                    dotRadiusPx = (if (isSelected) 2.5.dp else 1.8.dp).toPx()
+                )
+            }
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -353,60 +370,97 @@ private fun bubbleColor(layer: WeatherMapLayer, number: Float): Color {
     return Color(c.red * dim, c.green * dim, c.blue * dim)
 }
 
-private fun DrawScope.drawBubble(fill: Color, ring: Color, isSelected: Boolean, diameter: Float, cell: Float) {
-    val cells = (diameter / cell).roundToInt()
-    val radius = cells / 2f
-    val left = floor((size.width - cells * cell) / 2)
-    val middle = left + radius * cell
-
-    fun row(y: Int, r: Float): Int {
-        val dy = y + 0.5f - radius
-        return sqrt((r * r - dy * dy).coerceAtLeast(0f)).roundToInt()
-    }
-    for (y in 0 until cells) {
-        val half = row(y, radius)
-        if (half > 0) drawRect(ring, Offset(left + (radius - half) * cell, y * cell), Size(2 * half * cell, cell))
-    }
-    // The tail widens into the ring
-    val tail = if (isSelected) TAIL else SMALL_TAIL
-    tail.forEachIndexed { k, half ->
-        drawRect(ring, Offset(middle - half * cell, (cells + k - 1) * cell), Size(2 * half * cell, cell))
-    }
-    val ringCells = if (isSelected) 2f else 1f
-    for (y in 0 until cells) {
-        val dy = abs(y + 0.5f - radius)
-        val half = if (dy < radius - ringCells) row(y, radius - ringCells) else 0
-        if (half > 0) drawRect(fill, Offset(left + (radius - half) * cell, y * cell), Size(2 * half * cell, cell))
-    }
-    // A round dot on the spot itself
-    val dot = pinPoint(size.height, cell.toInt())
-    val r = if (isSelected) 3 else 2
-    fun round(color: Color, r: Int) {
-        drawRect(color, Offset(middle - (r - 1) * cell, dot - r * cell), Size(2 * (r - 1) * cell, 2 * r * cell))
-        drawRect(color, Offset(middle - r * cell, dot - (r - 1) * cell), Size(2 * r * cell, 2 * (r - 1) * cell))
-    }
-    round(if (ring == LabelInk) LabelOutline.copy(alpha = 0.45f) else LabelInk.copy(alpha = 0.45f), r + 1)
-    round(ring, r)
+/**
+ * Horizontal cell range for row [y] of a circle of [radius] cells centred in a [cells]x[cells]
+ * grid. Uses cell centres so even and odd diameters both have exact 8-way circular symmetry.
+ */
+internal fun circleRowSpan(y: Int, cells: Int, radius: Float): IntRange {
+    if (cells <= 0 || radius <= 0f) return IntRange.EMPTY
+    val center = cells / 2f
+    val dy = y + 0.5f - center
+    val rem = radius * radius - dy * dy
+    if (rem <= 0f) return IntRange.EMPTY
+    val maxDx = sqrt(rem)
+    val start = kotlin.math.ceil(center - maxDx - 0.5f).toInt().coerceAtLeast(0)
+    val end = floor(center + maxDx - 0.5f).toInt().coerceAtMost(cells - 1)
+    return if (start <= end) start..end else IntRange.EMPTY
 }
 
-/** Half widths of the tail's rows, in cells. */
-private val TAIL = intArrayOf(6, 4, 2, 1)
-private val SMALL_TAIL = intArrayOf(3, 2, 1)
+private fun DrawScope.drawCircleCells(color: Color, left: Float, top: Float, cells: Int, radius: Float, cell: Float) {
+    for (y in 0 until cells) {
+        val span = circleRowSpan(y, cells, radius)
+        if (!span.isEmpty()) {
+            drawRect(
+                color = color,
+                topLeft = Offset(left + span.first * cell, top + y * cell),
+                size = Size((span.last - span.first + 1) * cell, cell)
+            )
+        }
+    }
+}
+
+private fun DrawScope.drawBubble(
+    fill: Color,
+    ring: Color,
+    diameter: Float,
+    cell: Float,
+    ringWidthPx: Float,
+    tailHeightPx: Float,
+    dotRadiusPx: Float
+) {
+    val cells = (diameter / cell).roundToInt().coerceAtLeast(4)
+    val radius = cells / 2f
+    val left = floor((size.width - cells * cell) / 2f)
+    val middle = left + radius * cell
+
+    drawCircleCells(ring, left, 0f, cells, radius, cell)
+
+    // Small crisp pointer below the circle, sized in dp so coarse pixel grids never stretch it into an egg
+    val tailRows = (tailHeightPx / cell).roundToInt().coerceIn(1, (cells / 5).coerceAtLeast(1))
+    val baseHalf = (tailRows + 1).coerceAtMost((cells / 4).coerceAtLeast(1))
+    for (k in 0 until tailRows) {
+        val t = if (tailRows == 1) 0f else k.toFloat() / (tailRows - 1)
+        val halfCells = ((1f - t) * baseHalf + t * 0.6f).roundToInt().coerceAtLeast(1)
+        val rowWidth = if (cells % 2 == 1) (2 * halfCells - 1).coerceAtLeast(1) else 2 * halfCells
+        val rowLeft = left + ((cells - rowWidth) / 2) * cell
+        drawRect(ring, Offset(rowLeft, (cells + k - 1) * cell), Size(rowWidth * cell, cell))
+    }
+
+    val ringCells = (ringWidthPx / cell).roundToInt().coerceAtLeast(1).toFloat()
+    drawCircleCells(fill, left, 0f, cells, (radius - ringCells).coerceAtLeast(0f), cell)
+
+    // A round dot on the spot itself, also sized in dp
+    val dotCenterY = pinPoint(size.height, cell.toInt(), dotRadiusPx)
+    val dotCells = ((dotRadiusPx * 2f) / cell).roundToInt().coerceAtLeast(2)
+    val haloCells = dotCells + 2
+    val haloColor = if (ring == LabelInk) LabelOutline.copy(alpha = 0.45f) else LabelInk.copy(alpha = 0.45f)
+    drawCircleCells(
+        color = haloColor,
+        left = floor(middle - (haloCells / 2f) * cell),
+        top = floor(dotCenterY - (haloCells / 2f) * cell),
+        cells = haloCells,
+        radius = haloCells / 2f,
+        cell = cell
+    )
+    drawCircleCells(
+        color = ring,
+        left = floor(middle - (dotCells / 2f) * cell),
+        top = floor(dotCenterY - (dotCells / 2f) * cell),
+        cells = dotCells,
+        radius = dotCells / 2f,
+        cell = cell
+    )
+}
 
 /** Colour of a disc that shows how warm it is now rather than a value of the layer. */
 private val PlaceFill = Color(0xFF5F7A93)
 
 /** The filled disc of [PlaceDot], on whole cells and with a dark rim. */
 internal fun DrawScope.drawPlaceDisc(cell: Float) {
-    val cells = (size.width / cell).roundToInt()
-    fun disc(color: Color, inset: Int) {
-        val radius = cells / 2f - inset
-        for (y in inset until cells - inset) {
-            val dy = y + 0.5f - cells / 2f
-            val half = sqrt((radius * radius - dy * dy).coerceAtLeast(0f)).roundToInt()
-            if (half > 0) drawRect(color, Offset((cells / 2f - half) * cell, y * cell), Size(2 * half * cell, cell))
-        }
-    }
-    disc(LabelOutline, 0)
-    disc(PlaceFill, 1)
+    val cells = (size.width / cell).roundToInt().coerceAtLeast(4)
+    val left = floor((size.width - cells * cell) / 2f)
+    val top = floor((size.height - cells * cell) / 2f)
+    val radius = cells / 2f
+    drawCircleCells(LabelOutline, left, top, cells, radius, cell)
+    drawCircleCells(PlaceFill, left, top, cells, (radius - 1f).coerceAtLeast(0f), cell)
 }
