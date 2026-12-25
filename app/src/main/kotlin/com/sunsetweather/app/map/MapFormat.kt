@@ -1,5 +1,6 @@
 package com.sunsetweather.app.map
 
+import com.sunsetweather.app.detail.unitFormat
 import com.sunsetweather.core.model.AppPreferences
 import com.sunsetweather.core.model.GridVariable
 import com.sunsetweather.core.model.PointSeries
@@ -7,6 +8,7 @@ import com.sunsetweather.core.model.SavedLocation
 import com.sunsetweather.core.model.WeatherMapLayer
 import com.sunsetweather.core.model.WeatherSnapshot
 import com.sunsetweather.core.model.WindUnit
+import com.sunsetweather.core.model.PrecipUnit
 import com.sunsetweather.core.model.formatTemp
 import com.sunsetweather.core.model.sampleTime
 import com.sunsetweather.core.model.windFromDegrees
@@ -69,13 +71,11 @@ internal fun readingFor(
             val mm = at(GridVariable.PRECIPITATION_MM)
             if (mm.isNaN()) return PlaceReading(NO_VALUE)
             val isSnow = mm >= 0.05f && at(GridVariable.SNOW_FRACTION) >= 0.5f
-            val value = when {
-                mm < 0.05f -> "0"
-                mm < 10f -> String.format(Locale.ENGLISH, "%.1f", mm)
-                else -> mm.roundToInt().toString()
-            }
+            val units = prefs.unitFormat()
+            val value = if (mm < 0.05f) "0" else units.precipRate(mm)
             val kind = if (mm < 0.05f) "Dry" else if (isSnow) "Snow" else "Rain"
-            PlaceReading(value, "mm/h", if (mm < 0.05f) "" else kind, if (mm < 0.05f) "Dry" else "$kind, $value mm/h", mm)
+            val unit = units.precipRateUnit
+            PlaceReading(value, unit, if (mm < 0.05f) "" else kind, if (mm < 0.05f) "Dry" else "$kind, $value $unit", mm)
         }
         WeatherMapLayer.AIR_QUALITY -> {
             val aqi = live?.airQuality?.europeanAqi?.toFloat() ?: at(GridVariable.EUROPEAN_AQI)
@@ -116,14 +116,16 @@ internal val WeatherMapLayer.icon: String
     }
 
 internal fun legendTitle(layer: WeatherMapLayer, prefs: AppPreferences): String = when (layer) {
-    WeatherMapLayer.PRECIPITATION -> "mm/h"
+    WeatherMapLayer.PRECIPITATION -> prefs.unitFormat().precipRateUnit
     WeatherMapLayer.TEMPERATURE -> if (prefs.useFahrenheit) "Temp (°F)" else "Temp (°C)"
     WeatherMapLayer.WIND -> "Wind (${prefs.windUnit.label})"
     WeatherMapLayer.AIR_QUALITY -> "EU AQI"
 }
 
 internal fun legendLabel(layer: WeatherMapLayer, value: Float, prefs: AppPreferences): String = when (layer) {
-    WeatherMapLayer.PRECIPITATION -> if (value < 1f) String.format(Locale.ENGLISH, "%.1f", value) else value.roundToInt().toString()
+    WeatherMapLayer.PRECIPITATION ->
+        if (prefs.precipUnit == PrecipUnit.MM && value >= 1f) value.roundToInt().toString()
+        else prefs.unitFormat().precipRate(value)
     WeatherMapLayer.TEMPERATURE -> formatTemp(value.roundToInt(), prefs.useFahrenheit)
     WeatherMapLayer.WIND -> prefs.windUnit.formatSpeedValue(value)
     WeatherMapLayer.AIR_QUALITY -> value.roundToInt().toString()

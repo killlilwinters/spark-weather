@@ -1,6 +1,23 @@
 package com.sunsetweather.app
 
 import android.graphics.Bitmap
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.zIndex
+import com.sunsetweather.app.detail.GlassMenuOverlay
+import com.sunsetweather.app.detail.LocalPixelCell
+import com.sunsetweather.app.detail.MenuItem
+import com.sunsetweather.app.detail.MenuSpec
+import com.sunsetweather.app.detail.SheetGlass
+import com.sunsetweather.app.detail.pixelBackground
+import com.sunsetweather.core.data.SearchResults
+import com.sunsetweather.core.model.LocationList
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.delay
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -98,7 +115,6 @@ import com.sunsetweather.core.model.formatTemp
 import com.sunsetweather.core.shaders.PixelLiquidGlassCapsule
 import com.sunsetweather.core.shaders.PixelLiquidGlassCircleButton
 import com.sunsetweather.core.shaders.PixelQuantizedBox
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import java.time.Instant
 import java.time.ZoneId
@@ -113,6 +129,7 @@ import kotlin.math.sin
 internal val CityCardHeight = 112.dp
 internal val CityCardCorner = 24.dp
 internal val CityCardSidePadding = 16.dp
+private val CardSpacing = 12.dp
 
 /**
  * Saved cities + search. Stays composed underneath the detail view, so anything that changes per
@@ -133,12 +150,29 @@ internal fun WeatherLocationsScreen(
     searchBarMorphProvider: () -> Float,
     onCardBoundsChanged: (String, Rect?) -> Unit,
     onSelectLocation: (Int, String) -> Unit,
-    onDeleteLocation: (String) -> Unit,
-    onSearchCities: suspend (String) -> List<GeocodingResult>,
+    onEditLocations: (List<SavedLocation>) -> Unit,
+    onSearch: (String) -> Flow<SearchResults>,
     onAddCity: (GeocodingResult) -> Unit,
+    onSelectFahrenheit: (Boolean) -> Unit,
+    onOpenUnits: () -> Unit,
     onOpenLab: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var isEditing by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf<MenuSpec?>(null) }
+    var moreBounds by remember { mutableStateOf(Rect.Zero) }
+    val reorder = rememberReorderState(listState)
+    // Leaving the list, for instance from a widget, leaves edit mode and closes the menu
+    LaunchedEffect(isActive) {
+        snapshotFlow { isActive() }.collect { active ->
+            if (!active) {
+                isEditing = false
+                menu = null
+            }
+        }
+    }
+    BackHandler(enabled = isEditing) { isEditing = false }
+
     val sceneLayer = rememberGraphicsLayer()
     var sceneOriginInRoot by remember { mutableStateOf(Offset.Zero) }
 
@@ -153,6 +187,7 @@ internal fun WeatherLocationsScreen(
             key = key * 31L + (hiddenLocationId()?.hashCode() ?: 0)
             key = key * 31L + epochMinute.value
             key = key * 31L + if (currentFahrenheit) 1L else 0L
+            key = key * 31L + if (isEditing) 1L else 0L
             currentLocations.fold(key) { acc, loc ->
                 (acc * 31L + loc.id.hashCode()) * 31L + (snapshots[loc.id]?.fetchedAtEpochMs ?: 0L)
             }
@@ -169,7 +204,9 @@ internal fun WeatherLocationsScreen(
             hiddenLocationId = hiddenLocationId,
             onCardBoundsChanged = onCardBoundsChanged,
             onSelectLocation = onSelectLocation,
-            onDeleteLocation = onDeleteLocation,
+            isEditing = isEditing,
+            reorder = reorder,
+            onEditLocations = onEditLocations,
             modifier = Modifier
                 .fillMaxSize()
                 .onGloballyPositioned { coords ->
@@ -179,27 +216,73 @@ internal fun WeatherLocationsScreen(
                 .recordOnce(sceneLayer)
         )
 
-        LocationsLabButton(
-            sceneLayer = sceneLayer,
-            sceneOriginInRoot = sceneOriginInRoot,
-            backdropRevision = backdropRevision,
-            pixelSizePx = pixelSizePx,
-            tintAmount = tintAmount,
-            onOpenLab = onOpenLab,
-            modifier = Modifier.align(Alignment.TopEnd)
-        )
+        val openMenu = {
+            menu = MenuSpec(
+                anchor = moreBounds,
+                items = listOf(
+                    MenuItem("Edit List", icon = "pencil"),
+                    MenuItem("Celsius", glyph = "°C", dividerBefore = true),
+                    MenuItem("Fahrenheit", glyph = "°F"),
+                    MenuItem("Units", icon = "units", dividerBefore = true),
+                    MenuItem("Display Lab", icon = "sliders", dividerBefore = true)
+                ),
+                selected = if (useFahrenheit) 2 else 1,
+                onSelect = { choice ->
+                    when (choice) {
+                        0 -> isEditing = true
+                        1 -> onSelectFahrenheit(false)
+                        2 -> onSelectFahrenheit(true)
+                        3 -> onOpenUnits()
+                        else -> onOpenLab()
+                    }
+                }
+            )
+        }
+        PixelLiquidGlassCircleButton(
+            size = 48.dp,
+            onClick = { if (isEditing) isEditing = false else openMenu() },
+            customBackdropLayer = sceneLayer,
+            customBackdropRootOrigin = sceneOriginInRoot,
+            backdropRevision = backdropRevision(),
+            pixelSizePxOverride = pixelSizePx,
+            tintAmountOverride = tintAmount,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .padding(top = 10.dp, end = 16.dp)
+                .onGloballyPositioned { moreBounds = Rect(it.positionInRoot(), it.size.toSize()) }
+                .semantics { contentDescription = if (isEditing) "Done" else "More options" }
+        ) {
+            PixelTinyIcon(
+                type = if (isEditing) "check" else "more",
+                tint = if (isEditing) PixelWeatherPalette.RainBlue else PixelWeatherPalette.TextPrimary,
+                modifier = Modifier.size(20.dp)
+            )
+        }
 
-        LocationsSearchLayer(
-            sceneLayer = sceneLayer,
-            sceneOriginInRoot = sceneOriginInRoot,
-            backdropRevision = backdropRevision,
-            pixelSizePx = pixelSizePx,
-            tintAmount = tintAmount,
-            isActive = isActive,
-            morphProvider = searchBarMorphProvider,
-            onSearchCities = onSearchCities,
-            onAddCity = onAddCity
-        )
+        if (!isEditing) {
+            LocationsSearchLayer(
+                sceneLayer = sceneLayer,
+                sceneOriginInRoot = sceneOriginInRoot,
+                backdropRevision = backdropRevision,
+                pixelSizePx = pixelSizePx,
+                tintAmount = tintAmount,
+                isActive = isActive,
+                morphProvider = searchBarMorphProvider,
+                onSearch = onSearch,
+                onAddCity = onAddCity
+            )
+        }
+
+        menu?.let { spec ->
+            CompositionLocalProvider(LocalPixelCell provides pixelSizePx) {
+                GlassMenuOverlay(
+                    spec = spec,
+                    glass = SheetGlass(sceneLayer, { sceneOriginInRoot }, pixelSizePx, tintAmount),
+                    onDismiss = { menu = null }
+                )
+            }
+        }
     }
 }
 
@@ -234,13 +317,18 @@ private fun LocationsScene(
     hiddenLocationId: () -> String?,
     onCardBoundsChanged: (String, Rect?) -> Unit,
     onSelectLocation: (Int, String) -> Unit,
-    onDeleteLocation: (String) -> Unit,
+    isEditing: Boolean,
+    reorder: ReorderState,
+    onEditLocations: (List<SavedLocation>) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val typo = PixelTheme.typography
     val statusBarPad = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBarPad = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val sheen = remember { PixelBitmaps.sheen() }
+    val shown = reorder.order ?: locations
+    reorder.slotPx = with(LocalDensity.current) { (CityCardHeight + CardSpacing).toPx() }
+    var confirmingId by remember(isEditing) { mutableStateOf<String?>(null) }
 
     LazyColumn(
         state = listState,
@@ -253,7 +341,7 @@ private fun LocationsScene(
             top = statusBarPad,
             bottom = navBarPad + 86.dp
         ),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(CardSpacing)
     ) {
         item(key = "header", contentType = "header") {
             // End padding keeps the title clear of the floating "..." button
@@ -268,39 +356,72 @@ private fun LocationsScene(
         }
 
         itemsIndexed(
-            items = locations,
+            items = shown,
             key = { _, loc -> loc.id },
             contentType = { _, _ -> "city" }
         ) { index, location ->
             DisposableEffect(location.id) {
                 onDispose { onCardBoundsChanged(location.id, null) }
             }
-            Box(
+            val isDragged = reorder.draggingId == location.id
+            Row(
                 modifier = Modifier
+                    .then(
+                        if (isDragged) {
+                            Modifier.zIndex(1f).graphicsLayer { translationY = reorder.offsetPx }
+                        } else {
+                            Modifier.animateItem()
+                        }
+                    )
                     .fillMaxWidth()
                     .height(CityCardHeight)
-                    .onGloballyPositioned { coords ->
-                        // Unclipped slot: a half scrolled-off card is still a full-size target
-                        onCardBoundsChanged(
-                            location.id,
-                            Rect(coords.positionInRoot(), coords.size.toSize())
-                        )
-                    }
-                    .graphicsLayer {
-                        alpha = if (hiddenLocationId() == location.id) 0f else 1f
-                        shape = CityCardShape
-                        clip = true
-                    }
-                    .clickable { onSelectLocation(index, location.id) }
             ) {
-                CityCardSummaryContent(
-                    location = location,
-                    snapshot = snapshots[location.id],
-                    useFahrenheit = useFahrenheit,
-                    epochMinute = epochMinute,
-                    showRemoveButton = !location.isCurrentLocation,
-                    onRemove = { onDeleteLocation(location.id) }
-                )
+                if (isEditing) {
+                    if (location.isCurrentLocation) {
+                        Spacer(Modifier.width(EditControlWidth))
+                    } else {
+                        RemoveButton(location.name) {
+                            confirmingId = location.id.takeIf { it != confirmingId }
+                        }
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .onGloballyPositioned { coords ->
+                            // Unclipped slot: a half scrolled-off card is still a full-size target
+                            onCardBoundsChanged(
+                                location.id,
+                                Rect(coords.positionInRoot(), coords.size.toSize())
+                            )
+                        }
+                        .graphicsLayer {
+                            alpha = if (hiddenLocationId() == location.id) 0f else 1f
+                            shape = CityCardShape
+                            clip = true
+                        }
+                        .clickable {
+                            if (isEditing) confirmingId = null else onSelectLocation(index, location.id)
+                        }
+                ) {
+                    CityCardSummaryContent(
+                        location = location,
+                        snapshot = snapshots[location.id],
+                        useFahrenheit = useFahrenheit,
+                        epochMinute = epochMinute
+                    )
+                }
+                if (isEditing) {
+                    when {
+                        location.isCurrentLocation -> Spacer(Modifier.width(EditControlWidth))
+                        confirmingId == location.id -> ConfirmDeleteButton(location.name) {
+                            confirmingId = null
+                            onEditLocations(LocationList.remove(locations, location.id))
+                        }
+                        else -> DragHandle(location, locations, reorder, onEditLocations)
+                    }
+                }
             }
         }
 
@@ -316,37 +437,6 @@ private fun LocationsScene(
     }
 }
 
-/** Top-right floating Liquid Glass Lab button refracting the city list. */
-@Composable
-private fun LocationsLabButton(
-    sceneLayer: GraphicsLayer,
-    sceneOriginInRoot: Offset,
-    backdropRevision: () -> Long,
-    pixelSizePx: Float,
-    tintAmount: Float,
-    onOpenLab: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    PixelLiquidGlassCircleButton(
-        size = 48.dp,
-        onClick = onOpenLab,
-        customBackdropLayer = sceneLayer,
-        customBackdropRootOrigin = sceneOriginInRoot,
-        backdropRevision = backdropRevision(),
-        pixelSizePxOverride = pixelSizePx,
-        tintAmountOverride = tintAmount,
-        modifier = modifier
-            .statusBarsPadding()
-            .padding(top = 10.dp, end = 16.dp)
-    ) {
-        PixelTinyIcon(
-            type = "more",
-            tint = PixelWeatherPalette.TextPrimary,
-            modifier = Modifier.size(20.dp)
-        )
-    }
-}
-
 /** Search field, geocoding results and scrim. Owns the query, so typing never touches the list. */
 @Composable
 private fun LocationsSearchLayer(
@@ -357,7 +447,7 @@ private fun LocationsSearchLayer(
     tintAmount: Float,
     isActive: () -> Boolean,
     morphProvider: () -> Float,
-    onSearchCities: suspend (String) -> List<GeocodingResult>,
+    onSearch: (String) -> Flow<SearchResults>,
     onAddCity: (GeocodingResult) -> Unit
 ) {
     val typo = PixelTheme.typography
@@ -367,20 +457,19 @@ private fun LocationsSearchLayer(
     val searchFieldState = rememberTextFieldState()
     val searchQuery = searchFieldState.text.toString()
     val isSearchActive = searchQuery.trim().length >= 2
-    var searchResults by remember { mutableStateOf<List<GeocodingResult>>(emptyList()) }
-    var isSearching by remember { mutableStateOf(false) }
+    var results by remember { mutableStateOf<SearchResults?>(null) }
 
     LaunchedEffect(searchQuery) {
         val q = searchQuery.trim()
         if (q.length < 2) {
-            searchResults = emptyList()
-            isSearching = false
+            results = null
             return@LaunchedEffect
         }
-        isSearching = true
-        delay(280L)
-        searchResults = onSearchCities(q)
-        isSearching = false
+        results = results?.copy(isLoading = true)
+        onSearch(q).collect { next ->
+            // Keep what is shown until there is something to replace it with
+            if (next.items.isNotEmpty() || !next.isLoading) results = next
+        }
     }
 
     // The screen outlives a visit, so drop the keyboard and the query when a city opens
@@ -425,74 +514,10 @@ private fun LocationsSearchLayer(
                         .verticalScroll(rememberScrollState())
                         .padding(vertical = 6.dp)
                 ) {
-                    when {
-                        isSearching && searchResults.isEmpty() -> {
-                            Text(
-                                text = "Searching Open-Meteo…",
-                                style = typo.caption.copy(color = PixelWeatherPalette.TextSecondary),
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
-                            )
-                        }
-                        searchResults.isEmpty() -> {
-                            Text(
-                                text = "No matching cities found",
-                                style = typo.caption.copy(color = PixelWeatherPalette.TextMuted),
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
-                            )
-                        }
-                        else -> {
-                            searchResults.take(6).forEachIndexed { idx, result ->
-                                if (idx > 0) {
-                                    HorizontalDivider(color = PixelWeatherPalette.Divider, thickness = 1.dp)
-                                }
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clickable {
-                                            searchFieldState.clearText()
-                                            searchResults = emptyList()
-                                            onAddCity(result)
-                                        }
-                                        .padding(horizontal = 16.dp, vertical = 11.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = result.name,
-                                            style = typo.metricValue.copy(color = PixelWeatherPalette.TextPrimary),
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        val subtitle = listOf(result.admin1, result.country)
-                                            .filter { it.isNotBlank() }
-                                            .joinToString(", ")
-                                        if (subtitle.isNotBlank()) {
-                                            Text(
-                                                text = subtitle,
-                                                style = typo.caption,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
-                                    }
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Box(
-                                        modifier = Modifier
-                                            .size(28.dp)
-                                            .clip(CircleShape)
-                                            .background(Color(0x385DC4FF)),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        PixelTinyIcon(
-                                            type = "plus",
-                                            tint = Color.White,
-                                            modifier = Modifier.size(14.dp)
-                                        )
-                                    }
-                                }
-                            }
-                        }
+                    SearchResultRows(results) { result ->
+                        searchFieldState.clearText()
+                        results = null
+                        onAddCity(result)
                     }
                 }
             }
@@ -579,7 +604,7 @@ private fun LocationsSearchLayer(
                             .clip(CircleShape)
                             .clickable {
                                 searchFieldState.clearText()
-                                searchResults = emptyList()
+                                results = null
                             },
                         contentAlignment = Alignment.Center
                     ) {
@@ -595,6 +620,79 @@ private fun LocationsSearchLayer(
     }
 }
 
+@Composable
+private fun SearchResultRows(results: SearchResults?, onPick: (GeocodingResult) -> Unit) {
+    val typo = PixelTheme.typography
+
+    @Composable
+    fun Note(text: String, color: Color = PixelWeatherPalette.TextMuted) = Text(
+        text = text,
+        style = typo.caption.copy(color = color),
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
+    )
+
+    if (results == null || results.items.isEmpty()) {
+        when {
+            results == null || results.isLoading -> Note("Searching…", PixelWeatherPalette.TextSecondary)
+            results.citiesUnavailable -> Note("City search is unavailable. Check the connection.")
+            else -> Note("No matching cities or airports")
+        }
+        return
+    }
+    results.items.forEachIndexed { index, result ->
+        if (index > 0) HorizontalDivider(color = PixelWeatherPalette.Divider, thickness = 1.dp)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onPick(result) }
+                .padding(horizontal = 16.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = result.name,
+                    style = typo.metricValue.copy(color = PixelWeatherPalette.TextPrimary),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                val place = listOf(result.admin1, result.country).filter { it.isNotBlank() }
+                val subtitle = if (result.isAirport) {
+                    listOf(result.iata, result.icao, place.joinToString(", "))
+                        .filter { it.isNotBlank() }
+                        .joinToString(" · ")
+                } else {
+                    place.joinToString(", ")
+                }
+                if (subtitle.isNotBlank()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (result.isAirport) {
+                            PixelTinyIcon(
+                                type = "plane",
+                                tint = PixelWeatherPalette.RainBlue,
+                                modifier = Modifier
+                                    .size(14.5.dp)
+                                    .semantics { contentDescription = "Airport" }
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                        }
+                        Text(text = subtitle, style = typo.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .pixelBackground(Color(0xFF213C52), 14.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                PixelTinyIcon(type = "plus", tint = Color.White, modifier = Modifier.size(14.5.dp))
+            }
+        }
+    }
+    if (results.citiesUnavailable) Note("City search is unavailable. Showing airports only.")
+}
+
 private fun searchBarScale(morphT: Float): Float = 0.52f + 0.48f * morphT.coerceIn(0f, 1f)
 
 @Composable
@@ -603,8 +701,6 @@ internal fun CityCardSummaryContent(
     snapshot: WeatherSnapshot?,
     useFahrenheit: Boolean,
     epochMinute: State<Long>,
-    showRemoveButton: Boolean = false,
-    onRemove: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val typo = PixelTheme.typography
@@ -619,7 +715,8 @@ internal fun CityCardSummaryContent(
         "My Location"
     } else {
         val minute = epochMinute.value
-        remember(location.timezoneId, minute) { formatLocalTime(location.timezoneId, minute) }
+        val time = remember(location.timezoneId, minute) { formatLocalTime(location.timezoneId, minute) }
+        if (location.airportCode.isEmpty()) time else "${location.airportCode} · $time"
     }
 
     Box(
@@ -696,24 +793,6 @@ internal fun CityCardSummaryContent(
             }
         }
 
-        if (showRemoveButton && onRemove != null) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 8.dp, end = 8.dp)
-                    .size(20.dp)
-                    .clip(CircleShape)
-                    .background(Color(0x4D000000))
-                    .clickable(onClick = onRemove),
-                contentAlignment = Alignment.Center
-            ) {
-                PixelTinyIcon(
-                    type = "close",
-                    tint = Color(0xD8EAF4FF),
-                    modifier = Modifier.size(10.dp)
-                )
-            }
-        }
     }
 }
 
