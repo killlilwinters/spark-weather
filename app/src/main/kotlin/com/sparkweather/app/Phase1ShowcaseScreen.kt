@@ -137,7 +137,7 @@ import com.sparkweather.core.shaders.LocalAccessibilityStyle
 import com.sparkweather.core.shaders.LocalHdrLight
 import com.sparkweather.core.shaders.PinnedCardColumn
 import com.sparkweather.core.shaders.PixelLiquidGlassCard
-import com.sparkweather.core.shaders.PixelLiquidGlassCircleButton
+import com.sparkweather.core.shaders.FreezableGlassCircleButton
 import com.sparkweather.core.shaders.PixelLiquidGlassSegmentedPill
 import kotlinx.coroutines.coroutineScope
 import androidx.compose.runtime.snapshotFlow
@@ -168,6 +168,8 @@ internal fun Phase1ShowcaseScreen(
         mutableStateMapOf<String, WeatherSnapshot>().apply { putAll(start.snapshots) }
     }
     var demoOverride by remember { mutableStateOf<WeatherCondition?>(null) }
+    // From the lab, for the ice on the glass only: no figure on screen is made up from it
+    var labCold by remember { mutableStateOf<LabCold?>(null) }
     var forecastTab by remember { mutableStateOf(ForecastTab.CONDITIONS) }
     var showTuningDrawer by remember { mutableStateOf(false) }
     val gravity = rememberScreenGravity()
@@ -320,6 +322,18 @@ internal fun Phase1ShowcaseScreen(
     }
 
     SideEffect { transitionState.reduceMotion = accessibility.reduceMotion }
+    val frost = rememberCityFrost(
+        isEnabled = prefs.frozenGlass,
+        pager = pagerState,
+        fades = accessibility.reduceMotion,
+        isHidden = { !transitionState.showDetailLayer || detailCovering || mapCovering }
+    ) { page ->
+        val city = savedLocations.getOrNull(page)
+        val cityId = city?.id.orEmpty()
+        val testC = labCold?.takeIf { it.cityId == cityId }?.tempC ?: demoOverride?.defaultTempC?.toFloat()
+        if (testC != null) CityCold(ThawedGlass.inLab(cityId), testC)
+        else CityCold(cityId, snapshotsById[cityId]?.frostTemperatureC())
+    }
     val hdrLight = rememberHdrLight(
         isEnabled = prefs.hdrEnabled,
         scene = scene,
@@ -501,6 +515,7 @@ internal fun Phase1ShowcaseScreen(
 
                         if (isBackShown) {
                             BackToCitiesButton(
+                                ice = frost?.of(FreezingButton.BACK),
                                 onClick = { scope.launch { transitionState.closeToLocations(activeLocation.id) } },
                                 modifier = Modifier
                                     .align(Alignment.TopStart)
@@ -524,7 +539,8 @@ internal fun Phase1ShowcaseScreen(
                                     .fillMaxWidth()
                                     .height(Dock.Height)
                             ) {
-                                PixelLiquidGlassCircleButton(
+                                FreezableGlassCircleButton(
+                                    ice = frost?.of(FreezingButton.MAP),
                                     size = Dock.Height,
                                     onClick = {
                                         mapMorph.from(dockMapOrigin)
@@ -538,7 +554,8 @@ internal fun Phase1ShowcaseScreen(
                                     PixelTinyIcon(type = "map", modifier = Modifier.size(24.dp))
                                 }
 
-                                PixelLiquidGlassCircleButton(
+                                FreezableGlassCircleButton(
+                                    ice = frost?.of(FreezingButton.PAGES),
                                     size = Dock.Height,
                                     width = Dock.pagesWidth(savedLocations, safePage),
                                     onClick = {
@@ -571,7 +588,8 @@ internal fun Phase1ShowcaseScreen(
                                     Dock.Pages(savedLocations, safePage)
                                 }
 
-                                PixelLiquidGlassCircleButton(
+                                FreezableGlassCircleButton(
+                                    ice = frost?.of(FreezingButton.LIST),
                                     size = Dock.Height,
                                     onClick = {
                                         scope.launch {
@@ -664,7 +682,15 @@ internal fun Phase1ShowcaseScreen(
                         demoOverride = null
                         scope.launch { refreshAllLocations(checkGps = true) }
                     },
-                    onSelectCondition = { demoOverride = it },
+                    onSelectCondition = {
+                        demoOverride = it
+                        ThawedGlass.ofThisRun.refreezeLab()
+                    },
+                    labColdC = labCold?.tempC,
+                    onLabCold = { cold ->
+                        labCold = cold?.let { LabCold(activeLocation.id, it) }
+                        ThawedGlass.ofThisRun.refreezeLab()
+                    },
                     onRefresh = {
                         demoOverride = null
                         scope.launch { refreshAllLocations(checkGps = true) }
@@ -721,6 +747,8 @@ private fun ShaderTuningSheet(
     demoOverride: WeatherCondition?,
     onSelectLive: () -> Unit,
     onSelectCondition: (WeatherCondition) -> Unit,
+    labColdC: Float?,
+    onLabCold: (Float?) -> Unit,
     onRefresh: () -> Unit,
     prefs: AppPreferences,
     onSelectTypography: (TypographyMode) -> Unit,
@@ -789,6 +817,16 @@ private fun ShaderTuningSheet(
                         )
                     }
                 }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(text = "Frozen Glass (test the ice of the last city seen)", style = typo.caption)
+                LabSwitch(
+                    labels = LabColds.map { cold -> cold?.let { "${it.toInt()}°C" } ?: "Weather" },
+                    selected = LabColds.indexOf(labColdC),
+                    onSelect = { onLabCold(LabColds[it]) },
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -898,6 +936,9 @@ private fun LabAngle(name: String, degrees: Float, onChange: (Float) -> Unit) {
 }
 
 private val PixelSizes = listOf(PixelScale.FINEST, PixelScale.DEFAULT, PixelScale.BOLDEST)
+
+/** Null leaves it to the weather. Then a hint of ice, half of it and all of it. */
+private val LabColds = listOf(null, -1f, -5f, -12f)
 
 /** The segmented lens with words in it. */
 @Composable

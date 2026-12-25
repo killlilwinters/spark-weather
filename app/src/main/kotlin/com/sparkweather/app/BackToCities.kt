@@ -14,7 +14,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.sparkweather.core.designsystem.PixelTinyIcon
-import com.sparkweather.core.shaders.PixelLiquidGlassCircleButton
+import com.sparkweather.core.shaders.FreezableGlassCircleButton
+import com.sparkweather.core.shaders.GlassIce
 
 /** Place and size of the button; its middle is level with the "..." of the list it leads to. */
 internal object BackButton {
@@ -25,8 +26,9 @@ internal object BackButton {
 
 /** The glass "<" at the top left of a city that was opened from the list. */
 @Composable
-internal fun BackToCitiesButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    PixelLiquidGlassCircleButton(
+internal fun BackToCitiesButton(ice: GlassIce?, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    FreezableGlassCircleButton(
+        ice = ice,
         size = BackButton.Size,
         onClick = onClick,
         modifier = modifier.semantics { contentDescription = "Back to your cities" }
