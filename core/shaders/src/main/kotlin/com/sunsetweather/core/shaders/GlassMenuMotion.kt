@@ -28,13 +28,13 @@ class SpringSpec(val frequency: Float, val damping: Float)
 object GlassMenuMotion {
     // The droplet. It falls out of the button faster than it grows, and overshoots on the way
     val OpenWidth = SpringSpec(18f, 0.77f)
-    val OpenHeight = SpringSpec(16.5f, 0.66f)
+    val OpenHeight = SpringSpec(15.5f, 0.65f)
     val OpenAcross = SpringSpec(19.5f, 0.81f)
-    val OpenDown = SpringSpec(24.5f, 0.61f)
-    val CloseWidth = SpringSpec(16.5f, 0.85f)
-    val CloseHeight = SpringSpec(18f, 0.85f)
-    val CloseAcross = SpringSpec(16f, 0.90f)
-    val CloseDown = SpringSpec(14f, 0.80f)
+    val OpenDown = SpringSpec(23.25f, 0.55f)
+    val CloseWidth = SpringSpec(12.75f, 0.68f)
+    val CloseHeight = SpringSpec(15f, 0.80f)
+    val CloseAcross = SpringSpec(12.5f, 0.78f)
+    val CloseDown = SpringSpec(14f, 0.70f)
 
     /** The first frame is already this many seconds in, so a tap is answered at once. */
     const val HeadStartSeconds = 0.006f
@@ -48,20 +48,37 @@ object GlassMenuMotion {
 
     // The button: swallowed at once, back as soon as the droplet has shrunk to [ButtonReturnsAt]
     val ButtonLeaves = SpringSpec(34f, 1f)
-    val ButtonReturns = SpringSpec(42f, 0.85f)
-    const val ButtonReturnsAt = 0.41f
+    val ButtonReturns = SpringSpec(38f, 1f)
+    const val ButtonReturnsAt = 0.48f
+
+    // Its glyph is gone well before the tip it leaves behind, and comes back with it
+    val GlyphLeaves = 0.60f..1f
+    val GlyphReturns = 0.25f..1f
 
     // A wide button is drawn in to a circle first, and spreads out again last
     val WideCollapses = SpringSpec(25f, 0.94f)
     val WideReturns = SpringSpec(13f, 0.795f)
 
-    // Recoil of the button, thrown away from the menu: the difference of two step responses
-    val RecoilLoose = SpringSpec(17f, 0.70f)
-    val RecoilTight = SpringSpec(18f, 1f)
-    const val RecoilDp = 52f
+    // Recoil of the button, thrown up from a menu below it: the difference of two step responses
+    val RecoilLoose = SpringSpec(17f, 0.50f)
+    val RecoilTight = SpringSpec(14f, 1f)
+    const val RecoilDp = 30f
+
+    /** Until the droplet is swallowed it holds the returning button back by a fifth of the way. */
+    const val ButtonHeld = 0.80f
 
     /** Reach of the liquid neck between the button and the droplet. */
     const val NeckDp = 34f
+
+    /** The share of that reach left when the button is nearly back, so a waist forms. */
+    const val NeckWaist = 0.55f
+
+    /**
+     * A closing droplet first raises its near corner towards the button. The button is still this
+     * small then, and grows out of that corner. By openness, so the first number is where it ends.
+     */
+    const val BudDp = 2f
+    val Bud = 0.45f..0.90f
 
     /** The button never gets further from the droplet than this part of [NeckDp], or the neck snaps. */
     const val NeckStretch = 0.38f
@@ -71,15 +88,18 @@ object GlassMenuMotion {
 
     // Openness at which each layer starts and finishes: first while opening, then while closing
     val RowsOpen = 0.28f..1f
-    val RowsClose = 0.52f..1f
+    val RowsClose = 0.55f..1f
     const val RowsCurveOpen = 1.3f
-    const val RowsCurveClose = 1.7f
+    const val RowsCurveClose = 2f
     val SharpenOpen = 0.72f..0.97f
     val SharpenClose = 0.70f..1f
     val FrostOpen = 0.45f..1f
-    val FrostClose = 0.84f..1f
-    val CornerOpen = 0.72f..1f
-    val CornerClose = 0.10f..0.45f
+    val FrostClose = 0.92f..1f
+    val CornerOpen = 0.60f..1f
+    val CornerClose = -1f..1f
+
+    /** Seconds the corners lag behind the size while opening. */
+    const val CornerSeconds = 0.04f
 
     /** The rim stops bending the rows here. */
     val WarpOpen = 0.95f..1f
@@ -97,14 +117,20 @@ object GlassMenuMotion {
     /** Seconds for the opening look to become the closing look, so a reversal does not jump. */
     const val TurnSeconds = 0.012f
 
-    /** Seconds for the pressed button's light to leave the droplet. */
+    /** The pressed button's light stays in the tip until it is this small. */
+    val Flush = 0.30f..0.65f
+
+    /** Seconds for that light to go out if the menu closes first. */
     const val FlushSeconds = 0.022f
 
     /** Close enough to the end to stop drawing frames. */
     const val Settled = 0.003f
 
-    /** Reduce Motion: a plain crossfade, in seconds. */
-    const val CrossfadeSeconds = 0.12f
+    /** The same for a droplet on its way back: from here on the button covers it. */
+    const val Swallowed = 0.012f
+
+    /** Reduce Motion: a plain crossfade, in seconds. With the last frame it stays below 150 ms. */
+    const val CrossfadeSeconds = 0.11f
 
     // The gesture
     const val HoldToOpenMs = 120L
@@ -131,7 +157,8 @@ class SpringValue(var value: Float, var velocity: Float = 0f) {
         }
     }
 
-    fun isAt(target: Float) = abs(value - target) < GlassMenuMotion.Settled && abs(velocity) < 0.05f
+    fun isAt(target: Float, within: Float = GlassMenuMotion.Settled) =
+        abs(value - target) < within && abs(velocity) < 17f * within
 
     fun jumpTo(target: Float) {
         value = target
@@ -163,6 +190,7 @@ class GlassMenuFrame {
     var buttonRadius = 0f
     /** 0 = swallowed, 1 = resting. */
     var buttonPresence = 1f
+    var glyph = 1f
     var droplet = Rect.Zero
     var dropletRadius = 0f
     var neck = 0f
@@ -179,6 +207,7 @@ class GlassMenuFrame {
     internal fun fadeAt(menu: Rect, radius: Float, amount: Float) {
         button = Rect.Zero
         buttonPresence = 0f
+        glyph = 0f
         droplet = menu
         dropletRadius = radius
         neck = 0f
@@ -211,6 +240,7 @@ class GlassMenuMorph {
     private var recoilScale = 0f
     private var warp = 1f
     private var fade = 0f
+    private var corner = 0f
 
     /** Reduce Motion: the menu fades in and out where it is. */
     var isCalm = false
@@ -256,6 +286,7 @@ class GlassMenuMorph {
         wide.jumpTo(1f - target)
         turn = 1f - target
         warp = 1f - target
+        corner = target
         flush = 0f
         recoilScale = 0f
     }
@@ -264,10 +295,19 @@ class GlassMenuMorph {
         get() {
             val target = if (isClosing) 0f else 1f
             if (isCalm) return fade == target
-            return size.isAt(target) && height.isAt(target) && across.isAt(target) && down.isAt(target) &&
+            val within = if (isClosing) GlassMenuMotion.Swallowed else GlassMenuMotion.Settled
+            return size.isAt(target, within) && height.isAt(target, within) &&
+                across.isAt(target, within) && down.isAt(target, within) &&
                 button.isAt(1f - target) && wide.isAt(1f - target) &&
-                (!isClosing || sinceClose > 0.45f)
+                (!isClosing || sinceClose > 0.5f)
         }
+
+    /** How far to move on for a frame that came [elapsed] seconds after the one before. */
+    fun stepFor(elapsed: Float, isFirst: Boolean): Float = when {
+        isCalm && !isFirst -> elapsed // A fade has nothing to skip, so slow frames must not stretch it
+        isFirst && !isCalm -> elapsed.coerceAtMost(GlassMenuMotion.FirstStepSeconds)
+        else -> elapsed.coerceAtMost(GlassMenuMotion.LongestStepSeconds)
+    }
 
     fun advance(seconds: Float) {
         val m = GlassMenuMotion
@@ -294,8 +334,13 @@ class GlassMenuMorph {
             recoilScale *= exp(-20f * seconds)
         }
         turn = mix(if (isClosing) 1f else 0f, turn, exp(-seconds / m.TurnSeconds))
-        flush *= exp(-seconds / m.FlushSeconds)
+        if (isClosing) flush *= exp(-seconds / m.FlushSeconds)
         warp = mix(1f - smooth(m.WarpOpen, size.value), warp, exp(-seconds / m.WarpSeconds))
+        corner = if (isClosing) {
+            mix(smooth(m.CornerClose, size.value), corner, exp(-seconds / m.TurnSeconds))
+        } else {
+            mix(smooth(m.CornerOpen, size.value), corner, exp(-seconds / m.CornerSeconds))
+        }
         if (isSettled) finish()
     }
 
@@ -337,7 +382,6 @@ class GlassMenuMorph {
         }
         frame.droplet = droplet
         val half = min(droplet.width, droplet.height) / 2f
-        val corner = byTurn(smooth(m.CornerOpen, s), smooth(m.CornerClose, s))
         // Never rounder than half the short side, or the shape would pop
         frame.dropletRadius = min(half, mix(half, toRadius, corner))
 
@@ -347,18 +391,22 @@ class GlassMenuMorph {
         } else {
             0f
         }
-        val away = from.center - to.center
-        val awayLength = max(hypot(away.x, away.y), 1f)
-        val rest = from.center + away * (recoil / awayLength)
+        val rest = from.center + Offset(0f, if (from.center.y > to.center.y) recoil else -recoil)
 
         val left = if (hasGlassButton) button.value.coerceIn(0f, 1.2f) else 0f
         // The last few pixels would only be a speck
         val presence = if (left * short / 2f < 3f * cell) 0f else left
         frame.buttonPresence = presence
+        fun shown(range: ClosedFloatingPointRange<Float>) =
+            ((presence - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f)
+        frame.glyph = byTurn(shown(m.GlyphLeaves), shown(m.GlyphReturns))
+        frame.flush = flush * smooth(m.Flush, presence)
         // The button leaves as a tip on the droplet's near corner and comes back out of it
         val toButton = rest - droplet.center
         val distance = hypot(toButton.x, toButton.y)
-        val radius = short / 2f * presence
+        val bud = if (hasGlassButton) turn * (1f - smooth(m.Bud, s)) else 0f
+        val radius = max(short / 2f * presence, m.BudDp * density * bud)
+        val neckReach = m.NeckDp * density * byTurn(1f, mix(1f, m.NeckWaist, smooth(0.45f..0.85f, presence)))
         // Where the line from the droplet to the button leaves the droplet
         var inside = 0f
         var outside = 1f
@@ -369,14 +417,16 @@ class GlassMenuMorph {
                 val at = droplet.center + toButton * middle
                 if (droplet.outlineDistance(at, frame.dropletRadius) > 0f) outside = middle else inside = middle
             }
-            reach = inside + (radius + m.NeckStretch * m.NeckDp * density) / max(distance, 1f)
-            inside = (inside - 0.8f * radius / max(distance, 1f)).coerceAtLeast(0f)
+            reach = inside + (radius + m.NeckStretch * neckReach) / max(distance, 1f)
+            // It rises from within, or its first trace would be a speck on the rim
+            val sunk = 3f * m.BudDp * density * turn * (1f - bud)
+            inside = (inside - (0.8f * radius + sunk) / max(distance, 1f)).coerceAtLeast(0f)
         } else {
             inside = 1f
         }
         // Leaving, it is pulled along at once; coming back, it grows where it belongs
-        val out = byTurn((presence - 0.35f) / 0.65f, presence * 1.5f).coerceIn(0f, 1f)
-        val centre = droplet.center + toButton * min(mix(inside, 1f, out), max(reach, inside))
+        val out = byTurn((presence - 0.35f) / 0.65f, presence * 2.4f).coerceIn(0f, 1f)
+        val centre = droplet.center + toButton * min(mix(inside, byTurn(1f, m.ButtonHeld), out), max(reach, inside))
         val spread = (from.width - short) / 2f * wide.value
         val spreadDown = (from.height - short) / 2f * wide.value
         frame.button = if (isClosing && isSettled) {
@@ -396,8 +446,9 @@ class GlassMenuMorph {
         // Long enough to bridge what is between them, gone when one is inside the other
         val apart = hypot(centre.x - droplet.center.x, centre.y - droplet.center.y)
         val gap = droplet.outlineDistance(centre, frame.dropletRadius) - radius
-        frame.neck = min(m.NeckDp * density, max(2.6f * radius, 2.6f * gap)) *
-            (apart / (0.6f * short)).coerceIn(0f, 1f) * (presence / 0.12f).coerceIn(0f, 1f)
+        val pulled = neckReach * bud * (1f - smooth(0.40f..0.80f, presence))
+        frame.neck = min(neckReach, max(max(2.6f * radius, 2.6f * gap), pulled)) *
+            (apart / (0.6f * short)).coerceIn(0f, 1f) * max((presence / 0.12f).coerceIn(0f, 1f), bud)
 
         frame.rowShift = Offset(
             snap(droplet.center.x - to.center.x),
@@ -410,11 +461,11 @@ class GlassMenuMorph {
         frame.warp = warp * byTurn(1f, m.WarpClosing)
         frame.frost = byTurn(smooth(m.FrostOpen, s), smooth(m.FrostClose, s))
         frame.platter = smooth(m.Platter, s)
-        frame.flush = flush
         frame.visibility = if (hasGlassButton) 1f else smooth(m.Dissolve, s)
         if (!isClosing && isSettled) {
             frame.rowShift = Offset.Zero
             frame.buttonPresence = 0f
+            frame.glyph = 0f
         }
     }
 }

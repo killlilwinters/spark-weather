@@ -150,8 +150,9 @@ half4 main(float2 fragCoord) {
     }
     float shift = -mix(0.62, 0.30, asButton) * inv * inv * inv * bevel;
     float2 q = snapped(c + bend + n * shift, px);
-    // Light splits only where it is bent, and only while the glass moves or is held
-    float split = (0.10 * uWarp + 0.05 * uGlow) * bevel * smoothstep(0.40, 0.12, u);
+    // Light splits only where it is bent and held. The iPhone's moving glass stays neutral, and over
+    // a dark gap a split shows as red and green patches
+    float split = 0.05 * uGlow * bevel * smoothstep(0.40, 0.12, u);
 
     float3 clear = float3(0.0);
     if (uSolid < 0.5 && (uFrost < 0.999 || asButton > 0.001)) {
@@ -169,13 +170,15 @@ half4 main(float2 fragCoord) {
     float3 col = float3(0.110, 0.157, 0.212);
     if (uSolid < 0.5 && asButton < 0.999) {
         float3 lin = clear;
-        if (uFrost > 0.001) {
+        // The rim is softer than the middle, so an edge folded into it is not cut out hard
+        float frost = max(uFrost, 0.9 * uPlatter * smoothstep(1.0, 0.25, u));
+        if (frost > 0.001) {
             float3 frosted = entry(q, 1.0).rgb;
             if (split > 0.25) {
                 frosted.r = entry(snapped(c + bend + n * (shift - split), px), 1.0).r;
                 frosted.b = entry(snapped(c + bend + n * (shift + split), px), 1.0).b;
             }
-            lin = mix(clear, frosted, uFrost);
+            lin = mix(clear, frosted, frost);
         }
         float y = clamp(dot(lin, LUMA), 0.0, 1.0);
         float eased = mix(0.105, uMaxLuma, y * (1.7 - 0.7 * y));
@@ -187,7 +190,9 @@ half4 main(float2 fragCoord) {
         if (uButtonFrost > 0.001) lin = mix(clear, entry(q, 1.0).rgb, uButtonFrost);
         float y = clamp(dot(lin, LUMA), 0.0, 1.0);
         float3 glass = stained(clearGlass(lin, y, uButtonMilk), y, uButtonTint, uButtonLuma);
-        glass += float3(0.27, 0.32, 0.43) * uFlush;
+        // The light of the press stays in the tip when the droplet drops out of it
+        float lit = mix(1.0, smoothstep(0.30, 0.50, isButton), smoothstep(0.0, 0.3, uPlatter));
+        glass += float3(0.27, 0.32, 0.43) * uFlush * lit;
         col = mix(col, glass, asButton);
     }
 
@@ -223,14 +228,7 @@ half4 main(float2 fragCoord) {
         if (pull < 0.5) {
             text = rowsAt(fragCoord - uRowShift);
         } else {
-            float2 at = c - uRowShift - n * pull;
-            text = rowsAt(at);
-            float fringe = 0.05 * pull;
-            if (fringe > 0.5 * px) {
-                half4 red = rowsAt(at - n * fringe);
-                half4 blue = rowsAt(at + n * fringe);
-                text = half4(red.r, text.g, blue.b, max(text.a, max(red.a, blue.a)));
-            }
+            text = rowsAt(c - uRowShift - n * pull);
         }
         text *= half(uRows * (1.0 - isButton));
         col = float3(text.rgb) + col * (1.0 - float(text.a));

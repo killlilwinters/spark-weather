@@ -98,6 +98,56 @@ class GlassMenuMorphTest {
         }
     }
 
+    /** Edges of the droplet in frames of the iPhone's closing menu, by ms since it began. */
+    @Test
+    fun `closing follows the frames of the iPhone`() {
+        val from = Rect(697.5f, 117f, 829.5f, 249f)
+        val to = Rect(70f, 118f, 818f, 1120f)
+        val seen = listOf(
+            Triple(58, 190f, 812f), Triple(75, 250f, 808f), Triple(100, 340f, 804f), Triple(117, 400f, 802f),
+            Triple(133, 456f, 798f), Triple(150, 506f, 797f), Triple(167, 550f, 795f), Triple(183, 590f, 794f),
+            Triple(200, 624f, 792f), Triple(217, 654f, 790f)
+        )
+        val morph = GlassMenuMorph().apply { open(); run(1.5f); close() }
+        var ms = 0
+        seen.forEach { (at, left, right) ->
+            while (ms < at) {
+                morph.advance(0.001f)
+                ms++
+            }
+            val frame = GlassMenuFrame().also { morph.shape(it, from, 66f, to, 96f, true, 1f, 3f) }
+            assertEquals("left at $at ms", left, frame.droplet.left, 14f)
+            assertEquals("right at $at ms", right, frame.droplet.right, 14f)
+            if (at in 58..117) assertEquals("no button yet at $at ms", 0f, frame.buttonPresence, 0.05f)
+            // It comes back from above and from the droplet's side, never from beyond its place
+            if (at >= 150) assertTrue("button at $at ms", frame.button.right <= from.right + 1f)
+        }
+    }
+
+    @Test
+    fun `the glyph has left before the droplet is clear of the button`() {
+        val morph = GlassMenuMorph().apply { open() }
+        assertTrue(morph.frame().glyph > 0.9f)
+        morph.advance(0.005f)
+        assertTrue(morph.frame().glyph in 0.6f..0.95f)
+        morph.advance(0.033f)
+        with(morph.frame()) {
+            assertEquals(0f, glyph, 0f)
+            assertTrue("the light of the press is still in the tip", flush > 0.5f && buttonPresence > 0.4f)
+        }
+        morph.advance(0.030f)
+        assertEquals(0f, morph.frame().flush, 0.05f)
+    }
+
+    @Test
+    fun `a menu without a glass button gets no tip`() {
+        val morph = GlassMenuMorph().apply { open(); run(1f); close() }
+        repeat(30) {
+            morph.advance(1 / 60f)
+            assertEquals(0f, morph.frame(glass = false).let { it.buttonPresence + it.button.width + it.neck }, 0f)
+        }
+    }
+
     @Test
     fun `with reduced motion the menu fades where it is`() {
         val morph = GlassMenuMorph().apply { isCalm = true; open(); run(0.05f) }
@@ -109,6 +159,19 @@ class GlassMenuMorphTest {
         assertTrue(morph.isSettled && morph.frame().visibility == 1f)
     }
 
+    @Test
+    fun `the calm fade takes 100 to 150 ms at any frame rate`() {
+        listOf(0.0167f, 0.025f, 0.033f, 0.045f).forEach { frame ->
+            val morph = GlassMenuMorph().apply { isCalm = true; open() }
+            var seconds = 0f
+            while (!morph.isSettled) {
+                morph.advance(morph.stepFor(frame, isFirst = seconds == 0f))
+                seconds += frame
+            }
+            assertTrue("$seconds s with frames of $frame s", seconds in 0.1f..0.15f)
+        }
+    }
+
     /** Uniforms at the times of the reference frames, for rendering the shader off the phone. */
     @Test
     fun `writes frames for side by side strips`() {
@@ -116,17 +179,19 @@ class GlassMenuMorphTest {
         val scale = System.getenv("MORPH_RECTS")?.split(",")?.map { it.toFloat() }
         val from = scale?.let { Rect(it[0], it[1], it[2], it[3]) } ?: button
         val to = scale?.let { Rect(it[4], it[5], it[6], it[7]) } ?: menu
+        val density = System.getenv("MORPH_DENSITY")?.toFloat() ?: 2.75f
+        val cell = System.getenv("MORPH_CELL")?.toFloat() ?: 2f
         val lines = StringBuilder()
         val morph = GlassMenuMorph()
         fun write(name: String, ms: Int) {
             val f = GlassMenuFrame()
-            morph.shape(f, from, 66f, to, 88f, true, 2f, 2.75f)
+            morph.shape(f, from, from.height / 2f, to, 32f * density, true, cell, density)
             lines.append(
                 listOf(
                     name, ms, f.button.left, f.button.top, f.button.right, f.button.bottom, f.buttonRadius,
                     f.buttonPresence, f.droplet.left, f.droplet.top, f.droplet.right, f.droplet.bottom,
                     f.dropletRadius, f.neck, f.rowShift.x, f.rowShift.y, f.rows, f.rowBlur, f.warp, f.frost,
-                    f.platter, f.flush, f.visibility
+                    f.platter, f.flush, f.visibility, f.glyph
                 ).joinToString(",")
             ).append('\n')
         }
