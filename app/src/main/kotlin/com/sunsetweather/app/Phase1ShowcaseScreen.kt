@@ -416,7 +416,6 @@ fun Phase1ShowcaseScreen(
                                 val snap = snapshotsById[loc.id] ?: DefaultLocations.fallbackSnapshot(loc)
                                 val hourlyItems = demoOverride?.let { SampleWeatherData.hourlyFor(it) } ?: snap.hourly
                                 val dailyItems = demoOverride?.let { SampleWeatherData.dailyFor(it) } ?: snap.daily
-                                val note = statusNotes[loc.id] ?: if (snap.isLive) "Live" else "Cached"
                                 val pageScrollState = rememberScrollState()
                                 val pinLine = remember(pageScrollState) { CardPinLine { pageScrollState.value } }
 
@@ -458,7 +457,7 @@ fun Phase1ShowcaseScreen(
                                     selectedTab = forecastTab,
                                     onSelectTab = { forecastTab = it },
                                     onOpenDetail = { openDetail = DetailRequest(forecastTab.detailMetric) },
-                                    items = hourlyItems,
+                                    hours = hourlyItems,
                                     sunEvents = if (demoOverride == null) snap.sunEvents else emptyList(),
                                     timezoneId = snap.location.timezoneId,
                                     useFahrenheit = prefs.useFahrenheit,
@@ -499,7 +498,9 @@ fun Phase1ShowcaseScreen(
                                     metrics = snap.current,
                                     astronomy = snap.astronomy,
                                     airQuality = snap.airQuality,
-                                    useFahrenheit = prefs.useFahrenheit,
+                                    daily = snap.daily,
+                                    sunEvents = snap.sunEvents,
+                                    timezoneId = snap.location.timezoneId,
                                     windUnit = prefs.windUnit,
                                     units = prefs.unitFormat(),
                                     normals = detailStore.todaysNormals(snap.location),
@@ -517,22 +518,14 @@ fun Phase1ShowcaseScreen(
                                 OpenInMapsRow(loc)
                                 Spacer(modifier = Modifier.height(20.dp))
 
-                                    Text(
-                                        text = if (demoOverride != null) {
-                                            "Demo Preview · ${demoOverride?.displayName}  ·  Tap Live in Lab"
-                                        } else if (isRefreshing) {
-                                            "Updating from Open-Meteo…"
-                                        } else {
-                                            "Open-Meteo · SunCalc · $note"
-                                        },
-                                        style = PixelTheme.typography.caption.copy(
-                                            color = if (accessibility.increaseContrast) {
-                                                PixelWeatherPalette.TextMuted
-                                            } else {
-                                                Color(0x99DDE7F2)
-                                            }
-                                        ),
-                                        textAlign = TextAlign.Center
+                                    DataCredits(
+                                        note = when {
+                                            demoOverride != null ->
+                                                "Demo Preview · ${demoOverride?.displayName}  ·  Tap Live in Lab"
+                                            isRefreshing -> "Updating from Open-Meteo…"
+                                            snap.isLive -> null
+                                            else -> statusNotes[loc.id] ?: "Cached"
+                                        }
                                     )
                                 }
                                 }

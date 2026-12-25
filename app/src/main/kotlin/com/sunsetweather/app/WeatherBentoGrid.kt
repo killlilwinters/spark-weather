@@ -24,7 +24,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -36,14 +35,13 @@ import com.sunsetweather.core.model.AirQualityInfo
 import com.sunsetweather.core.model.AstronomyInfo
 import com.sunsetweather.core.model.ClimateNormals
 import com.sunsetweather.core.model.CurrentWeatherMetrics
+import com.sunsetweather.core.model.DailyForecastItem
 import com.sunsetweather.core.model.DetailMetric
-import com.sunsetweather.core.model.PrecipUnit
+import com.sunsetweather.core.model.SunEvent
 import com.sunsetweather.core.model.WindUnit
-import com.sunsetweather.core.model.formatTemp
 import com.sunsetweather.core.shaders.LocalGlassBackdrop
 import com.sunsetweather.core.shaders.PinnedCardColumn
 import com.sunsetweather.core.shaders.PixelLiquidGlassCard
-import com.sunsetweather.core.shaders.PixelMoon3D
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.cos
@@ -55,7 +53,9 @@ internal fun WeatherBentoGrid(
     metrics: CurrentWeatherMetrics,
     astronomy: AstronomyInfo,
     airQuality: AirQualityInfo?,
-    useFahrenheit: Boolean,
+    daily: List<DailyForecastItem>,
+    sunEvents: List<SunEvent>,
+    timezoneId: String,
     windUnit: WindUnit,
     units: UnitFormat,
     normals: ClimateNormals?,
@@ -80,7 +80,7 @@ internal fun WeatherBentoGrid(
         BentoRow {
             FeelsLikeBentoCard(
                 metrics = metrics,
-                useFahrenheit = useFahrenheit,
+                units = units,
                 modifier = Modifier.weight(1f).opens(DetailMetric.CONDITIONS)
             )
             WindCompassBentoCard(
@@ -95,7 +95,12 @@ internal fun WeatherBentoGrid(
                 isSouthernHemisphere = isSouthernHemisphere,
                 modifier = Modifier.weight(1f).opens(DetailMetric.MOON)
             )
-            SunPathBentoCard(astronomy = astronomy, modifier = Modifier.weight(1f).opens(DetailMetric.SUN))
+            SunPathBentoCard(
+                astronomy = astronomy,
+                events = sunEvents,
+                timezoneId = timezoneId,
+                modifier = Modifier.weight(1f).opens(DetailMetric.SUN)
+            )
         }
         BentoRow {
             UvIndexBentoCard(metrics = metrics, modifier = Modifier.weight(1f).opens(DetailMetric.UV))
@@ -110,13 +115,18 @@ internal fun WeatherBentoGrid(
             )
         }
         BentoRow {
-            Precipitation24hBentoCard(metrics = metrics, units = units, modifier = Modifier.weight(1f).opens(DetailMetric.PRECIPITATION))
+            PrecipitationBentoCard(
+                todayMm = daily.getOrNull(0)?.amountMm,
+                tomorrowMm = daily.getOrNull(1)?.amountMm,
+                units = units,
+                modifier = Modifier.weight(1f).opens(DetailMetric.PRECIPITATION)
+            )
             VisibilityBentoCard(metrics = metrics, units = units, modifier = Modifier.weight(1f).opens(DetailMetric.VISIBILITY))
         }
         BentoRow {
             HumidityBentoCard(
                 metrics = metrics,
-                useFahrenheit = useFahrenheit,
+                units = units,
                 modifier = Modifier.weight(1f).opens(DetailMetric.HUMIDITY)
             )
             PressureBentoCard(metrics = metrics, units = units, modifier = Modifier.weight(1f).opens(DetailMetric.PRESSURE))
@@ -160,8 +170,6 @@ internal fun BentoHeader(iconType: String, title: String) {
 @Composable
 private fun AirQualityBentoCard(aqi: AirQualityInfo, modifier: Modifier = Modifier) {
     val typo = PixelTheme.typography
-    val px = LocalGlassBackdrop.current?.pixelSizePx ?: 2f
-    val fraction = (aqi.europeanAqi / 100f).coerceIn(0.02f, 0.98f)
     val detail = when {
         aqi.europeanAqi <= 20 -> "Air quality is clean with low particulate levels."
         aqi.europeanAqi <= 40 -> "Fair air quality suitable for outdoor activity."
@@ -185,16 +193,9 @@ private fun AirQualityBentoCard(aqi: AirQualityInfo, modifier: Modifier = Modifi
                 style = typo.metricValueLarge.copy(fontSize = 24.sp)
             )
             Spacer(modifier = Modifier.height(4.dp))
-            Text(text = detail, style = typo.caption)
+            Text(text = detail, style = MetricText.note)
             Spacer(modifier = Modifier.height(12.dp))
-            PixelSpectrumBar(
-                fraction = fraction,
-                colors = AqiGradientColors,
-                pixelSizePx = px,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(10.dp)
-            )
+            SpectrumBar(fraction = aqi.europeanAqi / 100f, colors = AqiGradientColors)
             Spacer(modifier = Modifier.height(10.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -209,144 +210,6 @@ private fun AirQualityBentoCard(aqi: AirQualityInfo, modifier: Modifier = Modifi
                     style = typo.caption.copy(color = PixelWeatherPalette.TextMuted)
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun UvIndexBentoCard(
-    metrics: CurrentWeatherMetrics,
-    modifier: Modifier = Modifier
-) {
-    val typo = PixelTheme.typography
-    val px = LocalGlassBackdrop.current?.pixelSizePx ?: 2f
-    val uvValue = String.format(Locale.US, "%.1f", metrics.uvIndex)
-    val uvPeak = String.format(Locale.US, "%.1f", metrics.uvMaxToday)
-    val fraction = (metrics.uvIndex / 11f).coerceIn(0.03f, 0.97f)
-
-    PixelLiquidGlassCard(
-        cornerRadius = 28.dp,
-        modifier = modifier.aspectRatio(1f)
-    ) {
-        PinnedCardColumn(
-            header = { BentoHeader(iconType = "uv", title = "UV INDEX") },
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            fillBody = true
-        ) {
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(text = uvValue, style = typo.metricValueLarge.copy(fontSize = 30.sp))
-            Text(
-                text = metrics.uvCategory,
-                style = typo.body.copy(color = PixelWeatherPalette.TextPrimary)
-            )
-            Spacer(modifier = Modifier.weight(1f))
-            PixelSpectrumBar(
-                fraction = fraction,
-                colors = UvGradientColors,
-                pixelSizePx = px,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(8.dp)
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "Peak today: $uvPeak",
-                style = typo.caption,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-@Composable
-private fun SunPathBentoCard(
-    astronomy: AstronomyInfo,
-    modifier: Modifier = Modifier
-) {
-    val typo = PixelTheme.typography
-    val px = LocalGlassBackdrop.current?.pixelSizePx ?: 2f
-    val isDaylight = astronomy.nowEpochSec in astronomy.sunriseEpochSec..astronomy.sunsetEpochSec
-    val title = if (isDaylight) "SUNSET" else "SUNRISE"
-    val primaryTime = if (isDaylight) astronomy.sunsetTime else astronomy.sunriseTime
-    val footerLabel = if (isDaylight) {
-        "Sunrise: ${astronomy.sunriseTime}"
-    } else {
-        "Sunset: ${astronomy.sunsetTime}"
-    }
-    val span = (astronomy.sunsetEpochSec - astronomy.sunriseEpochSec).coerceAtLeast(1L)
-    val dayProgress = ((astronomy.nowEpochSec - astronomy.sunriseEpochSec).toFloat() / span.toFloat())
-        .coerceIn(0f, 1f)
-
-    PixelLiquidGlassCard(
-        cornerRadius = 28.dp,
-        modifier = modifier.aspectRatio(1f)
-    ) {
-        PinnedCardColumn(
-            header = { BentoHeader(iconType = if (isDaylight) "sunset" else "sunrise", title = title) },
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            fillBody = true
-        ) {
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(text = primaryTime, style = typo.metricValueLarge.copy(fontSize = 26.sp))
-            Spacer(modifier = Modifier.height(6.dp))
-            Canvas(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-            ) {
-                val cell = px.coerceAtLeast(2f)
-                val w = size.width
-                val h = size.height
-                val horizonY = floor((h * 0.62f) / cell) * cell
-                val amp = h * 0.42f
-
-                // Horizon line
-                drawRect(
-                    color = Color(0x55FFFFFF),
-                    topLeft = Offset(0f, horizonY),
-                    size = Size(w, cell)
-                )
-
-                // Sinusoidal pixel-stepped solar curve
-                val cols = (w / cell).toInt().coerceAtLeast(1)
-                for (c in 0..cols) {
-                    val t = c.toFloat() / cols.toFloat()
-                    val yRaw = horizonY - sin(t * 2.0 * PI - PI * 0.5).toFloat() * amp
-                    val ySnap = floor(yRaw / cell) * cell
-                    val xSnap = c * cell
-                    val above = ySnap <= horizonY
-                    val dotColor = if (above) Color(0xCCEAF4FF) else Color(0x447C92A4)
-                    drawRect(
-                        color = dotColor,
-                        topLeft = Offset(xSnap, ySnap.coerceIn(0f, h - cell)),
-                        size = Size(cell, cell)
-                    )
-                }
-
-                // Current sun marker along the curve
-                val sunT = if (isDaylight) 0.25f + 0.50f * dayProgress else 0.08f
-                val sunX = floor((sunT * w) / cell) * cell
-                val sunYRaw = horizonY - sin(sunT * 2.0 * PI - PI * 0.5).toFloat() * amp
-                val sunY = (floor(sunYRaw / cell) * cell).coerceIn(cell, h - cell * 2f)
-                val dotR = cell * 2f
-                drawRect(
-                    color = if (isDaylight) Color(0x55FFE073) else Color(0x337CD4FF),
-                    topLeft = Offset(sunX - dotR, sunY - dotR),
-                    size = Size(dotR * 2f + cell, dotR * 2f + cell)
-                )
-                drawRect(
-                    color = if (isDaylight) Color(0xFFFFF4C2) else Color(0xFFD8ECFF),
-                    topLeft = Offset(sunX - cell, sunY - cell),
-                    size = Size(cell * 3f, cell * 3f)
-                )
-            }
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(text = footerLabel, style = typo.caption, maxLines = 1)
         }
     }
 }
@@ -439,256 +302,10 @@ private fun WindCompassBentoCard(
     }
 }
 
-@Composable
-private fun Precipitation24hBentoCard(
-    metrics: CurrentWeatherMetrics,
-    units: UnitFormat,
-    modifier: Modifier = Modifier
-) {
-    val typo = PixelTheme.typography
-    val formatted = units.precipAmount(metrics.precip24hMm)
-    val note = when {
-        metrics.precipMmHr >= 0.5f -> {
-            val places = if (units.precip == PrecipUnit.INCH) 2 else 1
-            "${UnitFormat.decimals(units.precipValue(metrics.precipMmHr), places)} ${units.precip.label}/h falling now"
-        }
-        metrics.precip24hMm >= 0.2f -> "Measured over the past 24h"
-        else -> "Dry conditions in the last 24h"
-    }
-
-    PixelLiquidGlassCard(
-        cornerRadius = 28.dp,
-        modifier = modifier.aspectRatio(1f)
-    ) {
-        PinnedCardColumn(
-            header = { BentoHeader(iconType = "drop", title = "PRECIPITATION") },
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            fillBody = true
-        ) {
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(text = formatted, style = typo.metricValueLarge.copy(fontSize = 28.sp))
-            Text(
-                text = "in last 24h",
-                style = typo.body.copy(color = PixelWeatherPalette.RainBlue)
-            )
-            Spacer(modifier = Modifier.weight(1f))
-            Text(text = note, style = typo.caption, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
-    }
-}
-
-@Composable
-private fun FeelsLikeBentoCard(
-    metrics: CurrentWeatherMetrics,
-    useFahrenheit: Boolean,
-    modifier: Modifier = Modifier
-) {
-    val typo = PixelTheme.typography
-    val diff = metrics.feelsLikeC - metrics.tempC
-    val note = when {
-        diff <= -2 -> "Wind makes it feel cooler."
-        diff >= 2 -> "Humidity makes it feel warmer."
-        else -> "Similar to the actual temperature."
-    }
-
-    PixelLiquidGlassCard(
-        cornerRadius = 28.dp,
-        modifier = modifier.aspectRatio(1f)
-    ) {
-        PinnedCardColumn(
-            header = { BentoHeader(iconType = "thermo", title = "FEELS LIKE") },
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            fillBody = true
-        ) {
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = formatTemp(metrics.feelsLikeC, useFahrenheit),
-                style = typo.metricValueLarge.copy(fontSize = 32.sp)
-            )
-            Spacer(modifier = Modifier.weight(1f))
-            Text(text = note, style = typo.caption, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
-    }
-}
-
-@Composable
-private fun HumidityBentoCard(
-    metrics: CurrentWeatherMetrics,
-    useFahrenheit: Boolean,
-    modifier: Modifier = Modifier
-) {
-    val typo = PixelTheme.typography
-    val dew = formatTemp(metrics.dewPointC, useFahrenheit)
-
-    PixelLiquidGlassCard(
-        cornerRadius = 28.dp,
-        modifier = modifier.aspectRatio(1f)
-    ) {
-        PinnedCardColumn(
-            header = { BentoHeader(iconType = "humidity", title = "HUMIDITY") },
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            fillBody = true
-        ) {
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "${metrics.humidityPct}%",
-                style = typo.metricValueLarge.copy(fontSize = 32.sp)
-            )
-            Spacer(modifier = Modifier.weight(1f))
-            Text(
-                text = "The dew point is $dew right now.",
-                style = typo.caption,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-@Composable
-private fun VisibilityBentoCard(
-    metrics: CurrentWeatherMetrics,
-    units: UnitFormat,
-    modifier: Modifier = Modifier
-) {
-    val typo = PixelTheme.typography
-    val valueStr = units.distanceText(metrics.visibilityKm)
-    val note = when {
-        metrics.visibilityKm >= 10f -> "Clear view of the horizon."
-        metrics.visibilityKm >= 4f -> "Light haze or precipitation."
-        else -> "Reduced visibility — fog or heavy rain."
-    }
-
-    PixelLiquidGlassCard(
-        cornerRadius = 28.dp,
-        modifier = modifier.aspectRatio(1f)
-    ) {
-        PinnedCardColumn(
-            header = { BentoHeader(iconType = "visibility", title = "VISIBILITY") },
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            fillBody = true
-        ) {
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(text = valueStr, style = typo.metricValueLarge.copy(fontSize = 28.sp))
-            Spacer(modifier = Modifier.weight(1f))
-            Text(text = note, style = typo.caption, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
-    }
-}
-
-@Composable
-private fun MoonPhaseBentoCard(
-    astronomy: AstronomyInfo,
-    isSouthernHemisphere: Boolean,
-    modifier: Modifier = Modifier
-) {
-    val typo = PixelTheme.typography
-    val px = LocalGlassBackdrop.current?.pixelSizePx ?: 2f
-
-    PixelLiquidGlassCard(
-        cornerRadius = 28.dp,
-        modifier = modifier.aspectRatio(1f)
-    ) {
-        PinnedCardColumn(
-            header = { BentoHeader(iconType = "moon", title = astronomy.moonPhaseName.uppercase(Locale.ENGLISH)) },
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            fillBody = true
-        ) {
-            PixelMoon3D(
-                phase = astronomy.moonPhase,
-                pixelSizePx = px,
-                isSouthernHemisphere = isSouthernHemisphere,
-                showAtmosphereGlow = true,
-                modifier = Modifier.fillMaxWidth().weight(1f)
-            )
-            Text(
-                text = "Moonset: ${astronomy.moonsetTime}",
-                style = typo.caption,
-                maxLines = 1,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-    }
-}
-
-@Composable
-private fun PixelSpectrumBar(
-    fraction: Float,
-    colors: List<Color>,
-    pixelSizePx: Float,
-    modifier: Modifier = Modifier
-) {
-    Canvas(modifier = modifier) {
-        val cell = pixelSizePx.coerceAtLeast(2f)
-        val h = size.height
-        val w = size.width
-        val stepCount = (w / (cell * 2f)).toInt().coerceAtLeast(1)
-        val segW = w / stepCount.toFloat()
-        for (i in 0 until stepCount) {
-            val t = i.toFloat() / (stepCount - 1).coerceAtLeast(1).toFloat()
-            val color = sampleRamp(colors, t)
-            drawRect(
-                color = color,
-                topLeft = Offset(i * segW, h * 0.2f),
-                size = Size(segW + 0.5f, h * 0.6f)
-            )
-        }
-
-        // Crisp ringed position marker dot
-        val cx = (w * fraction).coerceIn(h * 0.5f, w - h * 0.5f)
-        val r = h * 0.55f
-        drawRect(
-            color = Color(0xCC0A1118),
-            topLeft = Offset(cx - r - cell * 0.5f, h * 0.5f - r - cell * 0.5f),
-            size = Size((r + cell * 0.5f) * 2f, (r + cell * 0.5f) * 2f)
-        )
-        drawRect(
-            color = Color.White,
-            topLeft = Offset(cx - r + cell * 0.5f, h * 0.5f - r + cell * 0.5f),
-            size = Size((r - cell * 0.5f) * 2f, (r - cell * 0.5f) * 2f)
-        )
-    }
-}
-
-private fun sampleRamp(colors: List<Color>, t: Float): Color {
-    if (colors.isEmpty()) return Color.White
-    if (colors.size == 1) return colors[0]
-    val scaled = t.coerceIn(0f, 1f) * (colors.size - 1)
-    val idx = scaled.toInt().coerceIn(0, colors.size - 2)
-    val f = scaled - idx
-    val a = colors[idx]
-    val b = colors[idx + 1]
-    return Color(
-        red = a.red + (b.red - a.red) * f,
-        green = a.green + (b.green - a.green) * f,
-        blue = a.blue + (b.blue - a.blue) * f,
-        alpha = 1f
-    )
-}
-
 private val AqiGradientColors = listOf(
     Color(0xFF4CE07A),
     Color(0xFFFFE055),
     Color(0xFFFF9640),
     Color(0xFFE84A5F),
     Color(0xFF9A55E8)
-)
-
-private val UvGradientColors = listOf(
-    Color(0xFF4CE07A),
-    Color(0xFFFFE055),
-    Color(0xFFFF9640),
-    Color(0xFFE84A5F),
-    Color(0xFFB56BFF)
 )

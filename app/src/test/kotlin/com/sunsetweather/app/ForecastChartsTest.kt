@@ -52,10 +52,10 @@ class ForecastChartsTest {
     @Test
     fun clockTimesAreInTheCitysZone() {
         val noon = 1_798_200_000L // 12:00 UTC
-        assertEquals("12:00PM", clockLabel(noon, ZoneId.of("UTC")))
-        assertEquals("9:00PM", clockLabel(noon, ZoneId.of("Asia/Tokyo")))
-        assertEquals("12:00AM", clockLabel(noon + 12 * 3600, ZoneId.of("UTC")))
-        assertEquals("5:30PM", clockLabel(noon, ZoneId.of("Asia/Kolkata")))
+        assertEquals("12:00PM", clockLabel(noon, ZoneId.of("UTC"), is24Hour = false))
+        assertEquals("9:00PM", clockLabel(noon, ZoneId.of("Asia/Tokyo"), is24Hour = false))
+        assertEquals("12:00AM", clockLabel(noon + 12 * 3600, ZoneId.of("UTC"), is24Hour = false))
+        assertEquals("5:30PM", clockLabel(noon, ZoneId.of("Asia/Kolkata"), is24Hour = false))
     }
 
     @Test

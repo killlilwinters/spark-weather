@@ -56,44 +56,41 @@ internal fun AveragesBentoCard(
         val bounds = it.boundsInWindow()
         if (!seen && bounds.width > 0f && bounds.height > 0f) seen = true
     }
-    PixelLiquidGlassCard(cornerRadius = 28.dp, modifier = visibility.aspectRatio(1f)) {
-        PinnedCardColumn(
-            header = { BentoHeader(iconType = "chart", title = "AVERAGES") },
-            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 14.dp),
-            fillBody = true
-        ) {
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = when {
-                    delta == null -> NO_VALUE
-                    delta > 0 -> "+$delta°"
-                    delta < 0 -> "−${abs(delta)}°"
-                    else -> "0°"
-                },
-                style = typo.metricValueLarge.copy(fontSize = 28.sp)
-            )
-            Text(
-                text = when {
-                    delta == null -> if (loading) "Reading past years…" else "No comparison yet"
-                    delta > 0 -> "above average daily high"
-                    delta < 0 -> "below average daily high"
-                    else -> "the average daily high"
-                },
-                style = typo.caption.copy(color = PixelWeatherPalette.TextPrimary),
-                maxLines = 2
-            )
-            Spacer(modifier = Modifier.weight(1f))
-            AverageRow("Today", units.temp(todayHighC))
-            AverageRow("Average", units.temp(normals?.avgHighC))
-        }
+    MetricCard(icon = "chart", title = "AVERAGES", modifier = visibility) {
+        CardNumber(
+            when {
+                delta == null -> NO_VALUE
+                delta > 0 -> "+$delta°"
+                delta < 0 -> "−${abs(delta)}°"
+                else -> "0°"
+            }
+        )
+        Text(
+            text = when {
+                delta == null -> if (loading) "Reading past years…" else "No comparison yet"
+                delta > 0 -> "above average daily high"
+                delta < 0 -> "below average daily high"
+                else -> "the average daily high"
+            },
+            style = MetricText.note.copy(lineHeight = 20.sp),
+            maxLines = 2,
+            modifier = MetricCardStyle.Inset
+        )
+        Spacer(modifier = Modifier.weight(1f))
+        AverageRow("Today", units.temp(todayHighC))
+        AverageRow("Average", units.temp(normals?.avgHighC))
     }
 }
 
 @Composable
 private fun AverageRow(label: String, high: String) {
-    val typo = PixelTheme.typography
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(text = label, style = typo.caption, maxLines = 1, modifier = Modifier.weight(1f))
-        Text(text = "H:$high", style = typo.metricValue, maxLines = 1)
+    Row(modifier = MetricCardStyle.Inset.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = label,
+            style = MetricText.note.copy(color = PixelWeatherPalette.TextMuted),
+            maxLines = 1,
+            modifier = Modifier.weight(1f)
+        )
+        Text(text = "H:$high", style = MetricText.note, maxLines = 1)
     }
 }

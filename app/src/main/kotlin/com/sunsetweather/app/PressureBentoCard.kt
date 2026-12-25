@@ -88,7 +88,8 @@ internal fun PressureBentoCard(
             header = { BentoHeader(iconType = "pressure", title = "PRESSURE") },
             modifier = Modifier
                 .fillMaxSize()
-                .padding(CardPadding),
+                // The title at the height of the cards beside it; the gauge hangs from the lower edge
+                .padding(start = CardPadding, top = MetricCardStyle.Top, end = CardPadding, bottom = CardPadding),
             fillBody = true
         ) {
             BoxWithConstraints(modifier = Modifier.fillMaxWidth().weight(1f)) {
