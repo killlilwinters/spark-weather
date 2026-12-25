@@ -14,19 +14,21 @@ class SkyDiscTest {
 
     @Test
     fun theMoonIsAlwaysAtItsPlace() {
-        for (e in -900..-51) {
+        for (e in -900..200) {
             val disc = at(e / 10f, WeatherCondition.CLEAR_NIGHT)
             assertEquals(0.76f, disc.x, 0f)
             assertEquals(0.185f, disc.y, 0f)
             assertFalse(disc.isSun)
         }
         assertEquals(1f, at(-10f).light, 0f)
+        // Even right at the horizon, where a forecast may already say night
+        assertTrue(at(0f, WeatherCondition.CLEAR_NIGHT).light >= 0.4f)
     }
 
     @Test
     fun aLowSunSitsBetweenTheTextAndTheFirstCard() {
         // The header's text ends at 945 px of 2160 and the first card starts at 1188
-        for (e in 2..6) {
+        for (e in 5..7) {
             val sun = at(e.toFloat())
             assertTrue(sun.isSun && sun.light == 1f)
             assertTrue(sun.y - SkyDisc.RADIUS > 0.42f && sun.y + SkyDisc.RADIUS < 0.55f)
@@ -49,7 +51,7 @@ class SkyDiscTest {
         val path = (450 downTo -200).map { at(it / 10f) }
         path.zipWithNext { a, b ->
             assertTrue(hypot(a.x - b.x, a.y - b.y) * minOf(a.light, b.light) < 0.006f)
-            assertTrue(abs(a.light - b.light) < 0.06f)
+            assertTrue(abs(a.light - b.light) < 0.08f)
         }
         // They change places in the dark
         val handover = path.zipWithNext().single { (a, b) -> a.isSun != b.isSun }

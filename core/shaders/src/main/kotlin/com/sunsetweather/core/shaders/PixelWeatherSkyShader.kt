@@ -6,8 +6,8 @@ import android.graphics.RuntimeShader
 import android.graphics.Shader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import com.sunsetweather.core.model.WeatherCondition
 import com.sunsetweather.core.model.WeatherSceneState
-import kotlin.math.abs
 
 /**
  * Procedural weather sky shader evaluated natively at VIRTUAL PIXEL GRID resolution
@@ -36,7 +36,8 @@ uniform float uIsFog;
 uniform float uLightning;
 uniform float uMoonPhase;
 uniform float uTransition;
-uniform float uPrevMode; // 0=HEAVY_RAIN, 1=CLOUDY_NIGHT, 2=CLEAR_DAY, 3=SUNSET, 4=THUNDERSTORM, 5=SNOW, 6=FOG, 7=CLEAR_NIGHT
+uniform float3 uRamp[6];      // SkyRamp: the six tones of this sky, dark to light
+uniform float3 uPlainRamp[6]; // The same before a clear night darkens it
 uniform float4 uDisc;         // SkyDisc: x, y, light, 1 = sun or 0 = moon
 uniform shader uStars;        // StarField.map: r brightness, g star id, b clarity it appears at
 uniform float uClarity;       // nightClarity(): 1 = dark, clear night
@@ -122,68 +123,13 @@ float3 selectRamp6(float band, float3 c0, float3 c1, float3 c2, float3 c3, float
     return c5;
 }
 
-float3 applyWeatherPalette(float lum, float2 cell, float mode, float clarity) {
+// [plain] picks the ramp without the clear night's darkness, for the lit side of the moon
+float3 applyWeatherPalette(float lum, float2 cell, float plain) {
     // Pure 8x8 ordered Bayer threshold into 6 discrete tonal stops (zero smooth banding!)
-    float b = bayer8(cell);
-    float band = floor(clamp(lum, 0.0, 0.9999) * 5.0 + b);
-
-    // Default: Heavy Rain / Storm moody blue-slate ramp (matches 32352.png)
-    float3 c0 = float3(0.063, 0.102, 0.141); // #101A24
-    float3 c1 = float3(0.114, 0.173, 0.227); // #1D2C3A
-    float3 c2 = float3(0.180, 0.255, 0.322); // #2E4152
-    float3 c3 = float3(0.286, 0.373, 0.443); // #495F71
-    float3 c4 = float3(0.486, 0.573, 0.643); // #7C92A4
-    float3 c5 = float3(0.804, 0.863, 0.902); // #CDDCE6
-
-    if (abs(mode - 1.0) < 0.5 || abs(mode - 7.0) < 0.5) {
-        // Cloudy Night / Clear Night
-        c0 = float3(0.043, 0.071, 0.114); // #0B121D
-        c1 = float3(0.090, 0.141, 0.208); // #172435
-        c2 = float3(0.153, 0.227, 0.314); // #273A50
-        c3 = float3(0.263, 0.357, 0.451); // #435B73
-        c4 = float3(0.490, 0.584, 0.671); // #7D95AB
-        c5 = float3(0.851, 0.902, 0.949); // #D9E6F2
-        // A clear night is near black-blue, with a slightly violet navy lower down
-        c0 = mix(c0, float3(0.012, 0.018, 0.063), clarity); // #030510
-        c1 = mix(c1, float3(0.051, 0.057, 0.125), clarity); // #0D0F20
-        c2 = mix(c2, float3(0.114, 0.145, 0.247), clarity); // #1D253F
-        c3 = mix(c3, float3(0.208, 0.271, 0.404), clarity); // #354567
-        c4 = mix(c4, float3(0.420, 0.502, 0.624), clarity); // #6B809F
-    } else if (abs(mode - 2.0) < 0.5) {
-        // Sunny Day
-        c0 = float3(0.059, 0.208, 0.384); // #0F3562
-        c1 = float3(0.106, 0.333, 0.580); // #1B5594
-        c2 = float3(0.180, 0.478, 0.757); // #2E7AC1
-        c3 = float3(0.357, 0.655, 0.875); // #5BA7DF
-        c4 = float3(0.659, 0.847, 0.961); // #A8D8F5
-        c5 = float3(0.965, 0.980, 1.000); // #F6FAFF
-    } else if (abs(mode - 3.0) < 0.5) {
-        // Sunset
-        c0 = float3(0.149, 0.078, 0.129); // #261421
-        c1 = float3(0.369, 0.141, 0.180); // #5E242E
-        c2 = float3(0.620, 0.235, 0.184); // #9E3C2F
-        c3 = float3(0.839, 0.388, 0.208); // #D66335
-        c4 = float3(0.957, 0.616, 0.298); // #F49D4C
-        c5 = float3(1.000, 0.902, 0.600); // #FFE699
-    } else if (abs(mode - 5.0) < 0.5) {
-        // Snow
-        c0 = float3(0.149, 0.196, 0.247); // #26323F
-        c1 = float3(0.247, 0.310, 0.369); // #3F4F5E
-        c2 = float3(0.373, 0.439, 0.502); // #5F7080
-        c3 = float3(0.537, 0.604, 0.659); // #899AA8
-        c4 = float3(0.737, 0.788, 0.831); // #BCC9D4
-        c5 = float3(0.949, 0.969, 0.988); // #F2F7FC
-    } else if (abs(mode - 6.0) < 0.5) {
-        // Morning Mist / Fog (inspired by twitter_2135593746108387464_0.mp4)
-        c0 = float3(0.137, 0.169, 0.227); // #232B3A
-        c1 = float3(0.353, 0.243, 0.282); // #5A3E48
-        c2 = float3(0.580, 0.329, 0.341); // #945457
-        c3 = float3(0.769, 0.459, 0.400); // #C47566
-        c4 = float3(0.894, 0.659, 0.545); // #E4A88B
-        c5 = float3(0.988, 0.902, 0.780); // #FCE6C7
-    }
-
-    return selectRamp6(band, c0, c1, c2, c3, c4, c5);
+    float band = floor(clamp(lum, 0.0, 0.9999) * 5.0 + bayer8(cell));
+    float3 c = selectRamp6(band, uRamp[0], uRamp[1], uRamp[2], uRamp[3], uRamp[4], uRamp[5]);
+    if (plain <= 0.0) return c;
+    return mix(c, selectRamp6(band, uPlainRamp[0], uPlainRamp[1], uPlainRamp[2], uPlainRamp[3], uPlainRamp[4], uPlainRamp[5]), plain);
 }
 
 // Crisp diagonal rain streak layer (downward Y-down flow, per-column desynchronized speed & phase)
@@ -363,7 +309,7 @@ half4 main(float2 fragCoord) {
     skyLum = clamp(skyLum + skyFlash * (0.45 + 0.55 * dens), 0.0, 0.9999);
 
     // 4. Crisp 6-stop curated palette with 8x8 ordered Bayer dithering!
-    float3 col = applyWeatherPalette(skyLum, cell, uPrevMode, clear);
+    float3 col = applyWeatherPalette(skyLum, cell, 0.0);
 
     // 5. Crisp sun, or moon disc with real phase and near-side maria (hidden on heavy overcast storm/snow)
     float showDisc = (1.0 - step(0.62, uCloudCover)) * (1.0 - step(0.12, uPrecip)) * (1.0 - step(0.35, stormFactor)) * (1.0 - step(0.6, uIsSnow));
@@ -387,7 +333,7 @@ half4 main(float2 fragCoord) {
                 // Unlit side sinks just below the surrounding sky glow; maria stay faintly visible
                 discLum = mix(skyLum * (0.80 - 0.16 * mare), 0.98 - 0.30 * mare, lit);
             }
-            float3 discCol = applyWeatherPalette(discLum, cell, uPrevMode, clear * (1.0 - lit));
+            float3 discCol = applyWeatherPalette(discLum, cell, lit * step(0.001, clear));
             col = mix(col, discCol, discMask * (1.0 - dens * 0.25));
         }
     }
@@ -413,9 +359,11 @@ half4 main(float2 fragCoord) {
             starCol = mix(starCol, float3(1.0, 0.86, 0.72), step(0.93, tint));
             col = mix(col, starCol, clamp(starAlpha * tw * starVis * starHigh, 0.0, 0.96));
         }
-        float flare = max(starFlare(cell, uFlareA), starFlare(cell, uFlareB)) * starHigh;
-        float shine = max(flare, fallingStar(cell)) * starVis * clear;
-        if (shine > 0.01) col = mix(col, float3(0.94, 0.97, 1.0), clamp(shine, 0.0, 1.0));
+        if (uFlareA.z + uFlareB.z + uFallingTail.y > 0.0) {
+            float flare = max(starFlare(cell, uFlareA), starFlare(cell, uFlareB)) * starHigh;
+            float shine = max(flare, fallingStar(cell)) * starVis * clear;
+            if (shine > 0.01) col = mix(col, float3(0.94, 0.97, 1.0), clamp(shine, 0.0, 1.0));
+        }
     }
 
     // 7. Lightning bolt core on top of dithered clouds
@@ -483,6 +431,8 @@ class WeatherSkyShaderHolder {
     val upscaleShader = RuntimeShader(NEAREST_UPSCALE_AGSL)
     private val events = NightSkyEvents()
     private var stars: StarField? = null
+    private var rampOf: WeatherCondition? = null
+    private var rampClarity = 0f
 
     /** Scattered once per grid size, and uploaded once. */
     private fun starField(width: Int, height: Int): StarField {
@@ -527,7 +477,13 @@ class WeatherSkyShaderHolder {
         shader.setFloatUniform("uLightning", scene.lightningFlash)
         shader.setFloatUniform("uMoonPhase", scene.moonPhase)
         shader.setFloatUniform("uTransition", transitionProgress)
-        shader.setFloatUniform("uPrevMode", abs(scene.condition.ordinal.toFloat()))
+        val clarity = nightClarity(scene)
+        if (scene.condition != rampOf || clarity != rampClarity) {
+            rampOf = scene.condition
+            rampClarity = clarity
+            shader.setFloatUniform("uRamp", SkyRamp.of(scene.condition, clarity))
+            shader.setFloatUniform("uPlainRamp", SkyRamp.of(scene.condition, 0f))
+        }
         drawScope.drawRect(brush = brush)
     }
 }

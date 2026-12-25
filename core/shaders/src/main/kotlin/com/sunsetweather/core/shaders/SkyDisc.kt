@@ -1,5 +1,6 @@
 package com.sunsetweather.core.shaders
 
+import com.sunsetweather.core.model.WeatherCondition
 import com.sunsetweather.core.model.WeatherSceneState
 import com.sunsetweather.core.shaders.SkyMath.mix
 import com.sunsetweather.core.shaders.SkyMath.smoothstep
@@ -24,8 +25,11 @@ class SkyDisc private constructor(val x: Float, val y: Float, val light: Float, 
 
         const val RADIUS = 0.056f
 
-        /** The sun's elevation, in degrees, at which the sun is gone and the moon starts to show. */
-        private const val HANDOVER = -5f
+        /** Sunrise and sunset, in degrees: the sun is gone, and the moon starts to show. */
+        private const val HORIZON = -0.8f
+
+        /** How much of the moon shows in the last and first light of a night. */
+        private const val PALE_MOON = 0.4f
 
         fun of(scene: WeatherSceneState): SkyDisc {
             val elevation = scene.solarElevationDeg
@@ -35,9 +39,14 @@ class SkyDisc private constructor(val x: Float, val y: Float, val light: Float, 
             // Under a closed sky there is no disc, only the place the clouds are lit from
             val open = 1f - smoothstep(0.55f, 0.85f, scene.cloudCover)
 
-            if (elevation <= HANDOVER) {
-                val risen = 1f - smoothstep(-9f, HANDOVER, elevation)
-                return SkyDisc(MOON_X, MOON_Y, maxOf(risen, 1f - open), isSun = false)
+            // A forecast can call it night a little before or after the horizon is crossed. Then it
+            // is night here too, and the moon is where it always is.
+            val isNight = scene.condition == WeatherCondition.CLEAR_NIGHT ||
+                scene.condition == WeatherCondition.PARTLY_CLOUDY_NIGHT
+            if (isNight || elevation <= HORIZON) {
+                val risen = 1f - smoothstep(-5f, HORIZON, elevation)
+                val light = if (isNight) mix(PALE_MOON, 1f, risen) else risen
+                return SkyDisc(MOON_X, MOON_Y, maxOf(light, 1f - open), isSun = false)
             }
 
             // High by day, at the moon's place in fog, rain and storms
@@ -50,8 +59,8 @@ class SkyDisc private constructor(val x: Float, val y: Float, val light: Float, 
             // First to the right, then down past the text, and a little further as it sets
             val right = (1f - smoothstep(16f, 32f, elevation)) * open
             val down = (1f - smoothstep(6f, 26f, elevation)) * open
-            val sinking = 0.10f * (1f - smoothstep(HANDOVER, 2f, elevation)) * open
-            val shown = smoothstep(HANDOVER, -1f, elevation)
+            val sinking = 0.10f * (1f - smoothstep(HORIZON, 5f, elevation)) * open
+            val shown = smoothstep(HORIZON, 1.5f, elevation)
             return SkyDisc(
                 x = mix(dayX, LOW_SUN_X, right),
                 y = mix(dayY, LOW_SUN_Y, down) + sinking,
