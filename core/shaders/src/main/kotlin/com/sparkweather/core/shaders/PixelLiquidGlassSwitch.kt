@@ -185,9 +185,10 @@ internal class GlassSwitchMotion(isOn: Boolean) {
 
 /**
  * An on/off switch. At rest it is a solid thumb on a track, a few plain rectangles without a shader.
- * Touched, dragged or on its way, the thumb lifts into a clear lens that stands proud of the track and
- * pulls the track's edge in towards its centre. The track takes its new colour as the thumb arrives,
- * also under a finger that has not let go; the setting itself changes once, on release.
+ * Touched, dragged or on its way, the thumb lifts into a clear lens that stands proud of the track,
+ * makes it narrower inside and stretches it out to the lens' left and right ends. The track takes its
+ * new colour as the thumb arrives, also under a finger that has not let go; the setting itself
+ * changes once, on release.
  *
  * It takes 48 dp of height for the finger; the track in it is 28 dp high.
  */
@@ -381,7 +382,8 @@ private fun DrawScope.drawSwitch(
 
 /**
  * The switch while its thumb is up. It knows its own track, so it needs no recording of what is
- * below: the lens samples the track further OUT than where it is seen, which draws the edge inwards.
+ * below. Above and below, the lens samples the track further OUT than where it is seen, which draws the
+ * edge inwards; at its left and right ends further IN, which stretches the track out to the rim.
  */
 internal const val GLASS_SWITCH_AGSL = """
 uniform float2 uTrackCenter;  // Local px, like all lengths here
@@ -439,17 +441,20 @@ half4 main(float2 fragCoord) {
     float2 n = shape.yz;
     float u = 1.0 - clamp(depth / bevel, 0.0, 1.0);
     float shift = 0.8 * R * uGlass * u * sqrt(u);
-    // Wavelengths part by the shift itself, so there is no colour where nothing bends, and none is
-    // ever taken from further in than straight below. As on the segmented pill only the caps split
-    // light, blue leading at the top left and bottom right.
+    // 0 above and below, 1 at the ends, where the lens reaches in as the selector and the sliders do
+    float sideways = 1.0 - n.y * n.y * n.y * n.y;
+    float bend = shift * mix(1.0, -0.35, sideways);
+    // Wavelengths part by no more than the bend itself, so there is no colour where nothing bends, and
+    // none is ever bent the other way. As on the segmented pill only the caps split light, blue
+    // leading at the top left and bottom right.
     float2 q = p / uLensHalf;
     float side = clamp(-3.0 * q.x * q.y, -1.0, 1.0) * n.x * n.x;
-    float delta = 6.0 * uDispersion * shift * side;
-    half4 r = track(at + n * max(shift - delta, 0.0));
-    half4 g = track(at + n * shift);
-    half4 b = track(at + n * max(shift + delta, 0.0));
-    half4 rg = track(at + n * max(shift - 0.5 * delta, 0.0));
-    half4 gb = track(at + n * max(shift + 0.5 * delta, 0.0));
+    float delta = clamp(6.0 * uDispersion * shift * side, -abs(bend), abs(bend));
+    half4 r = track(at + n * (bend - delta));
+    half4 g = track(at + n * bend);
+    half4 b = track(at + n * (bend + delta));
+    half4 rg = track(at + n * (bend - 0.5 * delta));
+    half4 gb = track(at + n * (bend + 0.5 * delta));
     // Five samples, so that the colours run into each other
     half3 cover = half3(0.6 * r.a + 0.4 * rg.a, 0.4 * g.a + 0.3 * (rg.a + gb.a), 0.6 * b.a + 0.4 * gb.a);
     half3 light = half3(0.6 * r.r + 0.4 * rg.r, 0.4 * g.g + 0.3 * (rg.g + gb.g), 0.6 * b.b + 0.4 * gb.b);
