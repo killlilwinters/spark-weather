@@ -19,15 +19,18 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.TileMode
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.pixelweather.core.designsystem.PixelTheme
 import com.pixelweather.core.designsystem.PixelTinyIcon
 import com.pixelweather.core.shaders.PixelLiquidGlassCircleButton
 
 internal val DetailHeaderHeight = 64.dp
+
+/** How far past the close button the glass can look. */
+private val LensMargin = 8.dp
 
 /**
  * Close button, icon and title, over a frosted strip that fades in as [scrolled] content passes
@@ -41,8 +44,15 @@ internal fun DetailHeader(
     scrolled: () -> Int,
     onClose: () -> Unit
 ) {
+    // Effects run over everything their source draws, so each gets a clipped copy of just the content
+    // under it. Fed the whole sheet, they cost tens of milliseconds whenever anything in it moved.
     val frost = rememberGraphicsLayer()
-    LaunchedEffect(frost) { frost.renderEffect = BlurEffect(18f, 18f, TileMode.Clamp) }
+    val lens = rememberGraphicsLayer()
+    LaunchedEffect(frost, lens) {
+        frost.renderEffect = BlurEffect(18f, 18f, TileMode.Clamp)
+        frost.clip = true
+        lens.clip = true
+    }
     val cell = LocalPixelCell.current
 
     Box(modifier = Modifier.fillMaxWidth().height(DetailHeaderHeight)) {
@@ -51,11 +61,15 @@ internal fun DetailHeader(
                 .fillMaxWidth()
                 .height(DetailHeaderHeight)
                 .drawBehind {
+                    // Same top left corner as the content, so the button needs no other offset
+                    val side = DetailHeaderHeight.roundToPx() + LensMargin.roundToPx()
+                    lens.record(size = IntSize(side, side)) { drawLayer(glass.layer) }
+
                     val amount = (scrolled() / 24.dp.toPx()).coerceIn(0f, 1f)
                     if (amount <= 0f) return@drawBehind
                     frost.record { drawLayer(glass.layer) }
                     frost.alpha = amount
-                    clipRect { drawLayer(frost) }
+                    drawLayer(frost)
                     drawRect(DetailColors.Sheet, alpha = 0.7f * amount)
                     drawRect(
                         DetailColors.Divider,
@@ -77,7 +91,7 @@ internal fun DetailHeader(
         PixelLiquidGlassCircleButton(
             onClick = onClose,
             size = 44.dp,
-            customBackdropLayer = glass.layer,
+            customBackdropLayer = lens,
             customBackdropRootOrigin = glass.origin(),
             pixelSizePxOverride = glass.pixelSizePx,
             tintAmountOverride = glass.tintAmount,

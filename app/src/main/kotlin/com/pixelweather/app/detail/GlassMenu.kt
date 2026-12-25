@@ -3,7 +3,6 @@ package com.pixelweather.app.detail
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -139,7 +138,7 @@ private fun MenuPanel(spec: MenuSpec, glass: SheetGlass, onDismiss: () -> Unit) 
             modifier = Modifier
                 .fillMaxWidth()
                 // Enough body that text behind the glass never competes with the labels
-                .background(Color(0xEB232A35), pixelRounded(24.dp))
+                .pixelBackground(Color(0xEB232A35), 24.dp)
                 .verticalScroll(rememberScrollState())
                 .padding(vertical = 8.dp)
         ) {

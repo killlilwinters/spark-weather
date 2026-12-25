@@ -1,7 +1,6 @@
 package com.pixelweather.app.detail
 
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
@@ -19,7 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -77,13 +75,13 @@ private fun DayCell(day: DetailDay, selected: Boolean, modifier: Modifier, onCli
         Box(
             modifier = Modifier
                 .size(36.dp)
-                .clip(pixelRounded(18.dp))
-                .background(
-                    when {
+                .pixelBackground(
+                    color = when {
                         !selected -> Color.Transparent
                         isToday -> DetailColors.Accent
                         else -> Color(0xFFF4F8FF)
-                    }
+                    },
+                    radius = 18.dp
                 ),
             contentAlignment = Alignment.Center
         ) {

@@ -31,10 +31,9 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -45,10 +44,10 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
 
 /**
  * Position of the sheet. [hidden] is the fraction of its height it is pushed down: 0 = fully open,
@@ -163,18 +162,29 @@ internal fun DetailSheetShell(
                 .onSizeChanged { state.heightPx = it.height.toFloat().coerceAtLeast(1f) }
                 .graphicsLayer {
                     translationY = (state.hidden * size.height / cell).roundToInt() * cell
+                    // Its own surface, so the corners can be erased from it
+                    compositingStrategy = CompositingStrategy.Offscreen
                 }
                 .drawWithCache {
-                    val path = steppedPath(size, 34.dp.toPx(), cell, roundBottom = false)
-                    val shifted = Path().apply { addPath(path, Offset(0f, cell)) }
+                    val insets = cornerInsets(34.dp.toPx(), cell)
                     onDrawWithContent {
-                        clipPath(path) {
-                            drawRect(surface)
-                            this@onDrawWithContent.drawContent()
-                            // One-cell highlight along the top edge: the rim minus itself shifted down
-                            clipPath(shifted, ClipOp.Difference) {
-                                drawRect(Color(0x30FFFFFF), size = Size(size.width, 40.dp.toPx()))
-                            }
+                        drawRect(surface)
+                        drawContent()
+                        insets.forEachIndexed { row, inset ->
+                            if (inset <= 0f) return@forEachIndexed
+                            val corner = Size(inset, cell)
+                            drawRect(Color.Black, Offset(0f, row * cell), corner, blendMode = BlendMode.Clear)
+                            drawRect(Color.Black, Offset(size.width - inset, row * cell), corner, blendMode = BlendMode.Clear)
+                        }
+                        // One-cell highlight along the top edge, stepping down the corners
+                        val top = insets.firstOrNull() ?: 0f
+                        drawRect(Rim, Offset(top, 0f), Size(size.width - 2 * top, cell))
+                        for (row in 1..insets.size) {
+                            val outer = insets.getOrElse(row) { 0f }
+                            val step = insets[row - 1] - outer
+                            if (step <= 0f) continue
+                            drawRect(Rim, Offset(outer, row * cell), Size(step, cell))
+                            drawRect(Rim, Offset(size.width - outer - step, row * cell), Size(step, cell))
                         }
                     }
                 }
@@ -240,3 +250,4 @@ private fun sheetScrollConnection(state: DetailSheetState) = object : NestedScro
 }
 
 private val Scrim = Color(0xFF0B0E12)
+private val Rim = Color(0x30FFFFFF)

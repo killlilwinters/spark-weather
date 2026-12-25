@@ -6,7 +6,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,7 +20,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -61,7 +59,7 @@ internal fun LoadingSkeleton(message: String = "Loading…") {
 
 @Composable
 private fun SkeletonBlock(modifier: Modifier) {
-    Box(modifier.clip(pixelRounded(10.dp)).background(DetailColors.Card))
+    Box(modifier.pixelBackground(DetailColors.Card, 10.dp))
 }
 
 /** Nothing could be loaded at all. */
@@ -90,8 +88,7 @@ internal fun StaleBanner(message: String, busy: Boolean, onRetry: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 6.dp)
-            .clip(pixelRounded(14.dp))
-            .background(DetailColors.Card)
+            .pixelBackground(DetailColors.Card, 14.dp)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -109,8 +106,7 @@ internal fun StaleBanner(message: String, busy: Boolean, onRetry: () -> Unit) {
 private fun PillButton(label: String, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .clip(pixelRounded(16.dp))
-            .background(DetailColors.CardRaised)
+            .pixelBackground(DetailColors.CardRaised, 16.dp)
             .clickable(interactionSource = null, indication = null, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 8.dp)
     ) {

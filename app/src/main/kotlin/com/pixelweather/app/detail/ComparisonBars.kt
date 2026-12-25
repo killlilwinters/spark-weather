@@ -1,7 +1,6 @@
 package com.pixelweather.app.detail
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -14,7 +13,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -59,8 +57,7 @@ private fun ComparisonBar(label: String, fraction: Float, value: String, fill: C
                 modifier = Modifier
                     .width(width)
                     .height(24.dp)
-                    .clip(pixelRounded(6.dp))
-                    .background(fill),
+                    .pixelBackground(fill, 6.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
                 Text(

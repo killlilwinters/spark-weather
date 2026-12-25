@@ -70,8 +70,7 @@ internal fun DetailCard(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
-            .clip(pixelRounded(18.dp))
-            .background(DetailColors.Card)
+            .pixelBackground(DetailColors.Card, 18.dp)
             .padding(padding),
         content = content
     )
@@ -107,7 +106,7 @@ internal fun PixelDivider() {
 
 @Composable
 internal fun PixelDot(color: Color, size: androidx.compose.ui.unit.Dp = 10.dp) {
-    Spacer(modifier = Modifier.size(size).clip(pixelRounded(size / 2)).background(color))
+    Spacer(modifier = Modifier.size(size).pixelBackground(color, size / 2))
 }
 
 /** Label on the left, value on the right, with the label wrapping if it has to. */
@@ -150,8 +149,7 @@ internal fun SegmentedToggle(
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
             .height(36.dp)
-            .clip(pixelRounded(18.dp))
-            .background(DetailColors.Card)
+            .pixelBackground(DetailColors.Card, 18.dp)
             .padding(3.dp)
     ) {
         val segment = maxWidth / options.size
@@ -160,8 +158,7 @@ internal fun SegmentedToggle(
                 .offset { IntOffset((position * segment.toPx()).roundToInt(), 0) }
                 .width(segment)
                 .fillMaxHeight()
-                .clip(pixelRounded(15.dp))
-                .background(DetailColors.CardRaised)
+                .pixelBackground(DetailColors.CardRaised, 15.dp)
         )
         Row {
             options.forEachIndexed { index, label ->
