@@ -69,9 +69,10 @@ private fun hasHdrHeadroom(context: Context, display: Display): Boolean {
 /** The headroom that suits [scene], or 1 when nothing in it gives off light. */
 internal fun desiredHeadroom(scene: WeatherSceneState): Float {
     val disc = SkyDisc.of(scene)
-    val bright = scene.condition.isStorm || disc.isShown && disc.isSun && disc.light > 0f
+    val bright = disc.isShown && disc.isSun && disc.light > 0f
     val night = disc.isShown && !disc.isSun || nightClarity(scene) > 0.05f
     return when {
+        scene.condition.isStorm -> LightLevel.STORM_HEADROOM
         bright -> LightLevel.BRIGHT_HEADROOM
         night -> LightLevel.NIGHT_HEADROOM
         else -> 1f

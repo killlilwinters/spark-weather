@@ -489,7 +489,7 @@ private fun GlassPreview(scene: WeatherSceneState, pixelSizePx: Float, tintAmoun
     val blurSource = rememberGraphicsLayer()
     val blurred = rememberGraphicsLayer()
     val sharp = rememberGraphicsLayer()
-    val sky = remember { WeatherSkyShaderHolder() }
+    val sky = remember { WeatherSkyShaderHolder(hasLightning = false) }
     var origin by remember { mutableStateOf(Offset.Zero) }
     val backdrop = remember(tintAmount, cell, origin) {
         LiquidGlassBackdropState(lowRes, blurred, sharp, cell, tintAmount, isDark = true).also {

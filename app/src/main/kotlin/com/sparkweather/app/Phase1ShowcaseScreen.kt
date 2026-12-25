@@ -54,6 +54,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -122,6 +123,7 @@ import com.sparkweather.core.model.PixelScale
 import com.sparkweather.core.model.WindUnit
 import com.sparkweather.core.model.formatTemp
 import com.sparkweather.core.shaders.HoistedBackdropHost
+import com.sparkweather.core.shaders.LightningControl
 import com.sparkweather.core.shaders.GlassTouchState
 import com.sparkweather.core.shaders.PixelLiquidGlassControl
 import com.sparkweather.core.shaders.PixelLiquidGlassPanel
@@ -381,6 +383,19 @@ internal fun Phase1ShowcaseScreen(
         if (testC != null) CityCold(ThawedGlass.inLab(cityId), testC)
         else CityCold(cityId, snapshotsById[cityId]?.frostTemperatureC())
     }
+    // A bolt is felt only on a city's own screen at rest: not under a sheet or the map, in the list,
+    // between two cities, or while the window is behind something
+    val thunder = rememberThunderHaptics()
+    val isInFront by rememberUpdatedState(LocalWindowInfo.current.isWindowFocused)
+    val lightning = remember(pagerState, thunder) {
+        LightningControl().apply {
+            mayBeFelt = {
+                isInFront && openDetail == null && !showMap && !showUnits && !showSettings &&
+                    transitionState.showDetailLayer && !pagerState.isScrollInProgress
+            }
+            onStroke = thunder::play
+        }
+    }
     val hdrLight = rememberHdrLight(
         isEnabled = prefs.hdrEnabled,
         scene = scene,
@@ -487,6 +502,7 @@ internal fun Phase1ShowcaseScreen(
                     gravity = gravity,
                     gravityEffects = prefs.gravityEffects,
                     stretch = stretch,
+                    lightning = lightning,
                     scrollableContent = {
                         // White text over a bright daytime sky needs the sky turned down
                         if (accessibility.increaseContrast) {
@@ -762,6 +778,8 @@ internal fun Phase1ShowcaseScreen(
                         labPose = it
                         gravity.override = it
                     },
+                    onStrikeBolt = lightning::strikeBolt,
+                    onFlashCloud = lightning::flashCloud,
                     onPixelSizeChange = { px ->
                         scope.launch { prefsRepo.setPixelSizePx(px) }
                     },
@@ -807,6 +825,8 @@ private fun ShaderTuningSheet(
     onPixelSizeChange: (Float) -> Unit,
     pose: ScreenGravity.Pose?,
     onPoseChange: (ScreenGravity.Pose?) -> Unit,
+    onStrikeBolt: () -> Unit,
+    onFlashCloud: () -> Unit,
     motionReducedBySystem: Boolean,
     onReduceTransparency: (Boolean) -> Unit,
     onReduceMotion: (Boolean) -> Unit,
@@ -865,6 +885,14 @@ private fun ShaderTuningSheet(
                             onClick = { onSelectCondition(item) }
                         )
                     }
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(text = "Lightning (under a thunderstorm sky)", style = typo.caption)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    LabChip("Bolt", active = false, onClick = onStrikeBolt)
+                    LabChip("Cloud flash", active = false, onClick = onFlashCloud)
                 }
             }
 

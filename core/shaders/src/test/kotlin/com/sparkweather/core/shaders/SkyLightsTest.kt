@@ -7,12 +7,20 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SkyLightsTest {
-    private fun SkyLights.at(scene: WeatherSceneState, t: Float = 0f, headroom: Float = 1f) = apply {
-        update(SkyFrame().apply { set(scene) }, FallingStar(), 540f, 1080f, t, headroom, bolts = scene.condition.isStorm)
+    private fun SkyLights.at(scene: WeatherSceneState, headroom: Float = 1f, strike: StrikeGlint? = null) = apply {
+        update(SkyFrame().apply { set(scene) }, FallingStar(), 540f, 1080f, headroom, strike)
     }
 
-    private fun lights(condition: WeatherCondition, t: Float = 0f, headroom: Float = 1f) =
-        SkyLights().at(condition.toSceneState(), t, headroom)
+    private fun lights(condition: WeatherCondition, headroom: Float = 1f, strike: StrikeGlint? = null) =
+        SkyLights().at(condition.toSceneState(), headroom, strike)
+
+    /** A bolt straight down the middle of the left half. */
+    private fun bolt(level: Float) = StrikeGlint().apply {
+        this.level = level
+        x = 0.25f
+        y = 0.5f
+        path = FloatArray(42) { if (it % 2 == 0) 0.25f else it / 2 / 20f }
+    }
 
     @Test
     fun theMoonLightsTheGlassFromItsPlace() {
@@ -38,11 +46,33 @@ class SkyLightsTest {
 
     @Test
     fun lightningLightsTheGlassOnlyWhileItFlashes() {
-        // The bolt shows in the last 9 % of each 3.125 s
-        assertEquals(0f, lights(WeatherCondition.THUNDERSTORM, t = 1f).lightning.level, 0f)
-        assertTrue(lights(WeatherCondition.THUNDERSTORM, t = 2.87f, headroom = 2.5f).lightning.level > 1.5f)
-        assertEquals(0f, lights(WeatherCondition.CLEAR_DAY, t = 2.87f).lightning.level, 0f)
-        for (i in 0..40) assertTrue(SkyLights.boltX(i * 3.2f) in 0.22f..0.78f)
+        assertEquals(0f, lights(WeatherCondition.THUNDERSTORM).lightning.level, 0f)
+        assertEquals(0f, lights(WeatherCondition.THUNDERSTORM, strike = bolt(0f)).lightning.level, 0f)
+        assertTrue(lights(WeatherCondition.THUNDERSTORM, headroom = 2.5f, strike = bolt(1f)).lightning.level > 1.5f)
+        // Never above white in SDR
+        assertEquals(1f, lights(WeatherCondition.THUNDERSTORM, strike = bolt(1f)).lightning.level, 0f)
+        assertEquals(0.5f, lights(WeatherCondition.THUNDERSTORM, strike = bolt(0.5f)).lightning.level, 1e-5f)
+    }
+
+    @Test
+    fun eachGlassTakesTheStretchOfTheBoltNearestToIt() {
+        val lights = lights(WeatherCondition.THUNDERSTORM, strike = bolt(1f))
+        val light = SkyLights.Light()
+        // A card the bolt passes behind: where it goes in at the top, not somewhere inside
+        lights.lightningBeside(0.05f, 0.6f, 0.95f, 0.8f, 0.5f, light)
+        assertEquals(0.25f, light.x, 0f)
+        assertEquals(0.55f, light.y, 1e-5f)
+        assertEquals(1f, light.level, 0f)
+        // A button beside the bolt: the channel at its own height
+        lights.lightningBeside(0.7f, 0.88f, 0.9f, 0.94f, 0.5f, light)
+        assertEquals(0.25f, light.x, 0f)
+        assertEquals(0.9f, light.y, 1e-5f)
+        // A flash in the cloud has one place for all glass
+        val flash = lights(WeatherCondition.THUNDERSTORM, strike = StrikeGlint().apply { level = 0.2f; x = 0.6f; y = 0.2f })
+        flash.lightningBeside(0.05f, 0.6f, 0.95f, 0.8f, 0.5f, light)
+        assertEquals(0.6f, light.x, 0f)
+        assertEquals(0.2f, light.y, 0f)
+        assertEquals(0.2f, light.level, 1e-5f)
     }
 
     @Test
@@ -51,7 +81,7 @@ class SkyLightsTest {
         val scene = WeatherCondition.CLEAR_NIGHT.toSceneState()
         lights.at(scene)
         val first = lights.revision
-        for (i in 1..200) lights.at(scene, t = i / 26f)
+        for (i in 1..200) lights.at(scene)
         assertEquals(first, lights.revision)
         lights.at(scene, headroom = 1.5f)
         assertTrue(lights.revision != first)

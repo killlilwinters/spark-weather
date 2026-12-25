@@ -117,6 +117,20 @@ In a city below 0 °C (`tempExactC`, unrounded and never the displayed unit) the
 - A pull far beyond a tap breaks the ice. `ThawedGlass` remembers it per city and button until the process ends, and never on disk.
 - An unknown temperature is no frost. To test, Display Lab sets a temperature for the ice of the last city seen, and for nothing else.
 
+### Lightning
+
+A thunderstorm mostly flashes inside its clouds; about one strike in five is a bolt (`StormSchedule`).
+
+- **A bolt grows.** `StepLeader` grows it from a seed the way a stepped leader does: tips advance together, fork and keep apart. On screen it is a snap: the leader comes down in uneven steps for 100 to 150 ms, the return stroke races up from the ground and is the brightest moment by far, branches go out first, and some bolts flicker once or twice down the channel alone. All of it is over in about half a second (`StrikeTimeline`). Every cell knows when the leader and the stroke reach it (`BoltRaster`), so drawing only compares with a time and no branch is there before its fork.
+- **Made once per strike, never per frame.** `SkyLightning` has the channel and its light made on another thread before the strike is due (`StrikeArt`). `CloudScatter` works out how the clouds scatter it, on a coarse map: a line light, Beer-Lambert, Henyey-Greenstein and octaves for multiple scattering. The shader only multiplies by its own cloud density and the stroke's brightness.
+- **`CloudField` repeats the shader's clouds in Kotlin.** Change `sampleCloudDens` and it must follow.
+- **A storm between two strikes costs what any sky does.** Lightning's shader code is in `SkyLightningShader.kt` and goes into a second copy of the sky (`withStrikes`), drawn only while something is lit. Add to it there, at the `//@strike:` marks, never to the plain sky.
+- **Limits.** Never more than three rises of light in a second (`MOST_PULSES`, `MIN_QUIET_S`) and never a white screen: the sky goes up to `STRIKE_PEAK` only where the light reaches. The channel comes down beside the header (`KeepClear.HEADER`), and the cloud right behind it is held back (`keepReadable`). None under Reduce Motion, and none begins while the weather changes.
+- **Glass** takes the stretch of the channel nearest to each piece (`SkyLights.lightningBeside`). No glass shader knows of bolts.
+- **Felt** is only a bolt, with its return stroke, on a city's own screen at rest (`LightningControl.mayBeFelt`). It is one strong kick and a short fading rumble (`ThunderScore`), never a knock per flicker, played by `ThunderHaptics` with what `HapticMeans` finds: primitives, else amplitudes, else one long buzz and ever shorter ones. Use `HapticMeans` for new effects too, and never choose by phone model.
+- **HDR.** A storm asks for `STORM_HEADROOM` for as long as it lasts, never per strike. The channel's core takes all of it (`LightLevel.LIGHTNING`), branches less by their current, and the other lights of that sky keep their usual room.
+- Display Lab strikes a bolt or a cloud flash on demand.
+
 ### Menus
 
 Every menu grows out of its button and shrinks back into it, and the button is hidden meanwhile. To add one:
