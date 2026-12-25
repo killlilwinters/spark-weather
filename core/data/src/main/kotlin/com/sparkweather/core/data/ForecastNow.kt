@@ -21,6 +21,9 @@ import kotlin.math.roundToInt
  * the present hour. Nothing here asks the network.
  */
 
+/** How many hours from the present a reading hands on, out of the days of them that are stored. */
+const val SHOWN_HOURS = 24
+
 /** How long the fetched "current" values are preferred over the forecast for the present hour. */
 const val CURRENT_VALID_MS = 60 * 60_000L
 
@@ -71,7 +74,8 @@ private fun WeatherSnapshot.momentAt(nowMs: Long): Moment {
  * snapshot as fetched, not on an earlier reading of it.
  *
  * Hours and days that are over are gone, and the first of each is "Now" and "Today" in the city's
- * zone. Once the days have run out too the result is not live: an empty sky without any figure.
+ * zone; of the hours, [SHOWN_HOURS] are left. Once the days have run out too the result is not live:
+ * an empty sky without any figure.
  */
 fun WeatherSnapshot.readAt(
     nowMs: Long,
@@ -107,7 +111,7 @@ fun WeatherSnapshot.readAt(
     }
 
     val zone = moment.firstHour.zone
-    val hours = hourly.drop(moment.hour).mapIndexed { offset, item ->
+    val hours = hourly.drop(moment.hour).take(SHOWN_HOURS).mapIndexed { offset, item ->
         val start = moment.hourStartSec(item, moment.hour + offset)
         val timed = item.copy(
             time = if (offset == 0) "Now" else hourLabel(Instant.ofEpochSecond(start).atZone(zone)),

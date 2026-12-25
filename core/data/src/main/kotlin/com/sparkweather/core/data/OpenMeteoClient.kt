@@ -166,9 +166,9 @@ class OpenMeteoClient(
 
         val zone = zoneOrUtc(forecast.timezone?.ifBlank { null } ?: location.timezoneId)
         val offset = forecast.utcOffsetSeconds?.let(ZoneOffset::ofTotalSeconds)
-        val hourlyItems = ArrayList<HourlyForecastItem>(24)
-        val endIdx = minOf(startIdx + 24, hourlyDto.time.size)
-        for (i in startIdx until endIdx) {
+        // Every hour that came, so a stored forecast lasts as long as its days do. See [readAt]
+        val hourlyItems = ArrayList<HourlyForecastItem>(hourlyDto.time.size - startIdx)
+        for (i in startIdx until hourlyDto.time.size) {
             val hCode = hourlyDto.weatherCode.getOrElse(i) { cur.weatherCode }
             val hIsDay = hourlyDto.isDay.getOrElse(i) { cur.isDay } == 1
             val hPrecip = hourlyDto.precipitation.getOrElse(i) { 0f }

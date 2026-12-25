@@ -160,18 +160,16 @@ internal fun HourlyForecastCard(
             modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
             header = { HourlyHeader(selectedTab, onSelectTab, useFahrenheit, windUnit) }
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(HourlyBodyHeight)
-                    .clickable(
-                        interactionSource = null,
-                        indication = null,
-                        onClickLabel = "open the details",
-                        onClick = onOpenDetail
-                    )
-                    .horizontalScroll(scroll)
-            ) {
+            val body = Modifier
+                .fillMaxWidth()
+                .height(HourlyBodyHeight)
+                .clickable(
+                    interactionSource = null,
+                    indication = null,
+                    onClickLabel = "open the details",
+                    onClick = onOpenDetail
+                )
+            if (items.isEmpty()) NoHours(body) else Box(modifier = body.horizontalScroll(scroll)) {
                 AnimatedContent(targetState = selectedTab, transitionSpec = { tabFade() }, label = "hourlyTab") { tab ->
                     when (tab) {
                         ForecastTab.CONDITIONS -> ConditionsStrip(
@@ -185,6 +183,18 @@ internal fun HourlyForecastCard(
                 }
             }
         }
+    }
+}
+
+/** In place of the strip once the stored forecast has no hour left. The card stays for its selector. */
+@Composable
+private fun NoHours(modifier: Modifier) {
+    Box(contentAlignment = Alignment.Center, modifier = modifier.padding(horizontal = CardPadding)) {
+        Text(
+            text = "The saved hourly forecast has ended.",
+            style = PixelTheme.typography.body.copy(color = PixelWeatherPalette.TextMuted),
+            textAlign = TextAlign.Center
+        )
     }
 }
 

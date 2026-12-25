@@ -129,7 +129,7 @@ The stretch, highlight, haptics, cancelling and Reduce Motion then come for free
 ## Data and wording
 
 - **Never show invented data.** A missing value is "--" or an honest empty state, and cached or demo data is labelled as such.
-- **A stored forecast is read for the present** (`ForecastNow.kt`, `readAt`), by the app and the widgets alike, so nothing on screen reads a fetched snapshot directly. Past hours and days drop out; current conditions older than `CURRENT_VALID_MS` come from that hour of the forecast, and what the hourly forecast lacks is null and shows "--". The app moves on at each return and on the hour (`PresentForecast.kt`), between swipes and without any request.
+- **A stored forecast is read for the present** (`ForecastNow.kt`, `readAt`), by the app and the widgets alike, so nothing on screen reads a fetched snapshot directly. All downloaded hours are stored, and `readAt` hands on the next `SHOWN_HOURS`. Past hours and days drop out; current conditions older than `CURRENT_VALID_MS` come from that hour of the forecast, and what the hourly forecast lacks is null and shows "--". The app moves on at each return and on the hour (`PresentForecast.kt`), between swipes and without any request.
 - Every measurement goes through `UnitFormat` and follows the user's units. For differences use `tempDifference` and `precipDifference`, so they match the rounded figures on screen.
 - Clock times follow the phone's 12/24-hour setting and the city's time zone.
 - Lightning on the map is shown only where and when the hourly forecast's `weather_code` is a thunderstorm (95 to 99) and there is precipitation to light up. A place without a code has no storm.

@@ -5,6 +5,11 @@ import com.sparkweather.core.model.HourlyIconKind
 import com.sparkweather.core.model.SavedLocation
 import com.sparkweather.core.model.WeatherCondition
 import com.sparkweather.core.model.WeatherSnapshot
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -72,7 +77,8 @@ class ForecastNowTest {
     @Test
     fun withinTheHourNothingChanges() {
         val snapshot = fetched(losAngeles, "2026-12-25T16:05")
-        assertEquals(snapshot, snapshot.readAt(epochMs(losAngeles, "2026-12-25T16:50")))
+        val shown = snapshot.readAt(epochMs(losAngeles, "2026-12-25T16:50"))
+        assertEquals(snapshot.copy(hourly = snapshot.hourly.take(SHOWN_HOURS)), shown)
     }
 
     @Test
@@ -162,8 +168,60 @@ class ForecastNowTest {
     }
 
     @Test
+    fun allDownloadedHoursAreStoredAndADaysWorthHandedOn() {
+        val snapshot = fetched(losAngeles, "2026-12-25T16:05")
+        // From 4PM on the first of ten days to 11PM on the last
+        assertEquals(10 * 24 - 16, snapshot.hourly.size)
+        assertEquals(SHOWN_HOURS, snapshot.readAt(snapshot.fetchedAtEpochMs).hourly.size)
+
+        val daysLater = snapshot.readAt(epochMs(losAngeles, "2026-12-30T09:10"), day)
+        assertEquals(SHOWN_HOURS, daysLater.hourly.size)
+        assertEquals(listOf("Now", "10AM"), daysLater.labels(2))
+        assertEquals(daysLater.hourly[0].tempC, daysLater.current.tempC)
+
+        val lastEvening = snapshot.readAt(epochMs(losAngeles, "2027-01-03T22:30"), night)
+        assertEquals(listOf("Now", "11PM"), lastEvening.hourly.map { it.time })
+    }
+
+    /** As stored by versions that kept 24 hours and none of the fields that stand in for the present. */
+    private fun WeatherSnapshot.asStoredBefore(): WeatherSnapshot {
+        val json = Json {
+            encodeDefaults = true
+            ignoreUnknownKeys = true
+        }
+        val added = setOf("wmoCode", "tempExactC", "humidityPct", "pressureHpa", "uvIndex", "uvMax", "isOutdated")
+        fun strip(element: JsonElement): JsonElement = when (element) {
+            is JsonObject -> JsonObject(element.filterKeys { it !in added }.mapValues { strip(it.value) })
+            is JsonArray -> JsonArray(element.map(::strip))
+            else -> element
+        }
+        val day = copy(hourly = hourly.take(24))
+        val tree = json.encodeToJsonElement(WeatherSnapshot.serializer(), day).jsonObject
+        // The current conditions had these already
+        val old = JsonObject(tree.mapValues { (key, value) -> if (key == "current") value else strip(value) })
+        return json.decodeFromString(WeatherSnapshot.serializer(), old.toString())
+    }
+
+    @Test
+    fun aForecastStoredWith24HoursStillLoads() {
+        val old = fetched(losAngeles, "2026-12-25T16:05").asStoredBefore()
+        assertEquals(24, old.hourly.size)
+        assertNull(old.hourly[0].wmoCode)
+        assertNull(old.daily[0].uvMax)
+        assertEquals(99, old.readAt(epochMs(losAngeles, "2026-12-25T16:30")).current.tempC)
+
+        val laterThatDay = old.readAt(epochMs(losAngeles, "2026-12-26T15:00"), day)
+        assertEquals(listOf("Now"), laterThatDay.hourly.map { it.time })
+        val nextEvening = old.readAt(epochMs(losAngeles, "2026-12-26T17:00"), night)
+        assertTrue(nextEvening.isLive)
+        assertTrue(nextEvening.hourly.isEmpty())
+        assertEquals(9, nextEvening.daily.size)
+    }
+
+    @Test
     fun pastTheStoredHoursOnlyTheDaysAreLeft() {
-        val shown = fetched(losAngeles, "2026-12-25T16:05").readAt(epochMs(losAngeles, "2026-12-26T17:00"), night)
+        val full = fetched(losAngeles, "2026-12-25T16:05")
+        val shown = full.copy(hourly = full.hourly.take(24)).readAt(epochMs(losAngeles, "2026-12-26T17:00"), night)
         assertTrue(shown.isLive)
         assertTrue(shown.isOutdated)
         assertTrue(shown.hourly.isEmpty())
