@@ -171,7 +171,7 @@ class GlassDropPreview {
 
     private fun save(image: BufferedImage, name: String) {
         val file = File(out, "$name-${pixelSize.toInt()}px.png")
-        file.parentFile.mkdirs()
+        file.parentFile?.mkdirs()
         ImageIO.write(image, "png", file)
     }
 

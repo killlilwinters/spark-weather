@@ -202,6 +202,8 @@ fun HoistedBackdropHost(
     gravity: ScreenGravity = rememberScreenGravity(),
     /** With the screen turned to the ground, rain and snow land on the inside of the glass, see [GlassDrops]. */
     waterDroplets: Boolean = true,
+    /** How the scrollable content stretches at its ends, so that rain and snow stay on its cards. */
+    stretch: SceneStretch? = null,
     scrollableContent: @Composable BoxScope.() -> Unit,
     overlayChrome: @Composable BoxScope.() -> Unit
 ) {
@@ -471,13 +473,14 @@ fun HoistedBackdropHost(
                     lean = lean,
                     gravity = gravity,
                     isPaused = isPaused,
-                    modifier = Modifier.matchParentSize(),
+                    modifier = Modifier.matchParentSize().stretchesWithPages(stretch),
                     hits = drops
                 )
             }
 
             // Water on the inside of the screen. It refracts the sceneLayer, as the chrome does,
-            // and lies under the chrome, which stays as clear to read and to touch as ever.
+            // and lies under the chrome, which stays as clear to read and to touch as ever. It is
+            // on the glass and not on the pages: it does not stretch with them.
             if (drops != null) {
                 GlassDropOverlay(
                     drops = drops,
