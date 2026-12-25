@@ -137,9 +137,9 @@ internal data class BeaufortForce(val force: Int, val name: String, val fromMs: 
 
 internal val BeaufortScale: List<BeaufortForce> = listOf(
     "Calm" to 0f, "Light air" to 0.5f, "Light breeze" to 1.6f, "Gentle breeze" to 3.3f,
-    "Moderate breeze" to 5.5f, "Fresh breeze" to 8f, "Strong breeze" to 10.8f, "Near gale" to 13.9f,
+    "Moderate breeze" to 5.5f, "Fresh breeze" to 8f, "Strong breeze" to 10.8f, "High wind" to 13.9f,
     "Gale" to 17.2f, "Strong gale" to 20.8f, "Storm" to 24.5f, "Violent storm" to 28.5f,
-    "Hurricane force" to 32.7f
+    "Hurricane-force" to 32.7f
 ).mapIndexed { force, (name, from) -> BeaufortForce(force, name, from) }
 
 /** Speeds are classed after rounding to a tenth, which is how the table states its limits. */

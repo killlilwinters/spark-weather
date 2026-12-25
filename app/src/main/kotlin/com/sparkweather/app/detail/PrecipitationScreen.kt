@@ -19,6 +19,9 @@ private const val LIGHT_LIMIT_MM = 2.5f
 private const val MODERATE_LIMIT_MM = 7.6f
 private const val HEAVY_TOP_MM = 20f
 
+/** Room for "100%". The two charts of the precipitation sheet share it, so their hours line up. */
+internal val PercentAxisWidth = 46.dp
+
 /** Maps mm per hour onto three equal bands, so drizzle is still visible beside a downpour. */
 private fun intensityHeight(mm: Float): Float = when {
     mm <= 0f -> 0f
@@ -43,16 +46,14 @@ internal fun SheetContext.precipitationPage(day: DetailDay): HourlyPage {
             value = units.precipAmount(total),
             caption = if (snowy) "Total for the day, with some snow" else "Total for the day"
         ),
-        scrubbed = { i ->
-            val hour = day.hours.getOrNull(i)
+        scrubbed = { at ->
+            val index = at.toInt()
+            val hour = day.hours.getOrNull(index)
             val snow = hour?.snowCm ?: 0f
             Headline(
                 value = units.precipAmount(hour?.precipMm),
-                caption = if (snow > 0f) {
-                    "${timeAt(day, i)} · ${units.snowDepth(snow)} snow"
-                } else {
-                    "${timeAt(day, i)} · in this hour"
-                }
+                caption = if (snow > 0f) "Snow: ${units.snowDepth(snow)}" else "",
+                time = timeAt(day, index.toFloat())
             )
         },
         chart = ChartSpec(
@@ -60,11 +61,12 @@ internal fun SheetContext.precipitationPage(day: DetailDay): HourlyPage {
             min = 0f,
             max = 3f,
             bars = ChartBars(values) { i ->
-                if (day.hours[i].isMostlySnow()) 0xFFF2F7FF.toInt() else 0xFF45D6F7.toInt()
+                if (day.hours[i].isMostlySnow()) 0xFFFFFFFF.toInt() else 0xFF41D7FA.toInt()
             },
             levels = listOf(ChartTick(3f, "Heavy"), ChartTick(2f, "Moderate"), ChartTick(1f, "Light")),
             yTicks = listOf(ChartTick(0f, "")),
             xTicks = xTicks(day),
+            axisWidth = PercentAxisWidth,
             now = day.nowPosition(nowSec)
         ),
         emptyMessage = "No precipitation data for this day".takeIf { values.all { it.isNaN() } }
@@ -72,40 +74,59 @@ internal fun SheetContext.precipitationPage(day: DetailDay): HourlyPage {
 }
 
 @Composable
-internal fun ChanceOfPrecipitationSection(ctx: SheetContext, day: DetailDay) {
-    val scrub = remember(day.date) { ScrubState() }
-    val values = remember(ctx.data, day.date) { ctx.series(day) { it.precipChancePct?.toFloat() } }
-    val spec = remember(ctx.data, day.date, ctx.nowSec, ctx.is24Hour) {
+private fun rememberChanceChart(ctx: SheetContext, day: DetailDay) =
+    remember(ctx.data, day.date, ctx.nowSec, ctx.is24Hour) {
         ChartSpec(
             slots = day.hours.size.coerceAtLeast(1),
             min = 0f,
-            max = 100f,
+            // The rule over it stands a little above a certain hundred
+            max = 120f,
             lines = listOf(
-                ChartLine(values, solid(0xFF45D6F7), width = 2.5f, fill = ChartFill(intArrayOf(0x7045D6F7, 0x2045D6F7)))
+                ChartLine(
+                    ctx.series(day) { it.precipChancePct?.toFloat() }, solid(0xFF41D7FA), width = 2f, smooth = false,
+                    fill = ChartFill(intArrayOf(0xFF23434C.toInt()))
+                )
             ),
+            hatched = true,
+            axisWidth = PercentAxisWidth,
             yTicks = (0..5).map { ChartTick(it * 20f, "${it * 20}%") },
             xTicks = ctx.xTicks(day),
             now = day.nowPosition(ctx.nowSec)
         )
     }
 
+@Composable
+internal fun ChanceOfPrecipitationSection(ctx: SheetContext, day: DetailDay, slide: DaySlide) {
+    val scrub = remember(day.date) { ScrubState() }
+    val values = remember(ctx.data, day.date) { ctx.series(day) { it.precipChancePct?.toFloat() } }
     val chance = day.precipChancePct ?: day.hours.span { it.precipChancePct?.toFloat() }?.max?.value?.roundToInt()
     val name = ctx.summaries.dayName(day)
-    val index = scrub.index
-    // Lined up with the chart under it rather than with the cards
-    SectionTitle(
+    ChartTitle(
         "Chance of Precipitation",
-        subtitle = if (index >= 0) {
-            "${ctx.timeAt(day, index)}: ${day.hours.getOrNull(index)?.precipChancePct?.let { "$it%" } ?: NO_VALUE}"
+        subtitle = "$name's chance: ${chance?.let { "$it%" } ?: NO_VALUE}",
+        reading = if (!scrub.isActive) {
+            null
         } else {
-            "$name's chance: ${chance?.let { "$it%" } ?: NO_VALUE}"
-        },
-        inset = SheetMargin + 4.dp
+            {
+                val value = curveAt(values, scrub.position, smooth = false)
+                ScrubReadout(
+                    Headline(
+                        value = if (value.isNaN()) NO_VALUE else "${value.roundToInt()}%",
+                        caption = "",
+                        time = ctx.timeAt(day, scrub.position)
+                    ),
+                    scrub,
+                    PercentAxisWidth
+                )
+            }
+        }
     )
-    Box(Modifier.fillMaxWidth().padding(horizontal = SheetMargin)) {
-        PixelChart(spec = spec, scrub = scrub, plotHeight = 180.dp)
+    slide.Charts { shown ->
+        Box(Modifier.fillMaxWidth().padding(horizontal = SheetMargin)) {
+            PixelChart(spec = rememberChanceChart(ctx, shown), scrub = scrub, plotHeight = 215.dp)
+        }
     }
-    Footnote("The chance for a whole day is usually higher than for any single hour in it.")
+    Footnote("The chance for a whole day is usually higher than for each hour.")
 }
 
 @Composable
@@ -114,6 +135,8 @@ internal fun PrecipitationTotalsSection(ctx: SheetContext, day: DetailDay) {
     DetailCard {
         if (day.dayOffset == 0) {
             TotalsBlock(ctx, "LAST 24 HOURS", ctx.data.last24h(ctx.nowSec), minCount = 20)
+            Spacer(Modifier.height(12.dp))
+            PixelDivider()
             Spacer(Modifier.height(12.dp))
             TotalsBlock(ctx, "NEXT 24 HOURS", ctx.data.next24h(ctx.nowSec), minCount = 20)
         } else {
@@ -134,22 +157,13 @@ private fun TotalsBlock(ctx: SheetContext, title: String?, hours: List<HourPoint
 }
 
 @Composable
-internal fun PrecipitationSections(ctx: SheetContext, day: DetailDay) {
-    ChanceOfPrecipitationSection(ctx, day)
+internal fun PrecipitationSections(ctx: SheetContext, day: DetailDay, slide: DaySlide) {
+    ChanceOfPrecipitationSection(ctx, day, slide)
     PrecipitationTotalsSection(ctx, day)
     val last = ctx.data.last24h(ctx.nowSec).totalOf(20) { it.precipMm }
     val next = ctx.data.next24h(ctx.nowSec).totalOf(20) { it.precipMm }
-    TextSection("Daily Summary", ctx.summaries.precipitation(day, last, next, day.dayOffset == 0))
-    if (day.dayOffset == 0) {
-        val today = day.precipMm ?: day.hours.totalOf { it.precipMm }
-        val yesterday = ctx.yesterday?.let { it.precipMm ?: it.hours.totalOf { hour -> hour.precipMm } }
-        ComparisonSection(
-            sentence = ctx.summaries.comparison("Total precipitation", today, yesterday, 0.5f),
-            today = today,
-            yesterday = yesterday,
-            format = ctx.units::precipAmount
-        )
-    }
+    val nextSnow = ctx.data.next24h(ctx.nowSec).totalOf(20) { it.snowCm }
+    TextSection("Daily Summary", ctx.summaries.precipitation(day, last, next, day.dayOffset == 0, nextSnow))
     TextSection(
         "About Precipitation Intensity",
         "Each bar is the water that falls in one hour. Up to " +

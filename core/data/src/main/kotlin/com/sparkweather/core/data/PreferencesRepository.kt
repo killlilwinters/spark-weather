@@ -28,6 +28,7 @@ class PreferencesRepository(private val context: Context) {
     private val keyTintAmount = floatPreferencesKey("tint_amount")
     private val keyPixelSize = floatPreferencesKey("pixel_size_px")
     private val keyUseFahrenheit = booleanPreferencesKey("use_fahrenheit")
+    private val keySystemTemperature = booleanPreferencesKey("system_temperature")
     private val keyWindUnit = stringPreferencesKey("wind_unit")
     private val keyPrecipUnit = stringPreferencesKey("precip_unit")
     private val keyPressureUnit = stringPreferencesKey("pressure_unit")
@@ -46,11 +47,14 @@ class PreferencesRepository(private val context: Context) {
             ?.let { runCatching { WindUnit.valueOf(it) }.getOrNull() }
             ?: WindUnit.MS
 
+        val usesSystemTemperature = p[keySystemTemperature] ?: false
+
         AppPreferences(
             typographyMode = typo,
             tintAmount = (p[keyTintAmount] ?: 0f).coerceIn(0f, 1f),
-            pixelSizePx = PixelScale.clean(p[keyPixelSize] ?: PixelScale.FINEST),
-            useFahrenheit = p[keyUseFahrenheit] ?: false,
+            pixelSizePx = PixelScale.clean(p[keyPixelSize] ?: PixelScale.DEFAULT),
+            useFahrenheit = if (usesSystemTemperature) systemUsesFahrenheit() else p[keyUseFahrenheit] ?: false,
+            usesSystemTemperature = usesSystemTemperature,
             windUnit = wind,
             precipUnit = PrecipUnit.entries.firstOrNull { it.name == p[keyPrecipUnit] } ?: PrecipUnit.MM,
             pressureUnit = PressureUnit.entries.firstOrNull { it.name == p[keyPressureUnit] } ?: PressureUnit.HPA,
@@ -76,7 +80,26 @@ class PreferencesRepository(private val context: Context) {
     }
 
     suspend fun setUseFahrenheit(useFahrenheit: Boolean) {
-        context.applicationContext.weatherPrefsStore.edit { it[keyUseFahrenheit] = useFahrenheit }
+        context.applicationContext.weatherPrefsStore.edit {
+            it[keyUseFahrenheit] = useFahrenheit
+            it[keySystemTemperature] = false
+        }
+    }
+
+    suspend fun useSystemTemperature() {
+        context.applicationContext.weatherPrefsStore.edit { it[keySystemTemperature] = true }
+    }
+
+    /** Every unit back to what is customary in the phone's region. */
+    suspend fun restoreDefaultUnits() {
+        val units = RegionalUnits.current()
+        context.applicationContext.weatherPrefsStore.edit {
+            it[keySystemTemperature] = true
+            it[keyWindUnit] = units.wind.name
+            it[keyPrecipUnit] = units.precip.name
+            it[keyPressureUnit] = units.pressure.name
+            it[keyDistanceUnit] = units.distance.name
+        }
     }
 
     suspend fun setWindUnit(unit: WindUnit) {

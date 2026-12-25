@@ -70,6 +70,12 @@ class SunCalcService {
         val illumPct = (moonIllum.fraction * 100.0).roundToInt().coerceIn(0, 100)
         val rise = sunTimes.rise?.withZoneSameInstant(zone)
         val set = sunTimes.set?.withZoneSameInstant(zone)
+        // Two days on is enough: the Moon skips a rise or a set on one day at a time, except near the poles
+        val nextMoonEvent = (0L..2L)
+            .map { moon.day(now.toLocalDate().plusDays(it)) }
+            .flatMap { listOf(it.riseEpochSec to false, it.setEpochSec to true) }
+            .filter { (at, _) -> at != null && at > nowSec }
+            .minByOrNull { (at, _) -> at ?: Long.MAX_VALUE }
         fun clock(epochSec: Long?) =
             epochSec?.let { Instant.ofEpochSecond(it).atZone(zone).format(timeFmt) } ?: "--:--"
 
@@ -86,7 +92,9 @@ class SunCalcService {
             moonPhaseName = phases.nameAt(nowSec).orEmpty(),
             nextFullMoonDays = phases.daysToFullMoon(nowSec) ?: 0,
             moonriseTime = clock(moonDay.riseEpochSec),
-            moonsetTime = clock(moonDay.setEpochSec)
+            moonsetTime = clock(moonDay.setEpochSec),
+            nextMoonEventEpochSec = nextMoonEvent?.first,
+            nextMoonEventIsSet = nextMoonEvent?.second ?: true
         )
     }
 }

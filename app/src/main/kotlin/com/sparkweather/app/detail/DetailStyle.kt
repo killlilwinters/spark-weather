@@ -17,15 +17,14 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 internal object DetailColors {
-    val Sheet = Color(0xFF191D23)
-    val Card = Color(0xFF252A32)
-    val CardRaised = Color(0xFF39414C)
+    val Sheet = Color(0xFF1A1A1C)
+    val Card = Color(0xFF27262B)
+    val CardRaised = Color(0xFF3E3D43)
     val Divider: Color get() = if (PixelWeatherPalette.increaseContrast) Color(0x73FFFFFF) else Color(0x1FFFFFFF)
-    val Accent = Color(0xFF45D6F7)
-    val Rain = Color(0xFF45D6F7)
+    val Accent = Color(0xFF41D7FA)
+    val Rain = Color(0xFF41D7FA)
     val Snow = Color(0xFFF2F7FF)
-    val Muted: Color get() = if (PixelWeatherPalette.increaseContrast) Color(0xFFC2CCDA) else Color(0xFF8C97A6)
-    val Faint: Color get() = if (PixelWeatherPalette.increaseContrast) Color(0xFFAAB5C4) else Color(0xFF5B6573)
+    val Muted: Color get() = if (PixelWeatherPalette.increaseContrast) Color(0xFFC9C8CE) else Color(0xFF8F8E94)
 }
 
 /** Cards, charts and controls keep this from the sheet's edges. */

@@ -32,10 +32,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -44,6 +46,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.sparkweather.core.shaders.LocalAccessibilityStyle
@@ -120,7 +123,8 @@ internal class DetailSheetState(private val scope: CoroutineScope) {
         val spec: AnimationSpec<Float> = if (isFading) {
             tween(FADE_MS)
         } else {
-            spring(dampingRatio = 0.9f, stiffness = 380f, visibilityThreshold = 0.0005f)
+            // The iPhone's sheet, measured opening and closing
+            spring(dampingRatio = 1f, stiffness = 324f, visibilityThreshold = 0.0005f)
         }
         job = scope.launch {
             animate(
@@ -171,17 +175,17 @@ internal fun DetailSheetShell(
     val surfaceLayer = rememberLightSurface()
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // Reaches solid exactly when the app behind stops being drawn, so there is no jump
+        // Never solid: the sky still shows, darker, above the open sheet
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .drawBehind { drawRect(Scrim, alpha = 1f - state.hidden) }
+                .drawBehind { drawRect(Color.Black, alpha = SCRIM * (1f - state.hidden)) }
                 .then(if (interactive) Modifier.pointerInput(Unit) {} else Modifier)
         )
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = statusBar + 8.dp)
+                .padding(top = statusBar + SheetTopGap)
                 .onSizeChanged { state.heightPx = it.height.toFloat().coerceAtLeast(1f) }
                 .graphicsLayer {
                     translationY = if (state.isFading) 0f else (state.hidden * size.height / cell).roundToInt() * cell
@@ -190,7 +194,7 @@ internal fun DetailSheetShell(
                 // Its own surface, so the corners can be erased from it
                 .drawIn(surfaceLayer)
                 .drawWithCache {
-                    val insets = cornerInsets(34.dp.toPx(), cell)
+                    val insets = cornerInsets(SheetCorner.toPx(), cell)
                     onDrawWithContent {
                         drawRect(surface)
                         drawContent()
@@ -273,6 +277,22 @@ private fun sheetScrollConnection(state: DetailSheetState) = object : NestedScro
     }
 }
 
-private val Scrim = Color(0xFF0B0E12)
+/** How far the app behind an open sheet is darkened, as on the iPhone. */
+private const val SCRIM = 0.45f
+private val SheetTopGap = 8.dp
+private val SheetCorner = 34.dp
+
+/**
+ * Behind an open sheet only the strip above it can be seen, so only that much of the app is drawn
+ * while [isCovered], from [statusBar] down to the end of the sheet's rounded corners.
+ */
+internal fun Modifier.drawnAboveSheet(statusBar: Dp, isCovered: () -> Boolean): Modifier = drawWithContent {
+    if (isCovered()) {
+        clipRect(bottom = (statusBar + SheetTopGap + SheetCorner).toPx()) { this@drawWithContent.drawContent() }
+    } else {
+        drawContent()
+    }
+}
+
 private val Rim = Color(0x30FFFFFF)
 private val ContrastRim = Color(0x99FFFFFF)

@@ -26,4 +26,15 @@ class SunCalcServiceTest {
     fun aDayWithoutMoonriseDoesNotBorrowTheNextOne() {
         assertEquals("--:--", losAngeles("2026-12-30T20:00:00Z").moonriseTime)
     }
+
+    @Test
+    fun theNextMoonEventIsAheadAndTurnsFromRisingToSetting() {
+        // 25 December in Los Angeles: sets at 8:39, rises at 19:00, sets again at 9:22 the day after
+        fun next(at: String) = losAngeles(at).let {
+            Instant.ofEpochSecond(it.nextMoonEventEpochSec!!).toString().substring(0, 15) to it.nextMoonEventIsSet
+        }
+        assertEquals("2026-12-25T16:3" to true, next("2026-12-25T12:00:00Z"))
+        assertEquals("2026-12-26T03:0" to false, next("2026-12-25T20:00:00Z"))
+        assertEquals("2026-12-26T17:2" to true, next("2026-12-26T08:00:00Z"))
+    }
 }

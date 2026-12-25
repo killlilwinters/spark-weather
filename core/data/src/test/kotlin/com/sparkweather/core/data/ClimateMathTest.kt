@@ -56,6 +56,8 @@ class ClimateMathTest {
         assertEquals(30, normals.average30DaysMm.size)
         assertEquals(1f, normals.average30DaysMm.first(), 0.001f)
         assertEquals(30f, normals.average30DaysMm.last(), 0.001f)
+        // Goes on by a millimetre a day, in both years even though the last one runs into a new year
+        assertEquals(List(10) { 31f + it }, normals.averageAheadMm)
         assertEquals(12, normals.months.size)
         assertEquals(31f, normals.months[0].avgPrecipMm, 0.001f)
         assertEquals((29f + 28f) / 2, normals.months[1].avgPrecipMm, 0.001f)

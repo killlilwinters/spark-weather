@@ -86,7 +86,7 @@ private fun AverageRow(label: String, high: String) {
     Row(modifier = MetricCardStyle.Inset.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = label,
-            style = MetricText.note.copy(color = PixelWeatherPalette.TextMuted),
+            style = MetricText.note.copy(color = PixelWeatherPalette.TextFaint),
             maxLines = 1,
             modifier = Modifier.weight(1f).snug(MetricText.note)
         )

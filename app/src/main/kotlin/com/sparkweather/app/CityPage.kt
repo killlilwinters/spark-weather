@@ -24,6 +24,7 @@ import com.sparkweather.app.detail.unitFormat
 import com.sparkweather.app.map.MapMorph
 import com.sparkweather.app.map.MapOrigin
 import com.sparkweather.app.map.PrecipitationMapCard
+import com.sparkweather.app.map.WindMapCard
 import com.sparkweather.app.map.fadesBehindMap
 import com.sparkweather.core.model.AppPreferences
 import com.sparkweather.core.model.DetailMetric
@@ -32,6 +33,7 @@ import com.sparkweather.core.model.ForecastTab
 import com.sparkweather.core.model.SampleWeatherData
 import com.sparkweather.core.model.SavedLocation
 import com.sparkweather.core.model.WeatherCondition
+import com.sparkweather.core.model.WeatherMapLayer
 import com.sparkweather.core.model.WeatherSnapshot
 import com.sparkweather.core.shaders.CardPinLine
 import com.sparkweather.core.shaders.LocalCardPinLine
@@ -60,7 +62,7 @@ internal fun CityPage(
     note: String?,
     onSelectTab: (ForecastTab) -> Unit,
     onOpenDetail: (DetailRequest) -> Unit,
-    onOpenMap: (MapOrigin) -> Unit
+    onOpenMap: (MapOrigin, WeatherMapLayer) -> Unit
 ) {
     val hours = remember(demoOverride, snapshot) { demoOverride?.let { SampleWeatherData.hourlyFor(it) } ?: snapshot.hourly }
     val days = remember(demoOverride, snapshot) { demoOverride?.let { SampleWeatherData.dailyFor(it) } ?: snapshot.daily }
@@ -140,14 +142,18 @@ internal fun CityPage(
                 }
                 if (parts > CityPagePart.MAP) {
                     Spacer(modifier = Modifier.height(CardGap))
-                    PrecipitationMapCard(
-                        location = location,
-                        locations = locations,
-                        prefs = prefs,
-                        snapshot = snapshot,
-                        morph = mapMorph,
-                        onOpen = onOpenMap
-                    )
+                    if (forecastTab == ForecastTab.WIND) {
+                        WindMapCard(location, prefs, snapshot) { onOpenMap(it, WeatherMapLayer.WIND) }
+                    } else {
+                        PrecipitationMapCard(
+                            location = location,
+                            locations = locations,
+                            prefs = prefs,
+                            snapshot = snapshot,
+                            morph = mapMorph,
+                            onOpen = { onOpenMap(it, WeatherMapLayer.PRECIPITATION) }
+                        )
+                    }
                 }
                 if (parts > CityPagePart.METRICS) {
                     Spacer(modifier = Modifier.height(CardGap))

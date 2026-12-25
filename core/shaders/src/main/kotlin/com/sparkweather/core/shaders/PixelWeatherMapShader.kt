@@ -29,6 +29,15 @@ uniform float2 uFieldSize;    // Texels
 uniform float uHourMix;
 uniform float uRampLast;
 uniform float uHasSnow;
+uniform float2 uAnchor;       // Cell 0, 0 counted from a fixed spot on the ground: flakes stay with the map
+uniform float uSnowOn;        // 0: nowhere in this forecast does it snow, so no flakes to look for
+uniform float uCoverScale;    // Ramp position times this is 1 where precipitation is opaque
+uniform float4 uSnowLife;     // Lives that flakes of each lifetime have lived, wrapped
+uniform float4 uSnowAge;      // How far they are into the present one, 0..1
+uniform float uSnowStill;     // 1: every block shows one flake and keeps it
+uniform float uFlashOn;       // 0: no lightning to work out
+uniform float4 uFlash[${MapFlash.MAX}];     // Centre and radius in cells from the plate's corner, light 0..1
+uniform float uFlashPeak;     // Gain of the brightest tone: 1 unless the display has room above white
 
 float bayer2(float2 a) {
     a = floor(a);
@@ -39,10 +48,27 @@ float bayer8(float2 p) {
     return bayer2(p) + 0.25 * bayer2(0.5 * p) + 0.0625 * bayer2(0.25 * p);
 }
 
-float hash21(float2 p) {
-    p = fract(p * float2(0.1231, 0.4562));
-    p += dot(p, p + 4.532);
-    return fract(p.x * p.y * 91.7);
+// MapSnow in Kotlin does the same for the card: keep the two alike
+float wrap(float x, float by) {
+    return x - by * floor((x + 0.5) / by);
+}
+
+float shuffle(float x) {
+    return wrap((34.0 * x + 1.0) * x, 289.0);
+}
+
+float flake(float seed, float slot, float2 at, float presence) {
+    float character = shuffle(seed + 1.0 + 7.0 * slot);
+    float4 kind = step(abs(float4(0.0, 1.0, 2.0, 3.0) - wrap(character, 4.0)), float4(0.5));
+    float started = dot(uSnowAge, kind) + wrap(floor((character + 0.5) / 4.0), 64.0) / 64.0;
+    float life = dot(uSnowLife, kind) + floor(started);
+    float age = fract(started);
+    float place = shuffle(shuffle(seed + 3.0 + 11.0 * slot) + wrap(life, 289.0));
+    float2 spot = float2(wrap(place, ${MapSnow.SPOTS}.0), wrap(floor((place + 0.5) / ${MapSnow.SPOTS}.0), ${MapSnow.SPOTS}.0));
+    float brightness = min(clamp(age / ${MapSnow.FADE}, 0.0, 1.0), clamp((${MapSnow.GONE} - age) / ${MapSnow.FADE}, 0.0, 1.0));
+    brightness = mix(brightness, 1.0 - slot, uSnowStill);
+    float2 d = abs(at - spot);
+    return step(d.x + d.y, 0.5) * floor(brightness * presence * ${MapSnow.TONES}.0 + 0.5) / ${MapSnow.TONES}.0;
 }
 
 half4 main(float2 fragCoord) {
@@ -70,16 +96,43 @@ half4 main(float2 fragCoord) {
     float index = min(floor(float(v.r) * uRampLast + threshold), uRampLast);
     half4 w = uRamp.eval(float2(index + 0.5, snow + 0.5));
 
-    // Sparse flakes, so snow is told from rain by more than colour
-    float2 block = floor(cell / 6.0);
-    float2 flake = floor(float2(hash21(block), hash21(block + 17.0)) * 5.0);
-    float2 d = abs(cell - block * 6.0 - flake);
-    half fleck = half(snow * step(d.x + d.y, 0.5)) * w.a;
+    // Sparse flakes, so snow is told from rain by more than colour. Each fades out in time and
+    // another fades in on a different cell of its block: falling snow, with nothing moving
+    float fleck = 0.0;
+    float presence = uSnowOn * clamp(float(v.r) * uCoverScale, 0.0, 1.0) *
+        smoothstep(${MapSnow.SHARE_FROM}, ${MapSnow.SHARE_TO}, float(v.g));
+    if (presence > ${0.5f / MapSnow.TONES}) {
+        float2 here = cell + uAnchor;
+        float2 block = floor((here + 0.5) / ${MapSnow.BLOCK}.0);
+        float2 at = here - block * ${MapSnow.BLOCK}.0;
+        float seed = shuffle(shuffle(wrap(block.x, ${MapSnow.WRAP}.0)) + wrap(block.y, ${MapSnow.WRAP}.0));
+        fleck = max(flake(seed, 0.0, at, presence), flake(seed, 1.0, at, presence));
+    }
 
-    half3 over = w.rgb * shade.r + half3(0.72, 0.86, 1.0) * (lift + 0.35 * fleck) * w.a;
-    return half4(clamp(over + base * (1.0 - w.a), half3(0.0), half3(1.0)), 1.0);
+    half3 over = w.rgb * shade.r + half3(0.72, 0.86, 1.0) * (lift + ${MapSnow.LIFT} * half(fleck) * w.a) * w.a;
+    half3 color = clamp(over + base * (1.0 - w.a), half3(0.0), half3(1.0));
+
+    // Lightning is only ever its light in the precipitation around it: more where that is thick,
+    // none on bare ground, in a few dithered tones
+    if (uFlashOn > 0.5) {
+        float glow = 0.0;
+        for (int i = 0; i < ${MapFlash.MAX}; i++) {
+            float2 away = (cell + 0.5 - uFlash[i].xy) / max(uFlash[i].z, 1.0);
+            float reach = max(1.0 - dot(away, away), 0.0);
+            glow += uFlash[i].w * reach * reach;
+        }
+        float scatter = mix(${MapFlash.THIN_CLOUD}, 1.0, smoothstep(0.0, ${MapFlash.THICK_FROM}, float(v.r)));
+        float tone = min(floor(min(glow, 1.0) * float(w.a) * scatter * ${MapFlash.TONES}.0 + threshold), ${MapFlash.TONES}.0) / ${MapFlash.TONES}.0;
+        color = mix(color, half3(${MapFlash.RED}, ${MapFlash.GREEN}, ${MapFlash.BLUE}), half(tone * ${MapFlash.MIX}));
+        // Only the two brightest tones go above white, and only where there is room for it
+        color *= half(1.0 + (uFlashPeak - 1.0) * max(2.0 * tone - 1.0, 0.0));
+    }
+    return half4(color, 1.0);
 }
 """
+
+/** Cells after which the snow pattern repeats, so an anchor wrapped to it loses nothing. */
+const val MAP_ANCHOR_WRAP = MapSnow.BLOCK * MapSnow.WRAP
 
 /** What the basemap plate stores for a cell. Later entries are drawn over earlier ones. */
 enum class MapGround(val color: Long, val shade: Float, val lift: Float, val dither: Float) {
@@ -104,7 +157,11 @@ class MapFieldSlice(
     val after: Bitmap,
     val hourMix: Float,
     val offset: Offset,
-    val texelsPerCell: Float
+    val texelsPerCell: Float,
+    /** False when no hour of the forecast has snow anywhere, so flakes need not be looked for. */
+    val hasSnow: Boolean = false,
+    /** See [MapSnow.presence]: what turns the ramp position into how much of the colour shows. */
+    val coverScale: Float = 1f
 )
 
 /** Rows of colour steps: one scale, or rain and snow. */
@@ -121,6 +178,7 @@ class WeatherMapShader {
     private val brush = ShaderBrush(shader)
     private val bound = HashMap<String, Bitmap>()
     private val empty = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
+    private val stillSnow = SnowClock()
 
     init {
         val classes = MapGround.entries
@@ -135,12 +193,20 @@ class WeatherMapShader {
 
     private fun channel(v: Float): Int = (v * 255f + 0.5f).toInt().coerceIn(0, 255)
 
+    /**
+     * [anchorX] and [anchorY] say which cell of the ground the plate's corner is, wrapped to
+     * [MAP_ANCHOR_WRAP]: snowflakes are placed by it, so they stay put when the plate is renewed.
+     * Without [effects] flakes are still and nothing flashes.
+     */
     fun DrawScope.drawMap(
         plate: Bitmap?,
         origin: Offset,
         cellPx: Float,
         field: MapFieldSlice?,
-        palette: MapPalette
+        palette: MapPalette,
+        anchorX: Float = 0f,
+        anchorY: Float = 0f,
+        effects: MapEffects? = null
     ) {
         bind("uPlate", plate ?: empty, linear = false)
         bind("uRamp", palette.bitmap, linear = false)
@@ -155,6 +221,20 @@ class WeatherMapShader {
         shader.setFloatUniform("uHourMix", field?.hourMix ?: 0f)
         shader.setFloatUniform("uRampLast", palette.bitmap.width - 1f)
         shader.setFloatUniform("uHasSnow", if (palette.hasSnow) 1f else 0f)
+        shader.setFloatUniform("uAnchor", anchorX, anchorY)
+        shader.setFloatUniform("uSnowOn", if (palette.hasSnow && field?.hasSnow == true) 1f else 0f)
+        shader.setFloatUniform("uCoverScale", field?.coverScale ?: 1f)
+        val snow = effects?.snow ?: stillSnow
+        shader.setFloatUniform("uSnowLife", snow.life)
+        shader.setFloatUniform("uSnowAge", snow.age)
+        shader.setFloatUniform("uSnowStill", if (snow.isStill) 1f else 0f)
+        val isFlashing = effects != null && effects.flashCount > 0
+        shader.setFloatUniform("uFlashOn", if (isFlashing) 1f else 0f)
+        // Left as they were while nothing flashes: the shader does not read them then
+        if (effects != null && isFlashing) {
+            shader.setFloatUniform("uFlash", effects.flashes)
+            shader.setFloatUniform("uFlashPeak", effects.flashPeak)
+        }
         drawRect(brush)
     }
 

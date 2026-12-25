@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,7 +29,10 @@ import com.sparkweather.core.designsystem.PixelTinyIcon
 import com.sparkweather.core.shaders.PixelLiquidGlassCircleButton
 import com.sparkweather.core.shaders.glassButtonTint
 
-internal val DetailHeaderHeight = 64.dp
+internal val DetailHeaderHeight = 68.dp
+
+/** The title and the button sit a little below the middle of the header. */
+internal val HeaderCentre = 37.dp
 
 /** How far past the close button the glass can look. */
 private val LensMargin = 8.dp
@@ -91,7 +95,10 @@ internal fun DetailHeader(
                 }
         )
         Row(
-            modifier = Modifier.align(Alignment.Center).padding(horizontal = 62.dp),
+            modifier = Modifier
+                .align(Alignment.Center)
+                .offset(y = HeaderCentre - DetailHeaderHeight / 2)
+                .padding(horizontal = 62.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -107,7 +114,7 @@ internal fun DetailHeader(
             pixelSizePxOverride = glass.pixelSizePx,
             tintAmountOverride = glass.tintAmount,
             customTint = glassButtonTint(glass.tintAmount),
-            modifier = Modifier.align(Alignment.CenterStart).padding(start = SheetMargin)
+            modifier = Modifier.padding(start = SheetMargin, top = HeaderCentre - 22.dp)
         ) {
             PixelTinyIcon(type = "close", modifier = Modifier.size(20.dp))
         }

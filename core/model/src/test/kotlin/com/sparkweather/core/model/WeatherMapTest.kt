@@ -162,4 +162,27 @@ class WeatherMapTest {
             ramp.steps(5)
         )
     }
+
+    @Test
+    fun thunderstormsAreTheWmoCodesFrom95() {
+        for (code in listOf(95, 96, 97, 99)) assertTrue("$code", isThunderstormCode(code))
+        for (code in listOf(0, 3, 61, 65, 82, 86, 94, 100)) assertTrue("$code", !isThunderstormCode(code))
+        assertEquals(1f, thunderOf(95f), 0f)
+        assertEquals(0f, thunderOf(63f), 0f)
+        assertTrue("no code is not a clear sky", thunderOf(Float.NaN).isNaN())
+    }
+
+    @Test
+    fun aPointOfTheGridIsReadBetweenItsHours() {
+        val g = grid(2, 2, 2, values = mapOf(GridVariable.THUNDER to floatArrayOf(0f, 1f, 0f, 0f, 1f, 1f, Float.NaN, 0f)))
+        assertEquals(1f, g.at(GridVariable.THUNDER, 1, 0, 1000 * 3600.0), 0f)
+        assertEquals(0.5f, g.at(GridVariable.THUNDER, 0, 0, 1000.5 * 3600), 1e-4f)
+        assertTrue(g.at(GridVariable.THUNDER, 0, 1, 1000.5 * 3600).isNaN())
+        assertTrue(g.at(GridVariable.THUNDER, 2, 0, 1000 * 3600.0).isNaN())
+        assertTrue(g.at(GridVariable.WIND_U, 0, 0, 1000 * 3600.0).isNaN())
+        assertTrue(g.at(GridVariable.THUNDER, 0, 0, 990 * 3600.0).isNaN())
+        assertTrue(g.exceeds(GridVariable.THUNDER, 0.5f))
+        assertTrue(!g.exceeds(GridVariable.THUNDER, 1f))
+        assertTrue(!g.exceeds(GridVariable.WIND_U, 0f))
+    }
 }

@@ -104,7 +104,7 @@ class MetricCardsTest {
 
     @Test
     fun theNotesFollowTheFigures() {
-        assertEquals("Low all day long.", MetricNotes.uv(0.5f, 0.9f))
+        assertEquals("Low levels all day.", MetricNotes.uv(0.5f, 0.9f))
         assertEquals("Peak today: 3", MetricNotes.uv(0.5f, 2.6f))
         assertEquals("Peak today: 6", MetricNotes.uv(6.4f, 6f))
         assertEquals("<1 mm expected tomorrow.", MetricNotes.precipitation(0.2f, UnitFormat()))
@@ -128,5 +128,15 @@ class MetricCardsTest {
         )
         val hours = listOf(hour("Now", at(14)), hour("3PM", at(15)), hour("1AM", at(1, 0, 1)), hour("4PM", 0))
         assertEquals(listOf("Now", "15", "01", "4PM"), hours.on24HourClock(ZoneOffset.UTC).map { it.time })
+    }
+
+    @Test
+    fun theMoonCardNamesWhateverComesNext() {
+        val zone = java.time.ZoneId.of("America/Los_Angeles")
+        val astronomy = com.sparkweather.core.model.DefaultLocations.fallbackSnapshot().astronomy
+            .copy(nextMoonEventEpochSec = 1_798_211_580L, nextMoonEventIsSet = false)
+        assertEquals("Moonrise: 7:13AM", moonEventText(astronomy, zone, is24Hour = false))
+        assertEquals("Moonset: 07:13", moonEventText(astronomy.copy(nextMoonEventIsSet = true), zone, is24Hour = true))
+        assertEquals("", moonEventText(astronomy.copy(nextMoonEventEpochSec = null), zone, is24Hour = true))
     }
 }

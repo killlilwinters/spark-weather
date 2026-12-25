@@ -1,5 +1,6 @@
 package com.sparkweather.app
 
+import com.sparkweather.app.detail.mixArgb
 import com.sparkweather.core.model.DailyForecastItem
 import com.sparkweather.core.model.DayHours
 import com.sparkweather.core.model.HourlyForecastItem
@@ -148,7 +149,7 @@ class ForecastChartsTest {
     fun theDotOfNowStandsInAGap() {
         val track = 0x33FFFFFF
         val raster = CellRaster(100, 6, 1f).apply {
-            temperatureBar(0.2f, 0.8f, 0.5f, track, 0xFF00FF00.toInt(), 0xFFFFFF00.toInt())
+            temperatureBar(0.2f, 0.8f, 0.5f, track) { mixArgb(0xFF00FF00.toInt(), 0xFFFFFF00.toInt(), it) }
         }
         assertEquals(track, raster.at(10, 3))
         assertEquals(snow, raster.at(50, 3))
@@ -157,14 +158,14 @@ class ForecastChartsTest {
         assertEquals(255, raster.at(40, 3) ushr 24)
         // At either end the dot stays inside
         for (now in listOf(0f, 1f)) {
-            val edge = CellRaster(100, 6, 1f).apply { temperatureBar(0f, 1f, now, track, track, track) }
+            val edge = CellRaster(100, 6, 1f).apply { temperatureBar(0f, 1f, now, track) { track } }
             assertEquals(6, (0 until 100).count { edge.at(it, 3) == snow })
         }
     }
 
     @Test
     fun aRangeOfOneDegreeIsStillSeen() {
-        val raster = CellRaster(100, 6, 1f).apply { temperatureBar(1f, 1f, null, 0, rain, rain) }
+        val raster = CellRaster(100, 6, 1f).apply { temperatureBar(1f, 1f, null, 0) { rain } }
         assertEquals(12, (0 until 100).count { raster.at(it, 3) == rain })
     }
 }

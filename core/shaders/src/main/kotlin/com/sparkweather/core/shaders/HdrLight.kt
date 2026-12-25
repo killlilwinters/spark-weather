@@ -27,6 +27,13 @@ class HdrLight {
      */
     var touchHeadroom by mutableFloatStateOf(1f)
 
+    /**
+     * Headroom that lightning on the weather map asks for while a storm is on it, 1 for none, and
+     * what it may use of it: the sky is covered then and asks for nothing.
+     */
+    var mapRequest by mutableFloatStateOf(1f)
+    var mapHeadroom by mutableFloatStateOf(1f)
+
     /** How many pieces of glass a finger lights up, until their glow has faded. */
     internal var litGlass by mutableIntStateOf(0)
     val isGlassLit: Boolean get() = litGlass > 0
