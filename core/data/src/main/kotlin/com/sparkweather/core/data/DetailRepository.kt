@@ -109,6 +109,7 @@ class DetailRepository internal constructor(
                 normalHighC = normals.normalHighC,
                 last30DaysMm = recent,
                 average30DaysMm = normals.average30DaysMm,
+                averageAheadMm = normals.averageAheadMm,
                 months = normals.months
             )
         }

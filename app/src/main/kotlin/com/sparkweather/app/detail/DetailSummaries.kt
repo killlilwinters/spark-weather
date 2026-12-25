@@ -1,5 +1,6 @@
 package com.sparkweather.app.detail
 
+import com.sparkweather.core.model.MonthNormal
 import com.sparkweather.core.model.ClimateNormals
 import com.sparkweather.core.model.DetailDay
 import com.sparkweather.core.model.HourPoint
@@ -35,93 +36,129 @@ internal class DetailSummaries(
         return if (is24Hour) String.format(Locale.US, "%02d:00", hour) else twelveHour(hour)
     }
 
-    /** "Today", "Tomorrow", "Yesterday" or the weekday. */
+    /** "Today", "Yesterday" or the weekday. */
     fun dayName(day: DetailDay): String = when (day.dayOffset) {
         0 -> "Today"
-        1 -> "Tomorrow"
         -1 -> "Yesterday"
         else -> runCatching {
             LocalDate.parse(day.date).dayOfWeek.getDisplayName(TextStyle.FULL, Locale.US)
         }.getOrDefault("This day")
     }
 
-    fun temperature(day: DetailDay, current: HourPoint?): String {
+    /** "Today" or "On Saturday", to open a sentence. */
+    private fun onDay(day: DetailDay): String = if (day.dayOffset in -1..0) dayName(day) else "On ${dayName(day)}"
+
+    /** "between 4 AM and 5 AM", the hour that starts at [epochSec]. */
+    private fun duringHour(epochSec: Long): String =
+        "between ${hourName(epochSec)} and ${hourName(epochSec + SECONDS_PER_HOUR)}"
+
+    /** [coming] are the hours after [current], for what changes next. */
+    fun temperature(day: DetailDay, current: HourPoint?, coming: List<HourPoint> = emptyList()): String {
         val temps = day.hours.span { it.tempC }
         val feels = day.hours.span { it.feelsLikeC }
-        val low = day.lowC ?: temps?.min?.value
-        val high = day.highC ?: temps?.max?.value
         val sentences = mutableListOf<String>()
-
         val nowTemp = current?.tempC
         if (nowTemp != null) {
-            sentences += "It's ${units.temp(nowTemp)} now" + (current.icon?.let { " ${skyPhrase(it)}" } ?: "") + "."
+            sentences += "${units.temp(nowTemp)} now" + (current.icon?.let { " ${skyPhrase(it)}" } ?: "") + "."
             val nowFeels = current.feelsLikeC
-            if (nowFeels != null && units.tempDelta(nowFeels - nowTemp) != 0) {
-                val direction = if (nowFeels < nowTemp) "colder" else "warmer"
-                sentences += "It feels $direction, about ${units.temp(nowFeels)}."
+            if (nowFeels != null && units.tempDifference(nowFeels, nowTemp) != 0) {
+                sentences += "${feltBecause(current, nowFeels - nowTemp)}, about ${units.temp(nowFeels)}."
             }
+            outlook(current, coming)?.let { sentences += it }
         }
 
-        val name = dayName(day)
-        val past = day.dayOffset < 0
-        if (low != null && high != null) {
-            val range = if (units.temp(low) == units.temp(high)) {
-                "${if (past) "stayed" else "stays"} around ${units.temp(high)}"
-            } else {
-                "${if (past) "ran" else "runs"} from ${units.temp(low)} to ${units.temp(high)}"
+        val low = day.lowC ?: temps?.min?.value
+        val high = day.highC ?: temps?.max?.value
+        val felt = feels?.let { rangeText(it.min.value, it.max.value) }
+        if (current != null) {
+            if (low != null && high != null) {
+                val range = if (units.temp(low) == units.temp(high)) {
+                    "stays around ${units.temp(high)}"
+                } else {
+                    "range is from ${rangeText(low, high)}"
+                }
+                sentences += "Today's temperature $range" + (felt?.let { " and feels like $it" } ?: "") + "."
             }
-            var sentence = "$name's temperature $range"
-            val highAt = temps?.max?.hour
-            if (current == null && highAt != null && units.temp(low) != units.temp(high)) {
-                sentence += ", warmest around ${hourName(highAt.epochSec)}"
+        } else {
+            val past = day.dayOffset < 0
+            val will = if (past) "was" else "will be"
+            if (low != null && high != null) {
+                fun at(extreme: Extreme?) = extreme?.let { " ${duringHour(it.hour.epochSec)}" } ?: ""
+                sentences += "${dayName(day)}'s low $will ${units.temp(low)}${at(temps?.min)}, " +
+                    "and the high $will ${units.temp(high)}${at(temps?.max)}."
             }
-            sentences += "$sentence."
-        }
-        if (feels != null) {
-            val from = units.temp(feels.min.value)
-            val to = units.temp(feels.max.value)
-            sentences += if (from == to) {
-                "It ${if (past) "felt" else "will feel"} like $to."
-            } else {
-                "It ${if (past) "felt" else "will feel"} like $from to $to."
+            if (felt != null) sentences += "The temperature range ${if (past) "felt" else "will feel"} like $felt."
+            val difference = day.hours.meanOf { hour -> hour.feelsLikeC?.let { f -> hour.tempC?.let { f - it } } }
+            if (difference != null && abs(difference) >= 1f) {
+                val (cause, way) = if (difference < 0) "Wind" to "colder" else "Humidity" to "warmer"
+                sentences += "$cause ${if (past) "made" else "will make"} it feel $way than the actual temperature."
             }
         }
         return sentences.joined("Temperature data isn't available for this day.")
     }
 
-    fun precipitation(day: DetailDay, last24h: Float?, next24h: Float?, isToday: Boolean): String {
+    private fun rangeText(fromC: Float, toC: Float): String {
+        val from = units.temp(fromC)
+        val to = units.temp(toC)
+        return if (from == to) to else "$from to $to"
+    }
+
+    private fun feltBecause(hour: HourPoint, difference: Float): String = when {
+        difference < 0 && (hour.windMs ?: 0f) >= 1.5f -> "Wind is making it feel colder"
+        difference < 0 -> "It feels colder"
+        (hour.humidityPct ?: 0) >= 60 -> "Humidity is making it feel warmer"
+        else -> "It feels warmer"
+    }
+
+    /** What the sky does next: the first change in the coming hours, or that there is none. */
+    private fun outlook(current: HourPoint, coming: List<HourPoint>): String? {
+        val now = current.icon?.let(::skyGroup) ?: return null
+        if (coming.isEmpty()) return null
+        for (hour in coming) {
+            val sky = hour.icon?.let(::skyGroup) ?: continue
+            if (sky != now) return "$sky expected around ${hourName(hour.epochSec)}."
+        }
+        val span = when (Instant.ofEpochSecond(current.epochSec).atZone(zone).hour) {
+            in 5..11 -> "this morning, continuing through the afternoon"
+            in 12..16 -> "this afternoon, continuing through the evening"
+            in 17..19 -> "this evening, continuing through the night"
+            else -> "tonight, continuing through the morning"
+        }
+        return "$now $span."
+    }
+
+    fun precipitation(day: DetailDay, last24h: Float?, next24h: Float?, isToday: Boolean, nextSnowCm: Float? = null): String {
         val sentences = mutableListOf<String>()
         if (isToday && last24h != null) {
-            sentences += if (last24h <= 0f) {
-                "No precipitation in the past 24 hours."
-            } else {
-                "${units.precipAmount(last24h).asSubject()} of precipitation fell in the past 24 hours."
-            }
+            val fell = if (last24h <= 0f) "no" else "${units.precipAmount(last24h).inSentence()} of"
+            sentences += "There has been $fell precipitation in the last 24 hours."
         }
-
         val total = day.precipMm ?: day.hours.totalOf { it.precipMm }
         val snow = day.hours.totalOf { it.snowCm } ?: 0f
-        val name = dayName(day)
         if (total != null) {
             val past = day.dayOffset < 0
+            val name = dayName(day)
             sentences += if (total <= 0f) {
-                "$name ${if (past) "was" else "looks"} dry."
+                "$name ${if (past) "was" else "will be"} dry."
+            } else if (snow > 0f) {
+                "$name's total precipitation ${if (past) "included" else "will include"} ${withSnow(total, snow)}."
             } else {
-                val verb = if (past) "brought" else if (isToday) "totals" else "should bring"
-                val withSnow = if (snow > 0f) ", including ${units.snowDepth(snow).asSubject(false)} of snow" else ""
-                "$name $verb ${units.precipAmount(total).asSubject(false)} of precipitation$withSnow."
+                "$name's total precipitation ${if (past) "was" else "will be"} ${units.precipAmount(total).inSentence()}."
             }
         }
-
         if (isToday && next24h != null) {
-            sentences += if (next24h <= 0f) {
-                "None is expected in the next 24 hours."
-            } else {
-                "Expect ${units.precipAmount(next24h).asSubject(false)} over the next 24 hours."
+            sentences += when {
+                next24h <= 0f -> "In the next 24 hours, expect no precipitation."
+                nextSnowCm != null && nextSnowCm > 0f -> "In the next 24 hours, expect ${withSnow(next24h, nextSnowCm)}."
+                else -> "In the next 24 hours, expect ${units.precipAmount(next24h).inSentence()} of precipitation."
             }
         }
         return sentences.joined("Precipitation data isn't available for this day.")
     }
+
+    private fun withSnow(waterMm: Float, snowCm: Float): String =
+        "${units.snowDepth(snowCm).inSentence()} of snowfall with a total of " +
+            "${units.precipAmount(waterMm).inSentence()} of liquid equivalent precipitation"
 
     fun wind(day: DetailDay, current: HourPoint?): String {
         val sentences = mutableListOf<String>()
@@ -129,34 +166,23 @@ internal class DetailSummaries(
         if (nowSpeed != null) {
             val from = compassLong(current.windDirDeg)?.let { " from the $it" } ?: ""
             sentences += if (beaufortOf(nowSpeed).force == 0) {
-                "The air is calm right now."
+                "The air is currently calm."
             } else {
-                "Wind is ${units.speed(nowSpeed)}$from right now."
+                "Wind is currently ${units.speed(nowSpeed)}$from."
             }
         }
 
         val speeds = day.hours.span { it.windMs }
         val gusts = day.hours.span { it.gustMs }
-        val past = day.dayOffset < 0
-        val name = dayName(day)
+        val verb = if (day.dayOffset < 0) "were" else if (day.dayOffset == 0) "are" else "will be"
         if (speeds != null) {
             val from = units.speedNumber(speeds.min.value)
             val to = units.speedNumber(speeds.max.value)
-            val verb = if (past) "were" else "are"
-            var sentence = if (from == to) {
-                "$name's wind speeds $verb steady at ${units.speed(speeds.max.value)}"
-            } else {
-                "$name's wind speeds $verb $from to ${units.speed(speeds.max.value)}"
-            }
-            if (gusts != null) sentence += ", with gusts up to ${units.speed(gusts.max.value)}"
-            sentences += "$sentence."
+            val range = if (from == to) units.speed(speeds.max.value) else "$from to ${units.speed(speeds.max.value)}"
+            val peak = gusts?.let { ", with gusts up to ${units.speed(it.max.value)}" } ?: ""
+            sentences += "${onDay(day)}, wind speeds $verb $range$peak."
         } else if (gusts != null) {
-            sentences += "$name's gusts reach ${units.speed(gusts.max.value)}."
-        }
-        if (current == null) {
-            compassLong(day.hours.prevailingWindDeg())?.let {
-                sentences += "The wind ${if (past) "came" else "comes"} mostly from the $it."
-            }
+            sentences += "${onDay(day)}, gusts $verb up to ${units.speed(gusts.max.value)}."
         }
         return sentences.joined("Wind data isn't available for this day.")
     }
@@ -174,43 +200,24 @@ internal class DetailSummaries(
         return text
     }
 
-    fun humidity(day: DetailDay, current: HourPoint?): String {
+    fun humidity(day: DetailDay): String {
         val sentences = mutableListOf<String>()
-        current?.humidityPct?.let { sentences += "Humidity is $it% right now." }
-        val name = dayName(day)
-        val past = day.dayOffset < 0
+        val verb = if (day.dayOffset < 0) "was" else if (day.dayOffset == 0) "is" else "will be"
         day.hours.meanOf { it.humidityPct?.toFloat() }?.let {
-            sentences += "$name's average ${if (past) "was" else "is"} ${it.roundToInt()}%."
+            sentences += "${onDay(day)}, the average humidity $verb ${it.roundToInt()}%."
         }
         day.hours.span { it.dewPointC }?.let {
-            val from = units.temp(it.min.value)
-            val to = units.temp(it.max.value)
-            sentences += if (from == to) {
-                "The dew point ${if (past) "held" else "holds"} near $to."
-            } else {
-                "The dew point ${if (past) "ranged" else "ranges"} from $from to $to."
-            }
+            sentences += "The dew point $verb ${rangeText(it.min.value, it.max.value)}."
         }
         return sentences.joined("Humidity data isn't available for this day.")
     }
 
-    fun visibility(day: DetailDay, current: HourPoint?): String {
-        val sentences = mutableListOf<String>()
-        current?.visibilityKm?.let {
-            sentences += "Visibility is ${units.distanceText(it)} right now, which is ${visibilityWord(it)}."
-        }
-        val span = day.hours.span { it.visibilityKm }
-        if (span != null) {
-            val past = day.dayOffset < 0
-            val name = dayName(day)
-            sentences += if (units.distanceNumber(span.min.value) == units.distanceNumber(span.max.value)) {
-                "$name it ${if (past) "held" else "holds"} at about ${units.distanceText(span.max.value)}."
-            } else {
-                "$name it ${if (past) "ranged" else "ranges"} from ${units.distanceText(span.min.value)} " +
-                    "around ${hourName(span.min.hour.epochSec)} to ${units.distanceText(span.max.value)}."
-            }
-        }
-        return sentences.joined("Visibility data isn't available for this day.")
+    fun visibility(day: DetailDay): String {
+        val span = day.hours.span { it.visibilityKm } ?: return "Visibility data isn't available for this day."
+        val verb = if (day.dayOffset < 0) "was" else "will be"
+        fun reading(extreme: Extreme) = "${visibilityWord(extreme.value)} at ${units.distanceText(extreme.value)}"
+        return "${onDay(day)}, the lowest visibility $verb ${reading(span.min)}, " +
+            "and the highest $verb ${reading(span.max)}."
     }
 
     fun pressure(day: DetailDay, current: HourPoint?): String {
@@ -219,14 +226,14 @@ internal class DetailSummaries(
         if (nowValue != null) {
             val index = day.hours.indexOfFirst { it.epochSec == current.epochSec }
             val trend = pressureTrend(day.hours, index)?.let { " and ${it.name.lowercase(Locale.US)}" } ?: ""
-            sentences += "Pressure is ${units.pressureText(nowValue)} now$trend."
+            sentences += "Pressure is currently ${units.pressureText(nowValue)}$trend."
         }
         val mean = day.hours.meanOf { it.pressureHpa }
         val span = day.hours.span { it.pressureHpa }
         if (mean != null && span != null) {
-            val past = day.dayOffset < 0
-            sentences += "${dayName(day)}'s average ${if (past) "was" else "is"} ${units.pressureText(mean)}, " +
-                "between ${units.pressureNumber(span.min.value)} and ${units.pressureText(span.max.value)}."
+            val verb = if (day.dayOffset < 0) "was" else "will be"
+            sentences += "${onDay(day)}, the average pressure $verb ${units.pressureText(mean)}, " +
+                "and the lowest pressure $verb ${units.pressureText(span.min.value)}."
         }
         return sentences.joined("Pressure data isn't available for this day.")
     }
@@ -245,23 +252,25 @@ internal class DetailSummaries(
         return sentences.joined("There's no air quality forecast for this day.")
     }
 
-    /** One line comparing today's [today] with [yesterday]'s; [threshold] is the "same" margin. */
-    fun comparison(subject: String, today: Float?, yesterday: Float?, threshold: Float): String {
+    /**
+     * One line comparing today's [today] with [yesterday]'s; [threshold] is the "similar" margin and
+     * [more] the word for a larger figure.
+     */
+    fun comparison(subject: String, today: Float?, yesterday: Float?, threshold: Float, more: String = "higher"): String {
         if (today == null || yesterday == null) return "There's no data from yesterday to compare with."
         val diff = today - yesterday
         val relation = when {
-            abs(diff) < threshold -> "about the same as"
-            diff > 0f -> "higher than"
+            abs(diff) < threshold -> "similar to"
+            diff > 0f -> "$more than"
             else -> "lower than"
         }
         return "$subject today is $relation yesterday."
     }
 
     fun averageTemperature(normals: ClimateNormals, todayHighC: Float?): String {
-        val date = dayAndMonth(normals.date)
-        var text = "For $date, temperatures usually fall between ${units.temp(normals.normalLowC)} and " +
-            "${units.temp(normals.normalHighC)}, with an average high of ${units.temp(normals.avgHighC)}."
-        if (todayHighC != null) text += " Today's high is ${units.temp(todayHighC)}."
+        var text = "For ${dayAndMonth(normals.date)}, the normal temperature range is ${units.temp(normals.normalLowC)} " +
+            "to ${units.temp(normals.normalHighC)}, and the average high is ${units.temp(normals.avgHighC)}."
+        if (todayHighC != null) text += " Today's high temperature is ${units.temp(todayHighC)}."
         return text
     }
 
@@ -270,11 +279,30 @@ internal class DetailSummaries(
         val actual = normals.last30DaysMm.lastOrNull()
         val sentences = mutableListOf<String>()
         if (average != null) {
-            sentences += "The 30 days up to ${dayAndMonth(normals.date)} usually bring " +
-                "${units.precipAmount(average).asSubject(false)}."
+            val first = LocalDate.parse(normals.date).minusDays(normals.average30DaysMm.size - 1L)
+            sentences += "Historically, the average total precipitation for ${dayAndMonth(first.toString())} through " +
+                "${dayAndMonth(normals.date)} is ${units.precipAmount(average).inSentence()}."
         }
-        if (actual != null) sentences += "This time they brought ${units.precipAmount(actual).asSubject(false)}."
+        if (actual != null) {
+            sentences += "Today, the total for the last 30 days is ${units.precipAmount(actual).inSentence()}."
+        }
         return sentences.joined("Precipitation history isn't available.")
+    }
+
+    /** The month [normals] fall in, in a sentence over the list of all twelve. */
+    fun monthlyTemperature(normals: ClimateNormals): String? = thisMonth(normals)?.let { (name, month) ->
+        "For $name, the average daily low is ${units.temp(month.avgLowC)}, and the average daily high is " +
+            "${units.temp(month.avgHighC)}."
+    }
+
+    fun monthlyPrecipitation(normals: ClimateNormals): String? = thisMonth(normals)?.let { (name, month) ->
+        "For $name, the average total precipitation is ${units.precipAmount(month.avgPrecipMm).inSentence()}."
+    }
+
+    private fun thisMonth(normals: ClimateNormals): Pair<String, MonthNormal>? {
+        val month = runCatching { LocalDate.parse(normals.date).month }.getOrNull() ?: return null
+        val normal = normals.months.firstOrNull { it.month == month.value } ?: return null
+        return month.getDisplayName(TextStyle.FULL, Locale.US) to normal
     }
 
     fun dayAndMonth(isoDate: String): String = runCatching {
@@ -285,13 +313,23 @@ internal class DetailSummaries(
         if (isEmpty()) fallback else joinToString(" ")
 
     /** "<1 mm" reads as "less than 1 mm" in a sentence. */
-    private fun String.asSubject(capitalised: Boolean = true): String =
-        if (startsWith("<")) "${if (capitalised) "Less" else "less"} than ${drop(1)}" else this
+    private fun String.inSentence(): String = if (startsWith("<")) "less than ${drop(1)}" else this
 
     companion object {
         fun twelveHour(hour: Int): String {
             val clock = if (hour % 12 == 0) 12 else hour % 12
             return "$clock ${if (hour < 12) "AM" else "PM"}"
+        }
+
+        /** Skies that read as the same weather, by the name the outlook gives them. */
+        private fun skyGroup(icon: HourlyIconKind): String = when (icon) {
+            HourlyIconKind.SUN, HourlyIconKind.CLEAR_NIGHT -> "Clear conditions"
+            HourlyIconKind.PARTLY_CLOUDY_NIGHT -> "Partly cloudy conditions"
+            HourlyIconKind.CLOUDY -> "Cloudy conditions"
+            HourlyIconKind.LIGHT_RAIN, HourlyIconKind.MOD_RAIN, HourlyIconKind.HEAVY_RAIN -> "Rain"
+            HourlyIconKind.THUNDERSTORM -> "Thunderstorms"
+            HourlyIconKind.SNOW -> "Snow"
+            HourlyIconKind.FOG -> "Fog"
         }
 
         private fun skyPhrase(icon: HourlyIconKind): String = when (icon) {
@@ -330,7 +368,7 @@ internal fun aqiCategory(aqi: Int): String = when {
 internal fun visibilityWord(km: Float): String = when {
     km < 1f -> "very poor"
     km < 4f -> "poor"
-    km < 10f -> "moderate"
+    km < 10f -> "fairly clear"
     km < 20f -> "clear"
-    else -> "very clear"
+    else -> "perfectly clear"
 }

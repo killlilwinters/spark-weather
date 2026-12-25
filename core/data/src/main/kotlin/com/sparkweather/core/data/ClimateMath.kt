@@ -11,6 +11,9 @@ internal const val NORMAL_WINDOW_DAYS = 7
 
 internal const val RUNNING_DAYS = 30
 
+/** How far past today the average total is carried. */
+internal const val DAYS_AHEAD = 10
+
 /** One block of daily history, stored as tenths so that twenty years take about 44 KB. */
 internal class DailyChunk(
     val firstEpochDay: Long,
@@ -83,6 +86,7 @@ internal data class DayNormals(
     val normalLowC: Float,
     val normalHighC: Float,
     val average30DaysMm: List<Float>,
+    val averageAheadMm: List<Float>,
     val months: List<MonthNormal>
 )
 
@@ -91,6 +95,7 @@ internal data class DayNormals(
  * - average high and low: mean daily maximum and minimum within ±7 days of the date, over all years;
  * - normal range: 10th percentile of those minima to 90th percentile of those maxima;
  * - 30-day average: mean over the years of the running total of the 30 days ending on the date;
+ * - ahead: how that total goes on over the next days, in the years that have them;
  * - months: mean daily maximum and minimum, and mean total of the complete months.
  */
 internal fun dayNormals(history: DailyHistory, today: LocalDate): DayNormals {
@@ -99,6 +104,8 @@ internal fun dayNormals(history: DailyHistory, today: LocalDate): DayNormals {
     val lows = ArrayList<Float>()
     val totals = DoubleArray(RUNNING_DAYS)
     var totalYears = 0
+    val ahead = DoubleArray(DAYS_AHEAD)
+    var aheadYears = 0
     for (year in years) {
         val anchor = today.withYear(year)
         for (offset in -NORMAL_WINDOW_DAYS..NORMAL_WINDOW_DAYS) {
@@ -114,6 +121,15 @@ internal fun dayNormals(history: DailyHistory, today: LocalDate): DayNormals {
                 totals[i] += sum
             }
             totalYears++
+        }
+        val coming = List(DAYS_AHEAD) { history.precip(anchor.plusDays(it + 1L)) }
+        if (coming.all { it != null }) {
+            var sum = 0.0
+            coming.forEachIndexed { i, mm ->
+                sum += mm!!
+                ahead[i] += sum
+            }
+            aheadYears++
         }
     }
     if (highs.isEmpty() || lows.isEmpty() || totalYears == 0) throw IOException("Historical data is incomplete")
@@ -149,6 +165,11 @@ internal fun dayNormals(history: DailyHistory, today: LocalDate): DayNormals {
         normalLowC = percentile(lows, 10f),
         normalHighC = percentile(highs, 90f),
         average30DaysMm = totals.map { (it / totalYears).toFloat() },
+        averageAheadMm = if (aheadYears == 0) {
+            emptyList()
+        } else {
+            ahead.map { (totals.last() / totalYears + it / aheadYears).toFloat() }
+        },
         months = months
     )
 }

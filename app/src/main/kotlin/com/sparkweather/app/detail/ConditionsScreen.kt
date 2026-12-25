@@ -1,6 +1,7 @@
 package com.sparkweather.app.detail
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.dp
 import com.sparkweather.core.model.DetailDay
 import kotlin.math.roundToInt
 
@@ -17,13 +18,14 @@ internal fun SheetContext.conditionsPage(day: DetailDay, feelsLike: Boolean): Ho
         temperatureColor(if (units.useFahrenheit) (value - 32f) * 5f / 9f else value)
     }
     val shownRange = finiteRange(shown)
-    val fill = shownRange?.let { (low, high) ->
-        ChartFill(intArrayOf(withAlpha(color(high), 0xA8), withAlpha(color(low), 0x30)))
+    val fill = shownRange?.let {
+        // The line's own colours at each height, dimmed onto the sheet
+        ChartFill(IntArray(9) { withAlpha(color(axis.max + (axis.min - axis.max) * it / 8f), 0x73) }, absolute = true)
     }
 
     val lines = if (feelsLike) {
         listOf(
-            ChartLine(actual, solid(0x66C4CEDB), tracked = true),
+            ChartLine(actual, solid(0xFF3F3F44), tracked = false),
             ChartLine(feels, color)
         )
     } else {
@@ -58,13 +60,11 @@ internal fun SheetContext.conditionsPage(day: DetailDay, feelsLike: Boolean): Ho
 
     return HourlyPage(
         headline = headline,
-        scrubbed = { i ->
-            val hour = day.hours.getOrNull(i)
-            val other = if (feelsLike) "Actual ${units.temp(hour?.tempC)}" else "Feels ${units.temp(hour?.feelsLikeC)}"
+        scrubbed = { at ->
             Headline(
-                value = units.temp(if (feelsLike) hour?.feelsLikeC else hour?.tempC),
-                caption = "${timeAt(day, i)} · $other",
-                icon = hour?.icon
+                value = temp(curveAt(shown, at).takeIf { !it.isNaN() }),
+                caption = if (feelsLike) "Actual: ${temp(curveAt(actual, at).takeIf { !it.isNaN() })}" else "",
+                time = timeAt(day, at)
             )
         },
         chart = ChartSpec(
@@ -76,6 +76,7 @@ internal fun SheetContext.conditionsPage(day: DetailDay, feelsLike: Boolean): Ho
             xTicks = xTicks(day),
             top = ChartTop.Icons(day.hours.map { it.icon }),
             markers = markers,
+            axisWidth = 34.dp,
             now = day.nowPosition(nowSec)
         ),
         emptyMessage = "No temperature data for this day".takeIf { shownRange == null }
@@ -83,12 +84,12 @@ internal fun SheetContext.conditionsPage(day: DetailDay, feelsLike: Boolean): Ho
 }
 
 @Composable
-internal fun ConditionsSections(ctx: SheetContext, day: DetailDay) {
-    ChanceOfPrecipitationSection(ctx, day)
+internal fun ConditionsSections(ctx: SheetContext, day: DetailDay, slide: DaySlide) {
+    ChanceOfPrecipitationSection(ctx, day, slide)
     PrecipitationTotalsSection(ctx, day)
     TextSection(
         if (day.dayOffset == 0) "Forecast" else "Daily Summary",
-        ctx.summaries.temperature(day, ctx.current(day))
+        ctx.summaries.temperature(day, ctx.current(day), ctx.data.next24h(ctx.nowSec).take(12))
     )
     if (day.dayOffset == 0) {
         val yesterday = ctx.yesterday
@@ -101,7 +102,7 @@ internal fun ConditionsSections(ctx: SheetContext, day: DetailDay) {
         )
     }
     TextSection(
-        "About Feels Like",
+        "About Feels Like Temperature",
         "Feels Like is an estimate of how warm or cold the air is on your skin. Wind carries heat away " +
             "and makes it colder; humidity slows sweat from drying and direct sun adds warmth."
     )
@@ -133,14 +134,21 @@ internal fun temperatureColor(celsius: Float): Int {
 }
 
 private val TemperatureStops = listOf(
-    -20f to 0xFF8E9BFF.toInt(),
-    -5f to 0xFF5AB8FF.toInt(),
-    5f to 0xFF5FD7F0.toInt(),
-    12f to 0xFF6FE0B4.toInt(),
-    18f to 0xFFC8E46A.toInt(),
-    24f to 0xFFFFCE54.toInt(),
-    30f to 0xFFFF9145.toInt(),
-    38f to 0xFFF25560.toInt()
+    -20f to 0xFF5C86F0.toInt(),
+    -9f to 0xFF40A4F8.toInt(),
+    -5.5f to 0xFF47B2FA.toInt(),
+    -3f to 0xFF50BEFA.toInt(),
+    1f to 0xFF5CCDED.toInt(),
+    5f to 0xFF61D0E3.toInt(),
+    8.5f to 0xFF64D8CF.toInt(),
+    14.5f to 0xFFBBD481.toInt(),
+    16f to 0xFFD8D063.toInt(),
+    18f to 0xFFEDCB34.toInt(),
+    20f to 0xFFF5B609.toInt(),
+    22f to 0xFFF69B0C.toInt(),
+    28f to 0xFFF67A22.toInt(),
+    33f to 0xFFEE4A34.toInt(),
+    40f to 0xFFD5203A.toInt()
 )
 
 internal fun mixArgb(a: Int, b: Int, t: Float): Int {

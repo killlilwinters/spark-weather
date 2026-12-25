@@ -1,17 +1,22 @@
 package com.sparkweather.app.detail
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,19 +31,29 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sparkweather.core.data.PreferencesRepository
+import com.sparkweather.core.data.RegionalUnits
 import com.sparkweather.core.designsystem.PixelTheme
 import com.sparkweather.core.designsystem.PixelTinyIcon
+import com.sparkweather.core.designsystem.PixelWeatherPalette
 import com.sparkweather.core.model.AppPreferences
 import com.sparkweather.core.shaders.PixelLiquidGlassCircleButton
 import com.sparkweather.core.shaders.glassButtonTint
+import kotlinx.coroutines.launch
+
+private val UnitsMargin = 12.dp
+private val RowHeight = 52.dp
+private val CheckBlue = Color(0xFF0091FF)
 
 /** Every unit preference in one place, opened from the city list's menu. */
 @Composable
@@ -71,7 +86,9 @@ internal fun UnitsSheet(
 private fun UnitsContent(prefs: AppPreferences, prefsRepository: PreferencesRepository, onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
     val units = remember(prefs) { prefs.unitFormat() }
-    val pickers = remember(units, prefsRepository) { UnitPickers(units, prefsRepository, scope) }
+    val pickers = remember(units, prefs.usesSystemTemperature, prefsRepository) {
+        UnitPickers(units, prefs.usesSystemTemperature, prefsRepository, scope)
+    }
     val menus = remember { MenuHost() }
     val layer = rememberGraphicsLayer()
     var origin by remember { mutableStateOf(Offset.Zero) }
@@ -92,18 +109,28 @@ private fun UnitsContent(prefs: AppPreferences, prefsRepository: PreferencesRepo
                 .padding(bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 28.dp)
         ) {
             Box(Modifier.fillMaxWidth().height(DetailHeaderHeight), contentAlignment = Alignment.Center) {
-                Text(text = "Units", style = PixelTheme.typography.heading)
+                Text(
+                    text = "Units",
+                    style = PixelTheme.typography.heading,
+                    modifier = Modifier.offset(y = HeaderCentre - DetailHeaderHeight / 2)
+                )
             }
+            GroupLabel("Temperature", top = 10.dp)
+            ChoiceCard(pickers.temperature())
+            GroupLabel("Other Units")
             OptionsSection(
                 menus,
-                pickers.temperature(),
                 pickers.wind(),
                 pickers.precipitation(),
                 pickers.pressure(),
                 pickers.distance(),
                 title = null,
-                margin = 12.dp
+                margin = UnitsMargin
             )
+            Spacer(Modifier.height(26.dp))
+            RestoreDefaults(enabled = !prefs.hasDefaultUnits()) {
+                scope.launch { prefsRepository.restoreDefaultUnits() }
+            }
         }
         PixelLiquidGlassCircleButton(
             onClick = onDismiss,
@@ -115,11 +142,77 @@ private fun UnitsContent(prefs: AppPreferences, prefsRepository: PreferencesRepo
             customTint = glassButtonTint(prefs.tintAmount),
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .padding(top = 10.dp, end = 14.dp)
-                .semantics { contentDescription = "Close" }
+                .padding(top = HeaderCentre - 22.dp, end = SheetMargin)
+                .semantics { contentDescription = "Done" }
         ) {
-            PixelTinyIcon(type = "close", modifier = Modifier.align(Alignment.Center).size(20.dp))
+            PixelTinyIcon(type = "check", modifier = Modifier.align(Alignment.Center).size(24.dp))
         }
         GlassMenus(menus, SheetGlass(layer, { origin }, prefs.pixelSizePx, prefs.tintAmount))
     }
+}
+
+private fun AppPreferences.hasDefaultUnits(): Boolean =
+    usesSystemTemperature && RegionalUnits(windUnit, precipUnit, pressureUnit, distanceUnit) == RegionalUnits.current()
+
+@Composable
+private fun GroupLabel(text: String, top: Dp = 22.dp) {
+    Text(
+        text = text,
+        style = SheetText.subtitle,
+        modifier = Modifier.padding(start = UnitsMargin + 16.dp, top = top, bottom = 9.dp)
+    )
+}
+
+/** Every choice on its own row, with a check mark at the chosen one. */
+@Composable
+private fun ChoiceCard(option: UnitOption) {
+    DetailCard(padding = 0.dp, margin = UnitsMargin) {
+        option.choices.forEachIndexed { index, choice ->
+            if (index > 0) RowRule()
+            val isSelected = index == option.selected
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(RowHeight)
+                    .selectable(
+                        selected = isSelected,
+                        interactionSource = null,
+                        indication = null,
+                        role = Role.RadioButton
+                    ) { option.onSelect(index) }
+                    .padding(start = 16.dp, end = 12.dp)
+            ) {
+                Text(text = choice, style = SheetText.row, modifier = Modifier.weight(1f))
+                if (isSelected) {
+                    PixelTinyIcon(type = "check", tint = CheckBlue, modifier = Modifier.size(22.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RestoreDefaults(enabled: Boolean, onClick: () -> Unit) {
+    Box(
+        contentAlignment = Alignment.CenterStart,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = UnitsMargin)
+            .height(RowHeight)
+            .pixelBackground(DetailColors.Card, RowHeight / 2)
+            .clickable(interactionSource = null, indication = null, enabled = enabled, onClick = onClick)
+            .padding(horizontal = 16.dp)
+    ) {
+        Text(
+            text = "Restore Defaults",
+            style = SheetText.row,
+            color = if (enabled) PixelWeatherPalette.TextPrimary else DetailColors.Muted
+        )
+    }
+    Text(
+        text = "Set all weather units to the defaults for your region.",
+        style = SheetText.note,
+        modifier = Modifier.padding(start = UnitsMargin + 16.dp, end = UnitsMargin + 16.dp, top = 10.dp)
+    )
 }

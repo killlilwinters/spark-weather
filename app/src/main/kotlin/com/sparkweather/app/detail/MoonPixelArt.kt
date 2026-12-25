@@ -20,15 +20,15 @@ import kotlin.math.sqrt
 
 internal object MoonColors {
     val Sheet = Color(0xFF000000)
-    val Section = Color(0xFF191B1F)
-    val Card = Color(0xFF24272D)
-    val Outline = Color(0xFF2B2E34)
-    val Divider: Color get() = if (PixelWeatherPalette.increaseContrast) Color(0xFF6C737E) else Color(0xFF1D2025)
-    val CardDivider: Color get() = if (PixelWeatherPalette.increaseContrast) Color(0xFF7C838E) else Color(0xFF32363D)
-    val Selected = Color(0xFF3D424B)
-    val Muted: Color get() = if (PixelWeatherPalette.increaseContrast) Color(0xFFC3C9D2) else Color(0xFF8C929B)
-    val HourTick: Color get() = if (PixelWeatherPalette.increaseContrast) Color(0xFFAEB4BD) else Color(0xFF5E636B)
-    val Accent = Color(0xFF7CD4FF)
+    val Section = Color(0xFF1A1A1C)
+    val Card = Color(0xFF27262B)
+    val Outline = Color(0xFF2C2C2F)
+    val Divider: Color get() = if (PixelWeatherPalette.increaseContrast) Color(0xFF6C737E) else Color(0xFF232325)
+    val CardDivider: Color get() = if (PixelWeatherPalette.increaseContrast) Color(0xFF7C838E) else Color(0xFF3D3C42)
+    val Selected = Color(0xFF38373D)
+    val Muted: Color get() = if (PixelWeatherPalette.increaseContrast) Color(0xFFC3C9D2) else Color(0xFF8F8E94)
+    val HourTick: Color get() = if (PixelWeatherPalette.increaseContrast) Color(0xFFAEB4BD) else Color(0xFF636366)
+    val Accent = Color(0xFF41D7FA)
 }
 
 /**

@@ -75,7 +75,10 @@ data class AstronomyInfo(
     val moonPhaseName: String,
     val nextFullMoonDays: Int,
     val moonriseTime: String,
-    val moonsetTime: String
+    val moonsetTime: String,
+    /** The Moon's next rise or set after [nowEpochSec], today or later. */
+    val nextMoonEventEpochSec: Long? = null,
+    val nextMoonEventIsSet: Boolean = true
 )
 
 @Serializable
@@ -147,6 +150,8 @@ data class AppPreferences(
     val tintAmount: Float = 0f,
     val pixelSizePx: Float = PixelScale.DEFAULT,
     val useFahrenheit: Boolean = false,
+    /** [useFahrenheit] then comes from the phone's own setting. */
+    val usesSystemTemperature: Boolean = false,
     val windUnit: WindUnit = WindUnit.MS,
     val precipUnit: PrecipUnit = PrecipUnit.MM,
     val pressureUnit: PressureUnit = PressureUnit.HPA,

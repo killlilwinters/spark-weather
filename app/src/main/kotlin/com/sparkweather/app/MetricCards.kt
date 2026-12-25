@@ -22,9 +22,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -63,6 +65,13 @@ internal object MetricCardStyle {
     /** Around the title of a card that has folded under the page's header, where 36 dp are left of it. */
     val FoldedPadding = 18.dp
     val Inset = Modifier.padding(horizontal = Side)
+
+    /** A [space] between lines of a square card, less on a phone too narrow for all of its lines. */
+    @Composable
+    fun gap(space: Dp): Dp {
+        val phone = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+        return space * ((phone.value - 352f) / 32f).coerceIn(0.25f, 1f)
+    }
 }
 
 /** Text of the square cards at the iPhone's sizes; use it with [snug]. */
@@ -82,6 +91,18 @@ internal object MetricText {
             lineHeightStyle = exactLines,
             color = PixelWeatherPalette.TextPrimary
         )
+}
+
+/** This style, set smaller where [text] would not fit into [room]: a narrow phone, a long unit, large text. */
+@Composable
+internal fun TextStyle.fittedTo(text: String, room: Dp): TextStyle {
+    val measurer = rememberTextMeasurer()
+    val roomPx = with(LocalDensity.current) { room.toPx() }
+    return remember(text, this, roomPx) {
+        val width = measurer.measure(text, this, maxLines = 1, softWrap = false).size.width
+        val scale = (roomPx / (width + 1)).coerceAtMost(1f)
+        if (width <= roomPx) this else copy(fontSize = fontSize * scale, letterSpacing = if (letterSpacing.isSp) letterSpacing * scale else letterSpacing)
+    }
 }
 
 /** Takes away what Compose adds above and below text whose lines are closer than the font's own. */
@@ -121,7 +142,7 @@ internal fun MetricCard(
 
 @Composable
 private fun CardNumber(text: AnnotatedString) {
-    Spacer(Modifier.height(10.dp))
+    Spacer(Modifier.height(MetricCardStyle.gap(10.dp)))
     Text(text = text, style = MetricText.number, maxLines = 1, softWrap = false, modifier = MetricCardStyle.Inset.snug(MetricText.number))
 }
 
@@ -129,8 +150,8 @@ private fun CardNumber(text: AnnotatedString) {
 internal fun CardNumber(text: String) = CardNumber(AnnotatedString(text))
 
 @Composable
-private fun CardNote(text: String, modifier: Modifier = MetricCardStyle.Inset) =
-    Text(text = text, style = MetricText.note, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = modifier.snug(MetricText.note))
+private fun CardNote(text: String, modifier: Modifier = MetricCardStyle.Inset, maxLines: Int = 2) =
+    Text(text = text, style = MetricText.note, maxLines = maxLines, overflow = TextOverflow.Ellipsis, modifier = modifier.snug(MetricText.note))
 
 @Composable
 internal fun FeelsLikeBentoCard(metrics: CurrentWeatherMetrics, units: UnitFormat, modifier: Modifier = Modifier) {
@@ -144,7 +165,7 @@ internal fun FeelsLikeBentoCard(metrics: CurrentWeatherMetrics, units: UnitForma
             maxLines = 1,
             modifier = MetricCardStyle.Inset.snug(MetricText.second)
         )
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(MetricCardStyle.gap(6.dp)))
         FeltDifference(units.tempDifference(feels, actual), feels - actual, MetricCardStyle.Inset)
         Spacer(Modifier.weight(1f))
         CardNote(MetricNotes.feelsLike(metrics))
@@ -211,7 +232,7 @@ private fun CellRaster.feltBar(pillCentre: Float?, pill: Float, isColder: Boolea
     bar(tickX, (height - tickHigh) / 2, tickWide, tickHigh, 0, ForecastChartStyle.SNOW)
 }
 
-private const val FeltColder = 0xFF2C93D6.toInt()
+private const val FeltColder = 0xFF51C0F6.toInt()
 private const val FeltWarmer = 0xFFD9702E.toInt()
 
 @Composable
@@ -220,7 +241,7 @@ internal fun UvIndexBentoCard(metrics: CurrentWeatherMetrics, modifier: Modifier
     MetricCard(icon = "uv", title = "UV INDEX", modifier = modifier) {
         CardNumber(uv.toString())
         Text(text = WmoCodeMapper.uvCategory(uv.toFloat()), style = MetricText.second, maxLines = 1, modifier = MetricCardStyle.Inset.snug(MetricText.second))
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(MetricCardStyle.gap(20.dp)))
         SpectrumBar(fraction = metrics.uvIndex / 11f, colors = UvGradientColors, modifier = MetricCardStyle.Inset)
         Spacer(Modifier.weight(1f))
         CardNote(MetricNotes.uv(metrics.uvIndex, metrics.uvMaxToday))
@@ -272,13 +293,14 @@ internal fun VisibilityBentoCard(metrics: CurrentWeatherMetrics, units: UnitForm
     MetricCard(icon = "visibility", title = "VISIBILITY", modifier = modifier) {
         CardNumber(units.distanceText(metrics.visibilityKm))
         Spacer(Modifier.weight(1f))
-        CardNote(MetricNotes.visibility(metrics.visibilityKm))
+        CardNote(MetricNotes.visibility(metrics.visibilityKm), maxLines = 4)
     }
 }
 
 @Composable
 internal fun MoonPhaseBentoCard(
     astronomy: AstronomyInfo,
+    timezoneId: String,
     isSouthernHemisphere: Boolean,
     modifier: Modifier = Modifier
 ) {
@@ -297,13 +319,19 @@ internal fun MoonPhaseBentoCard(
             modifier = MetricCardStyle.Inset.fillMaxWidth().weight(1f)
         )
         Text(
-            text = withSmallPeriod("Moonset: ${clockLabel(astronomy.moonsetTime, is24Hour)}"),
+            text = withSmallPeriod(moonEventText(astronomy, zoneOf(timezoneId), is24Hour)),
             style = MetricText.note,
             maxLines = 1,
             textAlign = TextAlign.Center,
             modifier = MetricCardStyle.Inset.fillMaxWidth().snug(MetricText.note)
         )
     }
+}
+
+/** The Moon's next rise or set: "Moonset: 9:01 AM". */
+internal fun moonEventText(astronomy: AstronomyInfo, zone: ZoneId, is24Hour: Boolean): String {
+    val at = astronomy.nextMoonEventEpochSec ?: return ""
+    return "${if (astronomy.nextMoonEventIsSet) "Moonset" else "Moonrise"}: ${clockLabel(at, zone, is24Hour)}"
 }
 
 @Composable
@@ -437,9 +465,9 @@ internal object MetricNotes {
     fun feelsLike(metrics: CurrentWeatherMetrics): String {
         val difference = metrics.feelsLikeC - metrics.tempC
         return when {
-            difference <= -2 && metrics.windSpeedMs >= 2f -> "Wind makes it feel cooler."
-            difference <= -2 -> "It feels cooler than it is."
-            difference >= 2 && metrics.humidityPct >= 60 -> "Humidity makes it feel warmer."
+            difference <= -2 && metrics.windSpeedMs >= 2f -> "Wind is making it feel colder."
+            difference <= -2 -> "It feels colder than it is."
+            difference >= 2 && metrics.humidityPct >= 60 -> "Humidity is making it feel warmer."
             difference >= 2 -> "It feels warmer than it is."
             else -> "Close to the real temperature."
         }
@@ -447,7 +475,7 @@ internal object MetricNotes {
 
     fun uv(now: Float, peak: Float): String {
         val highest = max(now, peak).roundToInt()
-        return if (WmoCodeMapper.uvCategory(highest.toFloat()) == "Low") "Low all day long." else "Peak today: $highest"
+        return if (WmoCodeMapper.uvCategory(highest.toFloat()) == "Low") "Low levels all day." else "Peak today: $highest"
     }
 
     fun precipitation(tomorrowMm: Float?, units: UnitFormat): String = when {
@@ -457,9 +485,11 @@ internal object MetricNotes {
     }
 
     fun visibility(km: Float): String = when {
-        km >= 10f -> "Clear view of the horizon."
-        km >= 4f -> "Light haze or precipitation."
-        else -> "Fog or heavy rain limits the view."
+        km >= 20f -> "Perfectly clear view."
+        km >= 10f -> "Clear view."
+        km >= 4f -> "Light haze is affecting visibility."
+        km >= 1f -> "Haze or rain is affecting visibility."
+        else -> "Fog is affecting visibility."
     }
 }
 

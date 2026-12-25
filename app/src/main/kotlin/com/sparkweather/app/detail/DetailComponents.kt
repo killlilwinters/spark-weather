@@ -42,12 +42,27 @@ import com.sparkweather.core.designsystem.PixelWeatherPalette
 import com.sparkweather.core.shaders.PixelLiquidGlassToggle
 
 @Composable
-internal fun SectionTitle(text: String, subtitle: String? = null, inset: Dp = HeadingInset) {
-    Column(modifier = Modifier.padding(start = inset, end = SheetMargin, top = 28.dp, bottom = 12.dp)) {
-        Text(text = text, style = SheetText.heading)
-        if (subtitle != null) {
+internal fun SectionTitle(text: String) {
+    Text(
+        text = text,
+        style = SheetText.heading,
+        modifier = Modifier.padding(start = HeadingInset, end = SheetMargin, top = 28.dp, bottom = 12.dp)
+    )
+}
+
+/** The name of a chart and a grey line about it, which give way to a [reading] under the finger. */
+@Composable
+internal fun ChartTitle(text: String, subtitle: String, reading: (@Composable () -> Unit)?) {
+    Box(Modifier.fillMaxWidth().padding(top = 2.dp)) {
+        Column(
+            Modifier
+                .padding(start = SheetMargin + 4.dp, end = SheetMargin, top = 12.dp, bottom = 12.dp)
+                .visibleWhen { reading == null }
+        ) {
+            Text(text = text, style = SheetText.heading.copy(fontSize = 19.sp, lineHeight = 24.sp))
             Text(text = subtitle, style = SheetText.subtitle)
         }
+        if (reading != null) Box(Modifier.matchParentSize()) { reading() }
     }
 }
 
@@ -72,7 +87,7 @@ internal fun DetailCard(
 internal fun TextSection(title: String, text: String) {
     SectionTitle(title)
     DetailCard {
-        Text(text = text, style = SheetText.body.copy(color = PixelWeatherPalette.TextPrimary))
+        Text(text = withSmallPeriods(text), style = SheetText.body.copy(color = PixelWeatherPalette.TextPrimary))
     }
 }
 
@@ -81,7 +96,7 @@ internal fun Footnote(text: String) {
     Text(
         text = text,
         style = SheetText.note,
-        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
+        modifier = Modifier.padding(start = SheetMargin + 5.dp, end = SheetMargin + 8.dp, top = 10.dp)
     )
 }
 
@@ -119,7 +134,7 @@ internal fun ValueRow(
         }
         Text(text = label, style = SheetText.row, modifier = Modifier.weight(1f))
         Spacer(Modifier.width(10.dp))
-        Text(text = withSmallUnit(value), style = SheetText.row.copy(color = valueColor))
+        Text(text = value, style = SheetText.row.copy(color = valueColor))
     }
 }
 
@@ -152,15 +167,18 @@ internal fun SegmentedToggle(
 /** Brings the frosted track close to the colour of the cards around it. */
 private val ToggleTrack = Color(0xFF3A3D45)
 
-/** Text whose characters roll over individually when they change. */
+/**
+ * Text whose characters roll over individually when they change. A small unit after them stays still:
+ * it moves to another place when the number loses a digit, and would leave the line on the way.
+ */
 @Composable
 internal fun RollingText(text: AnnotatedString, style: TextStyle, modifier: Modifier = Modifier) {
+    val unitAt = text.spanStyles.minOfOrNull { it.start } ?: text.length
     Row(modifier = modifier) {
-        repeat(text.length) { index ->
+        repeat(unitAt) { index ->
             key(index) {
                 AnimatedContent(
                     targetState = text.subSequence(index, index + 1),
-                    // A small unit sits on the same line as its number
                     modifier = Modifier.alignByBaseline(),
                     transitionSpec = {
                         val up = targetState.text > initialState.text
@@ -171,6 +189,14 @@ internal fun RollingText(text: AnnotatedString, style: TextStyle, modifier: Modi
                     label = "digit"
                 ) { Text(text = it, style = style, softWrap = false) }
             }
+        }
+        if (unitAt < text.length) {
+            Text(
+                text = text.subSequence(unitAt, text.length),
+                style = style,
+                softWrap = false,
+                modifier = Modifier.alignByBaseline()
+            )
         }
     }
 }

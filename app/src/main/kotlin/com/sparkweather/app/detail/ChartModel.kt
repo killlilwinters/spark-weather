@@ -1,5 +1,7 @@
 package com.sparkweather.app.detail
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.sparkweather.core.model.HourlyIconKind
 
 /**
@@ -28,15 +30,19 @@ internal class ChartSpec(
     val baseline: Float? = null,
     /** Tints everything above this value, such as the sky over the horizon. */
     val skyAbove: Float? = null,
-    /** False when nothing is labelled at the right edge, and the plot takes the whole width. */
-    val hasAxis: Boolean = true,
-    /** A rule between the plot and its labels, for a chart in a frame. */
-    val axisRule: Boolean = false,
+    /** Room for the labels at the right edge, past the rule there; 0 when there are none. */
+    val axisWidth: Dp = 40.dp,
+    /** True inside a rounded frame, which stands for the rules above and below. */
+    val framed: Boolean = false,
+    /** Hatches the hours already gone. */
+    val hatched: Boolean = false,
+    /** Slot of a coloured rule from top to bottom, such as today's. */
+    val dayRule: Float? = null,
     /** Figures written inside the top of the plot. */
     val figures: List<ChartFigure> = emptyList()
 )
 
-internal class ChartTick(val at: Float, val label: String)
+internal class ChartTick(val at: Float, val label: String, val strong: Boolean = false)
 
 internal class ChartLine(
     val values: FloatArray,
@@ -46,6 +52,8 @@ internal class ChartLine(
     val width: Float = LINE_WIDTH,
     val fill: ChartFill? = null,
     val dashed: Boolean = false,
+    /** Rounded through its points, or straight from one to the next. */
+    val smooth: Boolean = true,
     /** Whether the crosshair puts a dot on this line. */
     val tracked: Boolean = true
 )
@@ -53,8 +61,11 @@ internal class ChartLine(
 /** The width of a chart's main lines, in dp. */
 internal const val LINE_WIDTH = 5f
 
-/** Vertical gradient under a line or inside a band, ordered-dithered. [stops] run top to bottom. */
-internal class ChartFill(val stops: IntArray)
+/**
+ * Vertical gradient under a line or inside a band, ordered-dithered. [stops] run top to bottom, over
+ * the shape itself or, when [absolute], over the whole plot so a colour always means the same value.
+ */
+internal class ChartFill(val stops: IntArray, val absolute: Boolean = false)
 
 internal class ChartBars(val values: FloatArray, val color: (Int) -> Int)
 
@@ -86,8 +97,11 @@ internal enum class MarkerKind {
     /** A dot in a dark ring, over a line. */
     RING,
 
-    /** A small dim dot on a line. */
+    /** A small dot of its own colour, with no ring. */
     DOT,
+
+    /** A larger dot, for the last reading of a line. */
+    PIN,
 
     /** A large circle, hollow below the baseline and filled above it. */
     SUN

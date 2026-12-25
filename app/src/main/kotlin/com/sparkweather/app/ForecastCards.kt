@@ -16,6 +16,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -64,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.sparkweather.app.detail.UnitFormat
+import com.sparkweather.app.detail.temperatureColor
 import com.sparkweather.core.designsystem.PixelTheme
 import com.sparkweather.core.designsystem.PixelTinyIcon
 import com.sparkweather.core.designsystem.PixelWeatherIcon
@@ -113,10 +115,10 @@ internal fun stripOf(hours: List<HourlyForecastItem>, events: List<SunEvent>, no
     }
 
 /** The number at full size and the unit after it smaller, as on the iPhone. */
-private fun withSmallUnit(text: String, unit: String, unitColour: Color = Color.Unspecified): AnnotatedString =
+private fun withSmallUnit(text: String, unit: String): AnnotatedString =
     buildAnnotatedString {
         append(text.removeSuffix(unit))
-        if (text.endsWith(unit)) withStyle(SpanStyle(fontSize = 0.8.em, color = unitColour)) { append(unit) }
+        if (text.endsWith(unit)) withStyle(SpanStyle(fontSize = 0.8.em)) { append(unit) }
     }
 
 private fun hourLabel(time: String): AnnotatedString =
@@ -221,7 +223,7 @@ private fun HourlyHeader(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         PixelTinyIcon(
                             type = "clock",
-                            tint = PixelWeatherPalette.TextMuted,
+                            tint = PixelWeatherPalette.TextFaint,
                             modifier = Modifier.size(15.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
@@ -368,7 +370,7 @@ private fun PrecipitationStrip(items: List<HourlyForecastItem>) {
                 style = if (item.precipChancePct > 0) {
                     typo.precipAccent
                 } else {
-                    typo.precipAccent.copy(color = PixelWeatherPalette.TextMuted)
+                    typo.precipAccent.copy(color = PixelWeatherPalette.TextFaint)
                 },
                 modifier = at(109.dp)
             )
@@ -562,7 +564,7 @@ private fun RowScope.ConditionsDay(
     }
     Text(
         text = formatTemp(day.lowC, useFahrenheit),
-        style = figure.copy(color = PixelWeatherPalette.TextMuted),
+        style = figure.copy(color = PixelWeatherPalette.TextFaint),
         textAlign = TextAlign.End,
         maxLines = 1,
         modifier = Modifier.width(52.dp).liftPixelText(figure)
@@ -571,13 +573,10 @@ private fun RowScope.ConditionsDay(
     val from = scale.share(day.lowC)
     val to = scale.share(day.highC)
     val now = nowC?.let(scale::share)
-    CellPicture(Modifier.weight(1f).height(6.dp), from, to, now) {
-        temperatureBar(
-            from, to, now,
-            track = PixelWeatherPalette.TrackBg.toArgb(),
-            start = PixelWeatherPalette.TempBarStart.toArgb(),
-            end = PixelWeatherPalette.TempBarEnd.toArgb()
-        )
+    CellPicture(Modifier.weight(1f).height(6.dp), from, to, now, day.lowC, day.highC) {
+        temperatureBar(from, to, now, track = PixelWeatherPalette.TrackBg.toArgb()) { share ->
+            temperatureColor(day.lowC + (day.highC - day.lowC) * share)
+        }
     }
     Text(
         text = formatTemp(day.highC, useFahrenheit),
@@ -601,7 +600,7 @@ private fun RowScope.PrecipitationDay(day: DailyForecastItem, units: UnitFormat,
     ) { dayBars(day.hours, nowBin) }
     Text(
         text = units.precipAmount(amount),
-        style = figure.copy(color = PixelWeatherPalette.TextMuted.copy(alpha = if (amount > 0f) 1f else DryAlpha)),
+        style = figure.copy(color = if (amount > 0f) PixelWeatherPalette.TextMuted else PixelWeatherPalette.TextFaint),
         textAlign = TextAlign.End,
         maxLines = 1,
         softWrap = false,
@@ -622,7 +621,7 @@ private fun RowScope.PrecipitationDay(day: DailyForecastItem, units: UnitFormat,
                 color = if (day.precipChancePct > 0) {
                     PixelWeatherPalette.TextPrimary
                 } else {
-                    PixelWeatherPalette.TextMuted.copy(alpha = DryAlpha)
+                    PixelWeatherPalette.TextFaint.let { it.copy(alpha = it.alpha * 0.7f) }
                 }
             ),
             maxLines = 1,
@@ -630,9 +629,6 @@ private fun RowScope.PrecipitationDay(day: DailyForecastItem, units: UnitFormat,
         )
     }
 }
-
-/** A dry day steps back, but stays readable. */
-private const val DryAlpha = 0.72f
 
 @Composable
 private fun RowScope.WindDay(day: DailyForecastItem, windUnit: WindUnit, scale: Float, now: Float?) {
@@ -646,14 +642,22 @@ private fun RowScope.WindDay(day: DailyForecastItem, windUnit: WindUnit, scale: 
     ) { dayWind(day.hours, scale, now) }
     val low = windUnit.formatSpeedValue(day.windMinMs.toFloat())
     val high = windUnit.formatSpeedValue(day.windMaxMs.toFloat())
-    Text(
-        text = withSmallUnit("$low - $high ${windUnit.label}", windUnit.label, PixelWeatherPalette.TextMuted),
-        style = figure,
-        textAlign = TextAlign.End,
-        maxLines = 1,
-        softWrap = false,
-        modifier = Modifier.weight(1f).liftPixelText(figure)
-    )
+    val range = "$low - $high ${windUnit.label}"
+    val unitColour = PixelWeatherPalette.TextFaint
+    BoxWithConstraints(contentAlignment = Alignment.CenterEnd, modifier = Modifier.weight(1f)) {
+        Text(
+            text = remember(range, unitColour) {
+                buildAnnotatedString {
+                    append(range.removeSuffix(windUnit.label))
+                    withStyle(SpanStyle(color = unitColour)) { append(windUnit.label) }
+                }
+            },
+            style = figure.fittedTo(range, maxWidth),
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.liftPixelText(figure)
+        )
+    }
 }
 
 /** DotGothic16 draws its glyphs 0.056em below the middle of the line box; Inter is centred. */

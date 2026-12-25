@@ -24,6 +24,14 @@ internal class ChartRaster(private val spec: ChartSpec, val width: Int, val heig
     private val dotRadius = cells(DOT_RADIUS_DP)
     private val sunRadius = cells(SUN_RADIUS_DP)
 
+    /** The dashes of an hour line, in cells. */
+    val dotWidth: Int = cells(DOT_WIDTH_DP)
+    val dotPitch: Int = cells(DOT_PITCH_DP)
+    val dotLength: Int = (dotPitch + 1) / 2
+
+    /** The width of the coloured rule on a day, in cells. */
+    val dayRuleCells: Int = cells(DAY_RULE_DP)
+
     val bleed: Int = 1 + maxOf(
         ringRadius,
         if (spec.markers.any { it.kind == MarkerKind.SUN }) sunRadius else 0,
@@ -37,18 +45,20 @@ internal class ChartRaster(private val spec: ChartSpec, val width: Int, val heig
     val bitmapHeight: Int = height + bleed
 
     private val pixels = IntArray(bitmapWidth * bitmapHeight)
-    private val nowColumn = spec.now?.let { (it / spec.slots * width).toInt() } ?: 0
+    /** The column of the present, everything before which is dimmed. */
+    val nowColumn: Int = spec.now?.let { (it / spec.slots * width).toInt() } ?: 0
 
     private fun cells(dp: Float): Int = (dp * perDp).roundToInt().coerceAtLeast(1)
 
     fun render(): Bitmap {
         drawSky()
-        drawPastHatch()
-        drawGrid()
+        if (spec.hatched) drawPastHatch()
         spec.band?.let(::drawBand)
+        spec.lines.forEach { line -> line.fill?.let { drawFill(line, it) } }
+        drawGrid()
         spec.bars?.let(::drawBars)
-        spec.lines.forEach { line -> line.fill?.let { drawFill(line.values, it) } }
         spec.lines.forEach(::drawLine)
+        drawBaseline()
         drawMarkers()
         return Bitmap.createBitmap(pixels, bitmapWidth, bitmapHeight, Bitmap.Config.ARGB_8888)
     }
@@ -64,15 +74,8 @@ internal class ChartRaster(private val spec: ChartSpec, val width: Int, val heig
         return (topPad + fraction * (height - 1 - topPad)).coerceIn(0f, height - 1f)
     }
 
-    /** Linear interpolation between slot boundaries; NaN where the slot itself has no value. */
-    private fun sample(values: FloatArray, column: Int): Float {
-        val position = (column + 0.5f) / width * spec.slots
-        val index = floor(position).toInt()
-        val from = values.getOrNull(index) ?: return Float.NaN
-        if (from.isNaN()) return Float.NaN
-        val to = values.getOrNull(index + 1) ?: Float.NaN
-        return if (to.isNaN()) from else from + (to - from) * (position - index)
-    }
+    private fun sample(values: FloatArray, column: Int, smooth: Boolean = true): Float =
+        curveAt(values, (column + 0.5f) / width * spec.slots, smooth)
 
     /** [x] and [y] are cells of the plot; the bleed around it is addressed with values outside. */
     private fun blend(x: Int, y: Int, argb: Int, alphaScale: Float = 1f) {
@@ -111,7 +114,7 @@ internal class ChartRaster(private val spec: ChartSpec, val width: Int, val heig
     private fun drawPastHatch() {
         for (x in 0 until nowColumn.coerceAtMost(width)) {
             for (y in topPad until height) {
-                if ((x + y) % 8 < 2) blend(x, y, HATCH)
+                if ((x + y) % 12 < 5) blend(x, y, HATCH)
             }
         }
     }
@@ -122,14 +125,24 @@ internal class ChartRaster(private val spec: ChartSpec, val width: Int, val heig
             for (x in 0 until width) blend(x, y, GRID)
         }
         for (tick in spec.xTicks) {
+            // The plot's own edge is not ruled
+            if (tick.at <= 0f) continue
             val x = columnOf(tick.at)
-            for (y in 0 until height) if (y % 4 < 2) blend(x, y, GRID)
+            for (y in (if (spec.framed) 0 else topPad) until height) {
+                if (y % dotPitch < dotLength) for (dx in 0 until dotWidth) blend(x + dx, y, GRID)
+            }
         }
-        spec.baseline?.let {
-            val thickness = cells(BASELINE_WIDTH_DP)
-            val top = rowOf(it) - thickness / 2
-            for (y in top until top + thickness) for (x in 0 until width) blend(x, y, BASELINE)
+        spec.dayRule?.let {
+            val x = columnOf(it)
+            for (y in 0 until height) for (dx in 0 until dayRuleCells) blend(x + dx, y, DAY_RULE)
         }
+        if (spec.now != null) for (y in topPad until height) blend(nowColumn, y, NOW_RULE)
+    }
+
+    private fun drawBaseline() {
+        val thickness = cells(BASELINE_WIDTH_DP)
+        val top = rowOf(spec.baseline ?: return) - thickness / 2
+        for (y in top until top + thickness) for (x in 0 until width) blend(x, y, BASELINE)
     }
 
     /** Precomputed ordered-dither LUT matching [gradientAt] for every discrete step between stops. */
@@ -171,12 +184,11 @@ internal class ChartRaster(private val spec: ChartSpec, val width: Int, val heig
         return lut[index * 7 + step]
     }
 
-    private fun drawFill(values: FloatArray, fill: ChartFill) {
-        // The gradient spans the line's own extent, so a flat line still gets all of its colours
+    private fun drawFill(line: ChartLine, fill: ChartFill) {
         val topRows = IntArray(width)
         var highest = height
         for (x in 0 until width) {
-            val value = sample(values, x)
+            val value = sample(line.values, x, line.smooth)
             if (value.isNaN()) {
                 topRows[x] = -1
             } else {
@@ -186,6 +198,7 @@ internal class ChartRaster(private val spec: ChartSpec, val width: Int, val heig
             }
         }
         if (highest >= height) return
+        if (fill.absolute) highest = topPad
         val lut = gradientLut(fill)
         val segCount = (fill.stops.size - 1).coerceAtLeast(0)
         val invSpan = 1f / (height - 1 - highest).coerceAtLeast(1).toFloat()
@@ -208,8 +221,9 @@ internal class ChartRaster(private val spec: ChartSpec, val width: Int, val heig
             if (low.isNaN() || high.isNaN()) continue
             val from = rowOf(max(low, high))
             val to = rowOf(min(low, high))
-            val invSpan = 1f / (to - from).coerceAtLeast(1).toFloat()
-            for (y in from..to) blend(x, y, gradientAt(lut, segCount, (y - from) * invSpan, x, y))
+            val top = if (band.fill.absolute) topPad else from
+            val span = (if (band.fill.absolute) height - 1 - topPad else to - from).coerceAtLeast(1)
+            for (y in from..to) blend(x, y, gradientAt(lut, segCount, (y - top) / span.toFloat(), x, y))
         }
     }
 
@@ -243,14 +257,20 @@ internal class ChartRaster(private val spec: ChartSpec, val width: Int, val heig
         val radius = stroke / 2f
         val reach = radius.toInt()
         val centres = FloatArray(width) { x ->
-            val value = sample(line.values, x)
+            val value = sample(line.values, x, line.smooth)
             if (value.isNaN()) Float.NaN else exactRow(value).roundToInt() + 0.5f
         }
+        var along = 0f
         for (x in 0 until width) {
             val y = centres[x]
             if (y.isNaN()) continue
-            if (line.dashed && x % (stroke * 12 / 5 + 1) >= stroke * 7 / 5) continue
-            if (!line.dashed && x < nowColumn && x % (stroke * 2 + 1) >= stroke * 5 / 4) continue
+            // Dashes are measured along the line, so a steep part has as many as a flat one
+            val before = centres.getOrElse(x - 1) { y }.let { if (it.isNaN()) y else it }
+            along += sqrt(1f + (y - before) * (y - before))
+            val dash = stroke * 7 / 4f
+            val intoDash = along % (stroke * 3f)
+            if (line.dashed && intoDash >= dash) continue
+            if (!line.dashed && x < nowColumn && along % (stroke * 2 + 1) >= stroke * 5 / 4) continue
             var low = y - radius
             var high = y + radius
             for (dx in -reach..reach) {
@@ -269,7 +289,14 @@ internal class ChartRaster(private val spec: ChartSpec, val width: Int, val heig
                 low = min(low, middle - radius)
                 high = max(high, middle + radius)
             }
-            val color = line.color(sample(line.values, x))
+            if (line.dashed) {
+                // Round ends, like the round brush of an unbroken line
+                val inset = (radius - min(intoDash, dash - intoDash)).coerceAtLeast(0f)
+                val cut = radius - sqrt(radius * radius - inset * inset)
+                low += cut
+                high -= cut
+            }
+            val color = line.color(sample(line.values, x, line.smooth))
             val alpha = dim(x)
             for (row in floor(low + 0.5f).toInt() until floor(high + 0.5f).toInt()) blend(x, row, color, alpha)
         }
@@ -284,7 +311,11 @@ internal class ChartRaster(private val spec: ChartSpec, val width: Int, val heig
                     disc(x, y, ringRadius, MARKER_RING)
                     disc(x, y, dotRadius, marker.color)
                 }
-                MarkerKind.DOT -> disc(x, y, dotRadius, DOT)
+                MarkerKind.DOT -> disc(x, y, cells(PLAIN_DOT_RADIUS_DP), marker.color)
+                MarkerKind.PIN -> {
+                    disc(x, y, cells(PIN_RADIUS_DP) + 1, MARKER_RING)
+                    disc(x, y, cells(PIN_RADIUS_DP), marker.color)
+                }
                 MarkerKind.SUN -> {
                     disc(x, y, sunRadius, WHITE)
                     val above = spec.baseline?.let { marker.value > it } ?: true
@@ -294,7 +325,7 @@ internal class ChartRaster(private val spec: ChartSpec, val width: Int, val heig
         }
         val now = spec.now ?: return
         val line = spec.lines.lastOrNull { it.tracked } ?: return
-        val value = sample(line.values, nowColumn.coerceIn(0, width - 1))
+        val value = sample(line.values, nowColumn.coerceIn(0, width - 1), line.smooth)
         if (value.isNaN()) return
         disc(columnOf(now), rowOf(value), ringRadius, MARKER_RING)
         disc(columnOf(now), rowOf(value), dotRadius, WHITE)
@@ -317,13 +348,19 @@ internal class ChartRaster(private val spec: ChartSpec, val width: Int, val heig
         const val FRAME_RADIUS_DP = 10f
         private const val PAST_ALPHA = 0.42f
         private const val DITHER_STEPS = 6f
-        private const val GRID = 0x1CFFFFFF
-        private const val BASELINE = 0xFF4A4A5C.toInt()
+        const val GRID = 0x1CFFFFFF
+        private const val BASELINE = 0xFF474458.toInt()
         private const val SKY = 0x123A62C8
-        private const val HATCH = 0x0DFFFFFF
-        private const val MARKER_RING = 0xFF12161C.toInt()
-        private const val SUN_HOLLOW = 0xFF2C3036.toInt()
-        private const val DOT = 0xFFA6ADB8.toInt()
+        private const val HATCH = 0x0AFFFFFF
+        const val NOW_RULE = 0x38FFFFFF
+        const val DAY_RULE = 0xFF17375A.toInt()
+        private const val DAY_RULE_DP = 1.4f
+        private const val DOT_WIDTH_DP = 1f
+        private const val DOT_PITCH_DP = 4f
+        private const val PLAIN_DOT_RADIUS_DP = 2.3f
+        private const val PIN_RADIUS_DP = 4.4f
+        private const val MARKER_RING = 0xFF1A1A1C.toInt()
+        private const val SUN_HOLLOW = 0xFF2C2C30.toInt()
         private const val WHITE = 0xFFFFFFFF.toInt()
 
         private val Bayer = intArrayOf(

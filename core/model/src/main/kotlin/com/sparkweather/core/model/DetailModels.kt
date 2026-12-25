@@ -75,6 +75,8 @@ data class ClimateNormals(
     /** Running totals over the 30 days ending today, oldest first. */
     val last30DaysMm: List<Float>,
     val average30DaysMm: List<Float>,
+    /** How the average total goes on over the days after today. */
+    val averageAheadMm: List<Float> = emptyList(),
     val months: List<MonthNormal>
 )
 

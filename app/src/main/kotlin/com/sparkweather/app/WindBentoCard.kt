@@ -19,7 +19,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -104,14 +103,14 @@ internal fun WindBentoCard(
             modifier = Modifier
                 .fillMaxSize()
                 // The title at the height of the cards beside it; the compass hangs from the lower edge
-                .padding(start = CardPadding, top = MetricCardStyle.Top, end = CardPadding, bottom = CardPadding),
+                .padding(start = CardPadding, top = MetricCardStyle.Top, end = CardPadding, bottom = MetricCardStyle.Bottom),
             fillBody = true,
             headerPadding = MetricCardStyle.FoldedPadding
         ) {
             BoxWithConstraints(modifier = Modifier.fillMaxWidth().weight(1f)) {
                 val card = maxWidth + CardPadding * 2
                 val cx = maxWidth / 2
-                val cy = maxHeight + CardPadding - card * WindCompass.CENTRE_ABOVE_BOTTOM
+                val cy = maxHeight + MetricCardStyle.Bottom - card * WindCompass.CENTRE_ABOVE_BOTTOM
                 Spacer(
                     modifier = Modifier.fillMaxSize().drawWithCache {
                         val cell = cellUpTo(px, FinePixels.Dial)
@@ -156,16 +155,13 @@ internal fun WindBentoCard(
                     maxLines = 1,
                     modifier = Modifier.centredAt(cx, cy + card * 0.053f)
                 )
+                val gustLine = "Gusts: $gusts ${compassShort(from)}"
                 Text(
-                    text = "Gusts: $gusts ${compassShort(from)}",
-                    style = MetricText.note,
+                    text = gustLine,
+                    style = MetricText.note.fittedTo(gustLine, maxWidth),
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    // Level with the last line of the cards beside it
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .offset(y = CardPadding - MetricCardStyle.Bottom)
-                        .snug(MetricText.note)
+                    softWrap = false,
+                    modifier = Modifier.align(Alignment.BottomStart).snug(MetricText.note)
                 )
             }
         }

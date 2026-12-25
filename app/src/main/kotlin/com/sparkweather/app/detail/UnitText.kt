@@ -5,9 +5,13 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.em
+import java.util.Locale
 
 /** A unit is set this much smaller than its number. */
-private val UnitSize = 0.68.em
+private val UnitSize = 0.78.em
+
+/** The gap before it is a sliver beside this font's own space, which is as wide as a digit. */
+private val UnitGap = 0.3.em
 
 private val Period = Regex("(?<=\\d) ?(AM|PM)$")
 private val MeasureUnit = Regex("(?<=\\d)(%| (mmHg|inHg|mbar|hPa|mm|cm|km|mi|in)| ?(AM|PM))$")
@@ -24,11 +28,36 @@ internal fun splitUnit(text: String, periodOnly: Boolean = false): Pair<String, 
 
 private fun annotate(parts: Pair<String, String>): AnnotatedString = buildAnnotatedString {
     append(parts.first)
-    if (parts.second.isNotEmpty()) withStyle(SpanStyle(fontSize = UnitSize)) { append(parts.second) }
+    val unit = parts.second.trimStart()
+    if (unit.length < parts.second.length) withStyle(SpanStyle(fontSize = UnitGap)) { append(' ') }
+    if (unit.isNotEmpty()) withStyle(SpanStyle(fontSize = UnitSize)) { append(unit) }
 }
 
 /** [text] with its measuring unit, AM or PM set small. */
 internal fun withSmallUnit(text: String): AnnotatedString = annotate(splitUnit(text))
+
+/** A sentence with every AM and PM, and the units of a duration, set small. */
+internal fun withSmallPeriods(text: String): AnnotatedString = withSmallCaps(text, PeriodInText)
+
+/** The same for a figure standing alone in the Moon sheet, whose days and distances are small capitals too. */
+internal fun withSmallMeasure(text: String): AnnotatedString = withSmallCaps(text, MeasureInText)
+
+private fun withSmallCaps(text: String, units: Regex): AnnotatedString = buildAnnotatedString {
+    var from = 0
+    for (match in units.findAll(text)) {
+        append(text, from, match.range.first)
+        withStyle(SpanStyle(fontSize = UnitSize)) { append(smallCaps(match.value)) }
+        from = match.range.last + 1
+    }
+    append(text, from, text.length)
+}
+
+private val PeriodInText = Regex("(?<=\\d) ?(AM|PM|HR|MIN)\\b")
+private val MeasureInText = Regex("(?<=\\d) ?(AM|PM|days?|km|mi)\\b")
+
+/** Hours close up to their figure; a count of days or a distance keeps its space. */
+private fun smallCaps(unit: String): String =
+    if (unit.last().isUpperCase()) unit.trim() else unit.uppercase(Locale.US)
 
 /** [text] with only AM or PM set small, for rows where measures stay at full size. */
 internal fun withSmallPeriod(text: String): AnnotatedString = annotate(splitUnit(text, periodOnly = true))
