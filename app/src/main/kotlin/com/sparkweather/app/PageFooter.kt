@@ -42,7 +42,7 @@ import com.sparkweather.core.shaders.PixelLiquidGlassCard
 import java.util.Locale
 import kotlin.math.roundToInt
 
-internal const val ISSUES_URL = "https://github.com/killlilwinters/sunset-weather/issues"
+internal const val ISSUES_URL = "https://github.com/killlilwinters/spark-weather/issues"
 
 /** Height over width of the iOS card, 330 x 1060 px: 64% as tall as the square cards above it. */
 private const val ISSUE_CARD_ASPECT = 330f / 1060f

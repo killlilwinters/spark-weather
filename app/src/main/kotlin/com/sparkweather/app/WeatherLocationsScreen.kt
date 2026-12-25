@@ -267,7 +267,7 @@ internal fun WeatherLocationsScreen(
                             context.startActivity(
                                 Intent(
                                     Intent.ACTION_VIEW,
-                                    Uri.parse("https://github.com/killlilwinters/sunset-weather/issues")
+                                    Uri.parse(ISSUES_URL)
                                 )
                             )
                         }
