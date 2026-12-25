@@ -8,7 +8,10 @@ import androidx.compose.ui.unit.em
 import java.util.Locale
 
 /** A unit is set this much smaller than its number. */
-private val UnitSize = 0.68.em
+private val UnitSize = 0.78.em
+
+/** The gap before it is a sliver beside this font's own space, which is as wide as a digit. */
+private val UnitGap = 0.3.em
 
 private val Period = Regex("(?<=\\d) ?(AM|PM)$")
 private val MeasureUnit = Regex("(?<=\\d)(%| (mmHg|inHg|mbar|hPa|mm|cm|km|mi|in)| ?(AM|PM))$")
@@ -25,7 +28,9 @@ internal fun splitUnit(text: String, periodOnly: Boolean = false): Pair<String, 
 
 private fun annotate(parts: Pair<String, String>): AnnotatedString = buildAnnotatedString {
     append(parts.first)
-    if (parts.second.isNotEmpty()) withStyle(SpanStyle(fontSize = UnitSize)) { append(parts.second) }
+    val unit = parts.second.trimStart()
+    if (unit.length < parts.second.length) withStyle(SpanStyle(fontSize = UnitGap)) { append(' ') }
+    if (unit.isNotEmpty()) withStyle(SpanStyle(fontSize = UnitSize)) { append(unit) }
 }
 
 /** [text] with its measuring unit, AM or PM set small. */
