@@ -173,7 +173,7 @@ internal fun CityPage(
                         normalsLoading = detailStore.isLoadingClimate(snapshot.location),
                         onAveragesShown = { detailStore.requestClimate(snapshot.location) },
                         averagesKey = remember(snapshot) { snapshot.location to snapshot.fetchedAtEpochMs },
-                        todayHighC = snapshot.current.highC.toFloat().takeIf { snapshot.fetchedAtEpochMs > 0L },
+                        todayHighC = snapshot.current.highC?.toFloat()?.takeIf { snapshot.fetchedAtEpochMs > 0L },
                         isSouthernHemisphere = location.latitude < 0.0,
                         rows = parts - CityPagePart.METRICS,
                         onOpenDetail = { onOpenDetail(DetailRequest(it)) }

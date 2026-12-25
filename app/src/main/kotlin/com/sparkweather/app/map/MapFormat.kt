@@ -34,8 +34,6 @@ internal data class PlaceReading(
     val icon: HourlyIconKind? = null
 )
 
-private const val SNAPSHOT_IS_NOW_MS = 3_600_000L
-
 internal fun readingFor(
     layer: WeatherMapLayer,
     series: PointSeries?,
@@ -44,10 +42,8 @@ internal fun readingFor(
     epochSec: Double,
     prefs: AppPreferences
 ): PlaceReading {
-    // At "Now" agree with the main screen, which shows the measured-now values of the same source
-    val live = snapshot?.takeIf {
-        hourOffset == 0f && it.isLive && System.currentTimeMillis() - it.fetchedAtEpochMs < SNAPSHOT_IS_NOW_MS
-    }
+    // At "Now" agree with the main screen, whose snapshot is already read for this moment
+    val live = snapshot?.takeIf { hourOffset == 0f && it.isLive }
     fun at(variable: GridVariable): Float = series?.value(variable, layer.sampleTime(epochSec, series.stepSec)) ?: Float.NaN
     return when (layer) {
         WeatherMapLayer.TEMPERATURE -> {

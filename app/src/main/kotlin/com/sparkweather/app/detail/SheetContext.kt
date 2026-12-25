@@ -200,16 +200,16 @@ internal fun indexOfMax(values: FloatArray, count: Int): Int? =
     (0 until minOf(count, values.size)).filter { !values[it].isNaN() }.maxByOrNull { values[it] }
 
 private fun HourPoint.withLive(now: CurrentWeatherMetrics): HourPoint = copy(
-    tempC = now.tempC.toFloat(),
-    feelsLikeC = now.feelsLikeC.toFloat(),
-    windMs = now.windSpeedMs,
-    gustMs = now.windGustMs,
-    windDirDeg = now.windDirDeg,
-    uvIndex = now.uvIndex,
-    humidityPct = now.humidityPct,
-    dewPointC = now.dewPointC.toFloat(),
-    visibilityKm = now.visibilityKm,
-    pressureHpa = now.pressureHpa.toFloat()
+    tempC = now.tempC?.toFloat() ?: tempC,
+    feelsLikeC = now.feelsLikeC?.toFloat() ?: feelsLikeC,
+    windMs = now.windSpeedMs ?: windMs,
+    gustMs = now.windGustMs ?: gustMs,
+    windDirDeg = now.windDirDeg ?: windDirDeg,
+    uvIndex = now.uvIndex ?: uvIndex,
+    humidityPct = now.humidityPct ?: humidityPct,
+    dewPointC = now.dewPointC?.toFloat() ?: dewPointC,
+    visibilityKm = now.visibilityKm ?: visibilityKm,
+    pressureHpa = now.pressureHpa?.toFloat() ?: pressureHpa
 )
 
 /** A setting shown in a screen's Options card. */

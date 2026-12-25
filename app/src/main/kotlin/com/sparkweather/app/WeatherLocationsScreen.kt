@@ -204,7 +204,8 @@ internal fun WeatherLocationsScreen(
             key = key * 31L + if (currentFahrenheit) 1L else 0L
             key = key * 31L + if (isEditing) 1L else 0L
             currentLocations.fold(key) { acc, loc ->
-                (acc * 31L + loc.id.hashCode()) * 31L + (snapshots[loc.id]?.fetchedAtEpochMs ?: 0L)
+                // By instance: a stored forecast reads anew as time passes, without a new fetch
+                (acc * 31L + loc.id.hashCode()) * 31L + System.identityHashCode(snapshots[loc.id])
             }
         }
     }
@@ -809,9 +810,9 @@ internal fun CityCardSummaryContent(
     val isDaylight = snapshot?.current?.isDay ?: !condition.isNight
     val citySeed = location.id.hashCode()
     val known = snapshot?.takeIf { it.isLive }
-    val tempStr = known?.let { formatTemp(it.current.tempC, useFahrenheit) } ?: "--°"
-    val highStr = known?.let { formatTemp(it.current.highC, useFahrenheit) } ?: "--°"
-    val lowStr = known?.let { formatTemp(it.current.lowC, useFahrenheit) } ?: "--°"
+    val tempStr = HeaderText.temperature(known?.current?.tempC, useFahrenheit)
+    val highStr = HeaderText.temperature(known?.current?.highC, useFahrenheit)
+    val lowStr = HeaderText.temperature(known?.current?.lowC, useFahrenheit)
     val label = known?.current?.conditionLabel ?: "No data yet"
     val subLine = if (location.isCurrentLocation) {
         "My Location"

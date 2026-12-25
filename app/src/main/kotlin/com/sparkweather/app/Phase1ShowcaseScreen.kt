@@ -50,6 +50,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -94,7 +95,10 @@ import com.sparkweather.app.map.WeatherMapHost
 import com.sparkweather.app.map.rememberMapMorph
 import com.sparkweather.app.widget.WidgetSync
 import com.sparkweather.core.data.PreferencesRepository
+import com.sparkweather.core.data.REFRESH_AGE_MS
+import com.sparkweather.core.data.RefreshGate
 import com.sparkweather.core.data.WeatherRepository
+import com.sparkweather.core.data.isAwayFrom
 import com.sparkweather.core.designsystem.PixelTheme
 import com.sparkweather.core.designsystem.PixelTinyIcon
 import com.sparkweather.core.designsystem.PixelWeatherIcon
@@ -166,9 +170,9 @@ internal fun Phase1ShowcaseScreen(
     val prefs by prefsRepo.preferences.collectAsState(initial = start.prefs)
 
     var savedLocations by remember { mutableStateOf(start.locations) }
-    val snapshotsById = remember {
-        mutableStateMapOf<String, WeatherSnapshot>().apply { putAll(start.snapshots) }
-    }
+    // Fetched forecasts go in; what comes out reads them for the present, see [PresentSnapshots]
+    val forecasts = remember { PresentSnapshots(start.snapshots) }
+    val snapshotsById = forecasts.shown
     var demoOverride by remember { mutableStateOf<WeatherCondition?>(null) }
     // From the lab, for the ice on the glass only: no figure on screen is made up from it
     var labCold by remember { mutableStateOf<LabCold?>(null) }
@@ -186,10 +190,13 @@ internal fun Phase1ShowcaseScreen(
     val detailStore = remember(context) { DetailStore.get(context) }
     var mapLayer by remember { mutableStateOf<WeatherMapLayer?>(null) }
     var mapCovering by remember { mutableStateOf(false) }
-    var isRefreshing by remember { mutableStateOf(false) }
+    // Requests that are out
+    var refreshing by remember { mutableIntStateOf(0) }
+    val isRefreshing = refreshing > 0
+    val gate = RefreshGate.ofThisRun
     val statusNotes = remember {
         mutableStateMapOf<String, String>().apply {
-            start.snapshots.values.filter { it.isLive }.forEach {
+            snapshotsById.values.filter { it.isLive }.forEach {
                 put(it.location.id, "Cached · ${formatEpochTime(it.fetchedAtEpochMs)}")
             }
         }
@@ -201,48 +208,93 @@ internal fun Phase1ShowcaseScreen(
         pageCount = { savedLocations.size.coerceAtLeast(1) }
     )
     val assemblies = rememberPageAssemblies(pagerState)
+    ReadForecastsForNow(forecasts, pagerState, repository::withSkyOfNow)
 
-    suspend fun refreshLocation(location: SavedLocation, checkGpsIfPermitted: Boolean = false) {
-        val resolved = if (checkGpsIfPermitted && location.isCurrentLocation && repository.locationProvider.hasLocationPermission()) {
-            repository.refreshCurrentGpsLocation() ?: location
-        } else {
-            location
+    /** Where "My Location" is now. Asks Android only, never Open-Meteo. */
+    suspend fun locate(location: SavedLocation): SavedLocation {
+        if (!repository.locationProvider.hasLocationPermission()) return location
+        val found = repository.refreshCurrentGpsLocation() ?: return location
+        if (found.id != location.id) return found
+        val isMoved = found.isAwayFrom(location)
+        if (isMoved) gate.moved(found.id)
+        // A step within the same place is not worth composing the screen again for
+        if (isMoved || found.name != location.name) {
+            pagerState.awaitRest()
+            savedLocations = savedLocations.map { if (it.id == found.id) found else it }
         }
-        if (resolved.id == location.id && resolved != location) {
-            savedLocations = savedLocations.map { if (it.id == resolved.id) resolved else it }
-        }
-        val result = repository.refresh(resolved)
-        pagerState.awaitRest()
-        result.onSuccess { liveSnap ->
-            // An airport arrives without a time zone; the forecast is what knows it
-            val zone = liveSnap.location.timezoneId
-            if (savedLocations.any { it.id == resolved.id && it.timezoneId != zone }) {
-                savedLocations = savedLocations.map { if (it.id == resolved.id) it.copy(timezoneId = zone) else it }
+        return found
+    }
+
+    suspend fun fetch(place: SavedLocation) {
+        gate.started(place.id)
+        refreshing++
+        try {
+            val result = repository.refresh(place)
+            result.onSuccess { gate.succeeded(place.id) }
+                .onFailure { gate.failed(place.id, it, System.currentTimeMillis()) }
+            pagerState.awaitRest()
+            result.onSuccess { liveSnap ->
+                // An airport arrives without a time zone; the forecast is what knows it
+                val zone = liveSnap.location.timezoneId
+                if (savedLocations.any { it.id == place.id && it.timezoneId != zone }) {
+                    savedLocations = savedLocations.map { if (it.id == place.id) it.copy(timezoneId = zone) else it }
+                }
+                forecasts[liveSnap.location.id] = liveSnap
+                statusNotes[liveSnap.location.id] = "Live · ${formatEpochTime(liveSnap.fetchedAtEpochMs)}"
+            }.onFailure {
+                val existing = snapshotsById[place.id]
+                statusNotes[place.id] = if (existing?.isLive == true) "Cached · Offline" else NO_WEATHER
             }
-            snapshotsById[liveSnap.location.id] = liveSnap
-            statusNotes[liveSnap.location.id] = "Live · ${formatEpochTime(liveSnap.fetchedAtEpochMs)}"
-        }.onFailure {
-            val existing = snapshotsById[resolved.id]
-            statusNotes[resolved.id] = if (existing?.isLive == true) "Cached · Offline" else NO_WEATHER
+        } finally {
+            gate.ended(place.id)
+            refreshing--
         }
     }
 
-    suspend fun refreshAllLocations(checkGps: Boolean) {
-        isRefreshing = true
-        val curList = savedLocations
-        val activeIdx = pagerState.currentPage.coerceIn(0, curList.lastIndex.coerceAtLeast(0))
-        val activeLoc = curList.getOrNull(activeIdx)
-        if (activeLoc != null) {
-            refreshLocation(activeLoc, checkGpsIfPermitted = checkGps)
-        }
+    suspend fun refreshLocation(location: SavedLocation, checkGpsIfPermitted: Boolean = false) {
+        fetch(if (checkGpsIfPermitted && location.isCurrentLocation) locate(location) else location)
+    }
+
+    /** The visible city first, then the others side by side. */
+    suspend fun visibleFirst(refresh: suspend (SavedLocation) -> Unit) {
+        val cities = savedLocations
+        val visible = cities.getOrNull(pagerState.currentPage.coerceIn(0, cities.lastIndex.coerceAtLeast(0)))
+        if (visible != null) refresh(visible)
         coroutineScope {
-            curList.forEachIndexed { idx, loc ->
-                if (idx != activeIdx) {
-                    launch { refreshLocation(loc, checkGpsIfPermitted = checkGps && loc.isCurrentLocation) }
-                }
+            cities.filter { it.id != visible?.id }.forEach { launch { refresh(it) } }
+        }
+    }
+
+    /** What the user asks for always goes out, however young the forecasts and whatever failed. */
+    suspend fun refreshAllLocations(checkGps: Boolean) {
+        visibleFirst { refreshLocation(it, checkGpsIfPermitted = checkGps) }
+    }
+
+    fun millisUntilRefresh(city: SavedLocation): Long =
+        gate.millisUntilRefresh(city, forecasts.fetched(city.id), System.currentTimeMillis())
+
+    /** Asks only for what has aged, see [RefreshGate]. Returns how long until the next one does. */
+    suspend fun refreshAged(isArrival: Boolean): Long {
+        pagerState.awaitRest()
+        visibleFirst { city ->
+            // The widgets may have fetched it since
+            repository.loadNewer(city, forecasts.fetched(city.id)?.fetchedAtEpochMs ?: 0L)?.let {
+                pagerState.awaitRest()
+                forecasts[city.id] = it
+            }
+            val place = if (city.isCurrentLocation && (isArrival || millisUntilRefresh(city) <= 0L)) {
+                locate(city)
+            } else {
+                city
+            }
+            if (millisUntilRefresh(place) <= 0L) {
+                fetch(place)
+            } else if (!gate.isAsking(place.id) && forecasts.fetched(place.id)?.isLive != true) {
+                // Held back after a failure: nothing is on its way
+                statusNotes[place.id] = NO_WEATHER
             }
         }
-        isRefreshing = false
+        return savedLocations.minOfOrNull { millisUntilRefresh(it) } ?: REFRESH_AGE_MS
     }
 
     val locationPermissionLauncher = rememberLauncherForActivityResult(
@@ -254,8 +306,7 @@ internal fun Phase1ShowcaseScreen(
         }
     }
 
-    // The active page first, then the others side by side
-    LaunchedEffect(Unit) { refreshAllLocations(checkGps = true) }
+    KeepForecastsFresh { refreshAged(it) }
 
     LaunchedEffect(launchCityId) {
         val id = launchCityId ?: return@LaunchedEffect
@@ -383,7 +434,7 @@ internal fun Phase1ShowcaseScreen(
                     val page = LocationList.pageAfterChange(old, updated, pagerState.currentPage)
                     savedLocations = updated
                     (old.map { it.id } - updated.mapTo(HashSet()) { it.id }).forEach { id ->
-                        snapshotsById.remove(id)
+                        forecasts.remove(id)
                         statusNotes.remove(id)
                     }
                     pagerState.requestScrollToPage(page)
@@ -417,7 +468,7 @@ internal fun Phase1ShowcaseScreen(
                         )
                         val updated = savedLocations + newLoc
                         savedLocations = updated
-                        snapshotsById[newId] = repository.clearSky(newLoc)
+                        forecasts[newId] = repository.clearSky(newLoc)
                         val newIndex = updated.lastIndex
                         scope.launch {
                             repository.upsertLocation(newLoc)
@@ -457,6 +508,7 @@ internal fun Phase1ShowcaseScreen(
                             // recompose the cards that are moving
                             val loc = savedLocations.getOrNull(pageIdx) ?: savedLocations.lastOrNull() ?: DefaultLocations.losAngeles
                             val snap = snapshotsById[loc.id] ?: remember(loc) { repository.clearSky(loc) }
+                            val is24Hour = rememberIs24Hour()
                             val latest = PageContent(
                                 location = loc,
                                 snapshot = snap,
@@ -465,8 +517,12 @@ internal fun Phase1ShowcaseScreen(
                                 note = when {
                                     demoOverride != null ->
                                         "Demo Preview · ${demoOverride?.displayName}  ·  Tap Live in Lab"
+                                    !snap.isLive && snap.isOutdated && !isRefreshing -> NO_WEATHER
                                     !snap.isLive -> statusNotes[loc.id].takeIf { !isRefreshing } ?: "Loading…"
                                     isRefreshing -> "Updating from Open-Meteo…"
+                                    snap.isOutdated -> savedNote(
+                                        snap.fetchedAtEpochMs, System.currentTimeMillis(), zoneOf(loc.timezoneId), is24Hour
+                                    )
                                     else -> null
                                 }
                             )

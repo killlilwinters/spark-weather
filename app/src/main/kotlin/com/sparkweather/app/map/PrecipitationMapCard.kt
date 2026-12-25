@@ -395,7 +395,7 @@ private suspend fun loadScene(
 
 /** The temperature the page shows, or dashes while there is nothing but sample weather. */
 internal fun placeTemperature(snapshot: WeatherSnapshot?, prefs: AppPreferences): String =
-    snapshot?.takeIf { it.isLive }?.let { formatTemp(it.current.tempC, prefs.useFahrenheit) } ?: NO_VALUE
+    snapshot?.takeIf { it.isLive }?.current?.tempC?.let { formatTemp(it, prefs.useFahrenheit) } ?: NO_VALUE
 
 /** Marks the place on a card: a small disc with the temperature, its middle on the spot. */
 @Composable

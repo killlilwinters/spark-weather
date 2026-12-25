@@ -17,7 +17,12 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /** A non-2xx answer from Open-Meteo. [code] 429 means a free-tier rate limit was reached. */
-class OpenMeteoHttpException(val code: Int, message: String) : IOException(message)
+class OpenMeteoHttpException(
+    val code: Int,
+    message: String,
+    /** The server's Retry-After, where it sent one. */
+    val retryAfterMs: Long? = null
+) : IOException(message)
 
 internal fun interface HttpText {
     suspend fun get(url: HttpUrl): String
@@ -96,7 +101,9 @@ internal class OkHttpText : HttpText {
             override fun onResponse(call: Call, response: Response) {
                 try {
                     val body = response.use { it.body?.string().orEmpty() }
-                    if (!response.isSuccessful) throw httpError(response.code, url.host, body)
+                    if (!response.isSuccessful) {
+                        throw openMeteoError(response.code, url.host, body, response.header("Retry-After"))
+                    }
                     continuation.resume(body)
                 } catch (e: IOException) {
                     continuation.resumeWithException(e)
@@ -105,12 +112,17 @@ internal class OkHttpText : HttpText {
         })
     }
 
-    /** Keeps the server's reason and the host, but not the query with its coordinates. */
-    private fun httpError(code: Int, host: String, body: String): OpenMeteoHttpException {
-        val reason = runCatching {
-            Json.parseToJsonElement(body).jsonObject["reason"]?.jsonPrimitive?.content
-        }.getOrNull()
-        val what = if (code == 429) "rate limit reached" else "request failed"
-        return OpenMeteoHttpException(code, "Open-Meteo $what (HTTP $code, $host)" + reason?.let { ": $it" }.orEmpty())
-    }
+}
+
+/** Keeps the server's reason and the host, but not the query with its coordinates. */
+internal fun openMeteoError(code: Int, host: String, body: String, retryAfter: String?): OpenMeteoHttpException {
+    val reason = runCatching {
+        Json.parseToJsonElement(body).jsonObject["reason"]?.jsonPrimitive?.content
+    }.getOrNull()
+    val what = if (code == 429) "rate limit reached" else "request failed"
+    return OpenMeteoHttpException(
+        code,
+        "Open-Meteo $what (HTTP $code, $host)" + reason?.let { ": $it" }.orEmpty(),
+        retryAfterMs(retryAfter, System.currentTimeMillis())
+    )
 }

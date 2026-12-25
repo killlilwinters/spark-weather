@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sparkweather.app.detail.NO_VALUE
 import com.sparkweather.app.detail.compassShort
 import com.sparkweather.core.designsystem.PixelTheme
 import com.sparkweather.core.designsystem.PixelWeatherPalette
@@ -87,15 +88,16 @@ internal fun WindBentoCard(
     val px = LocalGlassBackdrop.current?.pixelSizePx ?: 2f
     val white = PixelWeatherPalette.TextPrimary
     val from = metrics.windDirDeg
-    val speed = windUnit.formatSpeed(metrics.windSpeedMs)
-    val gusts = windUnit.formatSpeed(metrics.windGustMs)
+    val speed = metrics.windSpeedMs?.let(windUnit::formatSpeed) ?: NO_VALUE
+    val gusts = metrics.windGustMs?.let(windUnit::formatSpeed) ?: NO_VALUE
 
     PixelLiquidGlassCard(
         cornerRadius = 28.dp,
         modifier = modifier
             .aspectRatio(1f)
             .semantics(mergeDescendants = true) {
-                contentDescription = "Wind $speed from ${compassShort(from)}, gusts $gusts"
+                contentDescription = listOfNotNull("Wind $speed", from?.let { "from ${compassShort(it)}" })
+                    .joinToString(" ") + ", gusts $gusts"
             }
     ) {
         PinnedCardColumn(
@@ -130,7 +132,7 @@ internal fun WindBentoCard(
                     }
                 )
                 listOf("N", "E", "S", "W").forEachIndexed { i, letter ->
-                    if (WindCompass.showsLetter(i * 90f, from)) {
+                    if (from == null || WindCompass.showsLetter(i * 90f, from)) {
                         val a = i * PI.toFloat() / 2f
                         Text(
                             text = letter,
@@ -144,7 +146,7 @@ internal fun WindBentoCard(
                     }
                 }
                 Text(
-                    text = windUnit.formatSpeedValue(metrics.windSpeedMs),
+                    text = metrics.windSpeedMs?.let(windUnit::formatSpeedValue) ?: NO_VALUE,
                     style = typo.metricValueLarge.copy(fontSize = 21.sp),
                     maxLines = 1,
                     modifier = Modifier.centredAt(cx, cy - card * 0.051f)
@@ -155,7 +157,7 @@ internal fun WindBentoCard(
                     maxLines = 1,
                     modifier = Modifier.centredAt(cx, cy + card * 0.053f)
                 )
-                val gustLine = "Gusts: $gusts ${compassShort(from)}"
+                val gustLine = "Gusts: $gusts ${compassShort(from)}".trim()
                 Text(
                     text = gustLine,
                     style = MetricText.note.fittedTo(gustLine, maxWidth),
@@ -171,11 +173,11 @@ internal fun WindBentoCard(
 private val CardPadding = 16.dp
 
 /** Ring and arrow, one image pixel per virtual pixel, for a card [card] cells wide. */
-private fun compassImage(card: Float, fromDeg: Float): ImageBitmap {
+private fun compassImage(card: Float, fromDeg: Float?): ImageBitmap {
     val half = (card * (WindCompass.DOT + WindCompass.DOT_RADIUS)).roundToInt() + 2
     val side = half * 2
     val pixels = IntArray(side * side)
-    val head = WindCompass.headDeg(fromDeg) * PI.toFloat() / 180f
+    val head = WindCompass.headDeg(fromDeg ?: 0f) * PI.toFloat() / 180f
     val shaftHalf = maxOf(card * 0.0065f, 0.95f)
     val minorHalf = 0.55f
     val majorHalf = maxOf(card * 0.0058f, 1f)
@@ -190,6 +192,8 @@ private fun compassImage(card: Float, fromDeg: Float): ImageBitmap {
         val across = abs(dx * cos(head) + dy * sin(head))
 
         fun arrow(grow: Float): Boolean {
+            // Without a direction the ring stands alone
+            if (fromDeg == null) return false
             val u = along / card
             val onShaft = across <= shaftHalf + grow &&
                 (u in WindCompass.SHAFT_INNER..WindCompass.NOTCH || -u in WindCompass.SHAFT_INNER..WindCompass.DOT)
