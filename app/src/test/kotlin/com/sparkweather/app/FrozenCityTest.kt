@@ -27,9 +27,9 @@ class FrozenCityTest {
     fun theLabFreezesOnlyItsOwnGlassAnew() {
         val thawed = ThawedGlass()
         thawed.thaw("oslo", FreezingButton.LIST)
-        thawed.thaw(ThawedGlass.LAB, FreezingButton.LIST)
-        thawed.refreeze(ThawedGlass.LAB)
-        assertFalse(thawed.isThawed(ThawedGlass.LAB, FreezingButton.LIST))
+        thawed.thaw(ThawedGlass.inLab("oslo"), FreezingButton.LIST)
+        thawed.refreezeLab()
+        assertFalse(thawed.isThawed(ThawedGlass.inLab("oslo"), FreezingButton.LIST))
         assertTrue(thawed.isThawed("oslo", FreezingButton.LIST))
     }
 

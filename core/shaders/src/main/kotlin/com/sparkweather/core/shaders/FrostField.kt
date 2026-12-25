@@ -321,7 +321,8 @@ internal class IceCracks(cells: GlassCells, seed: Int) {
             val inward = kotlin.math.atan2(-cells.outY, -cells.outX)
             run(
                 cells.x, cells.y, inward + (random.nextFloat() - 0.5f) * 0.7f,
-                length = depth * (0.55f + 0.35f * random.nextFloat()),
+                // Hardly past the icon's edge, or white cracks and a white icon run into one
+                length = depth * (0.32f + 0.2f * random.nextFloat()),
                 from = 0.5f * i / number, forks = true
             )
         }

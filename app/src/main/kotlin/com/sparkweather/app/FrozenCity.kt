@@ -35,23 +35,28 @@ internal class ThawedGlass {
         thawed[cityId to button] = Unit
     }
 
-    /** For the lab, whose cold is not a city's. */
-    fun refreeze(cityId: String) {
-        FreezingButton.entries.forEach { thawed.remove(cityId to it) }
+    /** Freezes again all that was broken in the lab, whose cold is not a city's own. */
+    fun refreezeLab() {
+        thawed.keys.removeAll { (city, _) -> city.startsWith(LAB) }
     }
 
     companion object {
         /** Lives as long as the process, so ice stays broken when the screen is made again. */
         val ofThisRun = ThawedGlass()
 
+        private const val LAB = "lab:"
+
         /** Stands for a city while the lab says how cold it is. */
-        const val LAB = "lab"
+        fun inLab(cityId: String) = LAB + cityId
     }
 }
 
 /** The temperature that freezes a city's glass. Null, and so no frost, without a real forecast. */
 internal fun WeatherSnapshot.frostTemperatureC(): Float? =
     if (isLive) current.tempExactC ?: current.tempC.toFloat() else null
+
+/** How cold the lab makes the ice of one city. The others keep their own weather, so that one can swipe between. */
+internal data class LabCold(val cityId: String, val tempC: Float)
 
 /** What decides about the ice of a page's city. */
 internal data class CityCold(val cityId: String, val tempC: Float?)

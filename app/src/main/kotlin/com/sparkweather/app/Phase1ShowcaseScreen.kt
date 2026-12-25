@@ -166,7 +166,7 @@ internal fun Phase1ShowcaseScreen(
     }
     var demoOverride by remember { mutableStateOf<WeatherCondition?>(null) }
     // From the lab, for the ice on the glass only: no figure on screen is made up from it
-    var labColdC by remember { mutableStateOf<Float?>(null) }
+    var labCold by remember { mutableStateOf<LabCold?>(null) }
     var forecastTab by remember { mutableStateOf(ForecastTab.CONDITIONS) }
     var showTuningDrawer by remember { mutableStateOf(false) }
     var showUnits by remember { mutableStateOf(false) }
@@ -324,9 +324,10 @@ internal fun Phase1ShowcaseScreen(
         isHidden = { !transitionState.showDetailLayer || detailCovering || mapCovering }
     ) { page ->
         val city = savedLocations.getOrNull(page)
-        val testC = labColdC ?: demoOverride?.defaultTempC?.toFloat()
-        if (testC != null) CityCold(ThawedGlass.LAB, testC)
-        else CityCold(city?.id.orEmpty(), city?.let { snapshotsById[it.id] }?.frostTemperatureC())
+        val cityId = city?.id.orEmpty()
+        val testC = labCold?.takeIf { it.cityId == cityId }?.tempC ?: demoOverride?.defaultTempC?.toFloat()
+        if (testC != null) CityCold(ThawedGlass.inLab(cityId), testC)
+        else CityCold(cityId, snapshotsById[cityId]?.frostTemperatureC())
     }
     val hdrLight = rememberHdrLight(
         isEnabled = prefs.hdrEnabled,
@@ -677,12 +678,12 @@ internal fun Phase1ShowcaseScreen(
                     },
                     onSelectCondition = {
                         demoOverride = it
-                        ThawedGlass.ofThisRun.refreeze(ThawedGlass.LAB)
+                        ThawedGlass.ofThisRun.refreezeLab()
                     },
-                    labColdC = labColdC,
-                    onLabCold = {
-                        labColdC = it
-                        ThawedGlass.ofThisRun.refreeze(ThawedGlass.LAB)
+                    labColdC = labCold?.tempC,
+                    onLabCold = { cold ->
+                        labCold = cold?.let { LabCold(activeLocation.id, it) }
+                        ThawedGlass.ofThisRun.refreezeLab()
                     },
                     onRefresh = {
                         demoOverride = null
@@ -806,7 +807,7 @@ private fun ShaderTuningSheet(
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(text = "Frozen Glass (test temperature, for the ice only)", style = typo.caption)
+                Text(text = "Frozen Glass (test the ice of the last city seen)", style = typo.caption)
                 LabSwitch(
                     labels = LabColds.map { cold -> cold?.let { "${it.toInt()}°C" } ?: "Weather" },
                     selected = LabColds.indexOf(labColdC),

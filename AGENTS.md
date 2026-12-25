@@ -95,7 +95,7 @@ In a city below 0 °C (`tempExactC`, unrounded and never the displayed unit) the
 - `FrostField` draws the frost once per step of strength into a bitmap with one pixel per cell. No shader, and nothing per frame at rest.
 - `CityFrost` moves it with the pages by `PagerSkyPosition`, like the sky, and is read only while drawing.
 - A pull far beyond a tap breaks the ice. `ThawedGlass` remembers it per city and button until the process ends, and never on disk.
-- An unknown temperature is no frost. To test, Display Lab sets a temperature for the ice only.
+- An unknown temperature is no frost. To test, Display Lab sets a temperature for the ice of the last city seen, and for nothing else.
 - `FrozenGlassStyle.OnCards` is an undecided experiment and stays off.
 
 ### Menus
