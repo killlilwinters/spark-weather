@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -230,7 +231,8 @@ private fun FrostLayer(
     draw: DrawScope.(opacity: Float) -> Unit
 ) {
     val opacity = if (LocalAccessibilityStyle.current.increaseContrast) FrozenGlassStyle.ContrastOpacity else FrozenGlassStyle.Opacity
-    Spacer(modifier.drawBehind { draw(opacity) })
+    // The glass ends within its last cells, and so does what lies on it
+    Spacer(modifier.drawBehind { clipRect { draw(opacity) } })
 }
 
 private const val FRAME_MS = 16L
