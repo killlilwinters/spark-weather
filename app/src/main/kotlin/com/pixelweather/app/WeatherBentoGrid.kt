@@ -1,6 +1,7 @@
 package com.pixelweather.app
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +31,7 @@ import com.pixelweather.core.designsystem.PixelWeatherPalette
 import com.pixelweather.core.model.AirQualityInfo
 import com.pixelweather.core.model.AstronomyInfo
 import com.pixelweather.core.model.CurrentWeatherMetrics
+import com.pixelweather.core.model.DetailMetric
 import com.pixelweather.core.model.WindUnit
 import com.pixelweather.core.model.formatTemp
 import com.pixelweather.core.shaders.LocalGlassBackdrop
@@ -49,19 +51,25 @@ internal fun WeatherBentoGrid(
     airQuality: AirQualityInfo?,
     useFahrenheit: Boolean,
     windUnit: WindUnit,
-    isSouthernHemisphere: Boolean = false
+    isSouthernHemisphere: Boolean = false,
+    onOpenDetail: (DetailMetric) -> Unit = {}
 ) {
+    fun Modifier.opens(metric: DetailMetric) = quietClickable { onOpenDetail(metric) }
+
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         if (airQuality != null) {
-            AirQualityBentoCard(aqi = airQuality)
+            AirQualityBentoCard(
+                aqi = airQuality,
+                modifier = Modifier.opens(DetailMetric.AIR_QUALITY)
+            )
         }
 
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            UvIndexBentoCard(metrics = metrics, modifier = Modifier.weight(1f))
-            SunPathBentoCard(astronomy = astronomy, modifier = Modifier.weight(1f))
+            UvIndexBentoCard(metrics = metrics, modifier = Modifier.weight(1f).opens(DetailMetric.UV))
+            SunPathBentoCard(astronomy = astronomy, modifier = Modifier.weight(1f).opens(DetailMetric.SUN))
         }
 
         Row(
@@ -71,9 +79,9 @@ internal fun WeatherBentoGrid(
             WindCompassBentoCard(
                 metrics = metrics,
                 windUnit = windUnit,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f).opens(DetailMetric.WIND)
             )
-            Precipitation24hBentoCard(metrics = metrics, modifier = Modifier.weight(1f))
+            Precipitation24hBentoCard(metrics = metrics, modifier = Modifier.weight(1f).opens(DetailMetric.PRECIPITATION))
         }
 
         Row(
@@ -83,12 +91,12 @@ internal fun WeatherBentoGrid(
             FeelsLikeBentoCard(
                 metrics = metrics,
                 useFahrenheit = useFahrenheit,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f).opens(DetailMetric.CONDITIONS)
             )
             HumidityBentoCard(
                 metrics = metrics,
                 useFahrenheit = useFahrenheit,
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f).opens(DetailMetric.HUMIDITY)
             )
         }
 
@@ -96,16 +104,21 @@ internal fun WeatherBentoGrid(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            VisibilityBentoCard(metrics = metrics, modifier = Modifier.weight(1f))
-            PressureBentoCard(metrics = metrics, modifier = Modifier.weight(1f))
+            VisibilityBentoCard(metrics = metrics, modifier = Modifier.weight(1f).opens(DetailMetric.VISIBILITY))
+            PressureBentoCard(metrics = metrics, modifier = Modifier.weight(1f).opens(DetailMetric.PRESSURE))
         }
 
         MoonPhaseBentoCard(
             astronomy = astronomy,
-            isSouthernHemisphere = isSouthernHemisphere
+            isSouthernHemisphere = isSouthernHemisphere,
+            modifier = Modifier.opens(DetailMetric.MOON)
         )
     }
 }
+
+/** Clickable without a ripple, which would cut across the pixel-art glass. */
+internal fun Modifier.quietClickable(onClick: () -> Unit): Modifier =
+    clickable(interactionSource = null, indication = null, onClick = onClick)
 
 @Composable
 private fun BentoHeader(iconType: String, title: String) {
@@ -127,7 +140,7 @@ private fun BentoHeader(iconType: String, title: String) {
 }
 
 @Composable
-private fun AirQualityBentoCard(aqi: AirQualityInfo) {
+private fun AirQualityBentoCard(aqi: AirQualityInfo, modifier: Modifier = Modifier) {
     val typo = PixelTheme.typography
     val px = LocalGlassBackdrop.current?.pixelSizePx ?: 2f
     val fraction = (aqi.europeanAqi / 100f).coerceIn(0.02f, 0.98f)
@@ -140,7 +153,7 @@ private fun AirQualityBentoCard(aqi: AirQualityInfo) {
 
     PixelLiquidGlassCard(
         cornerRadius = 30.dp,
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth()
     ) {
         Column(
             modifier = Modifier
@@ -629,14 +642,15 @@ private fun PressureBentoCard(
 @Composable
 private fun MoonPhaseBentoCard(
     astronomy: AstronomyInfo,
-    isSouthernHemisphere: Boolean
+    isSouthernHemisphere: Boolean,
+    modifier: Modifier = Modifier
 ) {
     val typo = PixelTheme.typography
     val px = LocalGlassBackdrop.current?.pixelSizePx ?: 2f
 
     PixelLiquidGlassCard(
         cornerRadius = 30.dp,
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth()
     ) {
         Column(
             modifier = Modifier

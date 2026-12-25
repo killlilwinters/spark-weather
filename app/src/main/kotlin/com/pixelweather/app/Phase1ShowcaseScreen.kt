@@ -71,6 +71,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.pixelweather.app.detail.WeatherDetailHost
+import com.pixelweather.app.map.WeatherMapHost
 import com.pixelweather.core.data.PreferencesRepository
 import com.pixelweather.core.data.WeatherRepository
 import com.pixelweather.core.designsystem.PixelTheme
@@ -81,6 +83,9 @@ import com.pixelweather.core.designsystem.PixelWeatherTheme
 import com.pixelweather.core.model.AppPreferences
 import com.pixelweather.core.model.DailyForecastItem
 import com.pixelweather.core.model.DefaultLocations
+import com.pixelweather.core.model.DetailMetric
+import com.pixelweather.core.model.DetailRequest
+import com.pixelweather.core.model.DevelopmentDetailSource
 import com.pixelweather.core.model.ForecastTab
 import com.pixelweather.core.model.HourlyForecastItem
 import com.pixelweather.core.model.SampleWeatherData
@@ -121,6 +126,8 @@ fun Phase1ShowcaseScreen() {
     var demoOverride by remember { mutableStateOf<WeatherCondition?>(null) }
     var forecastTab by remember { mutableStateOf(ForecastTab.CONDITIONS) }
     var showTuningDrawer by remember { mutableStateOf(false) }
+    var openDetail by remember { mutableStateOf<DetailRequest?>(null) }
+    var showMap by remember { mutableStateOf(false) }
     var isRefreshing by remember { mutableStateOf(false) }
     val statusNotes = remember { mutableStateMapOf<String, String>() }
 
@@ -327,6 +334,7 @@ fun Phase1ShowcaseScreen() {
                                 HourlyForecastCard(
                                     selectedTab = forecastTab,
                                     onSelectTab = { forecastTab = it },
+                                    onOpenDetail = { openDetail = DetailRequest(forecastTab.detailMetric) },
                                     items = hourlyItems,
                                     useFahrenheit = prefs.useFahrenheit,
                                     windUnit = prefs.windUnit
@@ -336,6 +344,7 @@ fun Phase1ShowcaseScreen() {
 
                                 TenDayForecastCard(
                                     selectedTab = forecastTab,
+                                    onOpenDay = { openDetail = DetailRequest(forecastTab.detailMetric, it) },
                                     items = dailyItems,
                                     useFahrenheit = prefs.useFahrenheit,
                                     windUnit = prefs.windUnit
@@ -349,7 +358,8 @@ fun Phase1ShowcaseScreen() {
                                     airQuality = snap.airQuality,
                                     useFahrenheit = prefs.useFahrenheit,
                                     windUnit = prefs.windUnit,
-                                    isSouthernHemisphere = loc.latitude < 0.0
+                                    isSouthernHemisphere = loc.latitude < 0.0,
+                                    onOpenDetail = { openDetail = DetailRequest(it) }
                                 )
 
                                 Spacer(modifier = Modifier.height(14.dp))
@@ -448,12 +458,7 @@ fun Phase1ShowcaseScreen() {
                                 PixelLiquidGlassCircleButton(
                                     size = 60.dp,
                                     onClick = {
-                                        val entries = WeatherCondition.entries
-                                        demoOverride = when (val cur = demoOverride) {
-                                            null -> entries.first()
-                                            entries.last() -> null
-                                            else -> entries[cur.ordinal + 1]
-                                        }
+                                        showMap = true
                                     },
                                     modifier = Modifier.align(Alignment.CenterStart)
                                 ) {
@@ -496,6 +501,24 @@ fun Phase1ShowcaseScreen() {
                     }
                 )
             }
+
+            WeatherMapHost(
+                visible = showMap,
+                activeLocation = activeLocation,
+                locations = savedLocations,
+                snapshots = snapshotsById,
+                prefs = prefs,
+                onDismiss = { showMap = false }
+            )
+
+            WeatherDetailHost(
+                request = openDetail,
+                snapshot = activeSnapshot,
+                source = DevelopmentDetailSource,
+                prefs = prefs,
+                prefsRepository = prefsRepo,
+                onDismiss = { openDetail = null }
+            )
 
             // Shader, Units & Font Lab drawer rendered ABOVE both detail & locations screens
             AnimatedVisibility(
@@ -541,6 +564,13 @@ fun Phase1ShowcaseScreen() {
 }
 
 /** Own scope: opening or closing the city list must not recompose the whole showcase screen. */
+private val ForecastTab.detailMetric: DetailMetric
+    get() = when (this) {
+        ForecastTab.CONDITIONS -> DetailMetric.CONDITIONS
+        ForecastTab.PRECIPITATION -> DetailMetric.PRECIPITATION
+        ForecastTab.WIND -> DetailMetric.WIND
+    }
+
 @Composable
 private fun WeatherBackHandler(
     transitionState: WeatherTransitionState,
@@ -615,6 +645,7 @@ private fun HeroWeatherHeader(
 private fun HourlyForecastCard(
     selectedTab: ForecastTab,
     onSelectTab: (ForecastTab) -> Unit,
+    onOpenDetail: () -> Unit,
     items: List<HourlyForecastItem>,
     useFahrenheit: Boolean,
     windUnit: WindUnit
@@ -684,6 +715,7 @@ private fun HourlyForecastCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .quietClickable(onOpenDetail)
                     .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(2.dp)
             ) {
@@ -745,6 +777,7 @@ private fun HourlyForecastCard(
 @Composable
 private fun TenDayForecastCard(
     selectedTab: ForecastTab,
+    onOpenDay: (dayOffset: Int) -> Unit,
     items: List<DailyForecastItem>,
     useFahrenheit: Boolean,
     windUnit: WindUnit
@@ -788,6 +821,7 @@ private fun TenDayForecastCard(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .quietClickable { onOpenDay(idx) }
                         .padding(vertical = 11.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
