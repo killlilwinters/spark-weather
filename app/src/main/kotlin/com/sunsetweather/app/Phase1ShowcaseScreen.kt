@@ -146,6 +146,8 @@ import com.sunsetweather.core.shaders.PixelLiquidGlassCard
 import com.sunsetweather.core.shaders.PixelLiquidGlassCircleButton
 import com.sunsetweather.core.shaders.PixelLiquidGlassSegmentedPill
 import kotlinx.coroutines.coroutineScope
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
@@ -306,6 +308,12 @@ fun Phase1ShowcaseScreen(
     val navBarPad = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     val accessibility = accessibilityStyle(prefs, rememberAnimatorDurationScale())
+    // Offered after the list has opened a city, until the page is touched, as on the iPhone
+    var isBackShown by remember { mutableStateOf(false) }
+    LaunchedEffect(transitionState) {
+        snapshotFlow { transitionState.isShowingLocations }.drop(1).collect { isBackShown = !it }
+    }
+
     SideEffect { transitionState.reduceMotion = accessibility.reduceMotion }
     val hdrLight = rememberHdrLight(
         isEnabled = prefs.hdrEnabled,
@@ -410,7 +418,7 @@ fun Phase1ShowcaseScreen(
                         CompositionLocalProvider(LocalOverscrollFactory provides null) {
                             HorizontalPager(
                                 state = pagerState,
-                                modifier = Modifier.fillMaxSize()
+                                modifier = Modifier.fillMaxSize().onTouch { isBackShown = false }
                             ) { pageIdx ->
                                 val loc = savedLocations.getOrNull(pageIdx) ?: activeLocation
                                 val snap = snapshotsById[loc.id] ?: DefaultLocations.fallbackSnapshot(loc)
@@ -560,6 +568,16 @@ fun Phase1ShowcaseScreen(
                                 )
                         )
 
+                        if (isBackShown) {
+                            BackToCitiesButton(
+                                onClick = { scope.launch { transitionState.closeToLocations(activeLocation.id) } },
+                                modifier = Modifier
+                                    .align(Alignment.TopStart)
+                                    .padding(start = BackButton.Side, top = statusBarPad + BackButton.Top)
+                                    .graphicsLayer { alpha = (1f - morphTProvider() * 2.5f).coerceIn(0f, 1f) }
+                            )
+                        }
+
                         // Three pieces of glass in a row; the middle one shows the pages, as on the iPhone
                         Box(
                             modifier = Modifier
@@ -594,6 +612,7 @@ fun Phase1ShowcaseScreen(
                                     width = Dock.pagesWidth(savedLocations, safePage),
                                     onClick = {
                                         demoOverride = null
+                                        isBackShown = false
                                         scope.launch {
                                             if (accessibility.reduceMotion) {
                                                 pagerState.scrollToPage(0)
