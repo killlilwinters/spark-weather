@@ -110,7 +110,7 @@ private fun TileFeature.toPlace(key: TileKey, world: Double, extent: Int): MapPl
 
 /** Decoded tiles, shared by the full map and the cards. */
 internal class BasemapTiles(private val source: MapTileSource, private val scope: CoroutineScope) {
-    private val tiles = LruCache<TileKey, BasemapTile>(20)
+    private val tiles = LruCache<TileKey, BasemapTile>(28)
     private val loading = HashMap<TileKey, Deferred<BasemapTile?>>()
 
     fun peek(key: TileKey): BasemapTile? = tiles.get(key)
@@ -135,7 +135,7 @@ internal class BasemapTiles(private val source: MapTileSource, private val scope
         return job.await()
     }
 
-    fun trim() = tiles.trimToSize(6)
+    fun trim() = tiles.trimToSize(9)
 }
 
 /** A label placed for one plate. Offsets are screen px from the place itself. */
@@ -226,8 +226,8 @@ internal class BasemapRenderer(private val tiles: BasemapTiles, private val labe
 
     suspend fun render(geometry: PlateGeometry, cellPx: Int, density: Float, pins: List<PinSpace>): MapPlate =
         withContext(Dispatchers.Default) {
-            // A tile one level down already has eight times more detail than there are cells
-            val z = (geometry.zoom.roundToInt() - 1).coerceIn(0, 13)
+            // Coarser tiles would do for the lines, but carry too few towns
+            val z = floor(geometry.zoom + 0.1).toInt().coerceIn(0, 14)
             val n = 1 shl z
             val placed = ArrayList<Pair<BasemapTile, TileKey>>()
             val missing = ArrayList<TileKey>()

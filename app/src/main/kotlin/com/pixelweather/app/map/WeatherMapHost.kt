@@ -201,7 +201,7 @@ private fun WeatherMapScreen(
             MapGlassPanel(glass, Modifier.fillMaxWidth().height(112.dp)) {
                 MapTimeline(state, zoneOf(selected), isPlaying, onPlayingChange = { isPlaying = it })
             }
-            MapAttribution(onClick = { panel = MapPanel.SOURCES })
+            MapAttribution(cellPx, onClick = { panel = MapPanel.SOURCES })
         }
 
         if (panel != MapPanel.NONE) {

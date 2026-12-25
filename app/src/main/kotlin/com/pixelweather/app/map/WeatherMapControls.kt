@@ -64,6 +64,7 @@ import com.pixelweather.core.shaders.PixelLiquidGlassSurface
 import kotlinx.coroutines.delay
 import java.time.ZoneId
 import kotlin.math.floor
+import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
@@ -92,8 +93,8 @@ internal fun MapGlassPanel(
         foldStrength = 0.42f,
         dispersion = 0.02f,
         specularBoost = 1.0f,
-        blurScale = 0.75f,
-        customTint = Color(0x8A0F1B28),
+        blurScale = 1.3f,
+        customTint = Color(0xB00F1B28),
         // Panels swallow touches: a drag on glass must not move the map below
         modifier = modifier.pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false).consume() } },
         content = content
@@ -129,7 +130,7 @@ internal fun MapLegend(layer: WeatherMapLayer, prefs: AppPreferences, cellPx: In
     }
     Column(
         modifier = modifier
-            .drawBehind { drawSteppedPanel(Color(0xB80E1924), 12.dp.toPx(), cellPx.toFloat()) }
+            .drawBehind { drawSteppedPanel(Color(0xD60E1924), 12.dp.toPx(), cellPx.toFloat()) }
             .padding(horizontal = 10.dp, vertical = 9.dp)
             .semantics(mergeDescendants = true) {}
     ) {
@@ -181,19 +182,29 @@ private fun LegendBar(ramp: MapRamp, skipFirst: Boolean, height: Dp, cellPx: Int
 
 /** Rounded rectangle whose corners step on the pixel grid. */
 internal fun DrawScope.drawSteppedPanel(color: Color, radius: Float, cell: Float) {
-    val r = (radius / cell).roundToInt()
-    for (row in 0 until r) {
-        val dy = r - row - 0.5f
-        val inset = (r - sqrt((r * r - dy * dy).coerceAtLeast(0f))).roundToInt() * cell
-        drawRect(color, Offset(inset, row * cell), Size(size.width - 2 * inset, cell))
-        drawRect(color, Offset(inset, size.height - (row + 1) * cell), Size(size.width - 2 * inset, cell))
+    val rows = (size.height / cell).roundToInt()
+    val r = min(radius / cell, rows / 2f)
+    var straightFrom = -1
+    for (row in 0 until rows) {
+        // Distance of the row's middle into the corner circle, from either end
+        val dy = r - min(row + 0.5f, rows - row - 0.5f)
+        val inset = if (dy > 0f) (r - sqrt((r * r - dy * dy).coerceAtLeast(0f))).roundToInt() else 0
+        if (inset == 0) {
+            if (straightFrom < 0) straightFrom = row
+            if (row < rows - 1) continue
+        }
+        if (straightFrom >= 0) {
+            val end = if (inset == 0) row + 1 else row
+            drawRect(color, Offset(0f, straightFrom * cell), Size(size.width, (end - straightFrom) * cell))
+            straightFrom = -1
+        }
+        if (inset > 0) drawRect(color, Offset(inset * cell, row * cell), Size(size.width - 2 * inset * cell, cell))
     }
-    drawRect(color, Offset(0f, r * cell), Size(size.width, size.height - 2 * r * cell))
 }
 
 /** OpenFreeMap leaves attribution to the app, so it is always on screen and leads to the sources. */
 @Composable
-internal fun MapAttribution(onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun MapAttribution(cellPx: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Text(
         text = "OpenFreeMap © OpenMapTiles  Data from OpenStreetMap · Open-Meteo",
         style = PixelTheme.typography.caption.copy(
@@ -210,7 +221,9 @@ internal fun MapAttribution(onClick: () -> Unit, modifier: Modifier = Modifier) 
                 onClickLabel = "Show data sources",
                 onClick = onClick
             )
-            .padding(vertical = 4.dp)
+            .padding(top = 4.dp)
+            .drawBehind { drawSteppedPanel(Color(0x9E0E1924), 6.dp.toPx(), cellPx.toFloat()) }
+            .padding(horizontal = 7.dp, vertical = 2.dp)
     )
 }
 
