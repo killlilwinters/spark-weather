@@ -37,7 +37,11 @@ object GlassMenuMotion {
     val CloseDown = SpringSpec(14f, 0.80f)
 
     /** The first frame is already this many seconds in, so a tap is answered at once. */
-    const val HeadStartSeconds = 0.012f
+    const val HeadStartSeconds = 0.006f
+
+    /** The most one frame may move on. The first is often slow, and would swallow the droplet's birth. */
+    const val FirstStepSeconds = 1f / 60f
+    const val LongestStepSeconds = 1f / 30f
 
     /** Closing starts with a push away from the button, in menu travels per second. */
     const val ClosePush = 12f
