@@ -58,7 +58,7 @@ internal fun SectionTitle(text: String) {
 /** The name of a chart and a grey line about it, which give way to a [reading] under the finger. */
 @Composable
 internal fun ChartTitle(text: String, subtitle: String, reading: (@Composable () -> Unit)?) {
-    Box(Modifier.fillMaxWidth().padding(top = 16.dp)) {
+    Box(Modifier.fillMaxWidth().padding(top = 2.dp)) {
         Column(
             Modifier
                 .padding(start = SheetMargin + 4.dp, end = SheetMargin, top = 12.dp, bottom = 12.dp)
@@ -139,7 +139,7 @@ internal fun ValueRow(
         }
         Text(text = label, style = SheetText.row, modifier = Modifier.weight(1f))
         Spacer(Modifier.width(10.dp))
-        Text(text = withSmallUnit(value), style = SheetText.row.copy(color = valueColor))
+        Text(text = value, style = SheetText.row.copy(color = valueColor))
     }
 }
 

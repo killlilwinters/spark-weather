@@ -245,8 +245,12 @@ internal fun PixelChart(
                             if (tick.at <= 0f || tick.at == spec.dayRule) return@forEach
                             var y = plotBottom
                             while (y < size.height - cell) {
-                                drawRect(RuleColor, Offset(columnPx(tick.at), y), Size(cell, cell * 2))
-                                y += cell * 4
+                                drawRect(
+                                    RuleColor,
+                                    Offset(columnPx(tick.at), y),
+                                    Size(cell * raster.dotWidth, cell * raster.dotLength)
+                                )
+                                y += cell * raster.dotPitch
                             }
                         }
                         if (!spec.framed) {

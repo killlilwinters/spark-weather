@@ -6,6 +6,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sparkweather.core.data.PreferencesRepository
 import com.sparkweather.core.data.systemUsesFahrenheit
+import com.sparkweather.core.model.CurrentWeatherMetrics
 import com.sparkweather.core.model.DetailDay
 import com.sparkweather.core.model.DistanceUnit
 import com.sparkweather.core.model.HourPoint
@@ -51,7 +52,13 @@ internal class SheetContext(
         finiteRange(values { it.tempC }, values { it.feelsLikeC })
     }
 
-    fun current(day: DetailDay): HourPoint? = if (day.dayOffset == 0) data.hourAt(nowSec) else null
+    /** The hour in progress with the live readings in it, so a sheet says the same as its card. */
+    fun current(day: DetailDay): HourPoint? {
+        if (day.dayOffset != 0) return null
+        val hour = data.hourAt(nowSec) ?: return null
+        val age = nowSec - snapshot.fetchedAtEpochMs / 1000
+        return if (age in 0..SECONDS_PER_HOUR) hour.withLive(snapshot.current) else hour
+    }
 
     val yesterday: DetailDay? get() = data.day(-1)
 
@@ -190,6 +197,19 @@ internal fun indexOfMin(values: FloatArray, count: Int): Int? =
 
 internal fun indexOfMax(values: FloatArray, count: Int): Int? =
     (0 until minOf(count, values.size)).filter { !values[it].isNaN() }.maxByOrNull { values[it] }
+
+private fun HourPoint.withLive(now: CurrentWeatherMetrics): HourPoint = copy(
+    tempC = now.tempC.toFloat(),
+    feelsLikeC = now.feelsLikeC.toFloat(),
+    windMs = now.windSpeedMs,
+    gustMs = now.windGustMs,
+    windDirDeg = now.windDirDeg,
+    uvIndex = now.uvIndex,
+    humidityPct = now.humidityPct,
+    dewPointC = now.dewPointC.toFloat(),
+    visibilityKm = now.visibilityKm,
+    pressureHpa = now.pressureHpa.toFloat()
+)
 
 /** A setting shown in a screen's Options card. */
 internal class UnitOption(

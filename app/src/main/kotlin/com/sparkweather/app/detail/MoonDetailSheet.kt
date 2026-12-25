@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -79,7 +78,7 @@ private const val MISSING = "--"
 
 private val HeaderHeight = 354.dp
 private val CompactHeaderHeight = 280.dp
-private val MoonSize = 236.dp
+private val MoonSize = 226.dp
 private val MoonCentreY = 156.dp
 private val CompactMoonCentreY = 104.dp
 private const val COMPACT_MOON_SCALE = 0.6f
@@ -122,7 +121,6 @@ internal fun MoonDetailSheet(snapshot: WeatherSnapshot, onDismiss: () -> Unit) {
         modifier = Modifier
             .fillMaxSize()
             .background(MoonColors.Sheet)
-            .statusBarsPadding()
     ) {
         Column(
             modifier = Modifier
@@ -187,7 +185,7 @@ internal fun MoonDetailSheet(snapshot: WeatherSnapshot, onDismiss: () -> Unit) {
             px = px,
             glassTint = prefs.tintAmount,
             onDismiss = onDismiss,
-            modifier = Modifier.padding(start = 14.dp, top = 14.dp)
+            modifier = Modifier.padding(start = SheetMargin, top = HeaderCentre - 22.dp)
         )
     }
 }
@@ -525,7 +523,7 @@ private fun ValueRow(label: String, value: State<String>) {
 /** Reads its state here, so a new value recomposes this one label and nothing around it. */
 @Composable
 private fun LiveText(text: State<String>, style: TextStyle, color: Color = PixelWeatherPalette.TextPrimary) {
-    Text(text = withSmallPeriods(text.value), style = style, color = color, maxLines = 1, textAlign = TextAlign.Center)
+    Text(text = withSmallMeasure(text.value), style = style, color = color, maxLines = 1, textAlign = TextAlign.Center)
 }
 
 @Composable

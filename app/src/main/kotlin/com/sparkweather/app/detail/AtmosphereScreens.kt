@@ -234,14 +234,14 @@ internal fun SheetContext.visibilityPage(day: DetailDay): HourlyPage {
     val headline = when {
         nowKm != null -> Headline(
             value = units.distanceText(nowKm),
-            caption = visibilityWord(nowKm).capitalised()
+            caption = visibilityWord(nowKm).titled()
         )
         span != null -> Headline(
             value = "${units.distanceNumber(span.min.value)} to ${units.distanceText(span.max.value)}",
             caption = if (visibilityWord(span.min.value) == visibilityWord(span.max.value)) {
-                visibilityWord(span.min.value).capitalised()
+                visibilityWord(span.min.value).titled()
             } else {
-                "${visibilityWord(span.min.value).capitalised()} to ${visibilityWord(span.max.value)}"
+                "${visibilityWord(span.min.value).titled()} to ${visibilityWord(span.max.value).titled()}"
             }
         )
         else -> Headline(value = NO_VALUE, caption = "")
@@ -254,7 +254,7 @@ internal fun SheetContext.visibilityPage(day: DetailDay): HourlyPage {
             val km = day.hours.getOrNull(at.toInt())?.visibilityKm
             Headline(
                 value = if (shown.isNaN()) NO_VALUE else "${shown.roundToInt()} ${units.distance.label}",
-                caption = km?.let { visibilityWord(it).capitalised() }.orEmpty(),
+                caption = km?.let { visibilityWord(it).titled() }.orEmpty(),
                 time = timeAt(day, at)
             )
         },
@@ -381,5 +381,8 @@ internal fun PressureSections(ctx: SheetContext, day: DetailDay) {
 
 private fun everySecond(day: DetailDay, label: (com.sparkweather.core.model.HourPoint) -> String?): List<String?> =
     List(day.hours.size) { if (it % 2 == 1) label(day.hours[it]) else null }
+
+/** "Fairly Clear". */
+private fun String.titled(): String = split(" ").joinToString(" ") { it.capitalised() }
 
 internal fun String.capitalised(): String = replaceFirstChar { it.uppercase(Locale.US) }

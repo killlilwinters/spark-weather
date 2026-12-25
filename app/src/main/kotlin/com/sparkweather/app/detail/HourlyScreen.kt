@@ -122,12 +122,13 @@ internal fun HourlyScreen(
     val pageLayer = rememberGraphicsLayer()
     var pageOrigin by remember { mutableStateOf(Offset.Zero) }
 
+    Spacer(Modifier.height(9.dp))
     DayStrip(days, pager.currentPage) { scope.launch { pager.animateScrollToPage(it) } }
     Text(
         text = fullDate(days.getOrNull(pager.currentPage)?.date ?: ""),
         style = SheetText.date.copy(color = PixelWeatherPalette.TextPrimary),
         textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+        modifier = Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 9.dp)
     )
     Box(Modifier.padding(horizontal = SheetMargin)) { PixelDivider() }
 
@@ -163,11 +164,13 @@ internal fun HourlyScreen(
     }
 
     if (metric == DetailMetric.CONDITIONS) {
+        Spacer(Modifier.height(8.dp))
         SegmentedToggle(listOf("Actual", "Feels Like"), if (feelsLike) 1 else 0, { feelsLike = it == 1 })
         Footnote(
             if (feelsLike) "How the air feels, once humidity, sun and wind are counted."
             else "The actual temperature."
         )
+        Spacer(Modifier.height(24.dp))
     }
 
     val day = days.getOrNull(pager.settledPage) ?: return
@@ -204,7 +207,7 @@ private fun DayPage(
     feelsLike: Boolean,
     scrub: ScrubState
 ) {
-    val page = remember(ctx.data, ctx.units, ctx.nowSec, ctx.is24Hour, metric, day.date, feelsLike) {
+    val page = remember(ctx.data, ctx.snapshot, ctx.units, ctx.nowSec, ctx.is24Hour, metric, day.date, feelsLike) {
         ctx.page(metric, day, feelsLike)
     }
     Column(Modifier.fillMaxSize()) {
@@ -242,8 +245,8 @@ private fun HeadlineBlock(page: HourlyPage, scrub: ScrubState) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 FigureText(shown, HeadlineStyle, rolls = false)
                 if (shown.icon != null) {
-                    Spacer(Modifier.width(9.dp))
-                    PixelWeatherIcon(kind = shown.icon, modifier = Modifier.size(30.dp))
+                    Spacer(Modifier.width(6.dp))
+                    PixelWeatherIcon(kind = shown.icon, modifier = Modifier.size(35.dp))
                 }
             }
             Text(shown.caption, style = SheetText.subtitle, maxLines = 1)

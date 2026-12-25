@@ -68,7 +68,7 @@ internal fun SunScreen(sun: SunDetails, summaries: DetailSummaries, is24Hour: Bo
 
     Column(
         Modifier
-            .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 14.dp)
+            .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 14.dp)
             .semantics(mergeDescendants = true) {
                 if (!scrub.isActive && sun.state == SunDayState.NORMAL) contentDescription = "$event at $headline. $caption"
             }

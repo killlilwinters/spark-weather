@@ -42,6 +42,7 @@ internal fun AveragesScreen(
     pickers: UnitPickers
 ) {
     var tab by remember { mutableIntStateOf(0) }
+    Spacer(Modifier.height(10.dp))
     SegmentedToggle(listOf("Temperature", "Precipitation"), tab, { tab = it })
     if (tab == 0) {
         TemperatureAverages(normals, ctx, units, summaries, todayHighC)

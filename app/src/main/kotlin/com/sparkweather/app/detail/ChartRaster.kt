@@ -24,6 +24,11 @@ internal class ChartRaster(private val spec: ChartSpec, val width: Int, val heig
     private val dotRadius = cells(DOT_RADIUS_DP)
     private val sunRadius = cells(SUN_RADIUS_DP)
 
+    /** The dashes of an hour line, in cells. */
+    val dotWidth: Int = cells(DOT_WIDTH_DP)
+    val dotPitch: Int = cells(DOT_PITCH_DP)
+    val dotLength: Int = (dotPitch + 1) / 2
+
     /** The width of the coloured rule on a day, in cells. */
     val dayRuleCells: Int = cells(DAY_RULE_DP)
 
@@ -123,7 +128,9 @@ internal class ChartRaster(private val spec: ChartSpec, val width: Int, val heig
             // The plot's own edge is not ruled
             if (tick.at <= 0f) continue
             val x = columnOf(tick.at)
-            for (y in (if (spec.framed) 0 else topPad) until height) if (y % 4 < 2) blend(x, y, GRID)
+            for (y in (if (spec.framed) 0 else topPad) until height) {
+                if (y % dotPitch < dotLength) for (dx in 0 until dotWidth) blend(x + dx, y, GRID)
+            }
         }
         spec.dayRule?.let {
             val x = columnOf(it)
@@ -253,11 +260,15 @@ internal class ChartRaster(private val spec: ChartSpec, val width: Int, val heig
             val value = sample(line.values, x, line.smooth)
             if (value.isNaN()) Float.NaN else exactRow(value).roundToInt() + 0.5f
         }
+        var along = 0f
         for (x in 0 until width) {
             val y = centres[x]
             if (y.isNaN()) continue
-            if (line.dashed && x % (stroke * 12 / 5 + 1) >= stroke * 7 / 5) continue
-            if (!line.dashed && x < nowColumn && x % (stroke * 2 + 1) >= stroke * 5 / 4) continue
+            // Dashes are measured along the line, so a steep part has as many as a flat one
+            val before = centres.getOrElse(x - 1) { y }.let { if (it.isNaN()) y else it }
+            along += sqrt(1f + (y - before) * (y - before))
+            if (line.dashed && along % (stroke * 12 / 5 + 1) >= stroke * 7 / 5) continue
+            if (!line.dashed && x < nowColumn && along % (stroke * 2 + 1) >= stroke * 5 / 4) continue
             var low = y - radius
             var high = y + radius
             for (dx in -reach..reach) {
@@ -335,6 +346,8 @@ internal class ChartRaster(private val spec: ChartSpec, val width: Int, val heig
         const val NOW_RULE = 0x38FFFFFF
         const val DAY_RULE = 0xFF17375A.toInt()
         private const val DAY_RULE_DP = 1.4f
+        private const val DOT_WIDTH_DP = 1f
+        private const val DOT_PITCH_DP = 4f
         private const val PLAIN_DOT_RADIUS_DP = 2.3f
         private const val PIN_RADIUS_DP = 4.4f
         private const val MARKER_RING = 0xFF1A1A1C.toInt()

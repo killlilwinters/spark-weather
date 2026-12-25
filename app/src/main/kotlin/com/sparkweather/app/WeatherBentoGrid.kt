@@ -479,9 +479,11 @@ private fun VisibilityBentoCard(
     val typo = PixelTheme.typography
     val valueStr = units.distanceText(metrics.visibilityKm)
     val note = when {
-        metrics.visibilityKm >= 10f -> "Clear view of the horizon."
-        metrics.visibilityKm >= 4f -> "Light haze or precipitation."
-        else -> "Reduced visibility — fog or heavy rain."
+        metrics.visibilityKm >= 20f -> "Perfectly clear view."
+        metrics.visibilityKm >= 10f -> "Clear view."
+        metrics.visibilityKm >= 4f -> "Light haze is affecting visibility."
+        metrics.visibilityKm >= 1f -> "Haze or rain is affecting visibility."
+        else -> "Fog or heavy rain is affecting visibility."
     }
 
     PixelLiquidGlassCard(

@@ -31,8 +31,9 @@ class UnitTextTest {
     @Test
     fun setsPeriodsAndCountsSmallAnywhereInASentence() {
         assertEquals("Snow expected around 5AM.", withSmallPeriods("Snow expected around 5 AM.").text)
-        assertEquals("28 DAYS", withSmallPeriods("28 days").text)
-        assertEquals("357 017 KM", withSmallPeriods("357 017 km").text)
+        assertEquals("28 DAYS", withSmallMeasure("28 days").text)
+        assertEquals("357 017 KM", withSmallMeasure("357 017 km").text)
+        assertEquals("poor at 1 km, and", withSmallPeriods("poor at 1 km, and").text)
         assertEquals("PM2.5 is low", withSmallPeriods("PM2.5 is low").text)
         assertEquals(1, withSmallPeriods("Total daylight: 8HR").spanStyles.size)
     }

@@ -32,9 +32,14 @@ private fun annotate(parts: Pair<String, String>): AnnotatedString = buildAnnota
 internal fun withSmallUnit(text: String): AnnotatedString = annotate(splitUnit(text))
 
 /** A sentence with every AM and PM, and the units of a duration, set small. */
-internal fun withSmallPeriods(text: String): AnnotatedString = buildAnnotatedString {
+internal fun withSmallPeriods(text: String): AnnotatedString = withSmallCaps(text, PeriodInText)
+
+/** The same for a figure standing alone in the Moon sheet, whose days and distances are small capitals too. */
+internal fun withSmallMeasure(text: String): AnnotatedString = withSmallCaps(text, MeasureInText)
+
+private fun withSmallCaps(text: String, units: Regex): AnnotatedString = buildAnnotatedString {
     var from = 0
-    for (match in PeriodInText.findAll(text)) {
+    for (match in units.findAll(text)) {
         append(text, from, match.range.first)
         withStyle(SpanStyle(fontSize = UnitSize)) { append(smallCaps(match.value)) }
         from = match.range.last + 1
@@ -42,7 +47,8 @@ internal fun withSmallPeriods(text: String): AnnotatedString = buildAnnotatedStr
     append(text, from, text.length)
 }
 
-private val PeriodInText = Regex("(?<=\\d) ?(AM|PM|HR|MIN|days?|km|mi)\\b")
+private val PeriodInText = Regex("(?<=\\d) ?(AM|PM|HR|MIN)\\b")
+private val MeasureInText = Regex("(?<=\\d) ?(AM|PM|days?|km|mi)\\b")
 
 /** Hours close up to their figure; a count of days or a distance keeps its space. */
 private fun smallCaps(unit: String): String =

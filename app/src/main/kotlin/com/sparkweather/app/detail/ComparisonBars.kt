@@ -33,10 +33,12 @@ internal fun ComparisonSection(
     format: (Float?) -> String
 ) {
     ComparisonCard(sentence) {
-        val top = maxOf(today ?: 0f, yesterday ?: 0f).coerceAtLeast(0.001f)
         val style = SheetText.row
         val measurer = rememberTextMeasurer()
         val figures = listOf(format(today), format(yesterday))
+        // Figures that read the same get bars of the same length
+        val before = if (figures[0] == figures[1]) today else yesterday
+        val top = maxOf(today ?: 0f, before ?: 0f).coerceAtLeast(0.001f)
         // The longest bar leaves room for its own figure, so a figure always follows its bar
         val room = with(LocalDensity.current) {
             remember(figures, style) { figures.maxOf { measurer.measure(it, style, maxLines = 1).size.width } }.toDp()
@@ -44,7 +46,7 @@ internal fun ComparisonSection(
         Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(vertical = 16.dp)) {
             ComparisonBar("Today", (today ?: 0f) / top, figures[0], room, Color.White, DetailColors.Sheet)
             ComparisonBar(
-                "Yesterday", (yesterday ?: 0f) / top, figures[1], room, DetailColors.CardRaised,
+                "Yesterday", (before ?: 0f) / top, figures[1], room, DetailColors.CardRaised,
                 PixelWeatherPalette.TextPrimary
             )
         }
