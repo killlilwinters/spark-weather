@@ -156,4 +156,11 @@ class HdrLightTest {
         assertFalse("l *= gain" in SDR_SKY_AGSL)
         assertTrue("l *= gain" in WEATHER_SKY_AGSL)
     }
+
+    @Test
+    fun aShaderOnOneLineIsWrappedToo() {
+        val out = colorManagedAgsl("uniform shader uA; half4 main(float2 p) { return uA.eval(p); }")
+        assertTrue("half4 read_uA(float2 p) { return cmIn(uA.eval(p)); }" in out)
+        assertTrue("half4 srgbMain(float2 p) { return read_uA(p); }" in out)
+    }
 }

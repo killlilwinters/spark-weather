@@ -133,14 +133,14 @@ const val HDR_MIN_SDK = Build.VERSION_CODES.VANILLA_ICE_CREAM
 
 internal fun colorManagedAgsl(agsl: String, rawInputs: Set<String> = emptySet()): String {
     var source = agsl
-    Regex("""uniform shader (\w+);[^\n]*""").findAll(agsl).toList()
+    Regex("""uniform shader (\w+);([ \t]*//[^\n]*)?""").findAll(agsl).toList()
         .filter { it.groupValues[1] !in rawInputs }
         .forEach { match ->
             val name = match.groupValues[1]
             source = source.replace("$name.eval(", "read_$name(")
                 .replace(match.value, "${match.value}\nhalf4 read_$name(float2 p) { return cmIn($name.eval(p)); }")
         }
-    Regex("""layout\(color\) uniform half4 (\w+);[^\n]*""").findAll(agsl).toList().forEach { match ->
+    Regex("""layout\(color\) uniform half4 (\w+);([ \t]*//[^\n]*)?""").findAll(agsl).toList().forEach { match ->
         val name = match.groupValues[1]
         val (before, after) = source.split(match.value).let { it[0] to it.drop(1).joinToString(match.value) }
         source = before + match.value + "\nhalf4 srgb_$name() { return cmInStraight($name); }" +

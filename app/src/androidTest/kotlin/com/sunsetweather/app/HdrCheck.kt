@@ -7,6 +7,11 @@ import android.content.IntentFilter
 import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
 import android.graphics.ColorSpace
+import android.graphics.HardwareBufferRenderer
+import android.graphics.RecordingCanvas
+import android.graphics.RenderEffect
+import android.graphics.RenderNode
+import android.hardware.HardwareBuffer
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Bundle
@@ -17,8 +22,16 @@ import android.util.Half
 import android.view.FrameMetrics
 import android.view.PixelCopy
 import android.view.Window
+import androidx.annotation.RequiresApi
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import com.sunsetweather.core.data.PreferencesRepository
+import com.sunsetweather.core.model.WeatherCondition
 import com.sunsetweather.core.shaders.HDR_MIN_SDK
+import com.sunsetweather.core.shaders.WeatherSkyShaderHolder
+import com.sunsetweather.core.shaders.hdrAwareShader
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import java.nio.ByteBuffer
@@ -36,12 +49,20 @@ import kotlin.math.pow
  *     ./gradlew :app:installDebug :app:installDebugAndroidTest
  *     adb shell am instrument -w com.sunsetweather.app.test/com.sunsetweather.app.HdrCheck
  *
+ * With `-e brief true` it only reports what the display and the renderer can do.
+ *
+ * It first draws the sky off screen with Android's own renderer, into a half-float buffer. That shows
+ * whether light above white gets through the layers and effects, even on a display without HDR.
+ *
  * Leave the screen on, unlocked and at medium brightness: at full brightness there is no headroom.
  * Cities under cloud have no light to show, and are only listed.
  */
 class HdrCheck : Instrumentation() {
+    private var isBrief = false
+
     override fun onCreate(arguments: Bundle?) {
         super.onCreate(arguments)
+        isBrief = arguments?.getString("brief") == "true"
         start()
     }
 
@@ -53,6 +74,7 @@ class HdrCheck : Instrumentation() {
             for (city in listOf("tokyo_jp", "reykjavik_is", "kyiv_ua", "my_location")) {
                 val activity = open(city)
                 if (city == "tokyo_jp") describe(activity)
+                if (isBrief) break
                 say("\n$city")
                 for (isOn in listOf(true, false)) {
                     runBlocking { prefs.setHdrEnabled(isOn) }
@@ -78,6 +100,11 @@ class HdrCheck : Instrumentation() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             say("display reports its HDR/SDR ratio: ${display.isHdrSdrRatioAvailable}, now ${display.hdrSdrRatio}")
         }
+        if (Build.VERSION.SDK_INT >= HDR_MIN_SDK) {
+            say("Android's renderer, headroom 1: ${renderOffScreen(activity, 1f, isLayered = false)}")
+            say("Android's renderer, headroom 2: ${renderOffScreen(activity, 2f, isLayered = false)}")
+            say("   the same in layers not made for HDR: ${renderOffScreen(activity, 2f, isLayered = true)}")
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) say("highest ratio: ${display.highestHdrSdrRatio}")
         say("wide colour gamut: ${activity.resources.configuration.isScreenWideColorGamut}")
     }
@@ -92,7 +119,64 @@ class HdrCheck : Instrumentation() {
         say("          ${frames(window)}, battery ${temperature()} °C")
     }
 
-    /** Linear light, 1 = white. A half-float copy keeps what is above it. */
+    /**
+     * A clear night along the way it takes on screen: low resolution layer, upscaling effect, scene
+     * layer, and an effect that reads the scene as glass does.
+     *
+     * This renderer always makes 8-bit layers, which clip light at white: [isLayered] shows that, and
+     * why HdrLight.layerEpoch exists. Otherwise nodes are taller than any texture, and Android then
+     * draws effects in the half-float format of the target, as an HDR window's layers are.
+     */
+    @RequiresApi(HDR_MIN_SDK)
+    private fun renderOffScreen(activity: Activity, headroom: Float, isLayered: Boolean): String {
+        val width = 1080
+        val height = 2160
+        val holder = WeatherSkyShaderHolder()
+        fun node(name: String, w: Int, h: Int, effect: RenderEffect?, draw: (RecordingCanvas) -> Unit) = RenderNode(name).apply {
+            setPosition(0, 0, w, if (isLayered) h else OVER_TEXTURE_SIZE)
+            setUseCompositingLayer(isLayered, null)
+            setRenderEffect(effect)
+            draw(beginRecording())
+            endRecording()
+        }
+        val sky = node("sky", width / 2, height / 2, null) { canvas ->
+            CanvasDrawScope().draw(
+                Density(1f), LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(canvas), Size(width / 2f, height / 2f)
+            ) {
+                holder.drawLowRes(
+                    this, width / 2f, height / 2f, WeatherCondition.CLEAR_NIGHT.toSceneState(moonPhase = 0.5f),
+                    timeSeconds = 3f, transitionProgress = 1f, headroom = headroom
+                )
+            }
+        }
+        holder.upscaleShader.setFloatUniform("uPixelSize", 2f)
+        holder.upscaleShader.setFloatUniform("uGridSize", width / 2f, height / 2f)
+        val upscaled = node("upscaled", width, height, RenderEffect.createRuntimeShaderEffect(holder.upscaleShader, "uLowRes")) {
+            it.drawRenderNode(sky)
+        }
+        val scene = node("scene", width, height, null) { it.drawRenderNode(upscaled) }
+        val glass = hdrAwareShader("uniform shader uScene; half4 main(float2 p) { return uScene.eval(p); }")
+        val root = node("glass", width, height, RenderEffect.createRuntimeShaderEffect(glass, "uScene")) { it.drawRenderNode(scene) }
+
+        val target = HardwareBuffer.create(
+            width, height, HardwareBuffer.RGBA_FP16, 1,
+            HardwareBuffer.USAGE_GPU_COLOR_OUTPUT or HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE
+        )
+        val space = ColorSpace.get(ColorSpace.Named.EXTENDED_SRGB)
+        val done = CountDownLatch(1)
+        HardwareBufferRenderer(target).use { renderer ->
+            renderer.setContentRoot(root)
+            renderer.obtainRenderRequest().setColorSpace(space).draw(activity.mainExecutor) { result ->
+                result.fence.awaitForever()
+                done.countDown()
+            }
+            if (!done.await(5, TimeUnit.SECONDS)) return "timed out"
+        }
+        val shared = Bitmap.wrapHardwareBuffer(target, space) ?: return "no buffer"
+        return brightness(shared.copy(Bitmap.Config.RGBA_F16, false))
+    }
+
+    /** A half-float copy of the window keeps what is above white. */
     private fun pixels(window: Window): String {
         val view = window.decorView
         val copy = Bitmap.createBitmap(
@@ -102,7 +186,11 @@ class HdrCheck : Instrumentation() {
         var result = PixelCopy.ERROR_TIMEOUT
         PixelCopy.request(window, copy, { result = it; done.countDown() }, Handler(targetContext.mainLooper))
         done.await(3, TimeUnit.SECONDS)
-        if (result != PixelCopy.SUCCESS) return "window could not be copied: $result"
+        return if (result == PixelCopy.SUCCESS) brightness(copy) else "window could not be copied: $result"
+    }
+
+    /** Linear light, 1 = white. */
+    private fun brightness(copy: Bitmap): String {
         val raw = ByteBuffer.allocate(copy.byteCount).order(ByteOrder.nativeOrder())
         copy.copyPixelsToBuffer(raw)
         raw.rewind()
@@ -116,7 +204,7 @@ class HdrCheck : Instrumentation() {
             if (peak > 1.01f) above++
         }
         val linear = if (most <= 0.04045f) most / 12.92f else ((most + 0.055f) / 1.055f).pow(2.4f)
-        return "brightest pixel %.2f x white, %.2f %% of the window above white".format(linear, 100f * above / count)
+        return "brightest pixel %.2f x white, %.2f %% of it above white".format(linear, 100f * above / count)
     }
 
     private fun frames(window: Window): String {
@@ -143,6 +231,7 @@ class HdrCheck : Instrumentation() {
     private fun say(line: String) = sendStatus(0, Bundle().apply { putString(REPORT_KEY_STREAMRESULT, line + "\n") })
 
     private companion object {
+        const val OVER_TEXTURE_SIZE = 40_000
         const val SETTLE_MS = 5000L
         const val MEASURE_MS = 4000L
     }
