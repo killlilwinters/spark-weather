@@ -11,6 +11,8 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.pixelweather.app.widget.Widgets.isElsewhere
+import com.pixelweather.core.data.WeatherCacheDatabase
+import com.pixelweather.core.data.WeatherRepository
 import java.util.concurrent.TimeUnit
 
 private const val PeriodicName = "widget-refresh"
@@ -28,8 +30,8 @@ class WidgetRefreshWorker(context: Context, params: WorkerParameters) : Coroutin
             WidgetWork.cancel(context)
             return Result.success()
         }
-        val cache = Widgets.cache(context)
-        val repository = Widgets.repository(context)
+        val cache = WeatherCacheDatabase.get(context)
+        val repository = WeatherRepository(context)
         val store = WidgetStore(context)
         val cityIds = ids.map(store::locationId).toSet()
         var failed = false

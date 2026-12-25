@@ -13,10 +13,10 @@ import android.widget.RemoteViews
 import androidx.core.net.toUri
 import com.pixelweather.app.MainActivity
 import com.pixelweather.app.R
+import com.pixelweather.core.data.DeviceLocationProvider
 import com.pixelweather.core.data.PreferencesRepository
 import com.pixelweather.core.data.SunCalcService
 import com.pixelweather.core.data.WeatherCacheDatabase
-import com.pixelweather.core.data.WeatherRepository
 import com.pixelweather.core.model.DefaultLocations
 import com.pixelweather.core.model.SavedLocation
 import com.pixelweather.core.model.WeatherSnapshot
@@ -32,19 +32,12 @@ import kotlin.math.roundToInt
 internal object Widgets {
     private const val TAG = "PixelWidgets"
     private val lock = Mutex()
-    private var cacheInstance: WeatherCacheDatabase? = null
 
     private val providers = listOf(
         SmallWidgetProvider::class.java,
         MediumWidgetProvider::class.java,
         LargeWidgetProvider::class.java
     )
-
-    @Synchronized
-    fun cache(context: Context): WeatherCacheDatabase =
-        cacheInstance ?: WeatherCacheDatabase(context.applicationContext).also { cacheInstance = it }
-
-    fun repository(context: Context) = WeatherRepository(context.applicationContext, cache(context))
 
     fun placedIds(context: Context): IntArray {
         val manager = AppWidgetManager.getInstance(context) ?: return IntArray(0)
@@ -58,7 +51,7 @@ internal object Widgets {
         val app = context.applicationContext
         val manager = AppWidgetManager.getInstance(app) ?: return
         lock.withLock {
-            val locations = cache(app).getSavedLocations()
+            val locations = WeatherCacheDatabase.get(app).getSavedLocations()
             val useFahrenheit = PreferencesRepository(app).preferences.first().useFahrenheit
             val renderer = WidgetRenderer(app)
             ids.forEach { id ->
@@ -70,11 +63,11 @@ internal object Widgets {
 
     /** True when a placed widget's city has nothing cached, or the cache is for a place it has left. */
     suspend fun needsFetch(context: Context): Boolean {
-        val locations = cache(context).getSavedLocations()
+        val locations = WeatherCacheDatabase.get(context).getSavedLocations()
         val store = WidgetStore(context)
         return placedIds(context).any { id ->
             val location = locations.firstOrNull { it.id == store.locationId(id) } ?: return@any false
-            val snapshot = cache(context).getSnapshot(location.id)
+            val snapshot = WeatherCacheDatabase.get(context).getSnapshot(location.id)
             snapshot == null || snapshot.isElsewhere(location)
         }
     }
@@ -128,14 +121,14 @@ internal object Widgets {
         if (cityId == null) return WidgetContent.Message("PixelWeather", "Tap to choose a city")
         if (location == null) return WidgetContent.Message("City removed", "Tap to choose another")
 
-        val permitted = repository(context).locationProvider.hasLocationPermission()
+        val permitted = DeviceLocationProvider(context).hasLocationPermission()
         // Without permission the seeded entry was never located, so it is not where the user is.
         val neverLocated = location.latitude == DefaultLocations.losAngeles.latitude &&
             location.longitude == DefaultLocations.losAngeles.longitude
         if (location.isCurrentLocation && !permitted && neverLocated) {
             return WidgetContent.Message("Location off", "Allow location in the app, or pick a city")
         }
-        val snapshot = cache(context).getSnapshot(location.id)
+        val snapshot = WeatherCacheDatabase.get(context).getSnapshot(location.id)
             ?: return WidgetContent.Message(location.name, "No data yet. It loads when online.")
 
         val now = System.currentTimeMillis()

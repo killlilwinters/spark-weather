@@ -30,6 +30,7 @@ import com.pixelweather.app.CityCardHeight
 import com.pixelweather.app.CityCardSummaryContent
 import com.pixelweather.app.rememberEpochMinute
 import com.pixelweather.core.data.PreferencesRepository
+import com.pixelweather.core.data.WeatherCacheDatabase
 import com.pixelweather.core.designsystem.PixelTheme
 import com.pixelweather.core.designsystem.PixelWeatherTheme
 import com.pixelweather.core.model.AppPreferences
@@ -59,7 +60,7 @@ class WidgetConfigActivity : ComponentActivity() {
         }
         setContent {
             val rows by produceState(emptyList<Pair<SavedLocation, WeatherSnapshot?>>()) {
-                val cache = Widgets.cache(this@WidgetConfigActivity)
+                val cache = WeatherCacheDatabase.get(this@WidgetConfigActivity)
                 value = cache.getSavedLocations().map { it to cache.getSnapshot(it.id) }
             }
             val prefs by produceState(AppPreferences()) {
