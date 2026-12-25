@@ -55,6 +55,7 @@ layout(color) uniform half4 uMenuTint;
 layout(color) uniform half4 uButtonTint;
 $ROUND_BOX_SDF_AGSL
 $CLEAR_GLASS_AGSL
+$GLASS_EDGE_AGSL
 const float3 LUMA = float3(0.212639, 0.715169, 0.072192);
 
 float bayer2(float2 a) {
@@ -215,11 +216,9 @@ half4 main(float2 fragCoord) {
     float c0 = step(depth, max(px * 1.35, uDensity * 0.9));
     float c1 = step(depth, max(px * 2.6, uDensity * 1.8)) - c0;
     float shine = lobeQ * mix(0.8, 1.0, asButton);
-    float3 rim = float3(0.92, 0.96, 1.0) * (c0 * (0.08 + 0.38 * shine) + c1 * 0.14 * shine);
-    float contour = 1.0 - (c0 + c1) * (1.0 - clamp(lobe * 2.5, 0.0, 1.0)) * 0.30;
     float sheen = smoothstep(bevel * 0.85, 0.0, depth) * (1.0 - c0);
-    col = col * contour + rim
-        + float3(0.045, 0.062, 0.080) * sheen * max(0.0, -dot(n, float2(-0.70710678)) * 0.35 + 0.65);
+    col = glassEdge(col, c0, c1, lobe, shine, 1.0)
+        + float3(0.020, 0.028, 0.036) * sheen * max(0.0, -dot(n, float2(-0.70710678)) * 0.35 + 0.65);
 
     col = mix(col, float3(0.86, 0.91, 0.96), 0.75 * uEdge * (c0 + c1));
 
