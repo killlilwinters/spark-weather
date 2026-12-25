@@ -78,7 +78,9 @@ data class AstronomyInfo(
     val moonsetTime: String,
     /** The Moon's next rise or set after [nowEpochSec], today or later. */
     val nextMoonEventEpochSec: Long? = null,
-    val nextMoonEventIsSet: Boolean = true
+    val nextMoonEventIsSet: Boolean = true,
+    /** Counter-clockwise lean of lunar north from straight up at [nowEpochSec], radians. */
+    val moonTiltRad: Float? = null
 )
 
 @Serializable

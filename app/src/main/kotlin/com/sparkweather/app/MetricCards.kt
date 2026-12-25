@@ -314,6 +314,7 @@ internal fun MoonPhaseBentoCard(
         PixelMoon3D(
             phase = astronomy.moonPhase,
             pixelSizePx = px,
+            rollRad = astronomy.moonTiltRad,
             isSouthernHemisphere = isSouthernHemisphere,
             showAtmosphereGlow = true,
             modifier = MetricCardStyle.Inset.fillMaxWidth().weight(1f)
