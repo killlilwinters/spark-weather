@@ -77,6 +77,7 @@ How it works:
 - Cards are cheap frosted glass over the shared blurred sky. Their sky, frost and light are layers of their own: a card that only moves is not recorded again. Floating controls refract the full scene, so text and icons bend at their rims.
 - Glass outside that host needs a backdrop: `RecordedBackdropProvider` with `recordBackdropOnce`. Several small controls side by side share one blur (`FrostedBackdrop`, `rememberSoftBackdrop`), since the number of blurs costs more than their size.
 - Glass must never sample itself.
+- The resting edge of cards and of the selector's track is only ever light. A dark contour there reads as a black outline on a bright sky.
 - A rainbow appears only at the edges of a lifted lens, not on resting glass.
 - Touched glass lights up evenly as if from behind, and gives elastically towards the finger (`TouchShine.kt`).
 - Whatever depends on how the phone is held asks the one `ScreenGravity` (`rememberScreenGravity`): `listen(this, true)` only while it is needed, then `read(frameNanos)` once a frame. Don't register sensors yourself. The Display Lab sets a pose in place of the sensor.
