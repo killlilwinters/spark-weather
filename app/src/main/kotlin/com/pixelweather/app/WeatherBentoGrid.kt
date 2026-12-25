@@ -257,7 +257,7 @@ private fun SunPathBentoCard(
                 .fillMaxSize()
                 .padding(16.dp)
         ) {
-            BentoHeader(iconType = "sunrise", title = title)
+            BentoHeader(iconType = if (isDaylight) "sunset" else "sunrise", title = title)
             Spacer(modifier = Modifier.height(6.dp))
             Text(text = primaryTime, style = typo.metricValueLarge.copy(fontSize = 26.sp))
             Spacer(modifier = Modifier.height(6.dp))
