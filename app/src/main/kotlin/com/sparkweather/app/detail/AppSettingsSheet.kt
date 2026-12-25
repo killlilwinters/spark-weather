@@ -233,7 +233,6 @@ private fun SwitchRow(
                 checked = checked,
                 onCheckedChange = onCheckedChange,
                 enabled = enabled,
-                onColor = SwitchOnTrack,
                 pixelSizePxOverride = pixelSizePx,
                 tintAmountOverride = tint
             )
@@ -569,6 +568,5 @@ private fun GlassPreview(scene: WeatherSceneState, pixelSizePx: Float, tintAmoun
     }
 }
 
-private val SwitchOnTrack = Color(0xFF2F9E5B)
 private const val BLUR_DOWNSCALE = 6f
 private const val PREVIEW_SKY_SECONDS = 12f

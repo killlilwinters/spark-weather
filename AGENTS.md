@@ -63,7 +63,7 @@ Glass refracts what is really behind it, on the pixel grid. Don't imitate it wit
 | Search field or capsule | `PixelLiquidGlassCapsule` |
 | Icon selector (cloud, drop, wind) | `PixelLiquidGlassSegmentedPill` |
 | Text selector in a sheet | `PixelLiquidGlassToggle`, or `SegmentedToggle` (`app/detail`) |
-| On/off switch | `PixelLiquidGlassSwitch`, or `PixelSwitchRow` (`app/Accessibility.kt`) |
+| On/off switch | `PixelLiquidGlassSwitch`, or `PixelSwitchRow` (`app/Accessibility.kt`). Its track changes colour when the thumb arrives at an end, never on the way; the setting changes once, on release. On is the iPhone's green for every switch (`GlassSwitchStyle.On`), not our blue accent |
 | Slider | `PixelLiquidGlassSlider` |
 | Small chip or bead | `PixelLiquidGlassControl` with `trackGlassTouch` |
 | Panel with text or other controls | `PixelLiquidGlassPanel`, `PixelGlassControlPanel` |

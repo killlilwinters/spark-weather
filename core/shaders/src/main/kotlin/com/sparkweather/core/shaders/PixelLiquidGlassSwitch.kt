@@ -42,6 +42,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlin.math.abs
 import kotlin.math.exp
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -67,7 +68,8 @@ internal object GlassSwitchStyle {
     val Overhang = 16.dp
 
     val Off = Color(0x4DA9BBD0)
-    val On = Color(0xFF3B9FE6)
+    /** The green of iOS in sRGB. Every on/off switch has it. */
+    val On = Color(0xFF30D158)
     val Thumb = Color(0xFFF7FBFF)
     const val ThumbShade = 0.24f
 
@@ -86,18 +88,34 @@ internal object GlassSwitchStyle {
     const val HeldDispersion = 0.06f
     const val FastDispersion = 0.14f
     const val FastTravels = 9f
+
+    /**
+     * The track changes colour when the thumb gets to an end, never on the way. On the iPhone it
+     * turns on a little before the right end (at 0.85 to 0.92) and off only once the left end is
+     * reached or passed (-0.02 to -0.14). Ours needs no pull beyond the end.
+     */
+    const val TurnsOnAt = 0.9f
+    const val TurnsOffAt = 0.02f
+
+    /** The change then runs by the clock, slow at both ends, wherever the thumb goes meanwhile. */
+    const val ColourSeconds = 0.3f
 }
 
 /** What the finger and the setting ask of the thumb at this moment. */
 internal data class SwitchGoal(val target: Float, val isPressed: Boolean, val isDragged: Boolean)
 
-/** Where the thumb is, 0 = off and 1 = on, and how far it has lifted into a lens. */
+/** Where the thumb is, 0 = off and 1 = on, how far it has lifted into a lens, and the track's colour. */
 internal class GlassSwitchMotion(isOn: Boolean) {
     private val place = SpringValue(if (isOn) 1f else 0f)
     private val lift = SpringValue(0f)
+    private var isColoured = isOn
+    private var fade = if (isOn) 1f else 0f
 
     val position: Float get() = place.value
     val lifted: Float get() = lift.value.coerceAtLeast(0f)
+
+    /** The colour of the track, 0 = off and 1 = on. It keeps the one of the end last reached. */
+    val colour: Float get() = fade * fade * (3f - 2f * fade)
     val speed: Float get() = (abs(place.velocity) / GlassSwitchStyle.FastTravels).coerceIn(0f, 1f)
 
     /** False once nothing will change any more, so no further frames are needed. */
@@ -106,10 +124,21 @@ internal class GlassSwitchMotion(isOn: Boolean) {
         place.advance(target, if (isDragged) s.Follow else if (isCalm) s.Calm else s.Travel, seconds)
         val up = if (isPressed || isDragged || abs(place.value - target) > s.LandsAt) 1f else 0f
         lift.advance(up, if (isCalm) s.Calm else s.Lift, seconds)
-        if (!place.isAt(target) || !lift.isAt(up)) return true
+        val isFading = recolour(seconds)
+        if (!place.isAt(target) || !lift.isAt(up) || isFading) return true
         place.jumpTo(target)
         lift.jumpTo(up)
         return false
+    }
+
+    /** True while the colour is still on its way. */
+    private fun recolour(seconds: Float): Boolean {
+        if (place.value >= GlassSwitchStyle.TurnsOnAt) isColoured = true
+        if (place.value <= GlassSwitchStyle.TurnsOffAt) isColoured = false
+        val end = if (isColoured) 1f else 0f
+        val step = seconds / GlassSwitchStyle.ColourSeconds
+        fade = if (isColoured) min(fade + step, end) else max(fade - step, end)
+        return fade != end
     }
 
     /**
@@ -157,7 +186,8 @@ internal class GlassSwitchMotion(isOn: Boolean) {
 /**
  * An on/off switch. At rest it is a solid thumb on a track, a few plain rectangles without a shader.
  * Touched, dragged or on its way, the thumb lifts into a clear lens that stands proud of the track and
- * pulls the track's edge in towards its centre.
+ * pulls the track's edge in towards its centre. The track takes its new colour as the thumb arrives,
+ * also under a finger that has not let go; the setting itself changes once, on release.
  *
  * It takes 48 dp of height for the finger; the track in it is 28 dp high.
  */
@@ -167,7 +197,6 @@ fun PixelLiquidGlassSwitch(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    onColor: Color = GlassSwitchStyle.On,
     pixelSizePxOverride: Float? = null,
     tintAmountOverride: Float? = null
 ) {
@@ -278,7 +307,7 @@ fun PixelLiquidGlassSwitch(
             }
             .drawBehind {
                 frame
-                drawSwitch(motion, shader, brush, onColor, cell, tintAmount, style, hdr)
+                drawSwitch(motion, shader, brush, cell, tintAmount, style, hdr)
             }
     )
 }
@@ -291,7 +320,6 @@ private fun DrawScope.drawSwitch(
     motion: GlassSwitchMotion,
     shader: RuntimeShader,
     brush: ShaderBrush,
-    onColor: Color,
     cell: Float,
     tintAmount: Float,
     style: AccessibilityStyle,
@@ -304,7 +332,7 @@ private fun DrawScope.drawSwitch(
     val thumb = Size(cells(s.ThumbWidth.toPx(), cell), track.height - 2f * inset)
     val x = inset + (track.width - 2f * inset - thumb.width) * motion.position
 
-    var fill = lerp(s.Off, onColor, motion.position.coerceIn(0f, 1f))
+    var fill = lerp(s.Off, s.On, motion.colour)
     // Solid, with an edge that does not depend on what is behind it
     if (style.increaseContrast) fill = fill.compositeOver(Color(0xFF10161F))
     val edge = if (style.increaseContrast) Color.White else Color.Transparent

@@ -71,6 +71,83 @@ class GlassSwitchMotionTest {
         assertTrue(GlassSwitchMotion.resisted(-9f) in -0.16f..-0.1f)
     }
 
+    /** Drags the thumb in even steps of a 60 Hz screen and returns the colours it shows on the way. */
+    private fun GlassSwitchMotion.drag(from: Float, to: Float, frames: Int): List<Float> = List(frames) { i ->
+        advance(from + (to - from) * (i + 1) / frames, isPressed = true, isDragged = true, isCalm = false, seconds = 1 / 60f)
+        colour
+    }
+
+    @Test
+    fun `a slow drag keeps the colour until the thumb is there`() {
+        val motion = GlassSwitchMotion(isOn = false)
+        assertTrue(motion.drag(0f, 0.87f, 200).all { it == 0f })
+        motion.drag(0.87f, 1f, 30)
+        motion.settle(1f, isPressed = true)
+        assertEquals("changed under the finger", 1f, motion.colour, 0f)
+
+        assertTrue(motion.drag(1f, 0.05f, 200).all { it == 1f })
+        motion.drag(0.05f, 0f, 30)
+        motion.settle(0f, isPressed = true)
+        assertEquals(0f, motion.colour, 0f)
+    }
+
+    @Test
+    fun `hovering in the middle and turning back change no colour`() {
+        for (isOn in listOf(false, true)) {
+            val motion = GlassSwitchMotion(isOn)
+            val end = if (isOn) 1f else 0f
+            motion.drag(end, 0.5f, 60)
+            repeat(5) {
+                assertTrue(motion.drag(0.5f, 0.8f, 20).all { it == end })
+                assertTrue(motion.drag(0.8f, 0.2f, 40).all { it == end })
+                assertTrue(motion.drag(0.2f, 0.5f, 20).all { it == end })
+            }
+            motion.drag(0.5f, end, 60)
+            motion.settle(end)
+            assertEquals(end, motion.colour, 0f)
+        }
+    }
+
+    @Test
+    fun `once begun the colour takes its own time`() {
+        val motion = GlassSwitchMotion(isOn = false)
+        motion.drag(0f, 0.87f, 120)
+        val shown = motion.drag(0.87f, 1f, 10) + motion.drag(1f, 0.5f, 40)
+        val change = shown.filter { it > 0f && it < 1f }
+        assertEquals("0.3 s", 17f, change.size.toFloat(), 1f)
+        assertTrue("without a step", shown.zipWithNext().all { (a, b) -> b - a in 0f..0.09f })
+        assertEquals("and stays although the thumb has left", 1f, shown.last(), 0f)
+    }
+
+    @Test
+    fun `let go in the middle the colour follows as the thumb arrives`() {
+        val on = GlassSwitchMotion(isOn = false)
+        on.drag(0f, 0.6f, 60)
+        while (on.position < 0.89f) {
+            on.advance(1f, isPressed = false, isDragged = false, isCalm = false, seconds = 1 / 60f)
+            if (on.position < 0.9f) assertEquals(0f, on.colour, 0f)
+        }
+        on.settle(1f)
+        assertEquals(1f, on.colour, 0f)
+
+        // Coloured by touching the right end, then let go on the left half
+        val back = GlassSwitchMotion(isOn = false)
+        back.drag(0f, 1f, 60)
+        back.settle(1f, isPressed = true)
+        back.drag(1f, 0.4f, 60)
+        assertEquals(1f, back.colour, 0f)
+        back.settle(0f)
+        assertEquals(0f, back.colour, 0f)
+    }
+
+    @Test
+    fun `without motion the colour still arrives`() {
+        val motion = GlassSwitchMotion(isOn = true)
+        var frames = 0
+        while (motion.advance(0f, isPressed = false, isDragged = false, isCalm = true, seconds = 1 / 60f)) assertTrue(frames++ < 60)
+        assertEquals(0f, motion.colour, 0f)
+    }
+
     /** A switch that follows [goal] on a clock of its own. */
     private class Following(goal: SwitchGoal) {
         var goal by mutableStateOf(goal)
