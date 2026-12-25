@@ -106,6 +106,13 @@ class LiquidGlassBackdropState(
     var blurScaleX by mutableFloatStateOf(6f)
     var blurScaleY by mutableFloatStateOf(6f)
     var rootOrigin by mutableStateOf(Offset.Zero)
+
+    /**
+     * Time of the latest sky tick, frame clock nanoseconds; stands still while the sky does. What
+     * moves on the page in step with it costs the page no extra frames.
+     */
+    var skyTick by mutableLongStateOf(0L)
+        internal set
 }
 
 val LocalGlassBackdrop = staticCompositionLocalOf<LiquidGlassBackdropState?> { null }
@@ -197,6 +204,7 @@ fun HoistedBackdropHost(
     val timeSecondsState = remember { mutableStateOf(0f) }
     val skyRevisionState = remember { mutableLongStateOf(0L) }
     val isStill = LocalAccessibilityStyle.current.reduceMotion
+    val currentState by rememberUpdatedState(state)
     LaunchedEffect(isPaused, isStill) {
         if (isPaused || isStill) return@LaunchedEffect
         var startNanos = -1L
@@ -206,6 +214,7 @@ fun HoistedBackdropHost(
                 if (startNanos < 0L) startNanos = frameNanos - (timeSecondsState.value * 1e9).toLong()
                 timeSecondsState.value = (frameNanos - startNanos) / 1_000_000_000f
                 skyRevisionState.longValue = frameNanos
+                currentState.skyTick = frameNanos
             }
             delay(38L)
         }
