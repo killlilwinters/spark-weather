@@ -11,6 +11,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.sparkweather.core.model.AppPreferences
 import com.sparkweather.core.model.DefaultLocations
 import com.sparkweather.core.model.DistanceUnit
+import com.sparkweather.core.model.PixelScale
 import com.sparkweather.core.model.PrecipUnit
 import com.sparkweather.core.model.PressureUnit
 import com.sparkweather.core.model.TypographyMode
@@ -48,7 +49,7 @@ class PreferencesRepository(private val context: Context) {
         AppPreferences(
             typographyMode = typo,
             tintAmount = (p[keyTintAmount] ?: 0f).coerceIn(0f, 1f),
-            pixelSizePx = (p[keyPixelSize] ?: 2f).coerceIn(2f, 4f),
+            pixelSizePx = PixelScale.clean(p[keyPixelSize] ?: PixelScale.FINEST),
             useFahrenheit = p[keyUseFahrenheit] ?: false,
             windUnit = wind,
             precipUnit = PrecipUnit.entries.firstOrNull { it.name == p[keyPrecipUnit] } ?: PrecipUnit.MM,
@@ -71,7 +72,7 @@ class PreferencesRepository(private val context: Context) {
     }
 
     suspend fun setPixelSizePx(px: Float) {
-        context.applicationContext.weatherPrefsStore.edit { it[keyPixelSize] = px.coerceIn(2f, 4f) }
+        context.applicationContext.weatherPrefsStore.edit { it[keyPixelSize] = PixelScale.clean(px) }
     }
 
     suspend fun setUseFahrenheit(useFahrenheit: Boolean) {

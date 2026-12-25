@@ -39,8 +39,10 @@ import com.sparkweather.core.model.WeatherCondition
 import com.sparkweather.core.model.WeatherSnapshot
 import com.sparkweather.core.model.formatTemp
 import com.sparkweather.core.shaders.CardPinLine
+import com.sparkweather.core.shaders.FinePixels
 import com.sparkweather.core.shaders.LocalGlassBackdrop
 import com.sparkweather.core.shaders.PixelQuantizedBox
+import com.sparkweather.core.shaders.cellUpTo
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -164,6 +166,8 @@ internal fun CollapsingWeatherHeader(
     val typo = PixelTheme.typography
     val density = LocalDensity.current
     val cell = LocalGlassBackdrop.current?.pixelSizePx ?: 2f
+    // The small line above the city's name needs finer pixels than the name
+    val splitsTitle = density.cellUpTo(cell, FinePixels.SmallText) < cell
     val shadow = Shadow(
         color = PixelWeatherPalette.TextShadow,
         offset = Offset(0f, 3f),
@@ -269,6 +273,7 @@ internal fun CollapsingWeatherHeader(
                             heights.title = it
                             updatePinLine()
                         },
+                        coarsest = if (splitsTitle) null else Dp.Infinity,
                         modifier = Modifier
                             .follows()
                             .clearAndSetSemantics {
@@ -276,9 +281,19 @@ internal fun CollapsingWeatherHeader(
                                 contentDescription = spoken
                             }
                     ) {
-                        Text(text = label, style = typo.kicker.copy(shadow = shadow), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Spacer(modifier = Modifier.height(2.dp))
-                        CityName(snapshot.location.name, typo.cityTitle.copy(shadow = shadow))
+                        val country = @Composable {
+                            Text(text = label, style = typo.kicker.copy(shadow = shadow), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        val name = @Composable { CityName(snapshot.location.name, typo.cityTitle.copy(shadow = shadow)) }
+                        if (splitsTitle) {
+                            QuantizedLine(FinePixels.SmallText, country)
+                            Spacer(modifier = Modifier.height(2.dp))
+                            QuantizedLine(Dp.Infinity, name)
+                        } else {
+                            country()
+                            Spacer(modifier = Modifier.height(2.dp))
+                            name()
+                        }
                     }
                     QuantizedPart(
                         onHeight = { heights.temperature = it },
@@ -295,6 +310,7 @@ internal fun CollapsingWeatherHeader(
                     // Its own part, so the temperature stays until the card reaches the temperature itself
                     QuantizedPart(
                         onHeight = { heights.condition = it },
+                        coarsest = FinePixels.SmallText,
                         modifier = Modifier
                             .follows {
                                 val bottom = heights.title + heights.temperature + heights.condition
@@ -306,6 +322,7 @@ internal fun CollapsingWeatherHeader(
                     }
                     QuantizedPart(
                         onHeight = { heights.details = it },
+                        coarsest = FinePixels.SmallText,
                         modifier = Modifier
                             .follows { HeaderCollapse.fade(gapBelow(heights.hero), detailFade) }
                             .clearAndSetSemantics { }
@@ -322,6 +339,7 @@ internal fun CollapsingWeatherHeader(
                         heights.compact = it
                         updatePinLine()
                     },
+                    coarsest = FinePixels.SmallText,
                     modifier = Modifier
                         .graphicsLayer {
                             translationY = heights.title + scrollState.value - shift()
@@ -347,12 +365,18 @@ private val MinCardGap = 18.dp
 
 /**
  * One part of the hero, quantised to the pixel grid on its own layer so it can move and fade.
- * [onHeight] reports the height of the content, which is also the room the part takes.
+ * [onHeight] reports the height of the content, which is also the room the part takes. Its pixels
+ * grow up to [coarsest]; null leaves quantising to the lines in it.
  */
 @Composable
-private fun QuantizedPart(onHeight: (Int) -> Unit, modifier: Modifier, content: @Composable () -> Unit) {
+private fun QuantizedPart(
+    onHeight: (Int) -> Unit,
+    modifier: Modifier,
+    coarsest: Dp? = Dp.Infinity,
+    content: @Composable () -> Unit
+) {
     Box(modifier = Modifier.fillMaxWidth().bleed(HeroPadding).then(modifier)) {
-        PixelQuantizedBox(modifier = Modifier.fillMaxWidth()) {
+        val column = @Composable {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
@@ -363,6 +387,15 @@ private fun QuantizedPart(onHeight: (Int) -> Unit, modifier: Modifier, content: 
                 content()
             }
         }
+        if (coarsest == null) column() else PixelQuantizedBox(Modifier.fillMaxWidth(), coarsest) { column() }
+    }
+}
+
+/** A line in a [QuantizedPart] with pixels of its own size. */
+@Composable
+private fun QuantizedLine(coarsest: Dp, content: @Composable () -> Unit) {
+    PixelQuantizedBox(Modifier.fillMaxWidth().bleed(HeroPadding), coarsest) {
+        Box(Modifier.fillMaxWidth().padding(vertical = HeroPadding), contentAlignment = Alignment.Center) { content() }
     }
 }
 

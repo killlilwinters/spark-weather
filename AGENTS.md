@@ -21,7 +21,8 @@ Read this before changing anything the user can see. The README describes featur
 
 ### Pixel grid
 
-- One virtual pixel is `AppPreferences.pixelSizePx` screen pixels (default 2, user-adjustable). Never hard-code it: use `LocalGlassBackdrop.current?.pixelSizePx` on the main screen and `LocalPixelCell` in sheets.
+- One virtual pixel is `AppPreferences.pixelSizePx` screen pixels (default 2, the finest). Settings > Pixel Size makes it coarser, from 1x to 4x (`PixelScale`). Never hard-code it: use `LocalGlassBackdrop.current?.pixelSizePx` on the main screen and `LocalPixelCell` in sheets.
+- Things too small for coarse pixels, such as small header text and dial ticks, stop growing at a `FinePixels` size (`cellUpTo`, or `coarsest` in `PixelQuantizedBox`). Check new elements at both ends of the slider.
 - Edges step in whole cells. For plain shapes use `pixelBackground`, `pixelFrame` and `cornerInsets` (`detail/DetailStyle.kt`), not `RoundedCornerShape` fills or anti-aliased paths. Paths and path clips are also slow, because the renderer builds a mask for them every frame.
 - Gradients are quantised with the 8x8 Bayer matrix into a few tones (`SkyRamp`). No smooth gradients.
 - Large header text goes through `PixelQuantizedBox`.
