@@ -15,6 +15,7 @@ import com.sunsetweather.core.shaders.MapFieldSlice
 import com.sunsetweather.core.shaders.MapPalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 
 private const val REFINE = 4
 
@@ -40,8 +41,46 @@ internal fun paletteOf(layer: WeatherMapLayer): MapPalette = synchronized(palett
     }
 }
 
-/** Every hour of one layer as small textures: ramp position, snow share, data present. */
+private val fadedPalettes = HashMap<Pair<WeatherMapLayer, Int>, MapPalette>()
+
+/** The palette with all its colours let through less, for weather that is only fading in. */
+internal fun paletteOf(layer: WeatherMapLayer, strength: Float): MapPalette {
+    val step = (strength * FADE_STEPS).roundToInt()
+    if (step >= FADE_STEPS) return paletteOf(layer)
+    val full = paletteOf(layer).bitmap
+    return synchronized(fadedPalettes) {
+        fadedPalettes.getOrPut(layer to step) {
+            val colors = IntArray(full.width * full.height)
+            full.getPixels(colors, 0, full.width, 0, 0, full.width, full.height)
+            for (i in colors.indices) {
+                val alpha = (colors[i] ushr 24) * step / FADE_STEPS
+                colors[i] = (alpha shl 24) or (colors[i] and 0xFFFFFF)
+            }
+            MapPalette(Bitmap.createBitmap(colors, full.width, full.height, Bitmap.Config.ARGB_8888))
+        }
+    }
+}
+
+private const val FADE_STEPS = 8
+
+/** A forecast that says nothing, to draw the ground alone. */
+private val NoWeather: MapFieldSlice by lazy {
+    val empty = Bitmap.createBitmap(intArrayOf(0xFF0000FF.toInt()), 1, 1, Bitmap.Config.ARGB_8888)
+    MapFieldSlice(empty, empty, 0f, Offset(0.5f, 0.5f), 0f)
+}
+
+/** What to give the shader. Null draws the hatching that means no data. */
+internal fun MapField?.sliceToDraw(layer: WeatherMapLayer, timeSec: Double, plate: PlateGeometry, strength: Float): MapFieldSlice? =
+    if (strength <= 0f) NoWeather else this?.takeIf { it.layer == layer }?.slice(timeSec, plate)
+
+/** Every step of one layer as small textures: ramp position, snow share, data present. */
 internal class MapField(val layer: WeatherMapLayer, val grid: WeatherGrid, private val hours: List<Bitmap>) {
+    /** Whether any of it falls as snow, which has colours of its own. */
+    val hasSnow: Boolean = layer == WeatherMapLayer.PRECIPITATION && (0 until grid.steps).any { step ->
+        val mm = grid.slice(GridVariable.PRECIPITATION_MM, step)
+        val share = grid.slice(GridVariable.SNOW_FRACTION, step)
+        mm != null && share != null && mm.indices.any { mm[it] >= 0.05f && share[it] > 0.05f }
+    }
     val isComplete: Boolean = (0 until grid.steps).none { grid.hasGaps(layer.mainVariable, it) }
 
     fun slice(epochSec: Double, plate: PlateGeometry): MapFieldSlice? {

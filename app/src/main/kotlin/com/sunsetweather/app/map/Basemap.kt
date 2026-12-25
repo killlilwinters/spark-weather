@@ -211,8 +211,13 @@ internal class MapPlate(
     val geometry: PlateGeometry,
     val bitmap: Bitmap,
     val labels: List<PlacedLabel>,
-    val missing: List<TileKey>
+    val missing: List<TileKey>,
+    /** The names the card shows, placed so that none is cut by its edge. Empty without a card. */
+    val cardLabels: List<PlacedLabel> = emptyList()
 )
+
+/** Where the card's window lies on the plate: around [x], [y], in screen px. */
+internal class CardWindow(val x: Double, val y: Double, val widthPx: Float, val heightPx: Float)
 
 /** Screen space that labels must leave free around a pin. */
 internal class PinSpace(val x: Double, val y: Double, val name: String)
@@ -225,10 +230,26 @@ internal class BasemapRenderer(private val tiles: BasemapTiles, private val labe
         strokeJoin = Paint.Join.ROUND
     }
 
-    suspend fun render(geometry: PlateGeometry, cellPx: Int, density: Float, pins: List<PinSpace>): MapPlate =
+    /** Coarser tiles would do for the lines, but carry too few towns. */
+    private fun tileZoom(zoom: Double): Int = floor(zoom + 0.1).toInt().coerceIn(0, 14)
+
+    fun tilesUnder(zoom: Double, left: Double, top: Double, right: Double, bottom: Double): List<TileKey> {
+        val z = tileZoom(zoom)
+        val n = 1 shl z
+        val rows = floor(top * n).toInt().coerceAtLeast(0)..floor(bottom * n).toInt().coerceAtMost(n - 1)
+        val columns = floor(left * n).toInt()..floor(right * n).toInt()
+        return rows.flatMap { y -> columns.map { x -> TileKey(z, Math.floorMod(x, n), y) } }.distinct()
+    }
+
+    suspend fun render(
+        geometry: PlateGeometry,
+        cellPx: Int,
+        density: Float,
+        pins: List<PinSpace>,
+        card: CardWindow? = null
+    ): MapPlate =
         withContext(Dispatchers.Default) {
-            // Coarser tiles would do for the lines, but carry too few towns
-            val z = floor(geometry.zoom + 0.1).toInt().coerceIn(0, 14)
+            val z = tileZoom(geometry.zoom)
             val n = 1 shl z
             val placed = ArrayList<Pair<BasemapTile, TileKey>>()
             val missing = ArrayList<TileKey>()
@@ -247,7 +268,15 @@ internal class BasemapRenderer(private val tiles: BasemapTiles, private val labe
                 if (ground == MapGround.LAND) continue
                 for ((tile, at) in placed) draw(canvas, geometry, tile, at, ground)
             }
-            MapPlate(geometry, bitmap, place(geometry, placed, cellPx, density, pins), missing.distinct())
+            MapPlate(
+                geometry = geometry,
+                bitmap = bitmap,
+                labels = place(geometry, placed, cellPx, density, pins.map { it.x to it.y }, MAP_PIN, pins.map { it.name }),
+                missing = missing.distinct(),
+                cardLabels = card?.let {
+                    place(geometry, placed, cellPx, density, listOf(it.x to it.y), CARD_DOT, emptyList(), it)
+                }.orEmpty()
+            )
         }
 
     private fun ancestor(key: TileKey): BasemapTile? {
@@ -293,7 +322,11 @@ internal class BasemapRenderer(private val tiles: BasemapTiles, private val labe
         tiles: List<Pair<BasemapTile, TileKey>>,
         cellPx: Int,
         density: Float,
-        pins: List<PinSpace>
+        pins: List<Pair<Double, Double>>,
+        /** What a pin covers, in dp from the spot it marks: left, top, right, bottom. */
+        pinBox: FloatArray,
+        hidden: List<String>,
+        card: CardWindow? = null
     ): List<PlacedLabel> {
         class Candidate(val place: MapPlace, val x: Double)
 
@@ -311,17 +344,27 @@ internal class BasemapRenderer(private val tiles: BasemapTiles, private val labe
         val scale = geometry.cellsPerWorld * cellPx
         fun px(world: Double, origin: Double) = ((world - origin) * scale).toFloat()
         val taken = ArrayList<FloatArray>()
-        pins.forEach { pin ->
-            val x = px(WebMercator.nearestCopy(pin.x, (geometry.left + geometry.right) / 2), geometry.left)
-            val y = px(pin.y, geometry.top)
-            taken.add(floatArrayOf(x - 34 * density, y - 66 * density, x + 34 * density, y + 24 * density))
+        fun box(x: Float, y: Float, dp: FloatArray) = floatArrayOf(
+            x + dp[0] * density, y + dp[1] * density, x + dp[2] * density, y + dp[3] * density
+        )
+        pins.forEach { (pinX, pinY) ->
+            val x = px(WebMercator.nearestCopy(pinX, (geometry.left + geometry.right) / 2), geometry.left)
+            taken.add(box(x, px(pinY, geometry.top), pinBox))
         }
+        val window = card?.let {
+            val x = px(it.x, geometry.left)
+            val y = px(it.y, geometry.top)
+            floatArrayOf(x - it.widthPx / 2, y - it.heightPx / 2, x + it.widthPx / 2, y + it.heightPx / 2)
+        }
+        if (window != null) taken.add(box(window[0], window[3], CARD_TIME))
+        fun isInWindow(left: Float, top: Float, right: Float, bottom: Float) = window == null ||
+            left > window[0] + 3 * density && top > window[1] && right < window[2] - 3 * density && bottom < window[3]
         val out = ArrayList<PlacedLabel>()
         val gapX = 9 * density
         val gapY = 7 * density
         for (candidate in candidates) {
             val place = candidate.place
-            if (pins.any { it.name == place.name }) continue
+            if (place.name in hidden) continue
             val art = labels.art(place)
             val x = px(candidate.x, geometry.left)
             val y = px(place.y, geometry.top)
@@ -332,6 +375,7 @@ internal class BasemapRenderer(private val tiles: BasemapTiles, private val labe
             for (dx in sides) {
                 val dy = -h / 2
                 val box = floatArrayOf(x + dx - gapX, y + dy - gapY, x + dx + w + gapX, y + dy + h + gapY)
+                if (!isInWindow(x + dx, y + dy, x + dx + w, y + dy + h)) continue
                 if (taken.any { it[0] < box[2] && box[0] < it[2] && it[1] < box[3] && box[1] < it[3] }) continue
                 taken.add(floatArrayOf(x + dx, y + dy, x + dx + w, y + dy + h))
                 out.add(PlacedLabel(place, candidate.x, art, dx, dy))
@@ -357,4 +401,21 @@ internal class BasemapRenderer(private val tiles: BasemapTiles, private val labe
         PlaceKind.TOWN -> zoom >= 6.0
         PlaceKind.VILLAGE -> zoom >= 8.0
     }
+
+    private companion object {
+        val MAP_PIN = floatArrayOf(-34f, -66f, 34f, 24f)
+        val CARD_DOT = floatArrayOf(-26f, -15f, 26f, 30f)
+        /** From the card's lower left corner: where it says which hour it shows. */
+        val CARD_TIME = floatArrayOf(0f, -26f, 86f, 0f)
+    }
+}
+
+/** The names of two label sets: what both have in the same place, and what only one of them has. */
+internal class LabelBlend(mapLabels: List<PlacedLabel>, cardLabels: List<PlacedLabel>) {
+    private fun key(it: PlacedLabel) = listOf(it.place.name, it.place.kind, it.x, it.place.y, it.dx, it.dy)
+    private val inCard = cardLabels.mapTo(HashSet(), ::key)
+    val shared = mapLabels.filter { key(it) in inCard }
+    private val sharedKeys = shared.mapTo(HashSet(), ::key)
+    val onlyMap = mapLabels.filter { key(it) !in sharedKeys }
+    val onlyCard = cardLabels.filter { key(it) !in sharedKeys }
 }

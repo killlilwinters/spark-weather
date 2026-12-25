@@ -1,7 +1,9 @@
 package com.sunsetweather.app.map
 
 import android.content.Context
+import android.util.LruCache
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableFloatStateOf
@@ -11,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.IntSize
 import com.sunsetweather.core.data.GridSource
 import com.sunsetweather.core.data.GridStatus
 import com.sunsetweather.core.data.GridWindow
@@ -24,6 +27,8 @@ import com.sunsetweather.core.model.WebMercator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -41,9 +46,42 @@ internal class WeatherMapAssets private constructor(context: Context) {
     val tiles = BasemapTiles(MapTileSource(context), scope)
     val labels = LabelPainter(context, context.resources.displayMetrics.density)
     val renderer = BasemapRenderer(tiles, labels)
+    private val stages = LruCache<StageKey, MapPlate>(3)
 
     init {
         scope.launch { grids.pruneDisk() }
+    }
+
+    fun stage(key: StageKey): MapPlate? = stages.get(key)
+
+    /**
+     * The plate both the card and the full map around it start from, so one can turn into the other
+     * without a new picture. [onPreview] gets it as soon as the ground in [card] is there. Not kept
+     * while tiles are missing.
+     */
+    suspend fun prepareStage(
+        key: StageKey,
+        density: Float,
+        pins: List<PinSpace>,
+        card: CardWindow,
+        onPreview: (MapPlate) -> Unit
+    ): MapPlate = coroutineScope {
+        val geometry = key.geometry(density)
+        suspend fun render() = renderer.render(geometry, key.cellPx, density, pins, card)
+        suspend fun load(wanted: List<TileKey>) = wanted.map { async { tiles.load(it) } }.awaitAll()
+
+        val scale = geometry.cellsPerWorld * key.cellPx
+        val halfX = card.widthPx / 2 / scale
+        val halfY = card.heightPx / 2 / scale
+        load(renderer.tilesUnder(geometry.zoom, card.x - halfX, card.y - halfY, card.x + halfX, card.y + halfY))
+        var plate = render()
+        onPreview(plate)
+        if (plate.missing.isNotEmpty()) {
+            load(plate.missing)
+            plate = render()
+        }
+        if (plate.missing.isEmpty()) stages.put(key, plate)
+        plate
     }
 
     fun trim() {
@@ -59,6 +97,32 @@ internal class WeatherMapAssets private constructor(context: Context) {
         }
     }
 }
+
+/** One place, as the full map first shows it on this screen. */
+internal data class StageKey(
+    val latitude: Double,
+    val longitude: Double,
+    val viewport: IntSize,
+    val cellPx: Int,
+    /** Saved cities: names give way to their pins. */
+    val pins: List<Triple<String, Double, Double>>
+) {
+    val camera: MapCamera get() = MapCamera(WebMercator.x(longitude), WebMercator.y(latitude), REGIONAL_MAP_ZOOM)
+
+    fun geometry(density: Float): PlateGeometry = PlateGeometry.around(
+        camera, viewport.width.toFloat(), viewport.height.toFloat(), density, cellPx, PLATE_MARGIN
+    )
+}
+
+internal fun stageKey(location: SavedLocation, locations: List<SavedLocation>, viewport: IntSize, cellPx: Int) = StageKey(
+    location.latitude, location.longitude, viewport, cellPx, locations.map { Triple(it.name, it.longitude, it.latitude) }
+)
+
+internal fun pinSpaces(locations: List<SavedLocation>): List<PinSpace> =
+    locations.map { PinSpace(WebMercator.x(it.longitude), WebMercator.y(it.latitude), it.name) }
+
+/** Spare ground on every side, as a share of the screen. */
+private const val PLATE_MARGIN = 0.28f
 
 internal val WeatherMapLayer.source: GridSource
     get() = if (this == WeatherMapLayer.AIR_QUALITY) GridSource.AIR_QUALITY else GridSource.WEATHER
@@ -84,7 +148,10 @@ internal class WeatherMapState(
     private val assets: WeatherMapAssets,
     private val density: Float,
     val cellPx: Int,
-    start: SavedLocation
+    start: SavedLocation,
+    /** The screen, and the ground already drawn for it, so that the first frame has a map. */
+    screen: Size,
+    private val stage: MapPlate?
 ) {
     var centerX by mutableDoubleStateOf(WebMercator.x(start.longitude))
         private set
@@ -92,16 +159,19 @@ internal class WeatherMapState(
         private set
     var zoom by mutableDoubleStateOf(REGIONAL_MAP_ZOOM)
         private set
-    var viewport by mutableStateOf(Size.Zero)
+    var viewport by mutableStateOf(screen)
     /** While true the plate is only stretched, not redrawn for every zoom step. */
     var isMoving by mutableStateOf(false)
 
     var layer by mutableStateOf(WeatherMapLayer.PRECIPITATION)
     var selectedId by mutableStateOf(start.id)
     var hourOffset by mutableFloatStateOf(0f)
+    var span by mutableStateOf(MapSpan.TWELVE_HOURS)
+    /** 0 leaves the ground bare, 1 is the weather in full. */
+    var weatherStrength by mutableFloatStateOf(0f)
     var nowSec by mutableDoubleStateOf(System.currentTimeMillis() / 1000.0)
 
-    var plate by mutableStateOf<MapPlate?>(null)
+    var plate by mutableStateOf(stage)
         private set
     var isBasemapMissing by mutableStateOf(false)
         private set
@@ -112,6 +182,24 @@ internal class WeatherMapState(
     var status by mutableStateOf<MapDataStatus>(MapDataStatus.Loading)
         private set
     private var tileRevision by mutableIntStateOf(0)
+    /** Cities whose forecast is really computed every 15 minutes, as far as is known. */
+    var quarterHourPlaces by mutableStateOf<Set<String>>(emptySet())
+        private set
+
+    private val source: GridSource
+        get() = if (layer == WeatherMapLayer.PRECIPITATION && span == MapSpan.ONE_HOUR) {
+            GridSource.PRECIPITATION_15MIN
+        } else {
+            layer.source
+        }
+
+    /** False only until the first forecast is in: half of it would show as gaps in the data. */
+    val isWeatherReady: Boolean
+        get() = this.field?.let { it.layer == layer && it.isComplete } == true || status != MapDataStatus.Loading
+
+    val labelBlend by derivedStateOf {
+        plate?.let { LabelBlend(it.labels, stage?.cardLabels.orEmpty()) }
+    }
 
     val timeSec: Double get() = nowSec + hourOffset * 3600.0
     val pixelsPerDp: Float get() = density
@@ -123,6 +211,13 @@ internal class WeatherMapState(
         val halfHeight = viewport.height / 2 / pixelsPerWorld
         centerX = x
         centerY = if (halfHeight >= 0.5) 0.5 else y.coerceIn(halfHeight, 1.0 - halfHeight)
+    }
+
+    /** The view a share [t] of the way from [home] to [away], each time from the same two ends. */
+    fun glide(home: MapCamera, away: MapCamera, t: Float) {
+        moveTo(
+            home.x + (away.x - home.x) * t, home.y + (away.y - home.y) * t, home.zoom + (away.zoom - home.zoom) * t
+        )
     }
 
     fun panBy(delta: Offset) {
@@ -146,10 +241,20 @@ internal class WeatherMapState(
         val exact = scale / geometry.cellsPerWorld
         val isNative = abs(exact - cellPx) < 1e-3
         val cell = if (isNative) cellPx.toFloat() else exact.toFloat()
-        // Whole screen pixels, or cells would come out uneven
-        val x = floor((geometry.left - centerX) * scale + viewport.width / 2 + 0.5)
-        val y = floor((geometry.top - centerY) * scale + viewport.height / 2 + 0.5)
-        return MapFrame(geometry, x.toFloat(), y.toFloat(), cell)
+        return MapFrame(
+            geometry,
+            plateOrigin(geometry.left, centerX, scale, viewport.width),
+            plateOrigin(geometry.top, centerY, scale, viewport.height),
+            cell
+        )
+    }
+
+    /** Asks whether [place] has a forecast in 15 minute steps. One call, answered from memory afterwards. */
+    suspend fun checkQuarterHours(place: SavedLocation) {
+        val source = GridSource.PRECIPITATION_15MIN
+        assets.grids.refresh(source, null, listOf(place))
+        val series = assets.grids.cachedPlaces(source, listOf(place))[place.id]
+        if (series?.hasValues == true) quarterHourPlaces += place.id else quarterHourPlaces -= place.id
     }
 
     /** Keeps the plate under the camera. Conflated: while one is drawn, only the newest view waits. */
@@ -157,8 +262,9 @@ internal class WeatherMapState(
         data class View(val camera: MapCamera, val viewport: Size, val moving: Boolean, val revision: Int, val pins: List<PinSpace>)
 
         val pending = HashSet<TileKey>()
-        var drawnRevision = -1
-        var drawnPins: List<PinSpace> = emptyList()
+        val isStaged = plate != null
+        var drawnRevision = if (isStaged) tileRevision else -1
+        var drawnPins = if (isStaged) pins() else emptyList()
         snapshotFlow { View(camera, viewport, isMoving, tileRevision, pins()) }.conflate().collect { view ->
             if (view.viewport.width <= 0f) return@collect
             val current = plate
@@ -207,28 +313,39 @@ internal class WeatherMapState(
 
     /** Loads the forecast for what is on screen: cache first, then the network once the map rests. */
     suspend fun maintainForecast(locations: () -> List<SavedLocation>) {
-        data class Need(val layer: WeatherMapLayer, val window: GridWindow, val places: List<SavedLocation>, val hour: Long)
+        data class Need(
+            val layer: WeatherMapLayer,
+            val source: GridSource,
+            val window: GridWindow,
+            val places: List<SavedLocation>,
+            val step: Long
+        )
 
         var held: GridWindow? = null
+        var isFirst = true
         snapshotFlow {
             if (viewport.width <= 0f) return@snapshotFlow null
-            val exact = gridWindow(camera, viewport.width, viewport.height, density)
-            val window = held?.takeIf { it.stillServes(exact) } ?: exact
-            Need(layer, window, locations(), floor(nowSec / 3600).toLong())
+            val source = source
+            // The short span is a second download on top of the first, so it goes without spare points
+            val spare = if (source == GridSource.PRECIPITATION_15MIN) 0 else 1
+            val exact = gridWindow(camera, viewport.width, viewport.height, density, spare)
+            val window = held?.takeIf { it.stillServes(exact, spare) } ?: exact
+            Need(layer, source, window, locations(), floor(nowSec / source.stepSec).toLong())
         }.distinctUntilChanged().collectLatest { need ->
             if (need == null) return@collectLatest
             held = need.window
-            val source = need.layer.source
+            val source = need.source
             places = assets.grids.cachedPlaces(source, need.places)
-            showCached(need.layer, need.window)
+            showCached(need.layer, source, need.window)
             if (field?.let { it.layer == need.layer && it.isComplete && it.grid.matches(need.window) } != true) {
                 status = MapDataStatus.Loading
             }
-            delay(SETTLE_MS)
+            if (!isFirst) delay(SETTLE_MS)
+            isFirst = false
             while (true) {
                 val result = assets.grids.refresh(source, need.window, need.places)
                 places = assets.grids.cachedPlaces(source, need.places)
-                showCached(need.layer, need.window)
+                showCached(need.layer, source, need.window)
                 val shown = field?.takeIf { it.layer == need.layer }
                 status = when (result) {
                     GridStatus.Complete -> if (shown?.isComplete == false) MapDataStatus.Partial else MapDataStatus.Ready
@@ -248,12 +365,13 @@ internal class WeatherMapState(
         }
     }
 
-    private suspend fun showCached(layer: WeatherMapLayer, window: GridWindow) {
-        val grid = assets.grids.cached(layer.source, window)
+    private suspend fun showCached(layer: WeatherMapLayer, source: GridSource, window: GridWindow) {
+        val grid = assets.grids.cached(source, window)
         when {
             grid.covers -> field = MapField.build(layer, grid)
-            // Another layer's colours would be read with the wrong legend
-            field?.layer != layer -> field = null
+            // Another layer's colours would be read with the wrong legend, and another span's times
+            // with the wrong clock
+            field?.layer != layer || field?.grid?.stepSec != source.stepSec -> field = null
         }
     }
 
@@ -271,8 +389,6 @@ internal class WeatherMapState(
             columns == window.columns && rows == window.rows
 
     private companion object {
-        /** Spare ground on every side, as a share of the screen. */
-        const val PLATE_MARGIN = 0.28f
         const val SETTLE_MS = 380L
         const val TILE_RETRY_MS = 12_000L
     }
