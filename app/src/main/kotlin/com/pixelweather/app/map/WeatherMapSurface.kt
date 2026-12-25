@@ -34,7 +34,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
@@ -44,7 +43,6 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.zIndex
@@ -55,11 +53,9 @@ import com.pixelweather.core.model.SavedLocation
 import com.pixelweather.core.model.WeatherMapLayer
 import com.pixelweather.core.model.WeatherSnapshot
 import com.pixelweather.core.model.WebMercator
-import com.pixelweather.core.shaders.MapUpscaler
 import com.pixelweather.core.shaders.WeatherMapShader
 import kotlinx.coroutines.delay
 import kotlin.math.abs
-import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
@@ -80,8 +76,6 @@ internal fun WeatherMapSurface(
     modifier: Modifier = Modifier
 ) {
     val shader = remember { WeatherMapShader() }
-    val upscaler = remember { MapUpscaler() }
-    val cellLayer = rememberGraphicsLayer()
     val streaks = remember { WindStreaks() }
     var streakFrame by remember { mutableLongStateOf(0L) }
     val isWindShown by remember { derivedStateOf { state.layer == WeatherMapLayer.WIND && state.field?.layer == WeatherMapLayer.WIND } }
@@ -103,22 +97,8 @@ internal fun WeatherMapSurface(
         Spacer(
             Modifier
                 .fillMaxSize()
-                .graphicsLayer {
-                    val frame = state.frame() ?: return@graphicsLayer
-                    renderEffect = upscaler.effect(frame.firstCellCorner(), frame.cellPx)
-                    clip = true
-                }
                 .drawBehind {
-                    val frame = state.frame() ?: return@drawBehind
-                    val corner = frame.firstCellCorner()
-                    val cells = IntSize(
-                        ceil((size.width - corner.x) / frame.cellPx).toInt(),
-                        ceil((size.height - corner.y) / frame.cellPx).toInt()
-                    )
-                    cellLayer.record(size = cells) {
-                        drawGround(frame.inCells(corner), state.plate, state.field, state.layer, state.timeSec, shader)
-                    }
-                    drawLayer(cellLayer)
+                    drawGround(state.frame(), state.plate, state.field, state.layer, state.timeSec, shader)
                 }
         )
         if (isWindShown) {
@@ -176,18 +156,6 @@ private suspend fun animateStreaks(state: WeatherMapState, streaks: WindStreaks,
         delay(20L)
     }
 }
-
-/** Screen position of the first cell that shows, up to one cell above and left of the corner. */
-private fun MapFrame.firstCellCorner(): Offset =
-    Offset(originX - ceil(originX / cellPx) * cellPx, originY - ceil(originY / cellPx) * cellPx)
-
-/** The same ground at one pixel per cell, counted from the cell at [corner]. */
-private fun MapFrame.inCells(corner: Offset): MapFrame = MapFrame(
-    plate,
-    ((originX - corner.x) / cellPx).roundToInt().toFloat(),
-    ((originY - corner.y) / cellPx).roundToInt().toFloat(),
-    1f
-)
 
 internal fun DrawScope.drawGround(
     frame: MapFrame?,

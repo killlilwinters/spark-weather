@@ -5,9 +5,7 @@ import android.graphics.BitmapShader
 import android.graphics.RuntimeShader
 import android.graphics.Shader
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.ShaderBrush
-import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 
 /**
@@ -83,30 +81,6 @@ half4 main(float2 fragCoord) {
     return half4(clamp(over + base * (1.0 - w.a), half3(0.0), half3(1.0)), 1.0);
 }
 """
-
-private const val MAP_UPSCALE_AGSL = """
-uniform shader uCells;
-uniform float2 uOffset;
-uniform float uCell;
-half4 main(float2 p) {
-    return uCells.eval(floor((p - uOffset) / uCell) + 0.5);
-}
-"""
-
-/**
- * Enlarges a map drawn at one pixel per cell. The map shader then runs once per cell instead of
- * once per screen pixel, a sixteenth of the work at the default cell size.
- */
-class MapUpscaler {
-    private val shader = RuntimeShader(MAP_UPSCALE_AGSL)
-
-    /** [offset] is where the first cell's corner lands, at most one cell outside the screen. */
-    fun effect(offset: Offset, cellPx: Float): RenderEffect {
-        shader.setFloatUniform("uOffset", offset.x, offset.y)
-        shader.setFloatUniform("uCell", cellPx)
-        return android.graphics.RenderEffect.createRuntimeShaderEffect(shader, "uCells").asComposeRenderEffect()
-    }
-}
 
 /** What the basemap plate stores for a cell. Later entries are drawn over earlier ones. */
 enum class MapGround(internal val color: Long, internal val shade: Float, internal val lift: Float, internal val dither: Float) {
