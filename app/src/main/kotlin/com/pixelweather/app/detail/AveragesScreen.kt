@@ -147,11 +147,18 @@ private fun TemperatureAverages(
         }
     }
 
+    val years = "${normals.firstYear} to ${normals.lastYear}"
     TextSection(
         "About the Normal Range",
-        "The shaded band holds about eight in ten of the temperatures seen at each hour around this " +
-            "date from ${normals.firstYear} to ${normals.lastYear}. A line above it is warmer than nine " +
-            "years in ten; below it, colder than nine in ten."
+        if (normals.hourlyP10C.size == 24 && normals.hourlyP90C.size == 24) {
+            "The shaded band holds about eight in ten of the temperatures seen at each hour around " +
+                "this date from $years. A line above it is warmer than nine years in ten; below it, " +
+                "colder than nine in ten."
+        } else {
+            "Hour by hour history isn't available right now, so the band is flat. Its top is warmer " +
+                "than nine in ten daily highs around this date from $years, and its bottom colder " +
+                "than nine in ten daily lows."
+        }
     )
     TextSection(
         "About Averages",
@@ -181,6 +188,7 @@ private fun PrecipitationAverages(normals: ClimateNormals, units: UnitFormat, su
         caption = "30-day average: ${units.precipAmount(average)}"
     )
 
+    val hasRecent = normals.last30DaysMm.isNotEmpty()
     val scrub = remember { ScrubState() }
     val days = maxOf(normals.last30DaysMm.size, normals.average30DaysMm.size)
     val spec = remember(normals, units) {
@@ -223,7 +231,12 @@ private fun PrecipitationAverages(normals: ClimateNormals, units: UnitFormat, su
     Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
         PixelChart(spec, scrub, plotHeight = 200.dp)
     }
-    Legend(Color(0xFF45D6F7) to "Last 30 days", Color(0xFF8C97A6) to "Average")
+    if (hasRecent) {
+        Legend(Color(0xFF45D6F7) to "Last 30 days", Color(0xFF8C97A6) to "Average")
+    } else {
+        Legend(Color(0xFF8C97A6) to "Average")
+        Footnote("Recent rain and snow couldn't be loaded, so only the average is drawn.")
+    }
 
     TextSection("Summary", summaries.averagePrecipitation(normals))
 

@@ -9,10 +9,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pixelweather.app.detail.MISSING
@@ -20,36 +25,37 @@ import com.pixelweather.app.detail.UnitFormat
 import com.pixelweather.core.designsystem.PixelTheme
 import com.pixelweather.core.designsystem.PixelWeatherPalette
 import com.pixelweather.core.model.ClimateNormals
-import com.pixelweather.core.model.WeatherDetailSource
-import com.pixelweather.core.model.WeatherSnapshot
 import com.pixelweather.core.shaders.PixelLiquidGlassCard
-import java.time.LocalDate
-import java.time.ZoneId
 import kotlin.math.abs
 
-/** Climate normals for the card, or null while loading, unavailable or left over from another day. */
-@Composable
-internal fun rememberClimateNormals(source: WeatherDetailSource, snapshot: WeatherSnapshot): ClimateNormals? {
-    val location = snapshot.location
-    val normals by produceState<ClimateNormals?>(null, source, location.id, snapshot.fetchedAtEpochMs) {
-        source.loadClimate(location).onSuccess { value = it }
-    }
-    val today = runCatching { LocalDate.now(ZoneId.of(location.timezoneId)).toString() }.getOrNull()
-    return normals?.takeIf { it.locationId == location.id && it.date == today }
-}
-
-/** How today's high compares with the usual one for the date. */
+/**
+ * How today's high compares with the usual one for the date.
+ *
+ * [onShown] is called once the card is actually scrolled into view, and again when [refreshKey]
+ * changes: the history behind it is too expensive to download for a card nobody looks at.
+ */
 @Composable
 internal fun AveragesBentoCard(
     normals: ClimateNormals?,
     todayHighC: Float?,
     units: UnitFormat,
+    loading: Boolean,
+    onShown: () -> Unit,
+    refreshKey: Any,
     modifier: Modifier = Modifier
 ) {
+    var seen by remember { mutableStateOf(false) }
+    if (seen) LaunchedEffect(refreshKey) { onShown() }
+
     val typo = PixelTheme.typography
     val delta = if (normals != null && todayHighC != null) units.tempDelta(todayHighC - normals.avgHighC) else null
 
-    PixelLiquidGlassCard(cornerRadius = 30.dp, modifier = modifier.fillMaxWidth()) {
+    val visibility = modifier.onGloballyPositioned {
+        // Zero while scrolled out of sight or on a neighbouring city's page
+        val bounds = it.boundsInWindow()
+        if (!seen && bounds.width > 0f && bounds.height > 0f) seen = true
+    }
+    PixelLiquidGlassCard(cornerRadius = 30.dp, modifier = visibility.fillMaxWidth()) {
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp)) {
             BentoHeader(iconType = "chart", title = "AVERAGES")
             Spacer(modifier = Modifier.height(8.dp))
@@ -66,7 +72,7 @@ internal fun AveragesBentoCard(
                     )
                     Text(
                         text = when {
-                            delta == null -> "No comparison yet"
+                            delta == null -> if (loading) "Reading past years…" else "No comparison yet"
                             delta > 0 -> "above average daily high"
                             delta < 0 -> "below average daily high"
                             else -> "the average daily high"

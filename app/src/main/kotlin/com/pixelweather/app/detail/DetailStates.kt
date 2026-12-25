@@ -30,7 +30,7 @@ import com.pixelweather.core.designsystem.PixelWeatherPalette
 
 /** Grey blocks where the day strip, figure and chart will appear, breathing while loading. */
 @Composable
-internal fun LoadingSkeleton() {
+internal fun LoadingSkeleton(message: String = "Loading…") {
     val pulse by rememberInfiniteTransition(label = "loading").animateFloat(
         initialValue = 0.45f,
         targetValue = 1f,
@@ -52,7 +52,7 @@ internal fun LoadingSkeleton() {
         SkeletonBlock(Modifier.fillMaxWidth().height(230.dp))
     }
     Text(
-        text = "Loading…",
+        text = message,
         style = PixelTheme.typography.caption.copy(color = DetailColors.Muted),
         textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth()
@@ -66,7 +66,7 @@ private fun SkeletonBlock(modifier: Modifier) {
 
 /** Nothing could be loaded at all. */
 @Composable
-internal fun LoadFailed(message: String, onRetry: () -> Unit) {
+internal fun LoadFailed(message: String, reason: String, onRetry: () -> Unit) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 72.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -74,7 +74,7 @@ internal fun LoadFailed(message: String, onRetry: () -> Unit) {
         Text(text = message, style = PixelTheme.typography.metricValueLarge, textAlign = TextAlign.Center)
         Spacer(Modifier.height(8.dp))
         Text(
-            text = "Check your connection and try again.",
+            text = reason,
             style = PixelTheme.typography.body.copy(color = DetailColors.Muted),
             textAlign = TextAlign.Center
         )

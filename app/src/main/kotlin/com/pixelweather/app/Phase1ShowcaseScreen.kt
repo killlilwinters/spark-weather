@@ -72,6 +72,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.pixelweather.app.detail.UnitFormat
+import com.pixelweather.app.detail.DetailStore
 import com.pixelweather.app.detail.WeatherDetailHost
 import com.pixelweather.app.detail.unitFormat
 import com.pixelweather.app.detail.visibleWhen
@@ -88,7 +89,6 @@ import com.pixelweather.core.model.DailyForecastItem
 import com.pixelweather.core.model.DefaultLocations
 import com.pixelweather.core.model.DetailMetric
 import com.pixelweather.core.model.DetailRequest
-import com.pixelweather.core.model.DevelopmentDetailSource
 import com.pixelweather.core.model.ForecastTab
 import com.pixelweather.core.model.HourlyForecastItem
 import com.pixelweather.core.model.SampleWeatherData
@@ -132,7 +132,7 @@ fun Phase1ShowcaseScreen() {
     var openDetail by remember { mutableStateOf<DetailRequest?>(null) }
     var showMap by remember { mutableStateOf(false) }
     var detailCovering by remember { mutableStateOf(false) }
-    val detailSource = DevelopmentDetailSource
+    val detailStore = remember(context) { DetailStore.get(context) }
     var isRefreshing by remember { mutableStateOf(false) }
     val statusNotes = remember { mutableStateMapOf<String, String>() }
 
@@ -367,7 +367,10 @@ fun Phase1ShowcaseScreen() {
                                     useFahrenheit = prefs.useFahrenheit,
                                     windUnit = prefs.windUnit,
                                     units = prefs.unitFormat(),
-                                    normals = rememberClimateNormals(detailSource, snap),
+                                    normals = detailStore.todaysNormals(snap.location),
+                                    normalsLoading = detailStore.isLoadingClimate(snap.location),
+                                    onAveragesShown = { detailStore.requestClimate(snap.location) },
+                                    averagesKey = snap.location to snap.fetchedAtEpochMs,
                                     todayHighC = snap.current.highC.toFloat().takeIf { snap.fetchedAtEpochMs > 0L },
                                     isSouthernHemisphere = loc.latitude < 0.0,
                                     onOpenDetail = { openDetail = DetailRequest(it) }
@@ -525,7 +528,7 @@ fun Phase1ShowcaseScreen() {
             WeatherDetailHost(
                 request = openDetail,
                 snapshot = activeSnapshot,
-                source = detailSource,
+                store = detailStore,
                 prefs = prefs,
                 prefsRepository = prefsRepo,
                 onDismiss = { openDetail = null },

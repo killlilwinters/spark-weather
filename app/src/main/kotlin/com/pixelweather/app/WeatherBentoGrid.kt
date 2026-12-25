@@ -57,6 +57,9 @@ internal fun WeatherBentoGrid(
     units: UnitFormat,
     normals: ClimateNormals?,
     todayHighC: Float?,
+    normalsLoading: Boolean,
+    onAveragesShown: () -> Unit,
+    averagesKey: Any,
     isSouthernHemisphere: Boolean = false,
     onOpenDetail: (DetailMetric) -> Unit = {}
 ) {
@@ -83,6 +86,9 @@ internal fun WeatherBentoGrid(
             normals = normals,
             todayHighC = todayHighC,
             units = units,
+            loading = normalsLoading,
+            onShown = onAveragesShown,
+            refreshKey = averagesKey,
             modifier = Modifier.opens(DetailMetric.AVERAGES)
         )
 

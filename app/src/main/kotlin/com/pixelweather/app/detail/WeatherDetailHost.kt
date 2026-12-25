@@ -15,7 +15,6 @@ import com.pixelweather.core.data.PreferencesRepository
 import com.pixelweather.core.model.AppPreferences
 import com.pixelweather.core.model.DetailMetric
 import com.pixelweather.core.model.DetailRequest
-import com.pixelweather.core.model.WeatherDetailSource
 import com.pixelweather.core.model.WeatherSnapshot
 
 /**
@@ -28,7 +27,7 @@ import com.pixelweather.core.model.WeatherSnapshot
 internal fun WeatherDetailHost(
     request: DetailRequest?,
     snapshot: WeatherSnapshot,
-    source: WeatherDetailSource,
+    store: DetailStore,
     prefs: AppPreferences,
     prefsRepository: PreferencesRepository,
     onDismiss: () -> Unit,
@@ -37,9 +36,6 @@ internal fun WeatherDetailHost(
     BackHandler(enabled = request != null, onBack = onDismiss)
 
     val sheet = rememberDetailSheetState(onDismiss)
-    // Outlives the sheet, so reopening shows the last data at once while it refreshes
-    val store = remember(source) { DetailStore(source) }
-
     // What is on screen, kept while it animates away
     var shown by remember { mutableStateOf<Shown?>(null) }
     var openings by remember { mutableIntStateOf(0) }

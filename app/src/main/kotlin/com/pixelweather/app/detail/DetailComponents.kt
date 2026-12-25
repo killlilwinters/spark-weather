@@ -1,5 +1,7 @@
 package com.pixelweather.app.detail
 
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.animateFloatAsState
@@ -229,3 +231,26 @@ internal fun Modifier.visibleWhen(visible: () -> Boolean): Modifier = layout { m
 
 internal val HeadlineStyle
     @Composable get() = PixelTheme.typography.metricValueLarge.copy(fontSize = 30.sp, lineHeight = 36.sp)
+
+/** Open-Meteo's data is CC BY 4.0, which asks for this credit and link. */
+@Composable
+internal fun DataCredit() {
+    val uri = LocalUriHandler.current
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp)
+            .height(48.dp)
+            // A phone without a browser has nothing to open the link with
+            .clickable(interactionSource = null, indication = null) {
+                runCatching { uri.openUri("https://open-meteo.com/") }
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = "Weather data by Open-Meteo.com",
+            style = PixelTheme.typography.caption.copy(color = DetailColors.Muted),
+            textDecoration = TextDecoration.Underline
+        )
+    }
+}

@@ -31,9 +31,11 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.pixelweather.core.data.PreferencesRepository
+import com.pixelweather.core.data.SunDetailsCalculator
 import com.pixelweather.core.model.AppPreferences
 import com.pixelweather.core.model.DetailMetric
 import com.pixelweather.core.model.DetailRequest
+import com.pixelweather.core.model.SunDetails
 import com.pixelweather.core.model.WeatherSnapshot
 import kotlinx.coroutines.delay
 import java.time.Instant
@@ -41,8 +43,11 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** Saved data older than this is labelled with when it was fetched. */
-private const val STALE_AFTER_MS = 2 * 60 * 60 * 1000L
+/**
+ * Opening a sheet downloads anything older than 30 minutes, so data older than this once the load is
+ * over is a saved copy, and gets labelled with when it was fetched.
+ */
+private const val STALE_AFTER_MS = 35 * 60 * 1000L
 
 @Composable
 internal fun MetricDetailSheet(
@@ -71,9 +76,9 @@ internal fun MetricDetailSheet(
     }
 
     var attempt by remember { mutableIntStateOf(0) }
-    LaunchedEffect(location.id, attempt) { store.refreshForecast(location) }
+    LaunchedEffect(location, attempt) { store.requestForecast(location) }
     if (metric == DetailMetric.AVERAGES) {
-        LaunchedEffect(location.id, attempt) { store.refreshClimate(location) }
+        LaunchedEffect(location, attempt) { store.requestClimate(location) }
     }
 
     val scroll = rememberScrollState()
@@ -88,7 +93,7 @@ internal fun MetricDetailSheet(
 
     val pickers = remember(units, prefsRepository) { UnitPickers(units, prefsRepository, scope) }
 
-    val forecast = store.forecast(location.id)
+    val forecast = store.forecast(location)
     val sheetContext = forecast.value?.takeIf { it.days.isNotEmpty() }?.let { data ->
         remember(data, snapshot, units, zone, is24Hour, nowSec, pickers) {
             SheetContext(data, snapshot, units, zone, is24Hour, nowSec, pickers, openMenu)
@@ -118,20 +123,25 @@ internal fun MetricDetailSheet(
             when (metric) {
                 DetailMetric.SUN -> {
                     val today = Instant.ofEpochSecond(nowSec).atZone(zone).toLocalDate()
-                    val sun = remember(location.id, location.latitude, location.longitude, today) {
-                        NoaaSun.state(location.latitude, location.longitude, zone, today)
+                    // Worked out on the device; a fraction of a second, as it walks the year
+                    val sun by produceState<SunDetails?>(null, location, today) {
+                        value = SunDetailsCalculator().load(location)
                     }
                     val summaries = remember(units, zone, is24Hour) { DetailSummaries(units, zone, is24Hour) }
-                    SunScreen(sun, summaries, is24Hour, nowSec)
+                    sun?.let { SunScreen(it, summaries, is24Hour, nowSec) } ?: LoadingSkeleton()
                 }
 
                 DetailMetric.AVERAGES -> {
-                    val climate = store.climate(location.id)
+                    val climate = store.climate(location)
                     val normals = climate.value
                     when {
                         normals != null -> {
                             if (climate.failed) {
-                                StaleBanner("Couldn't update the history.", climate.isLoading, retry)
+                                StaleBanner(
+                                    "Couldn't update the history. ${loadErrorText(climate.error)}",
+                                    climate.isLoading,
+                                    retry
+                                )
                             }
                             val summaries = remember(units, zone, is24Hour) {
                                 DetailSummaries(units, zone, is24Hour)
@@ -149,8 +159,12 @@ internal fun MetricDetailSheet(
                                 pickers = pickers
                             )
                         }
-                        climate.failed -> LoadFailed("Couldn't load climate history", retry)
-                        else -> LoadingSkeleton()
+                        climate.failed -> LoadFailed(
+                            "Couldn't load climate history",
+                            loadErrorText(climate.error),
+                            retry
+                        )
+                        else -> LoadingSkeleton("Reading decades of history. The first time can take a minute…")
                     }
                 }
 
@@ -158,7 +172,7 @@ internal fun MetricDetailSheet(
                     sheetContext != null -> {
                         val data = sheetContext.data
                         val old = nowSec * 1000 - data.fetchedAtEpochMs > STALE_AFTER_MS
-                        if (forecast.failed || old) {
+                        if (forecast.failed || (old && !forecast.isLoading)) {
                             StaleBanner(
                                 staleMessage(data.fetchedAtEpochMs, forecast.failed, zone, is24Hour),
                                 forecast.isLoading,
@@ -167,12 +181,16 @@ internal fun MetricDetailSheet(
                         }
                         HourlyScreen(sheetContext, metric, request.dayOffset) { metric = it }
                     }
-                    // Not having started yet counts as loading; so does a load cut off by closing
-                    forecast.failed || forecast.value != null -> LoadFailed("Couldn't load the forecast", retry)
+                    // Not having started yet counts as loading
+                    forecast.failed || (!forecast.isLoading && forecast.value != null) -> LoadFailed(
+                        "Couldn't load the forecast",
+                        loadErrorText(forecast.error),
+                        retry
+                    )
                     else -> LoadingSkeleton()
                 }
             }
-            Spacer(Modifier.height(8.dp))
+            DataCredit()
         }
         DetailHeader(metric.icon, metric.title, glass, { scroll.value }, onDismiss)
         menu?.let { spec -> GlassMenuOverlay(spec, glass) { menu = null } }

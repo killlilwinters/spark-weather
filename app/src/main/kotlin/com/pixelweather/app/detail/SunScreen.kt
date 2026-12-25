@@ -18,36 +18,55 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.pixelweather.core.designsystem.PixelTheme
+import com.pixelweather.core.model.MonthSunTimes
+import com.pixelweather.core.model.SunDayState
+import com.pixelweather.core.model.SunDetails
+import java.time.LocalDate
 import java.time.Month
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
 /** The sun's path today, the light times and how sunrise and sunset move over the year. */
 @Composable
-internal fun SunScreen(sun: SunUiState, summaries: DetailSummaries, is24Hour: Boolean, nowSec: Long) {
+internal fun SunScreen(sun: SunDetails, summaries: DetailSummaries, is24Hour: Boolean, nowSec: Long) {
     fun time(epoch: Long?) = epoch?.let(summaries::time) ?: MISSING
 
-    val daySpan = (sun.dayEndEpochSec - sun.dayStartEpochSec).toFloat()
-    val now = ((nowSec - sun.dayStartEpochSec) / daySpan).takeIf { it >= 0f && it < 1f }
+    // The curve runs from local midnight to the next, in equal steps
+    val dayStart = sun.curve.first().epochSec
+    val daySpan = (sun.curve.last().epochSec - dayStart).toFloat()
+    val now = ((nowSec - dayStart) / daySpan).takeIf { it >= 0f && it < 1f }
     val rise = sun.sunriseEpochSec
     val set = sun.sunsetEpochSec
     val showSunset = rise != null && set != null && nowSec in rise until set
 
     Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-        Text(time(if (showSunset) set else rise), style = HeadlineStyle)
         Text(
-            "${if (showSunset) "Sunset" else "Sunrise"} · Total daylight: ${duration(sun.daylightSec)}",
+            when (sun.state) {
+                SunDayState.POLAR_DAY -> "Sun stays up"
+                SunDayState.POLAR_NIGHT -> "No sunrise"
+                SunDayState.NORMAL -> time(if (showSunset) set else rise)
+            },
+            style = HeadlineStyle
+        )
+        val event = when {
+            sun.state != SunDayState.NORMAL -> "Today"
+            showSunset -> "Sunset"
+            else -> "Sunrise"
+        }
+        Text(
+            "$event · Total daylight: ${duration(sun.daylightSec)}",
             style = PixelTheme.typography.caption.copy(color = DetailColors.Muted)
         )
     }
 
     val scrub = remember { ScrubState() }
     val spec = remember(sun, is24Hour, nowSec / 60) {
-        val slots = sun.elevationDeg.size - 1
-        val values = sun.elevationDeg.toFloatArray()
+        val slots = sun.curve.size - 1
+        val values = FloatArray(sun.curve.size) { sun.curve[it].elevationDeg }
         val low = values.minOrNull() ?: -30f
         val high = values.maxOrNull() ?: 30f
         ChartSpec(
@@ -66,18 +85,21 @@ internal fun SunScreen(sun: SunUiState, summaries: DetailSummaries, is24Hour: Bo
                 ChartTick(slots * it / 4f, label)
             },
             baseline = 0f,
-            markers = listOfNotNull(sun.sunriseEpochSec, sun.sunsetEpochSec).map {
-                ChartMarker((it - sun.dayStartEpochSec) / daySpan * slots, 0f)
-            },
+            // Near the polar circles a sunset can fall after midnight, off this chart
+            markers = listOfNotNull(sun.sunriseEpochSec, sun.sunsetEpochSec)
+                .map { (it - dayStart) / daySpan }
+                .filter { it in 0f..1f }
+                .map { ChartMarker(it * slots, 0f) },
             now = now?.let { it * slots }
         )
     }
     val index = scrub.index
     Text(
         text = if (index >= 0) {
-            val at = sun.dayStartEpochSec + (daySpan * index / spec.slots).toLong()
-            "${summaries.time(at)}: sun ${sun.elevationDeg[index].roundToInt()}° " +
-                if (sun.elevationDeg[index] > 0f) "above the horizon" else "from the horizon"
+            val point = sun.curve[index.coerceAtMost(sun.curve.lastIndex)]
+            val height = point.elevationDeg.roundToInt()
+            "${summaries.time(point.epochSec)}: sun ${abs(height)}° " +
+                if (point.elevationDeg >= 0f) "above the horizon" else "below the horizon"
         } else {
             "Hold the chart to follow the sun"
         },
@@ -108,7 +130,7 @@ internal fun SunScreen(sun: SunUiState, summaries: DetailSummaries, is24Hour: Bo
     SectionTitle(
         "Sunrise and Sunset Averages",
         "Longest day: ${duration(sun.longestDaylightSec)} on " +
-            sun.longestDay.format(DateTimeFormatter.ofPattern("d MMM", Locale.US))
+            LocalDate.parse(sun.longestDaylightDate).format(DateTimeFormatter.ofPattern("d MMM", Locale.US))
     )
     DetailCard {
         sun.months.forEach { MonthRow(it, is24Hour) }
@@ -122,7 +144,7 @@ internal fun SunScreen(sun: SunUiState, summaries: DetailSummaries, is24Hour: Bo
 }
 
 @Composable
-private fun MonthRow(month: SunMonth, is24Hour: Boolean) {
+private fun MonthRow(month: MonthSunTimes, is24Hour: Boolean) {
     val cell = LocalPixelCell.current
     val style = PixelTheme.typography.metricValue
     fun clock(minute: Int?): String {
@@ -139,32 +161,44 @@ private fun MonthRow(month: SunMonth, is24Hour: Boolean) {
             style = style,
             modifier = Modifier.width(40.dp)
         )
-        Text(
-            clock(month.sunriseMinute),
-            style = style.copy(color = DetailColors.Muted),
-            maxLines = 1,
-            modifier = Modifier.width(if (is24Hour) 48.dp else 70.dp)
-        )
-        Canvas(Modifier.weight(1f).height(8.dp).padding(horizontal = 6.dp)) {
-            val height = floor(size.height / cell / 1.5f).coerceAtLeast(2f) * cell
-            val y = floor((size.height - height) / 2f / cell) * cell
-            val from = month.sunriseMinute
-            val to = month.sunsetMinute
-            if (from != null && to != null) {
-                val x0 = floor(from / 1440f * size.width / cell) * cell
-                // A sunset after midnight runs to the right edge
-                val end = if (to > from) to else 1440
-                val x1 = floor(end / 1440f * size.width / cell) * cell
-                drawRect(DetailColors.Accent, Offset(x0, y), Size(x1 - x0, height))
+        val from = month.avgSunriseMinute
+        val to = month.avgSunsetMinute
+        val timeWidth = if (is24Hour) 48.dp else 70.dp
+        // A month with no sunrise or sunset at all is polar day or polar night throughout
+        val staysUp = month.polarDayCount > 0 && month.polarDayCount >= month.polarNightCount
+        if (from == null && to == null) {
+            Text(
+                if (staysUp) "Sun stays up" else "No sunrise",
+                style = style.copy(color = DetailColors.Muted),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f)
+            )
+        } else {
+            Text(
+                clock(from),
+                style = style.copy(color = DetailColors.Muted),
+                maxLines = 1,
+                modifier = Modifier.width(timeWidth)
+            )
+            Canvas(Modifier.weight(1f).height(8.dp).padding(horizontal = 6.dp)) {
+                val height = floor(size.height / cell / 1.5f).coerceAtLeast(2f) * cell
+                val y = floor((size.height - height) / 2f / cell) * cell
+                if (from != null && to != null) {
+                    val x0 = floor(from / 1440f * size.width / cell) * cell
+                    // A sunset after midnight runs to the right edge
+                    val end = if (to > from) to else 1440
+                    val x1 = floor(end / 1440f * size.width / cell) * cell
+                    drawRect(DetailColors.Accent, Offset(x0, y), Size(x1 - x0, height))
+                }
             }
+            Text(
+                clock(to),
+                style = style.copy(color = DetailColors.Muted),
+                textAlign = TextAlign.End,
+                maxLines = 1,
+                modifier = Modifier.width(timeWidth)
+            )
         }
-        Text(
-            clock(month.sunsetMinute),
-            style = style.copy(color = DetailColors.Muted),
-            textAlign = TextAlign.End,
-            maxLines = 1,
-            modifier = Modifier.width(if (is24Hour) 48.dp else 70.dp)
-        )
     }
 }
 
