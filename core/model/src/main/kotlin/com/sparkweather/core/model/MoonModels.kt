@@ -17,14 +17,16 @@ data class MoonPhaseEvent(val kind: MoonPhaseKind, val epochSec: Long)
  *
  * The light vector points from the Moon to the Sun in the observer's frame: +X right, +Y up,
  * +Z towards the observer. Libration is the selenographic longitude and latitude (radians) of the
- * point facing Earth, positive towards Mare Crisium and lunar north.
+ * point facing Earth, positive towards Mare Crisium and lunar north. [axisAngleRad] is how far
+ * lunar north leans counter-clockwise from celestial north.
  */
 data class MoonGeometry(
     val lightX: Float,
     val lightY: Float,
     val lightZ: Float,
     val librationLon: Float,
-    val librationLat: Float
+    val librationLat: Float,
+    val axisAngleRad: Float
 )
 
 /**

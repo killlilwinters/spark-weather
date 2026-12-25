@@ -3,6 +3,7 @@ package com.sparkweather.core.data
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.Instant
+import java.time.ZoneId
 
 /** The main screen's Moon card must say the same as the Moon sheet. */
 class SunCalcServiceTest {
@@ -36,5 +37,14 @@ class SunCalcServiceTest {
         assertEquals("2026-12-25T16:3" to true, next("2026-12-25T12:00:00Z"))
         assertEquals("2026-12-26T03:0" to false, next("2026-12-25T20:00:00Z"))
         assertEquals("2026-12-26T17:2" to true, next("2026-12-26T08:00:00Z"))
+    }
+
+    @Test
+    fun cardMoonLeansLikeTheSheetsMoon() {
+        val at = Instant.parse("2026-12-26T05:00:00Z")
+        val sheet = MoonAstronomy(34.0522, -118.2437, ZoneId.of("America/Los_Angeles"))
+        val expected = sheet.geometry(at.epochSecond).axisAngleRad -
+            sheet.parallacticAngleRad(at.epochSecond).toFloat()
+        assertEquals(expected, losAngeles("2026-12-26T05:00:00Z").moonTiltRad!!, 0.001f)
     }
 }

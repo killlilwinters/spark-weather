@@ -16,6 +16,7 @@ Read this before changing anything the user can see. The README describes featur
 - The night moon keeps its own place and size, and haze may pass in front of it.
 - Icons of unselected segments are grey.
 - Extra entries exist in the "..." menu: Settings and Display Lab.
+- The Moon sheet glides back to now; the iPhone jumps.
 
 ## Look
 
@@ -99,6 +100,7 @@ The stretch, highlight, haptics, cancelling and Reduce Motion then come for free
 - **Cards** keep their title pinned while they slide under the header: use `PinnedCardColumn` and `CardPinning.kt`.
 - **City list** (`WeatherLocationsScreen.kt`) and the pinch or tap morph between it and a city (`WeatherMorphContainer.kt`).
 - **Detail sheets** (`app/detail/`): `DetailSheetShell` is the frame. Build pages from `SectionTitle`, `DetailCard`, `ValueRow`, `OptionRow`, `Footnote` and `PixelDivider`, and charts with `PixelChart`. Axes come from `niceAxis` and `temperatureAxis`.
+- **Moon** (`MoonDetailSheet.kt`, `MoonTimeline.kt`, `MoonAstronomy.kt`): surface and terminator turn together by the lunar axis of the shown moment minus the sky's lean (parallactic angle) of the present. The lean stays at now while the dial moves; both were measured on the iPhone. The main screen's card has the same tilt, calendar thumbnails always have lunar north up, and the night sky's moon doesn't tilt. The return button is on the left in the future and on the right in the past.
 - **Map** (`app/map/`): own renderer for OpenFreeMap vector tiles and Open-Meteo grids, with its own morph from the card. The full map is drawn by a shader (`WeatherMapShader`) and its card on the main screen by `MapFilm` on the CPU, cell for cell alike: change one and you change the other.
   - **Snow twinkles** (`MapSnow`): flakes fade out and others fade in elsewhere, in stepped tones, each with its own phase and lifetime. Nothing drifts.
   - **Thunderstorms flash** (`MapFlash`, `LightningSchedule`): never a drawn bolt, only its light scattered by the precipitation around it, dithered, small and sparse. A place sees at most two strokes a second and no flash is ever larger than about 60 dp; keep it that way.
