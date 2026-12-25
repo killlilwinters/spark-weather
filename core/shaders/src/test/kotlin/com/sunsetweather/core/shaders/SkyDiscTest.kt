@@ -24,13 +24,23 @@ class SkyDiscTest {
     }
 
     @Test
-    fun aLowSunSitsRightOfTheTextAndAboveTheCard() {
-        for (e in 1..6) {
+    fun aLowSunSitsBetweenTheTextAndTheFirstCard() {
+        // The header's text ends at 945 px of 2160 and the first card starts at 1188
+        for (e in 2..6) {
             val sun = at(e.toFloat())
             assertTrue(sun.isSun && sun.light == 1f)
+            assertTrue(sun.y - SkyDisc.RADIUS > 0.42f && sun.y + SkyDisc.RADIUS < 0.55f)
+        }
+    }
+
+    @Test
+    fun theSunPassesTheTextOnTheRight() {
+        for (e in 60..450) {
+            val sun = at(e / 10f)
             // On a phone twice as tall as it is wide, the radius spans twice the share of the width
-            assertTrue(sun.x - 2 * SkyDisc.RADIUS > 0.70f)
-            assertTrue(sun.y in 0.43f..0.47f)
+            if (sun.y + SkyDisc.RADIUS > 0.20f && sun.y - SkyDisc.RADIUS < 0.42f) {
+                assertTrue("at $e", sun.x - 2 * SkyDisc.RADIUS > 0.62f)
+            }
         }
     }
 

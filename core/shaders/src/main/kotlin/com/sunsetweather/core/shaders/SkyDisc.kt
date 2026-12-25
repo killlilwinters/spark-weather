@@ -18,9 +18,9 @@ class SkyDisc private constructor(val x: Float, val y: Float, val light: Float, 
         const val MOON_X = 0.76f
         const val MOON_Y = 0.185f
 
-        /** A low sun: right of the header's text, just above the first card. */
-        const val LOW_SUN_X = 0.82f
-        const val LOW_SUN_Y = 0.445f
+        /** A low sun: under the header's text, to the right, just above the first card. */
+        const val LOW_SUN_X = 0.80f
+        const val LOW_SUN_Y = 0.48f
 
         const val RADIUS = 0.056f
 
