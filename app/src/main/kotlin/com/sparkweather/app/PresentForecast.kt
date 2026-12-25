@@ -39,6 +39,9 @@ internal class PresentSnapshots(
     /** What the screens show. */
     val shown: Map<String, WeatherSnapshot> get() = present
 
+    /** As it was fetched: what its age and its place are judged by. */
+    fun fetched(id: String): WeatherSnapshot? = stored[id]
+
     /** A new forecast, or the empty sky of a city that has none yet, its sun and moon those of now. */
     operator fun set(id: String, snapshot: WeatherSnapshot) {
         stored[id] = snapshot

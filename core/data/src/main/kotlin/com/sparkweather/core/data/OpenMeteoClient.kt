@@ -134,7 +134,8 @@ class OpenMeteoClient(
             .build()
         httpClient.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) {
-                throw IOException("HTTP ${resp.code} from $url")
+                val body = runCatching { resp.body?.string() }.getOrNull().orEmpty()
+                throw openMeteoError(resp.code, req.url.host, body, resp.header("Retry-After"))
             }
             return resp.body?.string() ?: throw IOException("Empty body from $url")
         }

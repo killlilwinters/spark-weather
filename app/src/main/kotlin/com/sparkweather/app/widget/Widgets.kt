@@ -17,6 +17,7 @@ import com.sparkweather.core.data.DeviceLocationProvider
 import com.sparkweather.core.data.PreferencesRepository
 import com.sparkweather.core.data.SunCalcService
 import com.sparkweather.core.data.WeatherCacheDatabase
+import com.sparkweather.core.data.isAwayFrom
 import com.sparkweather.core.model.DefaultLocations
 import com.sparkweather.core.model.SavedLocation
 import com.sparkweather.core.model.WeatherSnapshot
@@ -25,7 +26,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.ZoneId
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** Draws the placed widgets from the app's own cache. Nothing here touches the network. */
@@ -68,12 +68,9 @@ internal object Widgets {
         return placedIds(context).any { id ->
             val location = locations.firstOrNull { it.id == store.locationId(id) } ?: return@any false
             val snapshot = WeatherCacheDatabase.get(context).getSnapshot(location.id)
-            snapshot == null || snapshot.isElsewhere(location)
+            snapshot == null || snapshot.location.isAwayFrom(location)
         }
     }
-
-    fun WeatherSnapshot.isElsewhere(saved: SavedLocation): Boolean =
-        abs(location.latitude - saved.latitude) > 0.05 || abs(location.longitude - saved.longitude) > 0.05
 
     private suspend fun draw(
         context: Context,

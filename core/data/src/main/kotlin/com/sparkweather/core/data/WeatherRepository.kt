@@ -43,6 +43,12 @@ class WeatherRepository(
     suspend fun loadCachedOrClearSky(location: SavedLocation): WeatherSnapshot =
         cache.getSnapshot(location.id)?.let(::withSkyOfNow) ?: clearSky(location)
 
+    /** The stored forecast if it is newer than one fetched at [thanMs]: the widgets fetch too. */
+    suspend fun loadNewer(location: SavedLocation, thanMs: Long): WeatherSnapshot? {
+        if ((cache.getFetchedAt(location.id) ?: return null) <= thanMs) return null
+        return cache.getSnapshot(location.id)?.let(::withSkyOfNow)
+    }
+
     /** [snapshot] with the sun and moon of this moment, worked out on the phone. */
     fun withSkyOfNow(snapshot: WeatherSnapshot): WeatherSnapshot {
         // A city without a forecast is nothing but its sky
@@ -87,6 +93,8 @@ class WeatherRepository(
             snapshot
         }
     }.onFailure { err ->
+        // A screen that closed has not been refused anything
+        if (err is CancellationException) throw err
         Log.w(TAG, "Refresh failed for ${location.name}: ${err.message}", err)
     }
 
