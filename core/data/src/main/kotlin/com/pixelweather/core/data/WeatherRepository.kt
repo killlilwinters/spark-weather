@@ -11,7 +11,7 @@ import kotlinx.coroutines.coroutineScope
 
 class WeatherRepository(
     context: Context,
-    private val cache: WeatherCacheDatabase = WeatherCacheDatabase(context),
+    private val cache: WeatherCacheDatabase = WeatherCacheDatabase.get(context),
     private val client: OpenMeteoClient = OpenMeteoClient(),
     private val sunCalc: SunCalcService = SunCalcService(),
     val locationProvider: DeviceLocationProvider = DeviceLocationProvider(context)

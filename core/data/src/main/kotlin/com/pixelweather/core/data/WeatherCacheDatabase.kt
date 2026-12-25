@@ -12,7 +12,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 
 class WeatherCacheDatabase(context: Context) :
-    SQLiteOpenHelper(context.applicationContext, DB_NAME, null, DB_VERSION) {
+    SQLiteOpenHelper(context.applicationContext, DB_NAME, null, DB_VERSION), DetailCacheStore {
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -24,31 +24,40 @@ class WeatherCacheDatabase(context: Context) :
     }
 
     override fun onCreate(db: SQLiteDatabase) {
-        db.execSQL(
-            """
-            CREATE TABLE IF NOT EXISTS saved_locations (
-                id TEXT PRIMARY KEY,
-                payload_json TEXT NOT NULL,
-                sort_order INTEGER NOT NULL
-            )
-            """.trimIndent()
-        )
-        db.execSQL(
-            """
-            CREATE TABLE IF NOT EXISTS weather_snapshots (
-                location_id TEXT PRIMARY KEY,
-                payload_json TEXT NOT NULL,
-                fetched_at_ms INTEGER NOT NULL
-            )
-            """.trimIndent()
-        )
+        schemaStatements(0).forEach(db::execSQL)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        db.execSQL("DROP TABLE IF EXISTS saved_locations")
-        db.execSQL("DROP TABLE IF EXISTS weather_snapshots")
-        onCreate(db)
+        schemaStatements(oldVersion).forEach(db::execSQL)
     }
+
+    override suspend fun read(key: String, kind: String): ByteArray? = withContext(Dispatchers.IO) {
+        readableDatabase.rawQuery(
+            "SELECT payload FROM detail_cache WHERE cache_key = ? AND kind = ?",
+            arrayOf(key, kind)
+        ).use { cursor -> if (cursor.moveToFirst()) cursor.getBlob(0) else null }
+    }
+
+    override suspend fun readAll(key: String, kindPrefix: String): List<ByteArray> = withContext(Dispatchers.IO) {
+        readableDatabase.rawQuery(
+            "SELECT payload FROM detail_cache WHERE cache_key = ? AND kind LIKE ? ORDER BY kind",
+            arrayOf(key, "$kindPrefix%")
+        ).use { cursor ->
+            buildList { while (cursor.moveToNext()) add(cursor.getBlob(0)) }
+        }
+    }
+
+    override suspend fun write(key: String, kind: String, payload: ByteArray, savedAtMs: Long) =
+        withContext(Dispatchers.IO) {
+            val values = ContentValues().apply {
+                put("cache_key", key)
+                put("kind", kind)
+                put("payload", payload)
+                put("saved_at_ms", savedAtMs)
+            }
+            writableDatabase.insertWithOnConflict("detail_cache", null, values, SQLiteDatabase.CONFLICT_REPLACE)
+            pruneStatements(savedAtMs).forEach(writableDatabase::execSQL)
+        }
 
     suspend fun getSavedLocations(): List<SavedLocation> = withContext(Dispatchers.IO) {
         val list = ArrayList<SavedLocation>()
@@ -123,6 +132,62 @@ class WeatherCacheDatabase(context: Context) :
 
     companion object {
         private const val DB_NAME = "pixel_weather_cache.db"
-        private const val DB_VERSION = 1
+        private const val DB_VERSION = 2
+
+        @Volatile
+        private var instance: WeatherCacheDatabase? = null
+
+        /** The shared instance; separate helpers on one file can block each other's writes. */
+        fun get(context: Context): WeatherCacheDatabase = instance ?: synchronized(this) {
+            instance ?: WeatherCacheDatabase(context).also { instance = it }
+        }
     }
 }
+
+/** The statements that bring a database at [fromVersion] (0: empty) up to date without losing rows. */
+internal fun schemaStatements(fromVersion: Int): List<String> = buildList {
+    if (fromVersion < 1) {
+        add(
+            """
+            CREATE TABLE IF NOT EXISTS saved_locations (
+                id TEXT PRIMARY KEY,
+                payload_json TEXT NOT NULL,
+                sort_order INTEGER NOT NULL
+            )
+            """.trimIndent()
+        )
+        add(
+            """
+            CREATE TABLE IF NOT EXISTS weather_snapshots (
+                location_id TEXT PRIMARY KEY,
+                payload_json TEXT NOT NULL,
+                fetched_at_ms INTEGER NOT NULL
+            )
+            """.trimIndent()
+        )
+    }
+    if (fromVersion < 2) {
+        add(
+            """
+            CREATE TABLE IF NOT EXISTS detail_cache (
+                cache_key TEXT NOT NULL,
+                kind TEXT NOT NULL,
+                payload BLOB NOT NULL,
+                saved_at_ms INTEGER NOT NULL,
+                PRIMARY KEY (cache_key, kind)
+            )
+            """.trimIndent()
+        )
+    }
+}
+
+/** Drops week-old forecasts and keeps the climate history of the twelve most recently added places. */
+internal fun pruneStatements(nowMs: Long): List<String> = listOf(
+    "DELETE FROM detail_cache WHERE kind = 'detail' AND saved_at_ms < ${nowMs - 7 * 86_400_000L}",
+    """
+    DELETE FROM detail_cache WHERE cache_key IN (
+        SELECT cache_key FROM detail_cache WHERE cache_key LIKE 'climate:%'
+        GROUP BY cache_key ORDER BY MAX(saved_at_ms) DESC LIMIT -1 OFFSET 12
+    )
+    """.trimIndent()
+)
