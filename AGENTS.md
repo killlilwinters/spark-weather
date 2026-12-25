@@ -75,6 +75,7 @@ How it works:
 - Cards are cheap frosted glass over the shared blurred sky. Their sky, frost and light are layers of their own: a card that only moves is not recorded again. Floating controls refract the full scene, so text and icons bend at their rims.
 - Glass outside that host needs a backdrop: `RecordedBackdropProvider` with `recordBackdropOnce`. Several small controls side by side share one blur (`FrostedBackdrop`, `rememberSoftBackdrop`), since the number of blurs costs more than their size.
 - Glass must never sample itself.
+- The resting edge of cards and of the selector's track is only ever light. A dark contour there reads as a black outline on a bright sky.
 - A rainbow appears only at the edges of a lifted lens, not on resting glass.
 - Touched glass lights up evenly as if from behind, and gives elastically towards the finger (`TouchShine.kt`).
 - `AppPreferences.tintAmount` is the user's glass opacity: 0 (default) is clear, 1 is milky. New glass must follow it; see `GlassClearStyle`, `GlassControlStyle` and `GlassPanelStyle`.
