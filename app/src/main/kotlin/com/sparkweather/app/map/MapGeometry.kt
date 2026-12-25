@@ -22,7 +22,7 @@ internal fun pixelsPerWorld(zoom: Double, density: Float): Double =
     WebMercator.WORLD_DP * density * 2.0.pow(zoom)
 
 /** Map pixels are two app pixels wide: lines one cell thick stay visible on a dense screen. */
-internal fun mapCellPx(pixelSizePx: Float): Int = (pixelSizePx * 2f).roundToInt().coerceIn(2, 12)
+internal fun mapCellPx(pixelSizePx: Float): Int = (pixelSizePx * 2f).roundToInt().coerceIn(2, 8)
 
 /** A rectangle of map cells. The corner sits on a multiple of 8 so the Bayer pattern never jumps. */
 internal class PlateGeometry private constructor(

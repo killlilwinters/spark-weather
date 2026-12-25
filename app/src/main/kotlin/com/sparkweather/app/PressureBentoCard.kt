@@ -28,9 +28,11 @@ import com.sparkweather.app.detail.UnitFormat
 import com.sparkweather.core.designsystem.PixelTheme
 import com.sparkweather.core.designsystem.PixelWeatherPalette
 import com.sparkweather.core.model.CurrentWeatherMetrics
+import com.sparkweather.core.shaders.FinePixels
 import com.sparkweather.core.shaders.LocalGlassBackdrop
 import com.sparkweather.core.shaders.PinnedCardColumn
 import com.sparkweather.core.shaders.PixelLiquidGlassCard
+import com.sparkweather.core.shaders.cellUpTo
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.abs
@@ -99,7 +101,7 @@ internal fun PressureBentoCard(
                 val cy = maxHeight + CardPadding - card * PressureGauge.CENTRE_ABOVE_BOTTOM
                 Spacer(
                     modifier = Modifier.fillMaxSize().drawWithCache {
-                        val cell = px.coerceAtLeast(2f)
+                        val cell = cellUpTo(px, FinePixels.Dial)
                         val image = gaugeImage(card.toPx() / cell, PressureGauge.needleDeg(hpa), metrics.pressureTrend)
                         val side = (image.width * cell).roundToInt()
                         // On whole cells, so the gauge stays on the same grid as the glass

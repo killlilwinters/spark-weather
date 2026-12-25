@@ -29,9 +29,11 @@ import com.sparkweather.core.designsystem.PixelTheme
 import com.sparkweather.core.designsystem.PixelWeatherPalette
 import com.sparkweather.core.model.CurrentWeatherMetrics
 import com.sparkweather.core.model.WindUnit
+import com.sparkweather.core.shaders.FinePixels
 import com.sparkweather.core.shaders.LocalGlassBackdrop
 import com.sparkweather.core.shaders.PinnedCardColumn
 import com.sparkweather.core.shaders.PixelLiquidGlassCard
+import com.sparkweather.core.shaders.cellUpTo
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -112,7 +114,7 @@ internal fun WindBentoCard(
                 val cy = maxHeight + CardPadding - card * WindCompass.CENTRE_ABOVE_BOTTOM
                 Spacer(
                     modifier = Modifier.fillMaxSize().drawWithCache {
-                        val cell = px.coerceAtLeast(2f)
+                        val cell = cellUpTo(px, FinePixels.Dial)
                         val image = compassImage(card.toPx() / cell, from)
                         val side = (image.width * cell).roundToInt()
                         // On whole cells, so the ring stays on the same grid as the glass
