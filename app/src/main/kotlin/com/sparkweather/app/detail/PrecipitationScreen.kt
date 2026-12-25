@@ -74,10 +74,8 @@ internal fun SheetContext.precipitationPage(day: DetailDay): HourlyPage {
 }
 
 @Composable
-internal fun ChanceOfPrecipitationSection(ctx: SheetContext, day: DetailDay) {
-    val scrub = remember(day.date) { ScrubState() }
-    val values = remember(ctx.data, day.date) { ctx.series(day) { it.precipChancePct?.toFloat() } }
-    val spec = remember(ctx.data, day.date, ctx.nowSec, ctx.is24Hour) {
+private fun rememberChanceChart(ctx: SheetContext, day: DetailDay) =
+    remember(ctx.data, day.date, ctx.nowSec, ctx.is24Hour) {
         ChartSpec(
             slots = day.hours.size.coerceAtLeast(1),
             min = 0f,
@@ -85,7 +83,7 @@ internal fun ChanceOfPrecipitationSection(ctx: SheetContext, day: DetailDay) {
             max = 120f,
             lines = listOf(
                 ChartLine(
-                    values, solid(0xFF41D7FA), width = 2f, smooth = false,
+                    ctx.series(day) { it.precipChancePct?.toFloat() }, solid(0xFF41D7FA), width = 2f, smooth = false,
                     fill = ChartFill(intArrayOf(0xFF23434C.toInt()))
                 )
             ),
@@ -97,6 +95,10 @@ internal fun ChanceOfPrecipitationSection(ctx: SheetContext, day: DetailDay) {
         )
     }
 
+@Composable
+internal fun ChanceOfPrecipitationSection(ctx: SheetContext, day: DetailDay, slide: DaySlide) {
+    val scrub = remember(day.date) { ScrubState() }
+    val values = remember(ctx.data, day.date) { ctx.series(day) { it.precipChancePct?.toFloat() } }
     val chance = day.precipChancePct ?: day.hours.span { it.precipChancePct?.toFloat() }?.max?.value?.roundToInt()
     val name = ctx.summaries.dayName(day)
     ChartTitle(
@@ -119,8 +121,10 @@ internal fun ChanceOfPrecipitationSection(ctx: SheetContext, day: DetailDay) {
             }
         }
     )
-    Box(Modifier.fillMaxWidth().padding(horizontal = SheetMargin)) {
-        PixelChart(spec = spec, scrub = scrub, plotHeight = 215.dp)
+    slide.Charts { shown ->
+        Box(Modifier.fillMaxWidth().padding(horizontal = SheetMargin)) {
+            PixelChart(spec = rememberChanceChart(ctx, shown), scrub = scrub, plotHeight = 215.dp)
+        }
     }
     Footnote("The chance for a whole day is usually higher than for each hour.")
 }
@@ -153,8 +157,8 @@ private fun TotalsBlock(ctx: SheetContext, title: String?, hours: List<HourPoint
 }
 
 @Composable
-internal fun PrecipitationSections(ctx: SheetContext, day: DetailDay) {
-    ChanceOfPrecipitationSection(ctx, day)
+internal fun PrecipitationSections(ctx: SheetContext, day: DetailDay, slide: DaySlide) {
+    ChanceOfPrecipitationSection(ctx, day, slide)
     PrecipitationTotalsSection(ctx, day)
     val last = ctx.data.last24h(ctx.nowSec).totalOf(20) { it.precipMm }
     val next = ctx.data.next24h(ctx.nowSec).totalOf(20) { it.precipMm }

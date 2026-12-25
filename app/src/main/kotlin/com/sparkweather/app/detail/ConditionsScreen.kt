@@ -84,8 +84,8 @@ internal fun SheetContext.conditionsPage(day: DetailDay, feelsLike: Boolean): Ho
 }
 
 @Composable
-internal fun ConditionsSections(ctx: SheetContext, day: DetailDay) {
-    ChanceOfPrecipitationSection(ctx, day)
+internal fun ConditionsSections(ctx: SheetContext, day: DetailDay, slide: DaySlide) {
+    ChanceOfPrecipitationSection(ctx, day, slide)
     PrecipitationTotalsSection(ctx, day)
     TextSection(
         if (day.dayOffset == 0) "Forecast" else "Daily Summary",
