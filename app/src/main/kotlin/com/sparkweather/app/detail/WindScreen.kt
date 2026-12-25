@@ -1,5 +1,7 @@
 package com.sparkweather.app.detail
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -23,7 +25,9 @@ internal fun SheetContext.windPage(day: DetailDay): HourlyPage {
     val speed = series(day) { hour -> hour.windMs?.let(units::speedValue) }
     val gust = series(day) { hour -> hour.gustMs?.let(units::speedValue) }
     val range = finiteRange(speed, gust)
-    val axis = niceAxis(0f, (range?.second ?: 5f) * 1.15f, count = 6)
+    // One scale for the week, with room over the strongest gust
+    val strongest = rangeOverDays { hour -> (hour.gustMs ?: hour.windMs)?.let(units::speedValue) }?.second
+    val axis = niceAxis(0f, (strongest ?: 5f) * 1.2f, count = 7)
     val current = current(day)
     val speeds = day.hours.span { it.windMs }
 
@@ -40,19 +44,18 @@ internal fun SheetContext.windPage(day: DetailDay): HourlyPage {
             } else {
                 "${units.speedNumber(speeds.min.value)}–${units.speed(speeds.max.value)}"
             },
-            secondary = compassShort(day.hours.prevailingWindDeg()),
             caption = "Gusts up to ${units.speed(day.hours.span { it.gustMs }?.max?.value)}"
         )
     }
 
     return HourlyPage(
         headline = headline,
-        scrubbed = { i ->
-            val hour = day.hours.getOrNull(i)
+        scrubbed = { at ->
             Headline(
-                value = units.speed(hour?.windMs),
-                secondary = compassShort(hour?.windDirDeg),
-                caption = "${timeAt(day, i)} · Gusts ${units.speed(hour?.gustMs)}"
+                value = units.shownSpeed(curveAt(speed, at)),
+                secondary = compassShort(day.hours.getOrNull(at.toInt())?.windDirDeg),
+                caption = "Gusts: ${units.shownSpeed(curveAt(gust, at))}",
+                time = timeAt(day, at)
             )
         },
         chart = ChartSpec(
@@ -60,10 +63,10 @@ internal fun SheetContext.windPage(day: DetailDay): HourlyPage {
             min = 0f,
             max = axis.max,
             lines = listOf(
-                ChartLine(gust, solid(0xFF2F7A4E)),
+                ChartLine(gust, solid(0xFF1C4A2C)),
                 ChartLine(
-                    speed, solid(0xFF2FE0B0),
-                    fill = ChartFill(intArrayOf(0xA02FE0B0.toInt(), 0x3824A6B8))
+                    speed, solid(0xFF14CC9C),
+                    fill = ChartFill(intArrayOf(0xFF18695A.toInt(), 0xFF1A6962.toInt(), 0xFF23646A.toInt()))
                 )
             ),
             yTicks = axis.ticks { it.roundToInt().toString() },
@@ -87,76 +90,67 @@ internal fun WindSections(ctx: SheetContext, day: DetailDay, windMap: @Composabl
         val today = day.hours.span { it.gustMs }?.max?.value
         val yesterday = ctx.yesterday?.hours?.span { it.gustMs }?.max?.value
         ComparisonSection(
-            sentence = ctx.summaries.comparison("The peak gust", today, yesterday, 1f),
+            sentence = ctx.summaries.comparison("The peak gust speed", today, yesterday, 1f),
             today = today,
             yesterday = yesterday,
             format = ctx.units::speed
         )
     }
     TextSection(
-        "About Wind and Gusts",
+        "About Wind Speed and Gusts",
         "Wind speed is the average over a few minutes, measured ten metres above open ground. A gust " +
             "is a short burst well above that average, usually gone within seconds."
     )
-    BeaufortTable(ctx.units, ctx.current(day)?.windMs)
+    BeaufortTable(ctx.units)
     TextSection(
         "About the Beaufort Scale",
         "The Beaufort scale sorts wind into thirteen forces by what it does, from smoke rising " +
-            "straight up to widespread destruction. The highlighted row is the wind right now."
+            "straight up to widespread destruction."
     )
     OptionsSection(ctx.openMenu, ctx.pickers.wind())
 }
 
 @Composable
-private fun BeaufortTable(units: UnitFormat, currentMs: Float?) {
-    val current = currentMs?.let { beaufortOf(it).force }
-    val header = SheetText.note
+private fun BeaufortTable(units: UnitFormat) {
     val style = SheetText.row
+    val muted = style.copy(color = DetailColors.Muted)
 
     SectionTitle("Beaufort Scale")
     DetailCard(padding = 0.dp) {
-        BeaufortRow(null, {
-            Text("bft", style = header, modifier = Modifier.width(38.dp))
-            Text("Description", style = header, modifier = Modifier.weight(1f))
-            Text(units.wind.label, style = header, textAlign = TextAlign.End)
-        })
+        BeaufortRow {
+            Text("bft", style = style, modifier = Modifier.width(ForceWidth))
+            Text("Description", style = style, modifier = Modifier.weight(1f))
+            Text(units.wind.label, style = style, modifier = Modifier.width(RangeWidth))
+        }
         BeaufortScale.forEach { row ->
             val next = BeaufortScale.getOrNull(row.force + 1)
             fun limit(ms: Float) = UnitFormat.decimals(units.speedValue(ms), 1)
             val range = when {
-                next == null -> "${limit(row.fromMs)}+"
+                next == null -> "> ${limit(row.fromMs)}"
                 row.force == 0 -> "< ${limit(next.fromMs)}"
                 else -> "${limit(row.fromMs)} - ${limit(next.fromMs - 0.1f)}"
             }
-            val highlighted = row.force == current
             PixelDivider()
-            BeaufortRow(if (highlighted) DetailColors.CardRaised else null, {
-                PixelDot(Color(beaufortColor(row.force)))
-                Spacer(Modifier.width(6.dp))
-                Text("${row.force}", style = style, modifier = Modifier.width(22.dp))
-                Text(
-                    row.name,
-                    style = style.copy(
-                        color = if (highlighted) PixelWeatherPalette.TextPrimary else DetailColors.Muted
-                    ),
-                    modifier = Modifier.weight(1f).padding(end = 8.dp)
-                )
-                Text(range, style = style, textAlign = TextAlign.End, maxLines = 1)
-            })
+            BeaufortRow {
+                Row(Modifier.width(ForceWidth), verticalAlignment = Alignment.CenterVertically) {
+                    PixelDot(Color(beaufortColor(row.force)), 11.dp)
+                    Spacer(Modifier.width(5.dp))
+                    Text("${row.force}", style = style)
+                }
+                Text(row.name, style = muted, modifier = Modifier.weight(1f).padding(end = 8.dp))
+                Text(range, style = muted, maxLines = 1, modifier = Modifier.width(RangeWidth))
+            }
         }
     }
 }
 
+private val ForceWidth = 44.dp
+private val RangeWidth = 98.dp
+
 @Composable
-private fun BeaufortRow(
-    background: Color?,
-    content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit
-) {
+private fun BeaufortRow(content: @Composable RowScope.() -> Unit) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(if (background != null) Modifier.background(background) else Modifier)
-            .padding(horizontal = 16.dp, vertical = 9.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         content = content
     )
@@ -164,8 +158,8 @@ private fun BeaufortRow(
 
 private fun beaufortColor(force: Int): Long {
     val colors = longArrayOf(
-        0xFF35C4CF, 0xFF2FD0B4, 0xFF2ACB8E, 0xFF33C466, 0xFF45C13E, 0xFF86C132, 0xFFC4BC2A,
-        0xFFDDAE22, 0xFFE09A1C, 0xFFE27C16, 0xFFE55512, 0xFFE02A2F, 0xFFD3125A
+        0xFF2CBECB, 0xFF18CEB7, 0xFF0ECA80, 0xFF0FC54E, 0xFF2CC326, 0xFF87BA06, 0xFFC9B106,
+        0xFFD29F06, 0xFFD38A07, 0xFFD47605, 0xFFD73D0B, 0xFFD4142B, 0xFFD5004B
     )
     return colors[force.coerceIn(0, colors.size - 1)]
 }

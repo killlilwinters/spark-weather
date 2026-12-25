@@ -1,10 +1,13 @@
 package com.sparkweather.app.detail
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -33,7 +36,9 @@ import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sparkweather.core.designsystem.PixelTheme
@@ -52,8 +57,8 @@ private val HeadlineHeight = 78.dp
 // Each holds a few dp of headroom for markers above its top gridline
 private fun plotHeight(metric: DetailMetric) = when (metric) {
     // The toggle and its explanation follow, so this one is shorter
-    DetailMetric.CONDITIONS -> 184.dp
-    DetailMetric.PRECIPITATION -> 214.dp
+    DetailMetric.CONDITIONS -> 183.dp
+    DetailMetric.PRECIPITATION -> 215.dp
     else -> 247.dp
 }
 
@@ -124,7 +129,7 @@ internal fun HourlyScreen(
         textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
     )
-    PixelDivider()
+    Box(Modifier.padding(horizontal = SheetMargin)) { PixelDivider() }
 
     Box(Modifier.fillMaxWidth()) {
         HorizontalPager(
@@ -160,15 +165,15 @@ internal fun HourlyScreen(
     if (metric == DetailMetric.CONDITIONS) {
         SegmentedToggle(listOf("Actual", "Feels Like"), if (feelsLike) 1 else 0, { feelsLike = it == 1 })
         Footnote(
-            if (feelsLike) "What it feels like, once wind, humidity and sun are counted. Grey: actual."
-            else "The air temperature itself."
+            if (feelsLike) "How the air feels, once humidity, sun and wind are counted."
+            else "The actual temperature."
         )
     }
 
     val day = days.getOrNull(pager.settledPage) ?: return
     when (metric) {
         DetailMetric.CONDITIONS -> ConditionsSections(ctx, day)
-        DetailMetric.UV -> UvSections(ctx, day)
+        DetailMetric.UV -> UvSections(ctx, day, scrub)
         DetailMetric.WIND -> WindSections(ctx, day, windMap)
         DetailMetric.PRECIPITATION -> PrecipitationSections(ctx, day)
         DetailMetric.HUMIDITY -> HumiditySections(ctx, day)
@@ -224,57 +229,73 @@ private fun DayPage(
     }
 }
 
-/** The large figure. While scrubbing it follows the finger and its characters roll. */
+/** The large figure, which gives way to the reading under the finger while there is one. */
 @Composable
 private fun HeadlineBlock(page: HourlyPage, scrub: ScrubState) {
-    val index = scrub.index
-    val shown = if (index >= 0) page.scrubbed(index) else page.headline
-    Box(Modifier.fillMaxWidth().height(HeadlineHeight).padding(start = 20.dp, end = 20.dp, top = 10.dp)) {
-        Column(
-            modifier = Modifier.layout { measurable, constraints ->
-                val placeable = measurable.measure(constraints.copy(minWidth = 0))
-                layout(constraints.maxWidth, placeable.height) {
-                    val x = if (scrub.isActive) {
-                        val plot = constraints.maxWidth - ChartAxisWidth.toPx()
-                        (scrub.fraction * plot - placeable.width / 2f).roundToInt()
-                            .coerceIn(0, (constraints.maxWidth - placeable.width).coerceAtLeast(0))
-                    } else {
-                        0
-                    }
-                    placeable.place(x, 0)
-                }
-            }
-        ) {
+    Box(Modifier.fillMaxWidth().height(HeadlineHeight)) {
+        if (scrub.isActive) {
+            ScrubReadout(page.scrubbed(scrub.position), scrub, page.chart.axisWidth)
+            return@Box
+        }
+        val shown = page.headline
+        Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 9.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (index >= 0) {
-                    RollingText(withSmallUnit(shown.value), HeadlineStyle, Modifier.alignByBaseline())
-                } else {
-                    Text(
-                        withSmallUnit(shown.value),
-                        style = HeadlineStyle,
-                        maxLines = 1,
-                        modifier = Modifier.alignByBaseline()
-                    )
-                }
-                if (!shown.secondary.isNullOrEmpty()) {
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        shown.secondary,
-                        style = if (shown.secondaryIsLevel) {
-                            HeadlineStyle.copy(fontSize = 22.sp)
-                        } else {
-                            HeadlineStyle.copy(color = DetailColors.Muted)
-                        },
-                        maxLines = 1,
-                        modifier = Modifier.alignByBaseline()
-                    )
-                }
+                FigureText(shown, HeadlineStyle, rolls = false)
                 if (shown.icon != null) {
-                    Spacer(Modifier.width(8.dp))
-                    PixelWeatherIcon(kind = shown.icon, modifier = Modifier.size(28.dp))
+                    Spacer(Modifier.width(9.dp))
+                    PixelWeatherIcon(kind = shown.icon, modifier = Modifier.size(30.dp))
                 }
             }
             Text(shown.caption, style = SheetText.subtitle, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun RowScope.FigureText(figure: Headline, style: TextStyle, rolls: Boolean) {
+    if (rolls) {
+        RollingText(withSmallUnit(figure.value), style, Modifier.alignByBaseline())
+    } else {
+        Text(withSmallUnit(figure.value), style = style, maxLines = 1, modifier = Modifier.alignByBaseline())
+    }
+    if (figure.secondary.isNullOrEmpty()) return
+    Spacer(Modifier.width(9.dp))
+    Text(
+        figure.secondary,
+        style = if (figure.secondaryIsLevel) style.copy(fontSize = 22.sp) else style.copy(color = DetailColors.Muted),
+        maxLines = 1,
+        modifier = Modifier.alignByBaseline()
+    )
+}
+
+/**
+ * The time, the figure there and at most one line more, over the finger that asks for them. It stops
+ * at the sheet's margins instead of leaving with the finger.
+ */
+@Composable
+internal fun ScrubReadout(reading: Headline, scrub: ScrubState, axisWidth: Dp) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+        modifier = Modifier.fillMaxHeight().layout { measurable, constraints ->
+            val placeable = measurable.measure(constraints.copy(minWidth = 0))
+            val margin = SheetMargin.toPx()
+            layout(constraints.maxWidth, placeable.height) {
+                val plot = constraints.maxWidth - 2 * margin - axisWidth.toPx()
+                val last = (constraints.maxWidth - margin - placeable.width).coerceAtLeast(margin)
+                val x = (margin + scrub.fraction * plot - placeable.width / 2f).coerceIn(margin, last)
+                placeable.place(x.roundToInt(), 0)
+            }
+        }
+    ) {
+        Text(withSmallPeriod(reading.time.orEmpty()), style = SheetText.note, maxLines = 1)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            FigureText(reading, HeadlineStyle.copy(fontSize = 34.sp, lineHeight = 36.sp), rolls = true)
+        }
+        if (reading.caption.isNotEmpty()) {
+            Text(reading.caption, style = SheetText.note, maxLines = 1)
+        } else {
+            Spacer(Modifier.height(4.dp))
         }
     }
 }

@@ -33,16 +33,17 @@ internal fun SheetContext.airQualityPage(day: DetailDay): HourlyPage {
     val peak = day.hours.span { it.europeanAqi?.toFloat() }?.max?.value
     val shown = current?.europeanAqi?.toFloat() ?: peak
 
-    fun headline(value: Float?, caption: String) = Headline(
+    fun headline(value: Float?, caption: String, time: String? = null) = Headline(
         value = value?.roundToInt()?.toString() ?: NO_VALUE,
         secondary = value?.let { aqiCategory(it.roundToInt()) },
         caption = caption,
-        secondaryIsLevel = true
+        secondaryIsLevel = true,
+        time = time
     )
 
     return HourlyPage(
         headline = headline(shown, if (current?.europeanAqi != null) "Now, European AQI" else "Peak, European AQI"),
-        scrubbed = { i -> headline(day.hours.getOrNull(i)?.europeanAqi?.toFloat(), timeAt(day, i)) },
+        scrubbed = { at -> headline(curveAt(values, at).takeIf { !it.isNaN() }, "", timeAt(day, at)) },
         chart = ChartSpec(
             slots = day.hours.size.coerceAtLeast(1),
             min = 0f,

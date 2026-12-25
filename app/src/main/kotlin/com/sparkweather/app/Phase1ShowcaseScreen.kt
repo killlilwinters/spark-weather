@@ -507,6 +507,9 @@ fun Phase1ShowcaseScreen(
                                     onAveragesShown = { detailStore.requestClimate(snap.location) },
                                     averagesKey = snap.location to snap.fetchedAtEpochMs,
                                     todayHighC = snap.current.highC.toFloat().takeIf { snap.fetchedAtEpochMs > 0L },
+                                    zone = remember(snap.location.timezoneId) {
+                                        runCatching { ZoneId.of(snap.location.timezoneId) }.getOrDefault(ZoneId.systemDefault())
+                                    },
                                     isSouthernHemisphere = loc.latitude < 0.0,
                                     onOpenDetail = { openDetail = DetailRequest(it) }
                                 )

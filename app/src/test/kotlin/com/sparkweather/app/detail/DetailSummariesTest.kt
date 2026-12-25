@@ -60,23 +60,35 @@ class DetailSummariesTest {
         val day = fullDay()
         val text = summaries.temperature(day, day.hours[1])
         assertEquals(
-            "It's 0° now and cloudy. It feels colder, about -4°. Today's temperature runs from -1° to 2°. " +
-                "It will feel like -4° to -1°.",
+            "0° now and cloudy. Wind is making it feel colder, about -4°. " +
+                "Today's temperature range is from -1° to 2° and feels like -4° to -1°.",
             text
         )
     }
 
     @Test
-    fun temperatureForAnotherDayNamesTheWarmestHour() {
-        val text = summaries.temperature(fullDay(offset = 1), null)
-        assertTrue(text, text.startsWith("Tomorrow's temperature runs from -1° to 2°, warmest around 14:00."))
+    fun temperatureForAnotherDayNamesItsHoursAndTheFeel() {
+        assertEquals(
+            "Saturday's low will be -1° between 04:00 and 05:00, and the high will be 2° between 14:00 and 15:00. " +
+                "The temperature range will feel like -4° to -1°. Wind will make it feel colder than the actual temperature.",
+            summaries.temperature(fullDay(offset = 1), null)
+        )
+    }
+
+    @Test
+    fun outlookNamesTheNextChangeOrThatThereIsNone() {
+        val day = fullDay()
+        val same = List(12) { hour(it + 2) { copy(icon = HourlyIconKind.CLOUDY) } }
+        assertTrue(summaries.temperature(day, day.hours[1], same).contains("Cloudy conditions tonight, continuing through the morning."))
+        val snow = same.take(3) + hour(5) { copy(icon = HourlyIconKind.SNOW) }
+        assertTrue(summaries.temperature(day, day.hours[1], snow).contains("Snow expected around 05:00."))
     }
 
     @Test
     fun yesterdayIsInThePastTense() {
         val text = summaries.temperature(fullDay(offset = -1), null)
-        assertTrue(text, text.contains("Yesterday's temperature ran from"))
-        assertTrue(text, text.contains("It felt like"))
+        assertTrue(text, text.contains("Yesterday's low was -1°"))
+        assertTrue(text, text.contains("The temperature range felt like"))
     }
 
     @Test
@@ -86,8 +98,8 @@ class DetailSummariesTest {
         assertEquals("Precipitation data isn't available for this day.", summaries.precipitation(empty, null, null, true))
         assertEquals("Wind data isn't available for this day.", summaries.wind(empty, null))
         assertEquals("UV data isn't available for this day.", summaries.uv(empty))
-        assertEquals("Humidity data isn't available for this day.", summaries.humidity(empty, null))
-        assertEquals("Visibility data isn't available for this day.", summaries.visibility(empty, null))
+        assertEquals("Humidity data isn't available for this day.", summaries.humidity(empty))
+        assertEquals("Visibility data isn't available for this day.", summaries.visibility(empty))
         assertEquals("Pressure data isn't available for this day.", summaries.pressure(empty, null))
         assertEquals("There's no air quality forecast for this day.", summaries.airQuality(empty, null))
     }
@@ -96,45 +108,48 @@ class DetailSummariesTest {
     fun aCurrentHourWithNoValuesAddsNothing() {
         val day = fullDay()
         val blank = hour(0)
-        assertEquals(summaries.wind(day, null).substringBefore(" The wind"), summaries.wind(day, blank))
-        assertFalse(summaries.humidity(day, blank).contains("right now"))
+        assertEquals(summaries.wind(day, null), summaries.wind(day, blank))
+        assertEquals(summaries.pressure(day, null), summaries.pressure(day, blank))
     }
 
     @Test
     fun missingValuesDropOnlyTheirOwnClause() {
         val day = day(hours = List(24) { hour(it) { copy(windMs = 3f) } })
-        assertEquals("Today's wind speeds are steady at 3 m/s.", summaries.wind(day, null))
+        assertEquals("Today, wind speeds are 3 m/s.", summaries.wind(day, null))
     }
 
     @Test
     fun precipitationCombinesPastDayAndOutlook() {
         val day = fullDay().copy(precipMm = 1.4f)
         assertEquals(
-            "3 mm of precipitation fell in the past 24 hours. Today totals 1 mm of precipitation. " +
-                "Expect less than 1 mm over the next 24 hours.",
+            "There has been 3 mm of precipitation in the last 24 hours. Today's total precipitation will be 1 mm. " +
+                "In the next 24 hours, expect less than 1 mm of precipitation.",
             summaries.precipitation(day, 3f, 0.4f, isToday = true)
         )
     }
 
     @Test
     fun traceAmountsReadAsLessThanAndDryReadsDry() {
-        assertEquals("Today looks dry.", summaries.precipitation(fullDay(), null, null, isToday = true))
+        assertEquals("Today will be dry.", summaries.precipitation(fullDay(), null, null, isToday = true))
         val trace = summaries.precipitation(fullDay(), 0.2f, null, isToday = true)
-        assertTrue(trace, trace.startsWith("Less than 1 mm of precipitation fell"))
+        assertTrue(trace, trace.startsWith("There has been less than 1 mm of precipitation in the last 24 hours."))
     }
 
     @Test
     fun snowIsMentionedWithItsDepth() {
         val day = day(offset = 3, hours = List(24) { hour(it) { copy(precipMm = 0.5f, snowCm = 0.25f) } })
         val text = summaries.precipitation(day, null, null, isToday = false)
-        assertTrue(text, text.endsWith("should bring 12 mm of precipitation, including 6.0 cm of snow."))
+        assertEquals(
+            "Monday's total precipitation will include 6 cm of snowfall with a total of 12 mm of liquid equivalent precipitation.",
+            text
+        )
     }
 
     @Test
     fun windNamesDirectionSpeedAndGusts() {
         val day = fullDay()
         assertEquals(
-            "Wind is 4 m/s from the east-southeast right now. Today's wind speeds are 4 to 5 m/s, " +
+            "Wind is currently 4 m/s from the east-southeast. Today, wind speeds are 4 to 5 m/s, " +
                 "with gusts up to 9 m/s.",
             summaries.wind(day, day.hours[0])
         )
@@ -150,7 +165,7 @@ class DetailSummariesTest {
     fun temperaturesFollowFahrenheit() {
         val fahrenheit = DetailSummaries(UnitFormat(useFahrenheit = true), zone, is24Hour = false)
         val text = fahrenheit.temperature(fullDay(offset = 2), null)
-        assertTrue(text, text.contains("from 30° to 36°, warmest around 2 PM."))
+        assertTrue(text, text.startsWith("Sunday's low will be 30° between 4 AM and 5 AM, and the high will be 36° between 2 PM and 3 PM."))
     }
 
     @Test
@@ -167,14 +182,15 @@ class DetailSummariesTest {
     fun pressureReportsTheTrend() {
         val day = fullDay()
         val text = summaries.pressure(day, day.hours[10])
-        assertTrue(text, text.startsWith("Pressure is 1019 hPa now and falling."))
+        assertTrue(text, text.startsWith("Pressure is currently 1\u2009019 hPa and falling. Today, the average pressure will be"))
     }
 
     @Test
     fun comparisonHandlesAMissingYesterday() {
         assertEquals("There's no data from yesterday to compare with.", summaries.comparison("The peak", 1f, null, 1f))
-        assertEquals("The peak today is about the same as yesterday.", summaries.comparison("The peak", 1.4f, 1f, 1f))
+        assertEquals("The peak today is similar to yesterday.", summaries.comparison("The peak", 1.4f, 1f, 1f))
         assertEquals("The peak today is higher than yesterday.", summaries.comparison("The peak", 3f, 1f, 1f))
+        assertEquals("The peak today is stronger than yesterday.", summaries.comparison("The peak", 3f, 1f, 1f, more = "stronger"))
         assertEquals("The peak today is lower than yesterday.", summaries.comparison("The peak", 0f, 1f, 1f))
     }
 
@@ -186,9 +202,33 @@ class DetailSummariesTest {
             last30DaysMm = emptyList(), average30DaysMm = emptyList(), months = emptyList()
         )
         val temperature = summaries.averageTemperature(normals, null)
-        assertTrue(temperature, temperature.startsWith("For 25 December, temperatures usually fall between -14° and 3°"))
+        assertTrue(temperature, temperature.startsWith("For 25 December, the normal temperature range is -14° to 3°, and the average high is -1°."))
         assertFalse(temperature.contains("Today's high"))
         assertEquals("Precipitation history isn't available.", summaries.averagePrecipitation(normals))
+    }
+
+    @Test
+    fun averagePrecipitationNamesItsThirtyDays() {
+        val normals = ClimateNormals(
+            locationId = "x", date = "2026-12-25", firstYear = 1970, lastYear = 2025,
+            avgHighC = -1f, avgLowC = -6f, normalLowC = -14f, normalHighC = 3f,
+            last30DaysMm = List(31) { it * 33f / 30 }, average30DaysMm = List(31) { it * 42f / 30 }, months = emptyList()
+        )
+        assertEquals(
+            "Historically, the average total precipitation for 25 November through 25 December is 42 mm. " +
+                "Today, the total for the last 30 days is 33 mm.",
+            summaries.averagePrecipitation(normals)
+        )
+    }
+
+    @Test
+    fun humidityAndVisibilityReadTheWholeDay() {
+        assertEquals("Today, the average humidity is 90%. The dew point is -1°.", summaries.humidity(fullDay()))
+        assertEquals(
+            "On Saturday, the lowest visibility will be perfectly clear at 24 km, and the highest will be " +
+                "perfectly clear at 24 km.",
+            summaries.visibility(fullDay(offset = 1))
+        )
     }
 
     @Test

@@ -27,6 +27,13 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
+/** Whether the next thing the sun does is set. */
+internal fun SunDetails.isUpAt(epochSec: Long): Boolean {
+    val rise = sunriseEpochSec ?: return false
+    val set = sunsetEpochSec ?: return false
+    return epochSec in rise until set
+}
+
 /** The sun's path today, the light times and how sunrise and sunset move over the year. */
 @Composable
 internal fun SunScreen(sun: SunDetails, summaries: DetailSummaries, is24Hour: Boolean, nowSec: Long) {
@@ -38,26 +45,24 @@ internal fun SunScreen(sun: SunDetails, summaries: DetailSummaries, is24Hour: Bo
     val now = ((nowSec - dayStart) / daySpan).takeIf { it >= 0f && it < 1f }
     val rise = sun.sunriseEpochSec
     val set = sun.sunsetEpochSec
-    val showSunset = rise != null && set != null && nowSec in rise until set
+    val showSunset = sun.isUpAt(nowSec)
 
     val scrub = remember { ScrubState() }
-    val index = scrub.index
+    val heights = remember(sun) { FloatArray(sun.curve.size) { sun.curve[it].elevationDeg } }
     val headline: String
     val caption: String
-    if (index >= 0) {
-        val point = sun.curve[index.coerceAtMost(sun.curve.lastIndex)]
-        headline = summaries.time(point.epochSec)
-        val side = if (point.elevationDeg >= 0f) "above" else "below"
-        caption = "Sun ${abs(point.elevationDeg.roundToInt())}° $side the horizon"
+    if (scrub.isActive) {
+        headline = summaries.time(dayStart + (scrub.position / (heights.size - 1) * daySpan).toLong())
+        val height = curveAt(heights, scrub.position)
+        val side = if (height >= 0f) "above" else "below"
+        caption = "Sun ${abs(height.roundToInt())}° $side the horizon"
     } else {
         headline = when (sun.state) {
             SunDayState.POLAR_DAY -> "Sun stays up"
             SunDayState.POLAR_NIGHT -> "No sunrise"
             SunDayState.NORMAL -> time(if (showSunset) set else rise)
         }
-        val daylight = "Total daylight: ${duration(sun.daylightSec)}"
-        // The sheet is titled for the sunrise, so only a sunset needs naming
-        caption = if (showSunset && sun.state == SunDayState.NORMAL) "Sunset · $daylight" else daylight
+        caption = "Total daylight: ${duration(sun.daylightSec)}"
     }
     val event = if (showSunset) "Sunset" else "Sunrise"
 
@@ -65,16 +70,16 @@ internal fun SunScreen(sun: SunDetails, summaries: DetailSummaries, is24Hour: Bo
         Modifier
             .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 14.dp)
             .semantics(mergeDescendants = true) {
-                if (index < 0 && sun.state == SunDayState.NORMAL) contentDescription = "$event at $headline. $caption"
+                if (!scrub.isActive && sun.state == SunDayState.NORMAL) contentDescription = "$event at $headline. $caption"
             }
     ) {
         Text(withSmallUnit(headline), style = HeadlineStyle.copy(fontSize = 36.sp, lineHeight = 42.sp))
-        Text(caption, style = SheetText.subtitle, maxLines = 1)
+        Text(withSmallPeriods(caption), style = SheetText.subtitle, maxLines = 1)
     }
 
     val spec = remember(sun, is24Hour, nowSec / 60) {
         val slots = sun.curve.size - 1
-        val values = FloatArray(sun.curve.size) { sun.curve[it].elevationDeg }
+        val values = heights
         val peak = (values.maxOrNull() ?: 0f).coerceAtLeast(1f)
         fun elevation(slot: Float): Float {
             val from = slot.toInt().coerceIn(0, values.lastIndex)
@@ -115,12 +120,13 @@ internal fun SunScreen(sun: SunDetails, summaries: DetailSummaries, is24Hour: Bo
             },
             baseline = 0f,
             skyAbove = 0f,
-            hasAxis = false,
+            axisWidth = 0.dp,
+            framed = true,
             markers = listOfNotNull(
-                sun.firstLightEpochSec?.let { marker(it, MarkerKind.DOT) },
-                sun.lastLightEpochSec?.let { marker(it, MarkerKind.DOT) },
                 now?.let { marker(dayStart + (it * daySpan).toLong(), MarkerKind.SUN) }
-            )
+            ) + Twilights.flatMap { (depth, color) ->
+                crossings(values, depth).map { ChartMarker(it, depth, kind = MarkerKind.DOT, color = color) }
+            }
         )
     }
 
@@ -145,35 +151,48 @@ internal fun SunScreen(sun: SunDetails, summaries: DetailSummaries, is24Hour: Bo
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(label, style = SheetText.row, modifier = Modifier.weight(1f))
-                Text(withSmallPeriod(value), style = SheetText.row.copy(color = DetailColors.Muted))
+                Text(withSmallPeriods(value), style = SheetText.row.copy(color = DetailColors.Muted))
             }
         }
     }
 
-    SectionTitle(
-        "Sunrise and Sunset Averages",
-        "Longest daylight: ${duration(sun.longestDaylightSec)} on " +
-            LocalDate.parse(sun.longestDaylightDate).format(DateTimeFormatter.ofPattern("d MMM", Locale.US))
-    )
+    Column(Modifier.padding(start = HeadingInset, end = SheetMargin, top = 28.dp, bottom = 12.dp)) {
+        Text("Sunrise and Sunset Averages", style = SheetText.heading)
+        Text(
+            withSmallPeriods(
+                "Longest daylight: ${duration(sun.longestDaylightSec)} ${shortDate(sun.longestDaylightDate)}"
+            ),
+            style = SheetText.subtitle
+        )
+    }
+    // From the earliest sunrise of the year to the latest sunset
+    val earliest = sun.months.mapNotNull { it.avgSunriseMinute }.minOrNull() ?: 0
+    val latest = sun.months.mapNotNull { it.avgSunsetMinute }.maxOrNull()?.takeIf { it > earliest } ?: 1440
     DetailCard(padding = 0.dp) {
         sun.months.forEachIndexed { i, month ->
             if (i > 0) RowRule()
-            MonthRow(month, is24Hour)
+            MonthRow(month, earliest, latest, is24Hour)
         }
     }
-    TextSection(
-        "About Sunrise and Sunset",
-        "Sunrise and sunset are when the top of the sun crosses a level horizon. First and last light " +
-            "mark when the sky is bright enough to see outdoors without lamps, with the sun 6° below " +
-            "the horizon. Hills and buildings around you can shift what you see."
-    )
+}
+
+/** How far the sun is below the horizon at the end of each twilight, with the dot that marks it. */
+private val Twilights = listOf(-6f to 0xFFAFAFB3.toInt(), -12f to 0xFF8E8E92.toInt(), -18f to 0xFF6E6E72.toInt())
+
+/** Where [values] pass through [level], in slots. */
+internal fun crossings(values: FloatArray, level: Float): List<Float> = buildList {
+    for (i in 0 until values.lastIndex) {
+        val from = values[i] - level
+        val to = values[i + 1] - level
+        if (from != to && from * to <= 0f && to != 0f) add(i + from / (from - to))
+    }
 }
 
 /** The elevation of the sun's centre when its top edge meets the horizon. */
 private const val HORIZON_DEG = -0.833f
 
 @Composable
-private fun MonthRow(month: MonthSunTimes, is24Hour: Boolean) {
+private fun MonthRow(month: MonthSunTimes, earliest: Int, latest: Int, is24Hour: Boolean) {
     val style = SheetText.row.copy(color = DetailColors.Muted)
     fun clock(minute: Int?): String {
         if (minute == null) return NO_VALUE
@@ -215,7 +234,8 @@ private fun MonthRow(month: MonthSunTimes, is24Hour: Boolean) {
             RowBar(Modifier.weight(1f)) {
                 if (from != null && to != null) {
                     // A sunset after midnight runs to the right edge
-                    span(from / 1440f, (if (to > from) to else 1440) / 1440f, DetailColors.Accent)
+                    val whole = (latest - earliest).toFloat()
+                    span((from - earliest) / whole, ((if (to > from) to else latest) - earliest) / whole, DetailColors.Accent)
                 }
             }
             Text(
@@ -231,5 +251,5 @@ private fun MonthRow(month: MonthSunTimes, is24Hour: Boolean) {
 
 private fun duration(seconds: Long): String {
     val minutes = (seconds + 30) / 60
-    return "${minutes / 60} h ${minutes % 60} min"
+    return "${minutes / 60}HR ${minutes % 60}MIN"
 }

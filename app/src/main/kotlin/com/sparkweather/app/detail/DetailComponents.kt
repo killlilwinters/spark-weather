@@ -47,12 +47,27 @@ import com.sparkweather.core.designsystem.PixelWeatherPalette
 import com.sparkweather.core.shaders.PixelLiquidGlassToggle
 
 @Composable
-internal fun SectionTitle(text: String, subtitle: String? = null, inset: Dp = HeadingInset) {
-    Column(modifier = Modifier.padding(start = inset, end = SheetMargin, top = 28.dp, bottom = 12.dp)) {
-        Text(text = text, style = SheetText.heading)
-        if (subtitle != null) {
+internal fun SectionTitle(text: String) {
+    Text(
+        text = text,
+        style = SheetText.heading,
+        modifier = Modifier.padding(start = HeadingInset, end = SheetMargin, top = 28.dp, bottom = 12.dp)
+    )
+}
+
+/** The name of a chart and a grey line about it, which give way to a [reading] under the finger. */
+@Composable
+internal fun ChartTitle(text: String, subtitle: String, reading: (@Composable () -> Unit)?) {
+    Box(Modifier.fillMaxWidth().padding(top = 16.dp)) {
+        Column(
+            Modifier
+                .padding(start = SheetMargin + 4.dp, end = SheetMargin, top = 12.dp, bottom = 12.dp)
+                .visibleWhen { reading == null }
+        ) {
+            Text(text = text, style = SheetText.heading.copy(fontSize = 19.sp, lineHeight = 24.sp))
             Text(text = subtitle, style = SheetText.subtitle)
         }
+        if (reading != null) Box(Modifier.matchParentSize()) { reading() }
     }
 }
 
@@ -77,7 +92,7 @@ internal fun DetailCard(
 internal fun TextSection(title: String, text: String) {
     SectionTitle(title)
     DetailCard {
-        Text(text = text, style = SheetText.body.copy(color = PixelWeatherPalette.TextPrimary))
+        Text(text = withSmallPeriods(text), style = SheetText.body.copy(color = PixelWeatherPalette.TextPrimary))
     }
 }
 
@@ -86,7 +101,7 @@ internal fun Footnote(text: String) {
     Text(
         text = text,
         style = SheetText.note,
-        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
+        modifier = Modifier.padding(start = SheetMargin + 5.dp, end = SheetMargin + 8.dp, top = 10.dp)
     )
 }
 

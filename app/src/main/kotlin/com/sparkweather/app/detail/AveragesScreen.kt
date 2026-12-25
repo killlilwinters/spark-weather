@@ -1,5 +1,6 @@
 package com.sparkweather.app.detail
 
+import com.sparkweather.core.designsystem.PixelWeatherPalette
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -91,36 +92,45 @@ private fun TemperatureAverages(
             slots = slots,
             min = axis.min,
             max = top,
-            band = ChartBand(low, high, ChartFill(intArrayOf(0xB03B7C99.toInt(), 0xD01F4E82.toInt()))),
+            band = ChartBand(low, high, ChartFill(
+                    // The colours of the temperatures themselves, dimmed onto the sheet
+                    IntArray(9) {
+                        val shown = top + (axis.min - top) * it / 8f
+                        withAlpha(temperatureColor(if (units.useFahrenheit) (shown - 32f) * 5f / 9f else shown), 0x73)
+                    },
+                    absolute = true
+                )),
             lines = listOf(ChartLine(line, solid(TODAY_LINE.toLong()))),
             // The top edge is the frame's own line
             yTicks = Axis(axis.min, top, axis.step).ticks { "${it.roundToInt()}°" }.dropLast(1),
             xTicks = if (ctx != null && today != null) ctx.xTicks(today) else emptyList(),
             markers = listOfNotNull(peak?.let { ChartMarker(it.toFloat(), line[it], color = TODAY_LINE) }),
-            axisRule = true,
+            framed = true,
             figures = listOf(ChartFigure("Today's High", units.temp(todayHighC)))
         )
     }
 
-    val index = scrub.index
     BigFigure(
+        scrub = scrub,
+        reading = {
+            val local = today?.hours?.getOrNull(scrub.position.toInt())
+                ?.let { hour -> ctx?.let { hour.localHour(it.zone) } } ?: scrub.position.toInt()
+            val hourly = normals.hourlyP10C.size == 24 && normals.hourlyP90C.size == 24
+            val low = if (hourly) normals.hourlyP10C[local % 24] else normals.normalLowC
+            val high = if (hourly) normals.hourlyP90C[local % 24] else normals.normalHighC
+            val value = curveAt(spec.lines.first().values, scrub.position)
+            Headline(
+                value = if (value.isNaN()) NO_VALUE else "${value.roundToInt()}°",
+                caption = "Normal range: ${units.temp(low)} to ${units.temp(high)}",
+                time = if (ctx != null && today != null) ctx.timeAt(today, scrub.position) else ""
+            )
+        },
         value = when {
             delta == null -> NO_VALUE
             delta == 0 -> "Right on average"
             else -> "${if (delta > 0) "+" else "−"}${abs(delta)}° ${if (delta > 0) "above" else "below"} average"
         },
-        caption = if (index >= 0 && ctx != null && today != null) {
-            val hour = today.hours.getOrNull(index)
-            val local = hour?.localHour(ctx.zone) ?: index
-            val normal = if (normals.hourlyP10C.size == 24 && normals.hourlyP90C.size == 24) {
-                "${units.temp(normals.hourlyP10C[local])} to ${units.temp(normals.hourlyP90C[local])}"
-            } else {
-                "${units.temp(normals.normalLowC)} to ${units.temp(normals.normalHighC)}"
-            }
-            "${ctx.timeAt(today, index)}: ${units.temp(hour?.tempC)}, normal $normal"
-        } else {
-            "Average high: ${units.temp(normals.avgHighC)}"
-        }
+        caption = "Average high: ${units.temp(normals.avgHighC)}"
     )
     FramedChart {
         PixelChart(
@@ -132,7 +142,7 @@ private fun TemperatureAverages(
     }
     Legend(
         Color(TODAY_LINE) to "Today",
-        Color(0xFF2F6590) to "Normal range (${units.temp(normals.normalLowC)} to ${units.temp(normals.normalHighC)})"
+        Color(0xFF2F6690) to "Normal Range (${units.temp(normals.normalLowC)} to ${units.temp(normals.normalHighC)})"
     )
 
     TextSection("Summary", summaries.averageTemperature(normals, todayHighC))
@@ -141,6 +151,7 @@ private fun TemperatureAverages(
     DetailCard(padding = 0.dp) {
         val from = normals.months.minOfOrNull { it.avgLowC } ?: 0f
         val to = normals.months.maxOfOrNull { it.avgHighC } ?: 1f
+        MonthSentence(summaries.monthlyTemperature(normals))
         normals.months.forEachIndexed { i, month ->
             if (i > 0) RowRule()
             Box(Modifier.padding(horizontal = 16.dp)) {
@@ -150,7 +161,6 @@ private fun TemperatureAverages(
                     from = from,
                     to = to,
                     units = units,
-                    color = Color(temperatureColor(month.avgHighC)),
                     labelWidth = MonthWidth,
                     height = SheetRowHeight
                 )
@@ -172,7 +182,7 @@ private fun TemperatureAverages(
         }
     )
     TextSection(
-        "About Averages",
+        "About Average Temperatures",
         "The average high is the typical warmest temperature for this date over " +
             "${normals.firstYear}–${normals.lastYear}. Monthly figures average every day's low and high " +
             "in that month over the same years. They come from reanalysis of past weather, not from a " +
@@ -186,66 +196,83 @@ private fun PrecipitationAverages(normals: ClimateNormals, units: UnitFormat, su
     val average = normals.average30DaysMm.lastOrNull()
     val hasRecent = normals.last30DaysMm.isNotEmpty()
     val scrub = remember { ScrubState() }
-    val days = maxOf(normals.last30DaysMm.size, normals.average30DaysMm.size)
+    val usualDays = remember(normals) { normals.average30DaysMm + normals.averageAheadMm }
+    val today = maxOf(normals.last30DaysMm.size, normals.average30DaysMm.size) - 1
+    val days = maxOf(today + 1, usualDays.size)
     val spec = remember(normals, units) {
         val slots = (days - 1).coerceAtLeast(1)
         fun series(values: List<Float>) =
             FloatArray(slots + 1) { i -> values.getOrNull(i)?.let(units::precipValue) ?: Float.NaN }
         val so = series(normals.last30DaysMm)
-        val usual = series(normals.average30DaysMm)
+        val usual = series(usualDays)
         val top = finiteRange(so, usual)?.second ?: 0f
         val minStep = units.precipValue(5f)
-        // Headroom for the two figures written along the top
-        val axis = niceAxis(0f, maxOf(top * 1.4f, minStep * 4), count = 4, minStep = minStep)
+        val axis = niceAxis(0f, maxOf(top * 1.05f, minStep * 3), count = 3, minStep = minStep)
         ChartSpec(
             slots = slots,
             min = 0f,
-            max = axis.max,
+            // Headroom for the two figures written along the top
+            max = axis.max + axis.step * 0.85f,
             lines = listOf(
-                ChartLine(usual, solid(0xFF8C97A6), width = 3.5f, dashed = true),
-                ChartLine(so, solid(0xFF45D6F7), width = 3.5f)
+                ChartLine(usual, solid(0xFF656569), width = 3f, dashed = true, smooth = false),
+                ChartLine(so, solid(0xFF41D7FA), width = 3f, smooth = false)
             ),
             yTicks = axis.ticks {
-                if (axis.step < 1f) UnitFormat.decimals(it, 1) else it.roundToInt().toString()
+                val label = if (axis.step < 1f) UnitFormat.decimals(it, 1) else it.roundToInt().toString()
+                if (it == 0f) "0 ${units.precip.label}" else label
             },
-            xTicks = listOf(ChartTick(0f, "30 days ago"), ChartTick(slots * 0.82f, "Today")),
-            markers = listOfNotNull(
-                so.indexOfLast { !it.isNaN() }.takeIf { it >= 0 }?.let { ChartMarker(it.toFloat(), so[it]) }
+            xTicks = listOf(
+                ChartTick(0f, "30d ago"),
+                ChartTick(today / 3f, ""),
+                ChartTick(today * 2 / 3f, ""),
+                ChartTick(today.toFloat(), "Today", strong = true)
             ),
-            axisRule = true,
+            markers = listOfNotNull(
+                usual.getOrNull(today)?.takeIf { !it.isNaN() }
+                    ?.let { ChartMarker(today.toFloat(), it, kind = MarkerKind.PIN, color = 0xFF77777B.toInt()) },
+                so.indexOfLast { !it.isNaN() }.takeIf { it >= 0 }
+                    ?.let { ChartMarker(it.toFloat(), so[it], kind = MarkerKind.PIN) }
+            ),
+            dayRule = today.toFloat(),
+            framed = true,
+            axisWidth = 46.dp,
             figures = listOfNotNull(
                 ChartFigure(null, units.precipAmount(average), muted = true),
                 actual?.let { ChartFigure(null, units.precipAmount(it), atEnd = true) }
             )
         )
     }
-    val index = scrub.index
     BigFigure(
+        scrub = scrub,
+        reading = {
+            val index = scrub.position.roundToInt()
+            Headline(
+                value = units.precipAmount(normals.last30DaysMm.getOrNull(index)),
+                caption = "Average: ${units.precipAmount(usualDays.getOrNull(index))}",
+                time = when (val ago = today - index) {
+                    0 -> "Today"
+                    1 -> "Yesterday"
+                    -1 -> "Tomorrow"
+                    else -> if (ago > 0) "$ago days ago" else "In ${-ago} days"
+                }
+            )
+        },
         value = if (actual == null || average == null) {
             NO_VALUE
         } else {
             val diff = units.precipDifference(actual, average)
-            val amount = units.precipAmount(abs(diff))
             when {
                 abs(diff) < 1f -> "Close to average"
-                diff > 0 -> "$amount above average"
-                else -> "$amount below average"
+                else -> "${if (diff > 0) "+" else "−"}${units.precipAmount(abs(diff))} from average"
             }
         },
-        caption = if (index >= 0) {
-            val ago = days - 1 - index
-            val label = if (ago <= 0) "Today" else if (ago == 1) "Yesterday" else "$ago days ago"
-            "$label: ${units.precipAmount(normals.last30DaysMm.getOrNull(index))}, " +
-                "usually ${units.precipAmount(normals.average30DaysMm.getOrNull(index))}"
-        } else {
-            "30-day average: ${units.precipAmount(average)}"
-        }
+        caption = "30-day average: ${units.precipAmount(average)}"
     )
     FramedChart {
         PixelChart(
             spec,
             scrub,
-            plotHeight = 240.dp,
+            plotHeight = 272.dp,
             description = "Rain and snow added up over 30 days. Last 30 days ${units.precipAmount(actual)}, " +
                 "average ${units.precipAmount(average)}."
         )
@@ -253,9 +280,9 @@ private fun PrecipitationAverages(normals: ClimateNormals, units: UnitFormat, su
 
 
     if (hasRecent) {
-        Legend(Color(0xFF45D6F7) to "Last 30 days", Color(0xFF8C97A6) to "Average")
+        Legend(Color(0xFF41D7FA) to "Last 30 days", Color(0xFF4A4A4E) to "Average")
     } else {
-        Legend(Color(0xFF8C97A6) to "Average")
+        Legend(Color(0xFF4A4A4E) to "Average")
         Footnote("Recent rain and snow couldn't be loaded, so only the average is drawn.")
     }
 
@@ -264,6 +291,7 @@ private fun PrecipitationAverages(normals: ClimateNormals, units: UnitFormat, su
     SectionTitle("Monthly Averages")
     DetailCard(padding = 0.dp) {
         val most = normals.months.maxOfOrNull { it.avgPrecipMm }?.coerceAtLeast(1f) ?: 1f
+        MonthSentence(summaries.monthlyPrecipitation(normals))
         normals.months.forEachIndexed { i, month ->
             if (i > 0) RowRule()
             AmountRow(monthName(month.month), month.avgPrecipMm / most, units.precipAmount(month.avgPrecipMm))
@@ -297,13 +325,28 @@ private fun AmountRow(label: String, fraction: Float, value: String) {
 }
 
 @Composable
-private fun BigFigure(value: String, caption: String) {
-    Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 10.dp)) {
-        Text(
-            withSmallUnit(value),
-            style = PixelTheme.typography.metricValueLarge.copy(fontSize = 23.sp, lineHeight = 28.sp)
-        )
-        Text(caption, style = SheetText.subtitle, maxLines = 1)
+private fun MonthSentence(text: String?) {
+    if (text == null) return
+    Text(
+        text,
+        style = SheetText.body.copy(color = PixelWeatherPalette.TextPrimary),
+        modifier = Modifier.padding(16.dp)
+    )
+    RowRule()
+}
+
+/** What the chart says, which gives way to the [reading] under the finger while there is one. */
+@Composable
+private fun BigFigure(scrub: ScrubState, reading: () -> Headline, value: String, caption: String) {
+    Box(Modifier.fillMaxWidth().padding(top = 6.dp).height(78.dp)) {
+        if (scrub.isActive) {
+            ScrubReadout(reading(), scrub, 40.dp)
+            return@Box
+        }
+        Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp)) {
+            Text(value, style = PixelTheme.typography.metricValueLarge.copy(fontSize = 23.sp, lineHeight = 28.sp))
+            Text(caption, style = SheetText.subtitle, maxLines = 1)
+        }
     }
 }
 
@@ -317,15 +360,14 @@ private fun FramedChart(chart: @Composable () -> Unit) {
 @Composable
 private fun Legend(vararg entries: Pair<Color, String>) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(32.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = SheetMargin + 8.dp, end = SheetMargin, top = 10.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         entries.forEachIndexed { i, (color, label) ->
             // The last takes what is left, so a short first entry never makes it wrap
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = if (i == entries.lastIndex) Modifier.weight(1f) else Modifier
+                modifier = Modifier.weight(if (i == entries.lastIndex) 0.64f else 0.36f)
             ) {
                 PixelDot(color, 12.dp)
                 Spacer(Modifier.width(7.dp))
@@ -335,7 +377,7 @@ private fun Legend(vararg entries: Pair<Color, String>) {
     }
 }
 
-private const val TODAY_LINE = 0xFF62D0F0.toInt()
+private const val TODAY_LINE = 0xFF5CCDED.toInt()
 
 private fun monthName(month: Int): String =
     Month.of(month.coerceIn(1, 12)).getDisplayName(TextStyle.SHORT, Locale.US)

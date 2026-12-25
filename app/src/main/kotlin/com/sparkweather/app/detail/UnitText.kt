@@ -5,6 +5,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.em
+import java.util.Locale
 
 /** A unit is set this much smaller than its number. */
 private val UnitSize = 0.68.em
@@ -29,6 +30,23 @@ private fun annotate(parts: Pair<String, String>): AnnotatedString = buildAnnota
 
 /** [text] with its measuring unit, AM or PM set small. */
 internal fun withSmallUnit(text: String): AnnotatedString = annotate(splitUnit(text))
+
+/** A sentence with every AM and PM, and the units of a duration, set small. */
+internal fun withSmallPeriods(text: String): AnnotatedString = buildAnnotatedString {
+    var from = 0
+    for (match in PeriodInText.findAll(text)) {
+        append(text, from, match.range.first)
+        withStyle(SpanStyle(fontSize = UnitSize)) { append(smallCaps(match.value)) }
+        from = match.range.last + 1
+    }
+    append(text, from, text.length)
+}
+
+private val PeriodInText = Regex("(?<=\\d) ?(AM|PM|HR|MIN|days?|km|mi)\\b")
+
+/** Hours close up to their figure; a count of days or a distance keeps its space. */
+private fun smallCaps(unit: String): String =
+    if (unit.last().isUpperCase()) unit.trim() else unit.uppercase(Locale.US)
 
 /** [text] with only AM or PM set small, for rows where measures stay at full size. */
 internal fun withSmallPeriod(text: String): AnnotatedString = annotate(splitUnit(text, periodOnly = true))

@@ -1,5 +1,6 @@
 package com.sparkweather.app
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -29,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sparkweather.app.detail.UnitFormat
+import com.sparkweather.app.detail.withSmallPeriods
 import com.sparkweather.core.designsystem.PixelTheme
 import com.sparkweather.core.designsystem.PixelTinyIcon
 import com.sparkweather.core.designsystem.PixelWeatherPalette
@@ -44,6 +47,9 @@ import com.sparkweather.core.shaders.LocalGlassBackdrop
 import com.sparkweather.core.shaders.PinnedCardColumn
 import com.sparkweather.core.shaders.PixelLiquidGlassCard
 import com.sparkweather.core.shaders.PixelMoon3D
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.floor
@@ -62,6 +68,7 @@ internal fun WeatherBentoGrid(
     normalsLoading: Boolean,
     onAveragesShown: () -> Unit,
     averagesKey: Any,
+    zone: ZoneId,
     isSouthernHemisphere: Boolean = false,
     onOpenDetail: (DetailMetric) -> Unit = {}
 ) {
@@ -91,6 +98,7 @@ internal fun WeatherBentoGrid(
         BentoRow {
             MoonPhaseBentoCard(
                 astronomy = astronomy,
+                zone = zone,
                 isSouthernHemisphere = isSouthernHemisphere,
                 modifier = Modifier.weight(1f).opens(DetailMetric.MOON)
             )
@@ -498,10 +506,12 @@ private fun VisibilityBentoCard(
 @Composable
 private fun MoonPhaseBentoCard(
     astronomy: AstronomyInfo,
+    zone: ZoneId,
     isSouthernHemisphere: Boolean,
     modifier: Modifier = Modifier
 ) {
     val typo = PixelTheme.typography
+    val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
     val px = LocalGlassBackdrop.current?.pixelSizePx ?: 2f
 
     PixelLiquidGlassCard(
@@ -523,7 +533,7 @@ private fun MoonPhaseBentoCard(
                 modifier = Modifier.fillMaxWidth().weight(1f)
             )
             Text(
-                text = "Moonset: ${astronomy.moonsetTime}",
+                text = withSmallPeriods(moonEventText(astronomy, zone, is24Hour)),
                 style = typo.caption,
                 maxLines = 1,
                 textAlign = TextAlign.Center,
@@ -531,6 +541,14 @@ private fun MoonPhaseBentoCard(
             )
         }
     }
+}
+
+/** The Moon's next rise or set: "Moonset: 9:01 AM". */
+internal fun moonEventText(astronomy: AstronomyInfo, zone: ZoneId, is24Hour: Boolean): String {
+    val at = astronomy.nextMoonEventEpochSec ?: return ""
+    val event = if (astronomy.nextMoonEventIsSet) "Moonset" else "Moonrise"
+    val clock = DateTimeFormatter.ofPattern(if (is24Hour) "HH:mm" else "h:mm a", Locale.US)
+    return "$event: ${Instant.ofEpochSecond(at).atZone(zone).format(clock)}"
 }
 
 @Composable

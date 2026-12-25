@@ -1,5 +1,11 @@
 package com.sparkweather.app.detail
 
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -26,51 +32,60 @@ internal fun ComparisonSection(
     yesterday: Float?,
     format: (Float?) -> String
 ) {
-    SectionTitle("Daily Comparison")
-    DetailCard {
-        Text(text = sentence, style = SheetText.body.copy(color = PixelWeatherPalette.TextPrimary))
-        Spacer(Modifier.height(12.dp))
+    ComparisonCard(sentence) {
         val top = maxOf(today ?: 0f, yesterday ?: 0f).coerceAtLeast(0.001f)
-        ComparisonBar("Today", (today ?: 0f) / top, format(today), Color(0xFFF4F8FF), Color(0xFF12161C))
-        Spacer(Modifier.height(8.dp))
-        ComparisonBar(
-            "Yesterday",
-            (yesterday ?: 0f) / top,
-            format(yesterday),
-            DetailColors.CardRaised,
-            PixelWeatherPalette.TextPrimary
+        val style = SheetText.row
+        val measurer = rememberTextMeasurer()
+        val figures = listOf(format(today), format(yesterday))
+        // The longest bar leaves room for its own figure, so a figure always follows its bar
+        val room = with(LocalDensity.current) {
+            remember(figures, style) { figures.maxOf { measurer.measure(it, style, maxLines = 1).size.width } }.toDp()
+        } + 6.dp
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(vertical = 16.dp)) {
+            ComparisonBar("Today", (today ?: 0f) / top, figures[0], room, Color.White, DetailColors.Sheet)
+            ComparisonBar(
+                "Yesterday", (yesterday ?: 0f) / top, figures[1], room, DetailColors.CardRaised,
+                PixelWeatherPalette.TextPrimary
+            )
+        }
+    }
+}
+
+/** The sentence over a rule across the whole card, and the figures under it. */
+@Composable
+private fun ComparisonCard(sentence: String, figures: @Composable ColumnScope.() -> Unit) {
+    SectionTitle("Daily Comparison")
+    DetailCard(padding = 0.dp) {
+        Text(
+            text = sentence,
+            style = SheetText.body.copy(color = PixelWeatherPalette.TextPrimary),
+            modifier = Modifier.padding(16.dp)
         )
+        PixelDivider()
+        Column(Modifier.padding(horizontal = 16.dp), content = figures)
     }
 }
 
 @Composable
-private fun ComparisonBar(label: String, fraction: Float, value: String, fill: Color, textColor: Color) {
-    val style = SheetText.note
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        BoxWithConstraints(modifier = Modifier.weight(1f)) {
-            // Even a zero keeps room for its label
-            val width = maxWidth * (0.34f + 0.66f * fraction.coerceIn(0f, 1f))
+private fun ComparisonBar(label: String, fraction: Float, value: String, room: Dp, fill: Color, textColor: Color) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // Even a zero keeps room for its label
+        val width = ((maxWidth - room) * fraction.coerceIn(0f, 1f)).coerceAtLeast(84.dp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
-                modifier = Modifier
-                    .width(width)
-                    .height(24.dp)
-                    .pixelBackground(fill, 6.dp),
+                modifier = Modifier.width(width).height(27.dp).pixelBackground(fill, 5.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
                 Text(
                     text = label,
-                    style = style.copy(color = textColor),
+                    style = SheetText.note.copy(color = textColor),
                     maxLines = 1,
-                    modifier = Modifier.padding(horizontal = 8.dp)
+                    modifier = Modifier.padding(horizontal = 7.dp)
                 )
             }
+            Spacer(Modifier.width(6.dp))
+            Text(text = value, style = SheetText.row, maxLines = 1, softWrap = false)
         }
-        Text(
-            text = value,
-            style = SheetText.row,
-            maxLines = 1,
-            modifier = Modifier.padding(start = 10.dp)
-        )
     }
 }
 
@@ -83,16 +98,13 @@ internal fun RangeComparisonSection(
     units: UnitFormat,
     now: Float?
 ) {
-    SectionTitle("Daily Comparison")
-    DetailCard {
-        Text(text = sentence, style = SheetText.body.copy(color = PixelWeatherPalette.TextPrimary))
-        Spacer(Modifier.height(12.dp))
-        PixelDivider()
-        Spacer(Modifier.height(4.dp))
+    ComparisonCard(sentence) {
         val low = listOfNotNull(today?.first, yesterday?.first, now).minOrNull() ?: 0f
         val high = listOfNotNull(today?.second, yesterday?.second, now).maxOrNull() ?: 1f
-        RangeRow("Today", today, low, high, units, now)
-        RangeRow("Yesterday", yesterday, low, high, units, null)
+        Column(Modifier.padding(vertical = 8.dp)) {
+            RangeRow("Today", today, low, high, units, now)
+            RangeRow("Yesterday", yesterday, low, high, units, null)
+        }
     }
 }
 
@@ -105,9 +117,8 @@ internal fun RangeRow(
     to: Float,
     units: UnitFormat,
     now: Float? = null,
-    color: Color = DetailColors.Accent,
     labelWidth: Dp = 92.dp,
-    height: Dp = 40.dp
+    height: Dp = 42.dp
 ) {
     val style = SheetText.row
     Row(
@@ -125,7 +136,8 @@ internal fun RangeRow(
         RowBar(Modifier.weight(1f)) {
             if (range != null) {
                 val span = (to - from).coerceAtLeast(0.001f)
-                span((range.first - from) / span, (range.second - from) / span, color)
+                val (start, end) = spanColors(range.first, range.second)
+                span((range.first - from) / span, (range.second - from) / span, start, end)
                 if (now != null) mark((now - from) / span)
             }
         }
@@ -137,4 +149,11 @@ internal fun RangeRow(
             modifier = Modifier.width(44.dp)
         )
     }
+}
+
+/** A bar takes the colour of its middle temperature, leaning a little towards either end. */
+internal fun spanColors(lowC: Float, highC: Float): Pair<Color, Color> {
+    val middle = (lowC + highC) / 2f
+    val lean = (highC - lowC) / 8f
+    return Color(temperatureColor(middle - lean)) to Color(temperatureColor(middle + lean))
 }

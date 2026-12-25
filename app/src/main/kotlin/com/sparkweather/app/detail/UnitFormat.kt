@@ -39,6 +39,9 @@ internal data class UnitFormat(
 
     fun speedNumber(ms: Float?): String = ms?.let { speedValue(it).roundToInt().toString() } ?: NO_VALUE
 
+    /** The same for a speed already in the chosen unit. */
+    fun shownSpeed(value: Float): String = if (value.isNaN()) NO_VALUE else "${value.roundToInt()} ${wind.label}"
+
     fun speed(ms: Float?): String = ms?.let { "${speedNumber(it)} ${wind.label}" } ?: NO_VALUE
 
     fun precipValue(mm: Float): Float = if (precip == PrecipUnit.INCH) mm / MM_PER_INCH else mm
@@ -85,12 +88,14 @@ internal data class UnitFormat(
     fun snowDepth(cm: Float?): String {
         if (cm == null) return NO_VALUE
         val inches = precip == PrecipUnit.INCH
+        // A thin cover is given in millimetres, as the rain beside it is
+        if (!inches && cm < 1f) return precipAmount(cm * 10f)
         val value = if (inches) cm / CM_PER_INCH else cm
         val unit = if (inches) "in" else "cm"
         return when {
             cm <= 0f -> "0 $unit"
             value < 0.1f -> "<0.1 $unit"
-            value < 10f -> "${decimals(value, 1)} $unit"
+            value < 10f -> "${decimals(value, 1).removeSuffix(".0")} $unit"
             else -> "${value.roundToInt()} $unit"
         }
     }
@@ -104,7 +109,7 @@ internal data class UnitFormat(
     fun pressureNumber(hpa: Float?): String = when {
         hpa == null -> NO_VALUE
         pressure == PressureUnit.INHG -> decimals(pressureValue(hpa), 2)
-        else -> pressureValue(hpa).roundToInt().toString()
+        else -> grouped(pressureValue(hpa).roundToInt())
     }
 
     fun pressureText(hpa: Float?): String = hpa?.let { "${pressureNumber(it)} ${pressure.label}" } ?: NO_VALUE
@@ -126,6 +131,9 @@ internal data class UnitFormat(
         fun decimals(value: Float, places: Int): String = String.format(Locale.US, "%.${places}f", value)
     }
 }
+
+/** Thousands set apart by a narrow space: "1 024". */
+internal fun grouped(value: Int): String = String.format(Locale.US, "%,d", value).replace(',', '\u2009')
 
 internal fun AppPreferences.unitFormat() = UnitFormat(
     useFahrenheit = useFahrenheit,

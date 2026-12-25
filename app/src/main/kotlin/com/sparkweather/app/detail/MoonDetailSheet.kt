@@ -1,5 +1,6 @@
 package com.sparkweather.app.detail
 
+import android.text.format.DateFormat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -90,9 +91,6 @@ private val StatsGap = 34.dp
 /** The quantizer repeats its outermost pixels, so glyphs must not touch the edge of its box. */
 private val QuantizeMargin = 4.dp
 
-private val TimeFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
-private val DateFormatter = DateTimeFormatter.ofPattern("d MMMM 'at' HH:mm", Locale.ENGLISH)
-private val TodayFormatter = DateTimeFormatter.ofPattern("EEEE, d MMMM 'at' HH:mm", Locale.ENGLISH)
 private val EventFormatter = DateTimeFormatter.ofPattern("EEE, d MMM", Locale.ENGLISH)
 
 /**
@@ -110,10 +108,11 @@ internal fun MoonDetailSheet(snapshot: WeatherSnapshot, onDismiss: () -> Unit) {
     // Whole physical pixels: rectangles drawn on a fractional grid would get blurred edges
     val px = prefs.pixelSizePx.roundToInt().coerceAtLeast(2).toFloat()
 
+    val is24Hour = remember { DateFormat.is24HourFormat(context) }
     val haptics = rememberMoonDialHaptics()
     val timeline = rememberMoonTimeline(snapshot.location, haptics)
     val units = rememberUpdatedState(prefs.unitFormat())
-    val readout = remember(timeline) { MoonReadout(timeline) { units.value } }
+    val readout = remember(timeline, is24Hour) { MoonReadout(timeline, is24Hour) { units.value } }
     val isSouthernHemisphere = snapshot.location.latitude < 0.0
     val scroll = rememberScrollState()
     val density = LocalDensity.current
@@ -142,7 +141,7 @@ internal fun MoonDetailSheet(snapshot: WeatherSnapshot, onDismiss: () -> Unit) {
                     .navigationBarsPadding()
                     .padding(bottom = 28.dp)
             ) {
-                SectionTitle("Calendar")
+                MoonSectionTitle("Calendar")
                 MoonCard(px) {
                     Column {
                         MoonCalendar(
@@ -218,8 +217,15 @@ private class HeaderCollapse(private val scroll: ScrollState, density: Density) 
 @Stable
 private class MoonReadout(
     private val timeline: MoonTimeline,
+    is24Hour: Boolean,
     private val units: () -> UnitFormat
 ) {
+    private val timeFormatter = DateTimeFormatter.ofPattern(if (is24Hour) "HH:mm" else "h:mm a", Locale.US)
+    // The dial moves in steps of two hours, so minutes would say more than it knows
+    private val hour = if (is24Hour) "HH:mm" else "h a"
+    private val dateFormatter = DateTimeFormatter.ofPattern("d MMMM 'at' $hour", Locale.US)
+    private val todayFormatter = DateTimeFormatter.ofPattern("EEEE, d MMMM 'at' $hour", Locale.US)
+
     private val zone: ZoneId = timeline.zone
     private val day = derivedStateOf { timeline.day(timeline.selectedDay) }
     private val tick = derivedStateOf { timeline.tickOfDay(timeline.selectedPosition) }
@@ -228,7 +234,7 @@ private class MoonReadout(
     val isToday = derivedStateOf { timeline.selectedDay == timeline.epochDayAt(timeline.nowPosition) }
     val phase = text { epochSec.value?.let { timeline.phases?.nameAt(it) } ?: "" }
     val date = text {
-        epochSec.value?.let { format(it, if (isToday.value) TodayFormatter else DateFormatter) } ?: ""
+        epochSec.value?.let { format(it, if (isToday.value) todayFormatter else dateFormatter) } ?: ""
     }
     val illumination = text {
         day.value?.let { "${(it.illuminationAt(tick.value) * 100f).roundToInt()}%" } ?: MISSING
@@ -238,8 +244,8 @@ private class MoonReadout(
     }
     val rise = text { event(day.value?.riseEpochSec, none = "No moonrise") }
     val set = text { event(day.value?.setEpochSec, none = "No moonset") }
-    val compactRise = text { day.value?.riseEpochSec?.let { format(it, TimeFormatter) } ?: MISSING }
-    val compactSet = text { day.value?.setEpochSec?.let { format(it, TimeFormatter) } ?: MISSING }
+    val compactRise = text { day.value?.riseEpochSec?.let { format(it, timeFormatter) } ?: MISSING }
+    val compactSet = text { day.value?.setEpochSec?.let { format(it, timeFormatter) } ?: MISSING }
 
     /** Rows follow the order of the day; an event that does not happen goes last. */
     val setsBeforeRising = derivedStateOf {
@@ -261,7 +267,7 @@ private class MoonReadout(
     private fun event(epochSec: Long?, none: String): String {
         val day = day.value ?: return MISSING
         return when {
-            epochSec != null -> format(epochSec, TimeFormatter)
+            epochSec != null -> format(epochSec, timeFormatter)
             day.isUpAllDay -> "Up all day"
             day.isDownAllDay -> "Below horizon"
             else -> none
@@ -519,11 +525,11 @@ private fun ValueRow(label: String, value: State<String>) {
 /** Reads its state here, so a new value recomposes this one label and nothing around it. */
 @Composable
 private fun LiveText(text: State<String>, style: TextStyle, color: Color = PixelWeatherPalette.TextPrimary) {
-    Text(text = text.value, style = style, color = color, maxLines = 1, textAlign = TextAlign.Center)
+    Text(text = withSmallPeriods(text.value), style = style, color = color, maxLines = 1, textAlign = TextAlign.Center)
 }
 
 @Composable
-private fun SectionTitle(text: String) {
+private fun MoonSectionTitle(text: String) {
     PixelQuantizedBox(modifier = Modifier.padding(start = HeadingInset - QuantizeMargin, top = 28.dp, bottom = 12.dp)) {
         Text(
             text = text,
@@ -535,7 +541,7 @@ private fun SectionTitle(text: String) {
 
 @Composable
 private fun AboutCard(title: String, text: String, px: Float) {
-    SectionTitle(title)
+    MoonSectionTitle(title)
     MoonCard(px) {
         Text(
             text = text,
@@ -581,8 +587,5 @@ internal fun MoonDivider(color: Color, px: Float, modifier: Modifier = Modifier)
     Spacer(modifier = modifier.fillMaxWidth().height(height).background(color))
 }
 
-private fun groupThousands(value: Int): String =
-    "${value / 1000} ${(value % 1000).toString().padStart(3, '0')}"
-
 private fun distanceText(km: Float, units: UnitFormat): String =
-    "${groupThousands(units.distanceValue(km).roundToInt())} ${units.distance.label}"
+    "${grouped(units.distanceValue(km).roundToInt())} ${units.distance.label}"

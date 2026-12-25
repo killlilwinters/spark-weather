@@ -1,5 +1,6 @@
 package com.sparkweather.app.detail
 
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
@@ -29,19 +30,33 @@ internal class BarScope(private val scope: DrawScope, private val cell: Float) {
     private val width get() = scope.size.width
     private fun snapped(x: Float) = floor(x / cell) * cell
 
-    /** A run of the bar between two fractions of its width. */
-    fun span(from: Float, to: Float, color: Color) {
+    /** A run of the bar between two fractions of its width, from one colour to another in whole cells. */
+    fun span(from: Float, to: Float, start: Color, end: Color = start) {
         val x0 = snapped(from.coerceIn(0f, 1f) * width)
-        val x1 = snapped(to.coerceIn(0f, 1f) * width)
-        scope.drawRect(color, Offset(x0, 0f), Size((x1 - x0).coerceAtLeast(cell * 3), scope.size.height))
+        val x1 = maxOf(snapped(to.coerceIn(0f, 1f) * width), x0 + cell * 3)
+        val height = scope.size.height
+        if (start == end) {
+            scope.drawRect(start, Offset(x0, 0f), Size(x1 - x0, height))
+            return
+        }
+        val steps = minOf(ColorSteps, ((x1 - x0) / cell).roundToInt())
+        for (i in 0 until steps) {
+            val left = snapped(x0 + (x1 - x0) * i / steps)
+            val right = if (i == steps - 1) x1 else snapped(x0 + (x1 - x0) * (i + 1) / steps)
+            scope.drawRect(lerp(start, end, i / (steps - 1f).coerceAtLeast(1f)), Offset(left, 0f), Size(right - left, height))
+        }
     }
 
-    /** A bright tick at a fraction of the width, in a dark ring. */
+    /** A white dot at a fraction of the width, in a dark ring. */
     fun mark(at: Float) {
         val x = snapped(at.coerceIn(0f, 1f) * (width - cell * 3))
         val height = scope.size.height
-        scope.drawRect(Color(0xFF12161C), Offset(x - cell, -cell), Size(cell * 5, height + cell * 2))
+        scope.drawRect(DetailColors.Card, Offset(x - cell, -cell), Size(cell * 5, height + cell * 2))
         scope.drawRect(Color.White, Offset(x, 0f), Size(cell * 3, height))
+    }
+
+    private companion object {
+        const val ColorSteps = 12
     }
 }
 

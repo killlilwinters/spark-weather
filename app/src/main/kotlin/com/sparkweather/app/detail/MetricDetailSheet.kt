@@ -96,7 +96,16 @@ internal fun MetricDetailSheet(
     }
     val navBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-    val pickers = remember(units, prefsRepository) { UnitPickers(units, prefsRepository, scope) }
+    val pickers = remember(units, prefs.usesSystemTemperature, prefsRepository) {
+        UnitPickers(units, prefs.usesSystemTemperature, prefsRepository, scope)
+    }
+
+    // Worked out on the device; a fraction of a second, as it walks the year
+    val today = Instant.ofEpochSecond(nowSec).atZone(zone).toLocalDate()
+    val sun by produceState<SunDetails?>(null, location, today, metric) {
+        if (metric == DetailMetric.SUN) value = SunDetailsCalculator().load(location)
+    }
+    val isSunUp = sun?.isUpAt(nowSec) == true
 
     val forecast = store.forecast(location)
     val sheetContext = forecast.value?.takeIf { it.days.isNotEmpty() }?.let { data ->
@@ -127,11 +136,6 @@ internal fun MetricDetailSheet(
             val retry: () -> Unit = { attempt++ }
             when (metric) {
                 DetailMetric.SUN -> {
-                    val today = Instant.ofEpochSecond(nowSec).atZone(zone).toLocalDate()
-                    // Worked out on the device; a fraction of a second, as it walks the year
-                    val sun by produceState<SunDetails?>(null, location, today) {
-                        value = SunDetailsCalculator().load(location)
-                    }
                     val summaries = remember(units, zone, is24Hour) { DetailSummaries(units, zone, is24Hour) }
                     sun?.let { SunScreen(it, summaries, is24Hour, nowSec) } ?: LoadingSkeleton()
                 }
@@ -211,7 +215,7 @@ internal fun MetricDetailSheet(
             }
             DataCredit()
         }
-        DetailHeader(metric.icon, metric.title, glass, { scroll.value }, onDismiss)
+        DetailHeader(if (isSunUp) "sunset" else metric.icon, if (isSunUp) "Sunset" else metric.title, glass, { scroll.value }, onDismiss)
         menu?.let { spec -> GlassMenuOverlay(spec, glass) { menu = null } }
     }
 }

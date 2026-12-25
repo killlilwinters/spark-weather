@@ -5,6 +5,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sparkweather.core.data.PreferencesRepository
+import com.sparkweather.core.data.systemUsesFahrenheit
 import com.sparkweather.core.model.DetailDay
 import com.sparkweather.core.model.DistanceUnit
 import com.sparkweather.core.model.HourPoint
@@ -54,8 +55,17 @@ internal class SheetContext(
 
     val yesterday: DetailDay? get() = data.day(-1)
 
-    fun timeAt(day: DetailDay, index: Int): String =
-        day.hours.getOrNull(index)?.let { summaries.time(it.epochSec) } ?: ""
+    /** The time [position] hours into a day, to the minute. */
+    fun timeAt(day: DetailDay, position: Float): String {
+        val hour = day.hours.getOrNull(position.toInt()) ?: return ""
+        return summaries.time(hour.epochSec + ((position - position.toInt()) * SECONDS_PER_HOUR).toLong())
+    }
+
+    /** Lowest and highest of a figure over every loaded day, so all of them share one scale. */
+    fun rangeOverDays(select: (HourPoint) -> Float?): Pair<Float, Float>? {
+        val span = data.allHours().span(select) ?: return null
+        return span.min.value to span.max.value
+    }
 
     /** Values at each hour boundary, closing the day with the next day's first hour. */
     fun series(day: DetailDay, select: (HourPoint) -> Float?): FloatArray {
@@ -92,13 +102,16 @@ internal class Headline(
     /** Shown beside the value: dimmed, or if it names a level, white and smaller. */
     val secondary: String? = null,
     val icon: HourlyIconKind? = null,
-    val secondaryIsLevel: Boolean = false
+    val secondaryIsLevel: Boolean = false,
+    /** While a finger is on the chart: the time under it, above the figure. */
+    val time: String? = null
 )
 
 /** One day of one metric: the figure at the top and the chart under it. */
 internal class HourlyPage(
     val headline: Headline,
-    val scrubbed: (Int) -> Headline,
+    /** What is under the finger, at a position counted in hours from the start of the day. */
+    val scrubbed: (Float) -> Headline,
     val chart: ChartSpec,
     val emptyMessage: String? = null
 )
@@ -186,21 +199,33 @@ internal class UnitOption(
     val onSelect: (Int) -> Unit
 )
 
+/** Snow is measured in centimetres beside millimetres of rain. */
+private fun choiceName(unit: PrecipUnit): String = if (unit == PrecipUnit.MM) "mm, cm" else unit.label
+
 /** The unit settings, each written straight back to preferences. */
 internal class UnitPickers(
     private val units: UnitFormat,
+    private val usesSystemTemperature: Boolean,
     private val repository: PreferencesRepository,
     private val scope: CoroutineScope
 ) {
-    fun temperature() = UnitOption("Temperature", listOf("°C", "°F"), if (units.useFahrenheit) 1 else 0) {
-        scope.launch { repository.setUseFahrenheit(it == 1) }
+    fun temperature() = UnitOption(
+        label = "Temperature",
+        choices = listOf(
+            "Celsius (°C)",
+            "Fahrenheit (°F)",
+            "Use system setting (${if (systemUsesFahrenheit()) "°F" else "°C"})"
+        ),
+        selected = if (usesSystemTemperature) 2 else if (units.useFahrenheit) 1 else 0
+    ) {
+        scope.launch { if (it == 2) repository.useSystemTemperature() else repository.setUseFahrenheit(it == 1) }
     }
 
-    fun wind() = UnitOption("Wind speed", WindUnit.entries.map { it.label }, units.wind.ordinal) {
+    fun wind() = UnitOption("Wind", WindUnit.entries.map { it.label }, units.wind.ordinal) {
         scope.launch { repository.setWindUnit(WindUnit.entries[it]) }
     }
 
-    fun precipitation() = UnitOption("Precipitation", PrecipUnit.entries.map { it.label }, units.precip.ordinal) {
+    fun precipitation() = UnitOption("Precipitation", PrecipUnit.entries.map(::choiceName), units.precip.ordinal) {
         scope.launch { repository.setPrecipUnit(PrecipUnit.entries[it]) }
     }
 
@@ -223,8 +248,9 @@ internal fun OptionsSection(
     if (title != null) SectionTitle(title)
     DetailCard(padding = 0.dp, margin = margin) {
         options.forEachIndexed { index, option ->
-            if (index > 0) PixelDivider()
-            OptionRow(option.label, option.choices[option.selected]) { anchor ->
+            if (index > 0) RowRule()
+            // The only choice on a sheet needs no name of its own
+            OptionRow(if (options.size == 1) "Unit" else option.label, option.choices[option.selected]) { anchor ->
                 openMenu(MenuSpec(anchor, option.choices.map { MenuItem(it) }, option.selected, option.onSelect))
             }
         }

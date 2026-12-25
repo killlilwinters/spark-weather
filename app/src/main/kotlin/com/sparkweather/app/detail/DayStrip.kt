@@ -95,7 +95,7 @@ private fun DayCell(day: DetailDay, selected: Boolean, modifier: Modifier, onCli
                     color = when {
                         selected -> Color(0xFF12161C)
                         isToday -> DetailColors.Accent
-                        past -> DetailColors.Faint
+                        past -> DetailColors.Muted
                         else -> PixelWeatherPalette.TextPrimary
                     }
                 ),
@@ -104,6 +104,11 @@ private fun DayCell(day: DetailDay, selected: Boolean, modifier: Modifier, onCli
         }
     }
 }
+
+/** "26 Dec", or "26 Dec 2026". */
+internal fun shortDate(isoDate: String, withYear: Boolean = false): String = runCatching {
+    LocalDate.parse(isoDate).format(DateTimeFormatter.ofPattern(if (withYear) "d MMM yyyy" else "d MMM", Locale.US))
+}.getOrDefault(isoDate)
 
 internal fun fullDate(isoDate: String): String = runCatching {
     LocalDate.parse(isoDate).format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.US))
