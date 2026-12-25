@@ -421,10 +421,7 @@ fun Phase1ShowcaseScreen(
                                         columnTop = statusBarPad + 18.dp,
                                         pinnedTop = statusBarPad + 6.dp,
                                         bottomCover = navBarPad + 112.dp,
-                                        sunSitsLow = sunSitsLow(
-                                            demoOverride?.toSceneState(moonPhase = snap.astronomy.moonPhase)
-                                                ?: snap.toSceneState()
-                                        )
+                                        skyTop = statusBarPad
                                     )
                                 )
 
@@ -480,7 +477,11 @@ fun Phase1ShowcaseScreen(
                                     onOpenDetail = { openDetail = DetailRequest(it) }
                                 )
 
-                                Spacer(modifier = Modifier.height(14.dp))
+                                Spacer(modifier = Modifier.height(12.dp))
+                                ReportIssueCard()
+                                Spacer(modifier = Modifier.height(20.dp))
+                                OpenInMapsRow(loc)
+                                Spacer(modifier = Modifier.height(20.dp))
 
                                     Text(
                                         text = if (demoOverride != null) {
