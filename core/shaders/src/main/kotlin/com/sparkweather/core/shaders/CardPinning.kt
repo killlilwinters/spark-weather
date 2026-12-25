@@ -6,11 +6,13 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -79,6 +81,9 @@ class CardPinState internal constructor(private val line: CardPinLine?) {
     private var heightPx by mutableFloatStateOf(0f)
     internal var headerHeightPx by mutableFloatStateOf(0f)
 
+    /** The space above and below the header in the strip a card folds to, taken together. */
+    internal var headerPadding by mutableStateOf(HeaderPadding)
+
     val cut: Float by derivedStateOf {
         if (line == null || heightPx <= 0f) 0f else CardPinMath.cut(contentTop - line.scroll, heightPx, line.linePx)
     }
@@ -104,7 +109,6 @@ fun rememberIsCardPinned(): State<Boolean> {
     return remember(pin) { derivedStateOf { pin != null && pin.cut > 0f } }
 }
 
-/** The card's vertical padding above and below its header, taken together. */
 private val HeaderPadding = 32.dp
 
 /** A rounded rectangle whose top has been moved down to [top]. */
@@ -126,7 +130,7 @@ internal fun Modifier.cutAtPinLine(pin: CardPinState, cornerRadius: Dp): Modifie
         val cut = pin.cut
         shape = if (cut > 0f) CutShape(cut, cornerRadius) else whole
         clip = true
-        alpha = pin.alpha(HeaderPadding.toPx())
+        alpha = pin.alpha(pin.headerPadding.toPx())
     }
 }
 
@@ -143,7 +147,7 @@ fun Modifier.cutUnderPinnedHeader(cornerRadius: Dp): Modifier {
 private fun Modifier.pinnedCardHeader(): Modifier {
     val pin = LocalCardPin.current ?: return this
     return onSizeChanged { pin.headerHeightPx = it.height.toFloat() }
-        .graphicsLayer { translationY = pin.headerShift(HeaderPadding.toPx()) }
+        .graphicsLayer { translationY = pin.headerShift(pin.headerPadding.toPx()) }
 }
 
 /** Cuts the rest of the card at the bottom of its pinned header. */
@@ -151,7 +155,7 @@ private fun Modifier.pinnedCardHeader(): Modifier {
 private fun Modifier.belowPinnedCardHeader(): Modifier {
     val pin = LocalCardPin.current ?: return this
     return graphicsLayer {
-        val shift = pin.headerShift(HeaderPadding.toPx())
+        val shift = pin.headerShift(pin.headerPadding.toPx())
         clip = shift > 0f
         shape = if (shift > 0f) BelowShape(shift) else RoundedCornerShape(0.dp)
     }
@@ -164,15 +168,19 @@ private data class BelowShape(val top: Float) : Shape {
 
 /**
  * The column inside a glass card: [header] stays in view while [body] scrolls under it.
- * [fillBody] gives the body the rest of a fixed-height card.
+ * [fillBody] gives the body the rest of a fixed-height card. [headerPadding] is the space above and
+ * below the header, taken together, in the strip the card folds to.
  */
 @Composable
 fun PinnedCardColumn(
     header: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     fillBody: Boolean = false,
+    headerPadding: Dp = HeaderPadding,
     body: @Composable ColumnScope.() -> Unit
 ) {
+    val pin = LocalCardPin.current
+    SideEffect { pin?.headerPadding = headerPadding }
     Column(modifier = modifier) {
         Box(modifier = Modifier.fillMaxWidth().pinnedCardHeader()) { header() }
         Column(

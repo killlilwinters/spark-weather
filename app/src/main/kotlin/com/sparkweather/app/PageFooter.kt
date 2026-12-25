@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -23,11 +24,20 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import com.sparkweather.core.designsystem.PixelTheme
 import com.sparkweather.core.designsystem.PixelTinyIcon
 import com.sparkweather.core.designsystem.PixelWeatherPalette
 import com.sparkweather.core.model.SavedLocation
+import com.sparkweather.core.shaders.LocalAccessibilityStyle
 import com.sparkweather.core.shaders.PixelLiquidGlassCard
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -111,4 +121,30 @@ private fun Context.openInMaps(latitude: Double, longitude: Double, name: String
 
 internal fun Context.openLink(uri: Uri) {
     runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+}
+
+/** Where the data comes from, with links, and above it a [note] when there is something to say about its age. */
+@Composable
+internal fun DataCredits(note: String? = null, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val typo = PixelTheme.typography
+    val style = typo.caption.copy(
+        color = if (LocalAccessibilityStyle.current.increaseContrast) PixelWeatherPalette.TextMuted else Color(0x99DDE7F2),
+        textAlign = TextAlign.Center
+    )
+    val text = remember(context) {
+        val underlined = TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline))
+        fun AnnotatedString.Builder.link(name: String, url: String) =
+            withLink(LinkAnnotation.Url(url, underlined) { context.openLink(Uri.parse(url)) }) { append(name) }
+        buildAnnotatedString {
+            append("Weather data by ")
+            link("Open-Meteo", "https://open-meteo.com/")
+            append(" · Astronomy by ")
+            link("SunCalc", "https://github.com/shred/commons-suncalc")
+        }
+    }
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.fillMaxWidth()) {
+        if (note != null) Text(text = note, style = style)
+        Text(text = text, style = style)
+    }
 }

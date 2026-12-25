@@ -112,13 +112,6 @@ internal fun stripOf(hours: List<HourlyForecastItem>, events: List<SunEvent>, no
         }
     }
 
-/** "3:39PM" */
-internal fun clockLabel(epochSec: Long, zone: ZoneId): String {
-    val time = Instant.ofEpochSecond(epochSec).atZone(zone)
-    val hour = if (time.hour % 12 == 0) 12 else time.hour % 12
-    return String.format(Locale.ROOT, "%d:%02d%s", hour, time.minute, if (time.hour < 12) "AM" else "PM")
-}
-
 /** The number at full size and the unit after it smaller, as on the iPhone. */
 private fun withSmallUnit(text: String, unit: String, unitColour: Color = Color.Unspecified): AnnotatedString =
     buildAnnotatedString {
@@ -129,20 +122,32 @@ private fun withSmallUnit(text: String, unit: String, unitColour: Color = Color.
 private fun hourLabel(time: String): AnnotatedString =
     withSmallUnit(time, if (time.endsWith("AM")) "AM" else if (time.endsWith("PM")) "PM" else "")
 
-private fun zoneOf(timezoneId: String): ZoneId = runCatching { ZoneId.of(timezoneId) }.getOrDefault(ZoneOffset.UTC)
+/** The same hours for a phone set to 24 hours: "15" instead of "3PM". */
+internal fun List<HourlyForecastItem>.on24HourClock(zone: ZoneId): List<HourlyForecastItem> = map {
+    val isClock = it.time.endsWith("AM") || it.time.endsWith("PM")
+    if (!isClock || it.epochSec <= 0L) it else it.copy(time = "%02d".format(Locale.ROOT, Instant.ofEpochSecond(it.epochSec).atZone(zone).hour))
+}
+
+/** Unrounded where the forecast has it. */
+internal val DailyForecastItem.amountMm: Float get() = precipExactMm ?: precipMm.toFloat()
+
+internal fun zoneOf(timezoneId: String): ZoneId = runCatching { ZoneId.of(timezoneId) }.getOrDefault(ZoneOffset.UTC)
 
 @Composable
 internal fun HourlyForecastCard(
     selectedTab: ForecastTab,
     onSelectTab: (ForecastTab) -> Unit,
     onOpenDetail: () -> Unit,
-    items: List<HourlyForecastItem>,
+    hours: List<HourlyForecastItem>,
     sunEvents: List<SunEvent>,
     timezoneId: String,
     useFahrenheit: Boolean,
     windUnit: WindUnit
 ) {
     val scroll = rememberScrollState()
+    val zone = remember(timezoneId) { zoneOf(timezoneId) }
+    val is24Hour = rememberIs24Hour()
+    val items = remember(hours, zone, is24Hour) { if (is24Hour) hours.on24HourClock(zone) else hours }
     val epochMinute by rememberEpochMinute()
     PixelLiquidGlassCard(
         cornerRadius = 30.dp,
@@ -169,7 +174,7 @@ internal fun HourlyForecastCard(
                     when (tab) {
                         ForecastTab.CONDITIONS -> ConditionsStrip(
                             strip = remember(items, sunEvents, epochMinute) { stripOf(items, sunEvents, epochMinute * 60) },
-                            zone = remember(timezoneId) { zoneOf(timezoneId) },
+                            zone = zone,
                             useFahrenheit = useFahrenheit
                         )
                         ForecastTab.PRECIPITATION -> PrecipitationStrip(items)
@@ -321,7 +326,7 @@ private fun ConditionsStrip(strip: List<StripItem>, zone: ZoneId, useFahrenheit:
             }
             is StripItem.Sun -> {
                 val name = if (entry.event.isSunrise) "Sunrise" else "Sunset"
-                val time = clockLabel(entry.event.epochSec, zone)
+                val time = clockLabel(entry.event.epochSec, zone, rememberIs24Hour())
                 Box(Modifier.fillMaxSize().spoken("$time, $name")) {
                     HourLabel(time)
                     PixelTinyIcon(
@@ -588,7 +593,7 @@ private fun RowScope.PrecipitationDay(day: DailyForecastItem, units: UnitFormat,
     val typo = PixelTheme.typography
     val s = ForecastChartStyle
     val figure = typo.metricValue.copy(fontSize = 18.sp)
-    val amount = day.precipExactMm ?: day.precipMm.toFloat()
+    val amount = day.amountMm
     Spacer(Modifier.width(70.dp))
     CellPicture(
         Modifier.width((11 * s.BAR_PITCH + s.BAR_WIDTH).dp).height(s.DAY_CHART_HEIGHT.dp),
@@ -668,7 +673,7 @@ private fun DailyForecastItem.spoken(
     val reading = when (tab) {
         ForecastTab.CONDITIONS -> "low ${spokenTemp(formatTemp(lowC, useFahrenheit))}, " +
             "high ${spokenTemp(formatTemp(highC, useFahrenheit))}"
-        ForecastTab.PRECIPITATION -> units.precipAmount(precipExactMm ?: precipMm.toFloat())
+        ForecastTab.PRECIPITATION -> units.precipAmount(amountMm)
         ForecastTab.WIND -> "wind ${windUnit.formatSpeedValue(windMinMs.toFloat())} to " +
             windUnit.formatSpeed(windMaxMs.toFloat())
     }
