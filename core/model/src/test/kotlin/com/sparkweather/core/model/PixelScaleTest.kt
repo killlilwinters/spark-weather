@@ -5,16 +5,20 @@ import org.junit.Test
 
 class PixelScaleTest {
     @Test
-    fun startsAtTheDesignedLookAndNeverGoesFiner() {
+    fun aNewInstallShowsTwoAndAHalf() {
         val default = AppPreferences().pixelSizePx
-        assertEquals("1x", PixelScale.label(default))
-        assertEquals(0f, PixelScale.position(default), 0f)
-        assertEquals(default, PixelScale.atPosition(0f), 0f)
-        assertEquals(default, PixelScale.atPosition(-1f), 0f)
+        assertEquals("2.5x", PixelScale.label(default))
+        assertEquals(default, PixelScale.atPosition(PixelScale.position(default)), 0f)
     }
 
     @Test
-    fun endsAtFourTimesTheDesignedLook() {
+    fun neverGoesFinerThanOne() {
+        assertEquals("1x", PixelScale.label(PixelScale.atPosition(0f)))
+        assertEquals("1x", PixelScale.label(PixelScale.atPosition(-1f)))
+    }
+
+    @Test
+    fun endsAtFourTimesTheFinest() {
         assertEquals("4x", PixelScale.label(PixelScale.atPosition(1f)))
         assertEquals("4x", PixelScale.label(PixelScale.clean(100f)))
     }
@@ -29,7 +33,7 @@ class PixelScaleTest {
     }
 
     @Test
-    fun isNamedAfterTheDesignedLook() {
+    fun isNamedAfterTheFinest() {
         assertEquals("1.5x", PixelScale.label(3f))
         assertEquals("2.5x", PixelScale.label(5f))
         assertEquals("3x", PixelScale.label(6f))

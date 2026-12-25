@@ -49,7 +49,7 @@ class PreferencesRepository(private val context: Context) {
         AppPreferences(
             typographyMode = typo,
             tintAmount = (p[keyTintAmount] ?: 0f).coerceIn(0f, 1f),
-            pixelSizePx = PixelScale.clean(p[keyPixelSize] ?: PixelScale.FINEST),
+            pixelSizePx = PixelScale.clean(p[keyPixelSize] ?: PixelScale.DEFAULT),
             useFahrenheit = p[keyUseFahrenheit] ?: false,
             windUnit = wind,
             precipUnit = PrecipUnit.entries.firstOrNull { it.name == p[keyPrecipUnit] } ?: PrecipUnit.MM,

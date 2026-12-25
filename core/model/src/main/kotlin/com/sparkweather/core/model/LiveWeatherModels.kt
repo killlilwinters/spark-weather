@@ -145,7 +145,7 @@ data class WeatherSnapshot(
 data class AppPreferences(
     val typographyMode: TypographyMode = TypographyMode.CRISP_PIXEL_SANS,
     val tintAmount: Float = 0f,
-    val pixelSizePx: Float = PixelScale.FINEST,
+    val pixelSizePx: Float = PixelScale.DEFAULT,
     val useFahrenheit: Boolean = false,
     val windUnit: WindUnit = WindUnit.MS,
     val precipUnit: PrecipUnit = PrecipUnit.MM,

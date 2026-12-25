@@ -7,13 +7,13 @@ import kotlin.math.roundToInt
  * dither pattern would come out uneven.
  */
 object PixelScale {
-    /**
-     * The look the app is designed at. There is nothing below it, as the dithering would melt into
-     * a plain gradient.
-     */
+    /** "1x". There is nothing below it, as the dithering would melt into a plain gradient. */
     const val FINEST = 2f
 
-    /** Four times the designed look, the maintainer's choice. Round things turn visibly square here. */
+    /** What a new install shows, the maintainer's choice: plainly pixel art, with all details kept. */
+    const val DEFAULT = 5f
+
+    /** Four times the finest. Round things turn visibly square here. */
     const val BOLDEST = 8f
 
     /** Where [px] is on a slider from 0 to 1. */
