@@ -70,12 +70,17 @@ sealed interface GridStatus {
  * small files of 8 x 8 points, so panning only asks for points never seen before and switching
  * layers asks for nothing. One request carries all hours, all layers and all saved cities.
  */
-class WeatherGridRepository(
-    context: Context,
-    private val now: () -> Long = System::currentTimeMillis
+class WeatherGridRepository internal constructor(
+    private val directory: File,
+    private val http: HttpText,
+    private val now: () -> Long
 ) {
-    private val http: HttpText = OkHttpText()
-    private val directory = File(context.applicationContext.cacheDir, "map_grid")
+    constructor(context: Context) : this(
+        directory = File(context.applicationContext.cacheDir, "map_grid"),
+        http = OkHttpText(),
+        now = System::currentTimeMillis
+    )
+
     private val points = GridSource.entries.associateWith { ConcurrentHashMap<Long, PointSeries>() }
     private val loadedFiles = ConcurrentHashMap.newKeySet<String>()
     private val fetchLock = Mutex()
