@@ -302,7 +302,7 @@ internal fun VisibilitySections(ctx: SheetContext, day: DetailDay) {
             "snow, smoke and haze, and says nothing about how dark it is. Ten kilometres or more " +
             "counts as a clear view."
     )
-    OptionsSection(ctx.openMenu, ctx.pickers.distance())
+    OptionsSection(ctx.menus, ctx.pickers.distance())
 }
 
 internal fun SheetContext.pressurePage(day: DetailDay): HourlyPage {
@@ -376,7 +376,7 @@ internal fun PressureSections(ctx: SheetContext, day: DetailDay) {
             "be compared. A quick fall often comes before wind and rain; a steady rise usually " +
             "means calmer, drier weather."
     )
-    OptionsSection(ctx.openMenu, ctx.pickers.pressure())
+    OptionsSection(ctx.menus, ctx.pickers.pressure())
 }
 
 private fun everySecond(day: DetailDay, label: (com.sparkweather.core.model.HourPoint) -> String?): List<String?> =

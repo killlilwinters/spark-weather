@@ -85,7 +85,7 @@ private fun UnitsContent(prefs: AppPreferences, prefsRepository: PreferencesRepo
     val pickers = remember(units, prefs.usesSystemTemperature, prefsRepository) {
         UnitPickers(units, prefs.usesSystemTemperature, prefsRepository, scope)
     }
-    var menu by remember { mutableStateOf<MenuSpec?>(null) }
+    val menus = remember { MenuHost() }
     val layer = rememberGraphicsLayer()
     var origin by remember { mutableStateOf(Offset.Zero) }
 
@@ -111,7 +111,7 @@ private fun UnitsContent(prefs: AppPreferences, prefsRepository: PreferencesRepo
             ChoiceCard(pickers.temperature())
             GroupLabel("Other Units")
             OptionsSection(
-                { menu = it },
+                menus,
                 pickers.wind(),
                 pickers.precipitation(),
                 pickers.pressure(),
@@ -139,13 +139,7 @@ private fun UnitsContent(prefs: AppPreferences, prefsRepository: PreferencesRepo
         ) {
             PixelTinyIcon(type = "check", modifier = Modifier.align(Alignment.Center).size(24.dp))
         }
-        menu?.let { spec ->
-            GlassMenuOverlay(
-                spec = spec,
-                glass = SheetGlass(layer, { origin }, prefs.pixelSizePx, prefs.tintAmount),
-                onDismiss = { menu = null }
-            )
-        }
+        GlassMenus(menus, SheetGlass(layer, { origin }, prefs.pixelSizePx, prefs.tintAmount))
     }
 }
 

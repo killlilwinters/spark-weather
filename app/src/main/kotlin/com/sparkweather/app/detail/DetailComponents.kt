@@ -1,7 +1,5 @@
 package com.sparkweather.app.detail
 
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.tween
@@ -24,20 +22,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -197,20 +192,23 @@ internal fun RollingText(text: AnnotatedString, style: TextStyle, modifier: Modi
 
 /** A row in the Options card that opens a picker next to itself. */
 @Composable
-internal fun OptionRow(label: String, value: String, onClick: (Rect) -> Unit) {
-    var bounds by remember { mutableStateOf(Rect.Zero) }
+internal fun OptionRow(menus: MenuHost, label: String, value: String, menu: () -> MenuSpec) {
+    val trigger = rememberMenuTrigger(menus, menu = menu)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .onGloballyPositioned { bounds = Rect(it.positionInRoot(), it.size.toSize()) }
-            .clickable(interactionSource = null, indication = null) { onClick(bounds) }
+            .opensMenu(trigger)
+            .clickable(interactionSource = null, indication = null, role = Role.Button) { trigger.open() }
             .padding(horizontal = 16.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(text = label, style = SheetText.row, modifier = Modifier.weight(1f))
-        Text(text = value, style = SheetText.row.copy(color = DetailColors.Muted))
-        Spacer(Modifier.width(7.dp))
-        PixelTinyIcon(type = "updown", tint = DetailColors.Muted, modifier = Modifier.size(14.dp))
+        // Only the value turns into the menu; what it is the value of stays readable beside it
+        Row(Modifier.turnsIntoMenu(trigger), verticalAlignment = Alignment.CenterVertically) {
+            Text(text = value, style = SheetText.row.copy(color = DetailColors.Muted))
+            Spacer(Modifier.width(7.dp))
+            PixelTinyIcon(type = "updown", tint = DetailColors.Muted, modifier = Modifier.size(14.dp))
+        }
     }
 }
 

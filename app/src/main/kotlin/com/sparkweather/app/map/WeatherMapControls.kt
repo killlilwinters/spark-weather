@@ -67,6 +67,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.sparkweather.app.detail.TriggerGlass
 import com.sparkweather.core.designsystem.PixelTheme
 import com.sparkweather.core.designsystem.PixelTinyIcon
 import com.sparkweather.core.designsystem.PixelWeatherPalette
@@ -89,6 +90,10 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
+/** The map under the icon buttons is blurred this much, in pixels of a copy [SOFT_SHRINK] times smaller. */
+internal fun softBlur(tintAmount: Float) = 1.5f + 5f * tintAmount
+internal const val SOFT_SHRINK = 2f
+
 /** What every glass control over the map needs to refract it. */
 internal class MapGlass(
     /** The map itself, for the large panels, which frost it themselves. */
@@ -108,6 +113,15 @@ internal class MapGlass(
         maxLuma = 0.46f,
         foldStrength = 0.30f,
         glow = 0.75f
+    )
+
+    /** The pill as the menu that grows out of it has to draw it, over the map itself. */
+    val iconPillAtRest = TriggerGlass(
+        cornerRadius = 24.dp,
+        tint = iconPill.tint,
+        tintAmount = iconTintAmount,
+        maxLuma = iconPill.maxLuma,
+        softnessPx = SOFT_SHRINK * softBlur(tintAmount)
     )
 
     /**
@@ -351,35 +365,6 @@ internal fun MapAttribution(cellPx: Int, onClick: () -> Unit, modifier: Modifier
             .drawBehind { drawSteppedPanel(plate, 6.dp.toPx(), cellPx.toFloat()) }
             .padding(horizontal = 7.dp, vertical = 2.dp)
     )
-}
-
-@Composable
-internal fun LayerMenu(selected: WeatherMapLayer, onSelect: (WeatherMapLayer) -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier.padding(vertical = 8.dp)) {
-        WeatherMapLayer.entries.forEach { layer ->
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(46.dp)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        role = Role.RadioButton
-                    ) { onSelect(layer) }
-                    .semantics { this.selected = layer == selected }
-                    .padding(horizontal = 14.dp)
-            ) {
-                Box(Modifier.size(22.dp)) {
-                    if (layer == selected) PixelTinyIcon(type = "check", modifier = Modifier.size(20.dp))
-                }
-                Spacer(Modifier.width(6.dp))
-                PixelTinyIcon(type = layer.icon, modifier = Modifier.size(22.dp))
-                Spacer(Modifier.width(12.dp))
-                Text(layer.title, style = PixelTheme.typography.body.copy(color = PixelWeatherPalette.TextPrimary), maxLines = 1)
-            }
-        }
-    }
 }
 
 /**

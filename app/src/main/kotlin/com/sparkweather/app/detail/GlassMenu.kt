@@ -11,7 +11,6 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,7 +24,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -41,12 +39,10 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.boundsInParent
@@ -57,25 +53,26 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.sparkweather.core.designsystem.PixelTheme
 import com.sparkweather.core.designsystem.PixelTinyIcon
 import com.sparkweather.core.designsystem.PixelWeatherPalette
-import com.sparkweather.core.shaders.GlassMenuMorph
 import com.sparkweather.core.shaders.GlassMenuMotion
 import com.sparkweather.core.shaders.GlassMenuPlace
 import com.sparkweather.core.shaders.GlassMenuTouch
 import com.sparkweather.core.shaders.LocalAccessibilityStyle
+import com.sparkweather.core.shaders.MenuButtonGlass
 import com.sparkweather.core.shaders.PixelGlassMenuStage
 import com.sparkweather.core.shaders.rememberGlassMenuLayers
+import kotlin.math.max
 import kotlin.math.roundToInt
 
 internal class MenuItem(
@@ -86,14 +83,6 @@ internal class MenuItem(
     val glyph: String? = null,
     /** Starts a new group. */
     val dividerBefore: Boolean = false
-)
-
-/** A menu to open beside [anchor] (root coordinates). */
-internal class MenuSpec(
-    val anchor: Rect,
-    val items: List<MenuItem>,
-    val selected: Int,
-    val onSelect: (Int) -> Unit
 )
 
 /** What a piece of glass on the sheet refracts, and the user's glass settings. */
@@ -111,90 +100,21 @@ private val SwallowScroll = object : NestedScrollConnection {
 }
 
 /**
- * The glass button a menu grows out of and shrinks back into. While the menu is composed it draws
- * this button itself, so the caller hides its own copy.
- */
-internal class MenuTrigger(
-    val cornerRadius: Dp,
-    val tint: Color,
-    /** Laid out at the size of [MenuSpec.anchor]. */
-    val glyph: @Composable BoxScope.() -> Unit
-)
-
-/** One press that opens a menu, slides on to a row and chooses it. Shared by both ends. */
-@Stable
-internal class MenuGesture {
-    /** The finger that opened the menu, in root coordinates, for as long as it stays down. */
-    var finger by mutableStateOf<Offset?>(null)
-        internal set
-
-    /** True while the click that may end the press means nothing, as the press opened the menu itself. */
-    var hasOpened = false
-        internal set
-}
-
-/**
- * Lets a press on this element open its menu. A tap is left to the element's own click; held for
- * [GlassMenuMotion.HoldToOpenMs] the menu opens under the finger, which then belongs to the menu.
- */
-internal fun Modifier.opensMenu(gesture: MenuGesture, enabled: Boolean = true, onOpen: () -> Unit): Modifier {
-    if (!enabled) return this
-    var origin = Offset.Zero
-    return onGloballyPositioned { origin = it.positionInRoot() }
-        .pointerInput(gesture, onOpen) {
-            awaitEachGesture {
-                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                val isOver = withTimeoutOrNull(GlassMenuMotion.HoldToOpenMs) {
-                    while (true) {
-                        val change = awaitPointerEvent(PointerEventPass.Initial).changes
-                            .firstOrNull { it.id == down.id } ?: break
-                        if (!change.pressed) break
-                        // Someone scrolls
-                        if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) break
-                    }
-                    true
-                }
-                if (isOver == true) return@awaitEachGesture
-
-                gesture.hasOpened = true
-                gesture.finger = origin + down.position
-                onOpen()
-                try {
-                    while (true) {
-                        val change = awaitPointerEvent(PointerEventPass.Initial).changes
-                            .firstOrNull { it.id == down.id } ?: break
-                        change.consume()
-                        if (!change.pressed) {
-                            gesture.finger = null
-                            // The element's own click, if any, comes before this pass
-                            awaitPointerEvent(PointerEventPass.Final)
-                            break
-                        }
-                        gesture.finger = origin + change.position
-                    }
-                } finally {
-                    gesture.finger = null
-                    gesture.hasOpened = false
-                }
-            }
-        }
-}
-
-/**
- * Liquid Glass menu that grows out of [MenuSpec.anchor]; taps outside and back close it.
+ * Liquid Glass menu that grows out of the trigger of [menu]; taps outside and back close it.
  *
- * It keeps itself on screen until it is back in the anchor and only then calls [onDismiss], so drop
- * it from there. A new [spec] with the same anchor opens it again, even half way back.
+ * It keeps itself on screen until it is back in the trigger and only then calls [onDismiss], so drop
+ * it from there. A new [spec] opens it again, even half way back.
  */
 @Composable
 internal fun GlassMenuOverlay(
+    menu: OpenMenu,
     spec: MenuSpec,
     glass: SheetGlass,
-    trigger: MenuTrigger? = null,
-    gesture: MenuGesture? = null,
     onDismiss: () -> Unit
-) = key(spec.anchor) {
-    val morph = remember { GlassMenuMorph() }
+) = key(menu) {
+    val trigger = menu.trigger
+    val button = trigger.glass
+    val morph = menu.morph
     val accessibility = LocalAccessibilityStyle.current
     morph.isCalm = accessibility.reduceMotion
     var isClosing by remember(spec) { mutableStateOf(false) }
@@ -220,7 +140,21 @@ internal fun GlassMenuOverlay(
     val density = LocalDensity.current.density
     val layers = rememberGlassMenuLayers()
     val touch = remember { GlassMenuTouch() }
+    touch.isCalm = accessibility.reduceMotion
+    LaunchedEffect(touch, density) {
+        snapshotFlow { touch.isMoving }.collect { isMoving ->
+            if (!isMoving) return@collect
+            var last = withFrameNanos { it }
+            while (touch.isMoving) {
+                withFrameNanos { now ->
+                    touch.advance(((now - last) / 1e9f).coerceAtMost(GlassMenuMotion.LongestStepSeconds), density)
+                    last = now
+                }
+            }
+        }
+    }
     var place by remember { mutableStateOf<GlassMenuPlace?>(null) }
+    val held = remember { HeldPlace() }
     val choose = { index: Int ->
         isClosing = true
         spec.onSelect(index)
@@ -231,7 +165,7 @@ internal fun GlassMenuOverlay(
             MenuRows(
                 spec = spec,
                 isEnabled = !isClosing,
-                gesture = gesture,
+                gesture = trigger.gesture,
                 touch = touch,
                 overlayOrigin = origin,
                 onChoose = choose,
@@ -239,7 +173,7 @@ internal fun GlassMenuOverlay(
             )
             Box(
                 contentAlignment = Alignment.Center,
-                content = trigger?.glyph ?: {},
+                content = trigger.content,
                 modifier = Modifier.clearAndSetSemantics { }.recordOnly(layers.glyph)
             )
             PixelGlassMenuStage(
@@ -251,8 +185,9 @@ internal fun GlassMenuOverlay(
                 backdrop = glass.layer,
                 pixelSizePx = glass.pixelSizePx,
                 tintAmount = glass.tintAmount,
-                buttonRadiusPx = trigger?.let { it.cornerRadius.value * density },
-                buttonTint = trigger?.tint ?: Color.Transparent
+                button = button?.let {
+                    MenuButtonGlass(it.cornerRadius.value * density, it.tint, it.tintAmount, it.maxLuma, it.softnessPx)
+                }
             )
         },
         modifier = Modifier
@@ -263,6 +198,7 @@ internal fun GlassMenuOverlay(
                     Modifier
                 } else {
                     Modifier
+                        .semantics { contentDescription = "Close menu" }
                         .clickable(interactionSource = null, indication = null) { isClosing = true }
                         // Drags on or around the menu must not pull the sheet down underneath it
                         .nestedScroll(SwallowScroll)
@@ -280,32 +216,44 @@ internal fun GlassMenuOverlay(
                 maxHeight = constraints.maxHeight - 2 * margin
             )
         )
-        val anchor = spec.anchor.translate(-origin)
+        val anchor = trigger.bounds.translate(-origin)
         val glyph = measurables[1].measure(
             Constraints.fixed(anchor.width.roundToInt(), anchor.height.roundToInt())
         )
-        val x = (anchor.right.roundToInt() - rows.width)
-            .coerceIn(margin, constraints.maxWidth - rows.width - margin)
-        val fitsBelow = anchor.top + rows.height <= constraints.maxHeight - margin
-        val y = (if (fitsBelow) anchor.top.roundToInt() else anchor.bottom.roundToInt() - rows.height)
-            .coerceIn(margin, constraints.maxHeight - rows.height - margin)
+        if (!isClosing) {
+            val x = (anchor.right.roundToInt() - rows.width)
+                .coerceIn(margin, constraints.maxWidth - rows.width - margin)
+            val fitsBelow = anchor.top + rows.height <= constraints.maxHeight - margin
+            val y = (if (fitsBelow) anchor.top.roundToInt() else anchor.bottom.roundToInt() - rows.height)
+                .coerceIn(margin, constraints.maxHeight - rows.height - margin)
+            held.fromCorner = Offset(x.toFloat(), y.toFloat()) - anchor.topRight
+        }
         val bounds = IntSize(constraints.maxWidth, constraints.maxHeight)
         val now = GlassMenuPlace.of(
             button = anchor,
-            menu = Rect(Offset(x.toFloat(), y.toFloat()), Size(rows.width.toFloat(), rows.height.toFloat())),
+            menu = Rect(anchor.topRight + held.fromCorner, Size(rows.width.toFloat(), rows.height.toFloat())),
             bounds = bounds,
             cell = glass.pixelSizePx,
-            density = density
+            density = density,
+            isPulled = touch.needsRoom
         )
+        touch.place = now
         if (now != place) place = now
         val stage = measurables[2].measure(Constraints.fixed(now.atlasSize.width, now.atlasSize.height))
 
         layout(bounds.width, bounds.height) {
-            rows.place(now.menu.left.roundToInt(), now.menu.top.roundToInt())
+            // While it closes only their picture is needed, and they would take the touches of the button
+            // below, which open the menu again
+            rows.place(if (isClosing) -2 * rows.width else now.menu.left.roundToInt(), now.menu.top.roundToInt())
             glyph.place(anchor.left.roundToInt(), anchor.top.roundToInt())
             stage.place(now.stage.left, now.stage.top)
         }
     }
+}
+
+/** From the button's top right corner to the menu. A closing menu follows a button that scrolls away. */
+private class HeldPlace {
+    var fromCorner = Offset.Zero
 }
 
 /** Draws into [layer] instead of on screen. */
@@ -318,7 +266,7 @@ private fun Modifier.recordOnly(layer: GraphicsLayer) = drawWithContent {
 private fun MenuRows(
     spec: MenuSpec,
     isEnabled: Boolean,
-    gesture: MenuGesture?,
+    gesture: MenuGesture,
     touch: GlassMenuTouch,
     overlayOrigin: Offset,
     onChoose: (Int) -> Unit,
@@ -331,31 +279,54 @@ private fun MenuRows(
     val choose by rememberUpdatedState(onChoose)
     val currentOverlay by rememberUpdatedState(overlayOrigin)
     val view = LocalView.current
+    val lightInset = with(LocalDensity.current) { RowInset.toPx() }
+    val endPadding = with(LocalDensity.current) { EndPadding.toPx() }
 
-    fun rowAt(position: Offset) = rows.indexOfFirst { it?.contains(position) == true }
+    /** The row at [position], or the nearest one over a gap: the light never goes out on its way down. */
+    fun rowAt(position: Offset): Int {
+        val menu = touch.place?.menu ?: return -1
+        if (!menu.contains(position)) return -1
+        val y = position.y - (columnOrigin - currentOverlay).y
+        return rows.indices.minByOrNull { rows[it]?.let { row -> max(row.top - y, y - row.bottom) } ?: Float.MAX_VALUE } ?: -1
+    }
+
+    /** The finger is at [position], in px of the overlay. */
     fun hold(position: Offset, announce: Boolean) {
-        touch.position = columnOrigin - currentOverlay + position
-        val row = rowAt(position)
+        touch.moveTo(position)
+        // Rows are found where they are seen, so in a stretched menu they lie elsewhere
+        val row = rowAt(touch.atRest(position))
         if (announce && row != held && row >= 0) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+        val bounds = rows.getOrNull(row)
+        val menu = touch.place?.menu
+        if (row != held && bounds != null && menu != null) {
+            touch.lightUp(bounds.translate(columnOrigin - currentOverlay - menu.topLeft).deflated(across = lightInset))
+        }
         held = row
+    }
+    fun letGo() {
+        touch.release()
+        held = -1
     }
 
     // The press that opened the menu goes on here once it has left where it started
     val slop = with(LocalDensity.current) { SlideSlop.toPx() }
     LaunchedEffect(spec, gesture, isEnabled) {
-        if (gesture == null || !isEnabled) return@LaunchedEffect
+        if (!isEnabled) {
+            touch.release()
+            return@LaunchedEffect
+        }
         var start: Offset? = null
         var hasSlid = false
         snapshotFlow { gesture.finger }.collect { finger ->
             if (finger != null) {
                 val from = start ?: finger.also { start = it }
                 if (!hasSlid) hasSlid = (finger - from).getDistance() > slop
-                if (hasSlid) hold(finger - columnOrigin, announce = true)
+                if (hasSlid) hold(finger - currentOverlay, announce = true)
             } else {
                 if (hasSlid && held >= 0) choose(held)
                 start = null
                 hasSlid = false
-                held = -1
+                letGo()
             }
         }
     }
@@ -376,7 +347,7 @@ private fun MenuRows(
                     awaitEachGesture {
                         val down = awaitFirstDown()
                         down.consume()
-                        hold(down.position, announce = false)
+                        hold(columnOrigin - currentOverlay + down.position, announce = false)
                         try {
                             while (true) {
                                 val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
@@ -389,17 +360,17 @@ private fun MenuRows(
                                 if (scroll.maxValue > 0) {
                                     if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) break
                                 } else {
-                                    hold(change.position, announce = true)
+                                    hold(columnOrigin - currentOverlay + change.position, announce = true)
                                     change.consume()
                                 }
                             }
                         } finally {
-                            held = -1
+                            letGo()
                         }
                     }
                 }
             )
-            .padding(vertical = 9.dp)
+            .padding(vertical = EndPadding)
     ) {
         spec.items.forEachIndexed { index, item ->
             if (item.dividerBefore) {
@@ -408,10 +379,10 @@ private fun MenuRows(
             MenuRow(
                 item = item,
                 isSelected = index == spec.selected,
-                isHeld = index == held,
                 modifier = Modifier
-                    // Measured within the column, so the whole width counts as the row
-                    .onPlaced { rows[index] = it.boundsInParent() }
+                    // Measured within the column, so the whole width counts as the row. Its parent starts
+                    // below the padding, the finger and the light above it
+                    .onPlaced { rows[index] = it.boundsInParent().translate(0f, endPadding) }
                     .semantics(mergeDescendants = true) {
                         role = Role.Button
                         selected = index == spec.selected
@@ -426,14 +397,12 @@ private fun MenuRows(
 }
 
 @Composable
-private fun MenuRow(item: MenuItem, isSelected: Boolean, isHeld: Boolean, modifier: Modifier = Modifier) {
+private fun MenuRow(item: MenuItem, isSelected: Boolean, modifier: Modifier = Modifier) {
     val typo = PixelTheme.typography
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 9.dp)
-            .then(if (isHeld) Modifier.pixelBackground(HeldRow, 19.dp) else Modifier)
-            .padding(horizontal = 11.dp, vertical = 9.dp),
+            .padding(horizontal = RowInset + 11.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(Modifier.size(14.dp)) {
@@ -458,7 +427,13 @@ private fun MenuRow(item: MenuItem, isSelected: Boolean, isHeld: Boolean, modifi
     }
 }
 
-private val HeldRow = Color(0x26F0F6FF)
+private fun Rect.deflated(across: Float) = Rect(left + across, top, right - across, bottom)
+
+/** From the edge of the menu to the light on a row. */
+private val RowInset = 9.dp
+
+/** Above the first row and below the last. */
+private val EndPadding = 9.dp
 private val MenuWidth = 236.dp
 
 /** How far the opening press must move before it starts to choose. */

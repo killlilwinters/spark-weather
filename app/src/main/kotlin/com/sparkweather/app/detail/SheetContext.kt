@@ -37,7 +37,7 @@ internal class SheetContext(
     val is24Hour: Boolean,
     val nowSec: Long,
     val pickers: UnitPickers,
-    val openMenu: (MenuSpec) -> Unit
+    val menus: MenuHost
 ) {
     val summaries = DetailSummaries(units, zone, is24Hour)
 
@@ -260,7 +260,7 @@ internal class UnitPickers(
 
 @Composable
 internal fun OptionsSection(
-    openMenu: (MenuSpec) -> Unit,
+    menus: MenuHost,
     vararg options: UnitOption,
     title: String? = "Options",
     margin: Dp = SheetMargin
@@ -270,8 +270,8 @@ internal fun OptionsSection(
         options.forEachIndexed { index, option ->
             if (index > 0) RowRule()
             // The only choice on a sheet needs no name of its own
-            OptionRow(if (options.size == 1) "Unit" else option.label, option.choices[option.selected]) { anchor ->
-                openMenu(MenuSpec(anchor, option.choices.map { MenuItem(it) }, option.selected, option.onSelect))
+            OptionRow(menus, if (options.size == 1) "Unit" else option.label, option.choices[option.selected]) {
+                MenuSpec(option.choices.map { MenuItem(it) }, option.selected, option.onSelect)
             }
         }
     }

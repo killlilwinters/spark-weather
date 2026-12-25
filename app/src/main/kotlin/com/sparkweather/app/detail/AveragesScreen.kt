@@ -38,7 +38,7 @@ internal fun AveragesScreen(
     units: UnitFormat,
     summaries: DetailSummaries,
     todayHighC: Float?,
-    openMenu: (MenuSpec) -> Unit,
+    menus: MenuHost,
     pickers: UnitPickers
 ) {
     var tab by remember { mutableIntStateOf(0) }
@@ -46,10 +46,10 @@ internal fun AveragesScreen(
     SegmentedToggle(listOf("Temperature", "Precipitation"), tab, { tab = it })
     if (tab == 0) {
         TemperatureAverages(normals, ctx, units, summaries, todayHighC)
-        OptionsSection(openMenu, pickers.temperature())
+        OptionsSection(menus, pickers.temperature())
     } else {
         PrecipitationAverages(normals, units, summaries)
-        OptionsSection(openMenu, pickers.precipitation())
+        OptionsSection(menus, pickers.precipitation())
     }
 }
 
