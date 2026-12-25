@@ -110,6 +110,7 @@ import com.sunsetweather.core.shaders.PixelLiquidGlassControl
 import com.sunsetweather.core.shaders.PixelLiquidGlassPanel
 import com.sunsetweather.core.shaders.PixelLiquidGlassSlider
 import com.sunsetweather.core.shaders.PixelLiquidGlassSurface
+import com.sunsetweather.core.shaders.PixelLiquidGlassSwitch
 import com.sunsetweather.core.shaders.RecordedBackdropProvider
 import com.sunsetweather.core.shaders.recordBackdropOnce
 import com.sunsetweather.core.shaders.trackGlassTouch
@@ -1258,6 +1259,16 @@ private fun ShaderTuningSheet(
                     onSelect = { onPixelSizeChange(PixelSizes[it]) },
                     modifier = Modifier.width(156.dp)
                 )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                var isOn by remember { mutableStateOf(false) }
+                Text(text = "Glass Switch (sample, changes nothing)", style = typo.caption)
+                PixelLiquidGlassSwitch(checked = isOn, onCheckedChange = { isOn = it })
             }
         }
     }

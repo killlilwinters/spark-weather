@@ -435,7 +435,7 @@ fun PixelLiquidGlassSlider(
 }
 
 /** A pill in whole cells: its ends step instead of being smoothed. */
-private fun DrawScope.drawSteppedBar(brush: Brush, topLeft: Offset, size: Size, cell: Float) {
+internal fun DrawScope.drawSteppedBar(brush: Brush, topLeft: Offset, size: Size, cell: Float) {
     val rows = (size.height / cell).roundToInt()
     val r = min(size.height, size.width) / 2f
     for (row in 0 until rows) {
