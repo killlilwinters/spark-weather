@@ -55,7 +55,41 @@ class SkyLights {
         private set
     private var changes = 0
 
-    internal fun update(sky: SkyFrame, fall: FallingStar, gridW: Float, gridH: Float, t: Float, headroom: Float, bolts: Boolean) {
+    /**
+     * The channel of a bolt where it is in the open, x and y as fractions of the window from top
+     * to bottom, while it is lit; null for a flash inside the cloud.
+     */
+    internal var boltPath: FloatArray? = null
+        private set
+
+    /**
+     * Lightning as glass between [left] and [right], [top] and [bottom] has it (fractions of a window
+     * [aspect] times as wide as high). A bolt runs down the whole sky, so one place for all glass
+     * will not do: each takes the stretch of the channel nearest to it and still outside it. Where
+     * the bolt passes behind a card that is where it goes in, and the rim there catches its light.
+     */
+    internal fun lightningBeside(left: Float, top: Float, right: Float, bottom: Float, aspect: Float, into: Light): Light {
+        val path = boltPath
+        into.x = lightning.x
+        into.y = lightning.y
+        into.radius = lightning.radius
+        into.level = lightning.level
+        if (path == null || lightning.level <= 0f) return into
+        var nearest = Float.MAX_VALUE
+        for (i in path.indices step 2) {
+            val dx = max(max(left - path[i], path[i] - right), 0f) * aspect
+            val dy = max(max(top - path[i + 1], path[i + 1] - bottom), 0f)
+            val d = hypot(dx, dy)
+            // Behind the glass it is in the blurred sky already; its light is for the rim it passes
+            if (d <= 0f || d >= nearest) continue
+            nearest = d
+            into.x = path[i]
+            into.y = path[i + 1]
+        }
+        return into
+    }
+
+    internal fun update(sky: SkyFrame, fall: FallingStar, gridW: Float, gridH: Float, headroom: Float, strike: StrikeGlint?) {
         var changed = false
         fun Light.set(x: Float, y: Float, radius: Float, level: Float) {
             // Out is out, wherever it was
@@ -76,8 +110,13 @@ class SkyLights {
             fall.x / gridW, fall.y / gridH, 0.004f,
             0.55f * fall.light * sky.clarity * LightLevel.shown(LightLevel.FALLING_STAR, headroom)
         )
-        val bolt = if (bolts) lightningAt(t, sky.lightningFlash) else 0f
-        lightning.set(boltX(t), 0.26f, 0.10f, bolt * LightLevel.shown(LightLevel.LIGHTNING, headroom))
+        val bolt = strike?.level ?: 0f
+        lightning.set(strike?.x ?: 0.5f, strike?.y ?: 0.3f, strike?.radius ?: 0f, bolt * LightLevel.shown(LightLevel.LIGHTNING, headroom))
+        val path = if (bolt > 0f) strike?.path else null
+        if (path !== boltPath) {
+            boltPath = path
+            changed = true
+        }
         val low = if (sky.discIsSun) SkyMath.smoothstep(0.24f, 0.42f, sky.discY) else 0f
         if (low != warmth) {
             warmth = low
@@ -89,23 +128,6 @@ class SkyLights {
     companion object {
         /** A thin crescent gives less light than a full moon. [phase] is 0 at new, 0.5 at full. */
         internal fun moonShare(phase: Float): Float = 0.25f + 0.75f * (1f - abs(2f * phase - 1f))
-
-        /** The timing and place of the sky shader's bolt; keep them in step. */
-        internal fun lightningAt(t: Float, flash: Float): Float {
-            val pulse = fract(t * 0.32f)
-            return max(flash, if (pulse < 0.91f) 0f else 1f - SkyMath.smoothstep(0.91f, 0.99f, pulse))
-        }
-
-        internal fun boltX(t: Float): Float {
-            var x = fract(kotlin.math.floor(t * 0.32f) * 123.34f)
-            var y = fract(7.1f * 456.21f)
-            val d = x * (x + 45.32f) + y * (y + 45.32f)
-            x += d
-            y += d
-            return 0.22f + 0.56f * fract(x * y)
-        }
-
-        private fun fract(v: Float) = v - kotlin.math.floor(v)
     }
 }
 
@@ -188,6 +210,7 @@ half4 main(float2 fragCoord) {
 class LightThroughGlass {
     private val shader: RuntimeShader by lazy(LazyThreadSafetyMode.NONE) { hdrAwareShader(LIGHT_THROUGH_GLASS_AGSL) }
     private val brush by lazy(LazyThreadSafetyMode.NONE) { ShaderBrush(shader) }
+    private val boltBeside = SkyLights.Light()
 
     /** [origin] is the card's corner in the window that [backdrop] fills; [top] is where it is cut. */
     fun draw(scope: DrawScope, backdrop: LiquidGlassBackdropState, origin: Offset, radiusPx: Float, top: Float) = with(scope) {
@@ -216,7 +239,17 @@ class LightThroughGlass {
         }
         set("uDisc", lights.disc)
         set("uFall", lights.fallingStar)
-        set("uBolt", lights.lightning)
+        set(
+            "uBolt",
+            lights.lightningBeside(
+                left = (origin.x + card.left) / window.width,
+                top = (origin.y + card.top) / window.height,
+                right = (origin.x + card.right) / window.width,
+                bottom = (origin.y + card.bottom) / window.height,
+                aspect = window.width / window.height,
+                into = boltBeside
+            )
+        )
         if (most <= 0f) return@with
 
         val cell = backdrop.pixelSizePx

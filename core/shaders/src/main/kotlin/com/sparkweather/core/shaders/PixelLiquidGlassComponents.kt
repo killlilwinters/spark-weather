@@ -208,6 +208,8 @@ fun HoistedBackdropHost(
     gravityEffects: Boolean = true,
     /** How the scrollable content stretches at its ends, so that rain and snow stay on its cards. */
     stretch: SceneStretch? = null,
+    /** Whether a bolt may be felt and what then happens, and strikes asked for by hand. */
+    lightning: LightningControl? = null,
     scrollableContent: @Composable BoxScope.() -> Unit,
     overlayChrome: @Composable BoxScope.() -> Unit
 ) {
@@ -220,6 +222,7 @@ fun HoistedBackdropHost(
     val skyBlurLayer = key(layerEpoch) { rememberGraphicsLayer() }
     val sceneLayer = key(layerEpoch) { rememberGraphicsLayer() }
     val skyHolder = remember { WeatherSkyShaderHolder() }
+    skyHolder.lightningControl = lightning
     val weatherCardRegistry = remember { WeatherCardBoundsRegistry() }
 
     val blurComposeEffect = remember(layerEpoch > 0) {

@@ -51,7 +51,12 @@ val LocalHdrLight = staticCompositionLocalOf { HdrLight() }
 /** Radiance of each light source in the scene, where 1 is SDR white. */
 object LightLevel {
     const val SUN = 16f
-    const val LIGHTNING = 12f
+
+    /**
+     * The channel of a bolt at its return stroke: brighter than the sun's disc, so it takes all the
+     * room there is, whatever the display gives. A few thin cells for a few pictures.
+     */
+    const val LIGHTNING = 18f
     const val MOON = 5f
     const val FALLING_STAR = 4f
     const val FLARE = 4f
@@ -60,6 +65,13 @@ object LightLevel {
     /** Headroom to ask for. Little enough for the white text around the light not to look grey. */
     const val NIGHT_HEADROOM = 2f
     const val BRIGHT_HEADROOM = 2.5f
+
+    /**
+     * A thunderstorm asks for more, for as long as it lasts and not for each strike, or the screen's
+     * brightness would pump: its sky is dark, and a bolt is the one thing in the app that should hurt
+     * a little. Two stops above white is where displays that have them still keep white text white.
+     */
+    const val STORM_HEADROOM = 4f
 
     /** Glass under a finger: as bright as the moon's surroundings allow, so it is there at once at night. */
     const val TOUCH_HEADROOM = 2f

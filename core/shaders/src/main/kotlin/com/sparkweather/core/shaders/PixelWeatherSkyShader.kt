@@ -11,7 +11,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.sparkweather.core.model.PixelScale
 import com.sparkweather.core.model.WeatherSceneState
 import kotlin.math.abs
-import kotlin.math.floor
 
 private const val EMIT_AGSL = """// Turns up light without changing its hue. 1 leaves the colour exactly as it is
 float3 emit(float3 c, float gain) {
@@ -33,7 +32,7 @@ float3 emit(float3 c, float gain) {
  *  - Unmistakable 6-stop curated tonal palette quantized strictly via 8x8 ordered Bayer
  *    dithering (exact dot-matrix "missing pixel" look matching twitter_2135593746108387464_0.mp4).
  *  - Detailed fbm3 moon craters (hidden on heavy overcast storm/snow), far diagonal rain mist,
- *    drifting snowflakes and lightning bolts.
+ *    and drifting snowflakes. Lightning is in [withStrikes].
  *  - Every value of the weather is a number, so [SkyTransition] can give it one between two scenes:
  *    clouds thin out and gather by their density, never by fading.
  *  - A dark, dense [StarField] on clear nights, with [NightSkyEvents]: flares and falling stars.
@@ -48,7 +47,6 @@ uniform float uWindSpeed;
 uniform float uIsSnow;
 uniform float uIsStorm;
 uniform float uIsFog;
-uniform float uLightning;
 uniform float uMoonPhase;
 uniform float3 uRamp[6];      // SkyRamp: the six tones of this sky, dark to light
 uniform float3 uPlainRamp[6]; // The same before a clear night darkens it
@@ -62,7 +60,7 @@ uniform float2 uFallingTail;  // tail length in cells, light
 uniform float4 uEmission;     // how far above white, linear: sun or moon, stars, flares, lightning
 uniform float3 uSkyGlow;      // SkyGlow: empty sky at the top, at the bottom, and the curve between
 uniform float uDiscShown;     // 0 under a closed sky, where the sun or moon only lights the clouds
-uniform float uBolts;         // 1 while lightning strikes by itself
+//@strike:uniforms
 uniform float uCloudFlow;     // SkyFlow: how far each has come
 uniform float3 uRainFlow;     // Down, each column at its own pace; down, all together; across
 uniform float3 uSnowFlow;     // Down, across, and with the wind
@@ -235,25 +233,6 @@ float rainLayer(
     return hit;
 }
 
-float lightningBolt(float2 uv, float aspect, float t) {
-    if (uBolts < 0.5 && uLightning < 0.01) return 0.0;
-    float cycle = floor(t * 0.32);
-    float pulse = fract(t * 0.32);
-    float boltActive = max(uLightning, uBolts * step(0.91, pulse) * (1.0 - smoothstep(0.91, 0.99, pulse)));
-    if (boltActive <= 0.01) return 0.0;
-
-    float originX = 0.22 + 0.56 * hash21(float2(cycle, 7.1));
-    if (uv.y < 0.04 || uv.y > 0.48) return 0.0;
-
-    float ny = (uv.y - 0.04) / 0.44;
-    float zig = (noise2(float2(ny * 10.0, cycle * 3.3)) - 0.5) * 0.16;
-    zig += (noise2(float2(ny * 24.0, cycle * 9.7)) - 0.5) * 0.06;
-    float dx = abs(uv.x - (originX + zig)) * aspect;
-    float core = smoothstep(0.011, 0.002, dx);
-    float halo = smoothstep(0.055, 0.005, dx) * 0.45;
-    return (core + halo) * boltActive;
-}
-
 // A flaring star: its core and four stepped arms grow with the light
 float starFlare(float2 cell, float3 flare) {
     if (flare.z <= 0.01) return 0.0;
@@ -349,15 +328,13 @@ half4 main(float2 fragCoord) {
     // Distant horizon darkening behind bottom dock so cards & buttons pop
     skyLum *= mix(1.0, mix(0.64, 0.92, clear), smoothstep(0.56, 1.0, uv.y));
 
-    // Lightning sky-wide luminance flash
-    float flashPulse = fract(uTime * 0.32);
-    float skyFlash = (uBolts > 0.5) ? step(0.93, flashPulse) * (1.0 - smoothstep(0.93, 0.99, flashPulse)) * 0.55 : 0.0;
-    skyFlash = max(skyFlash, uLightning * 0.60);
-    skyLum = clamp(skyLum + skyFlash * (0.45 + 0.55 * dens), 0.0, 0.9999);
+    // Lightning in the clouds. Only the sky that is drawn while something is lit has it, see SkyLightningShader.kt
+    //@strike:clouds
+    skyLum = clamp(skyLum, 0.0, 0.9999);
 
     // 4. Crisp 6-stop curated palette with 8x8 ordered Bayer dithering!
     float3 col = applyWeatherPalette(skyLum, cell, 0.0);
-    col = emit(col, 1.0 + (uEmission.w - 1.0) * 0.30 * skyFlash);
+    //@strike:glow
 
     // 5. Crisp sun, or moon disc with real phase and near-side maria (hidden on heavy overcast storm/snow)
     if (uDiscShown > 0.0) {
@@ -420,10 +397,8 @@ half4 main(float2 fragCoord) {
         }
     }
 
-    // 7. Lightning bolt core on top of dithered clouds
-    float bolt = lightningBolt(uv, aspect, uTime);
-    col = mix(col, float3(0.97, 0.99, 1.0), clamp(bolt, 0.0, 1.0));
-    col = emit(col, mix(1.0, uEmission.w, clamp(bolt, 0.0, 1.0)));
+    // 7. The channel of a strike on top of the dithered clouds
+    //@strike:bolt
 
     // What falls covers the same part of the screen in the same time, whatever the size of the cells
     float2 fallAt = cell * uUnit;
@@ -487,9 +462,9 @@ internal val SDR_SKY_AGSL = WEATHER_SKY_AGSL.replace(EMIT_AGSL, "float3 emit(flo
  */
 internal const val FALL_UNIT_PX = 5f
 
-/** One compiled sky. */
-private class SkyProgram(agsl: String) {
-    val shader = hdrAwareShader(agsl, rawInputs = setOf("uStars"))
+/** One compiled sky. [hasStrikes] if it was made [withStrikes]. */
+private class SkyProgram(agsl: String, val hasStrikes: Boolean = false) {
+    val shader = hdrAwareShader(agsl, rawInputs = setOf("uStars", "uStrikeLight", "uBoltCells"))
     val brush = ShaderBrush(shader)
     private var stars: StarField? = null
 
@@ -596,7 +571,10 @@ internal class SkyFlow {
     }
 }
 
-class WeatherSkyShaderHolder {
+class WeatherSkyShaderHolder(
+    /** False for a sky that only ever shows one moment, such as a preview: nothing is made ready for lightning. */
+    hasLightning: Boolean = true
+) {
     val upscaleShader = RuntimeShader(NEAREST_UPSCALE_AGSL)
     private val events = NightSkyEvents()
 
@@ -605,6 +583,17 @@ class WeatherSkyShaderHolder {
     private var stars: StarField? = null
     private val sdrSky by lazy(LazyThreadSafetyMode.NONE) { SkyProgram(SDR_SKY_AGSL) }
     private val hdrSky by lazy(LazyThreadSafetyMode.NONE) { SkyProgram(WEATHER_SKY_AGSL) }
+
+    // The same skies with lightning in them, drawn only while something is lit
+    private val sdrStrikes by lazy(LazyThreadSafetyMode.NONE) { SkyProgram(withStrikes(SDR_SKY_AGSL), hasStrikes = true) }
+    private val hdrStrikes by lazy(LazyThreadSafetyMode.NONE) { SkyProgram(withStrikes(WEATHER_SKY_AGSL), hasStrikes = true) }
+    private val lightning = if (hasLightning) SkyLightning() else null
+    private val areStrikesWarm = BooleanArray(2)
+
+    /** What the screen has to say about lightning, see [LightningControl]. */
+    var lightningControl: LightningControl?
+        get() = lightning?.control
+        set(value) { lightning?.control = value }
     private val flow = SkyFlow()
     private val ofScene = SkyFrame()
 
@@ -618,13 +607,7 @@ class WeatherSkyShaderHolder {
     private val preparedFrame = SkyFrame()
     private var preparedW = 1f
     private var preparedH = 1f
-    private var preparedTime = 0f
     private var preparedHeadroom = 1f
-    private var preparedBolts = false
-
-    /** Lightning waits for the next of its turns after a change of weather, so none begins half way. */
-    private var hadLightning: Boolean? = null
-    private var boltsFromTurn = Float.NEGATIVE_INFINITY
 
     fun drawLowRes(
         drawScope: DrawScope,
@@ -648,8 +631,23 @@ class WeatherSkyShaderHolder {
     }
 
     /** Lets the glass know of the lights in the sky as last [prepare]d. Call it as that sky is shown. */
-    fun showPreparedLights() =
-        lights.update(preparedFrame, events.fallingStar, preparedW, preparedH, preparedTime, preparedHeadroom, preparedBolts)
+    fun showPreparedLights() {
+        lights.update(preparedFrame, events.fallingStar, preparedW, preparedH, preparedHeadroom, lightning?.glint)
+        lightning?.shown()
+    }
+
+    /**
+     * The sky to draw: the one with lightning only while something is lit, since the GPU pays for
+     * its length even where it has nothing to do. Each of those is also drawn once at the very
+     * start, with no light in it, where it shows exactly the plain sky: it is then compiled
+     * under the splash screen and not in the frame a bolt strikes in.
+     */
+    private fun skyFor(isHdr: Boolean): SkyProgram {
+        val i = if (isHdr) 1 else 0
+        val withStrikes = lightning != null && (lightning.isLit || !areStrikesWarm[i])
+        if (withStrikes) areStrikesWarm[i] = true
+        return if (isHdr) { if (withStrikes) hdrStrikes else hdrSky } else { if (withStrikes) sdrStrikes else sdrSky }
+    }
 
     /** Sets everything for the sky [frame] at [timeSeconds], and draws nothing yet. */
     internal fun prepare(
@@ -666,9 +664,6 @@ class WeatherSkyShaderHolder {
         towards: Float = 0f
     ) {
         val field = starField(gridW.toInt(), gridH.toInt())
-        val sky = if (headroom > 1f) hdrSky else sdrSky
-        val shader = sky.shader
-        sky.setStars(field)
         events.advance(timeSeconds, field, isStill)
         val rainX = lean?.rainX ?: 0f
         val rainY = lean?.rainY ?: 1f
@@ -678,25 +673,24 @@ class WeatherSkyShaderHolder {
         val (flareA, flareB) = events.flares
         val fall = events.fallingStar
 
-        val turn = floor(timeSeconds * LIGHTNING_TURNS_PER_S)
-        if (hadLightning != frame.hasLightning) {
-            boltsFromTurn = if (hadLightning == null || !frame.hasLightning) Float.NEGATIVE_INFINITY else turn + 1f
-            hadLightning = frame.hasLightning
-        }
-        val bolts = frame.hasLightning && turn >= boltsFromTurn
+        lightning?.advance(timeSeconds, frame, gridW.toInt(), gridH.toInt(), flow.clouds, isStill)
+        val sky = skyFor(headroom > 1f)
+        val shader = sky.shader
+        sky.setStars(field)
 
         preparedFrame.copyFrom(frame)
         preparedW = gridW
         preparedH = gridH
-        preparedTime = timeSeconds
         preparedHeadroom = headroom
-        preparedBolts = bolts
 
+        // A storm has more room than other weather, and it is lightning's alone
+        val calm = if (!frame.hasLightning) headroom
+            else minOf(headroom, if (frame.discIsSun) LightLevel.BRIGHT_HEADROOM else LightLevel.NIGHT_HEADROOM)
         shader.setFloatUniform(
             "uEmission",
-            LightLevel.shown(if (frame.discIsSun) LightLevel.SUN else LightLevel.MOON, headroom),
-            LightLevel.shown(LightLevel.STAR, headroom),
-            LightLevel.shown(LightLevel.FLARE, headroom),
+            LightLevel.shown(if (frame.discIsSun) LightLevel.SUN else LightLevel.MOON, calm),
+            LightLevel.shown(LightLevel.STAR, calm),
+            LightLevel.shown(LightLevel.FLARE, calm),
             LightLevel.shown(LightLevel.LIGHTNING, headroom)
         )
         shader.setFloatUniform("uDisc", frame.discX, frame.discY, frame.discLight, if (frame.discIsSun) 1f else 0f)
@@ -722,17 +716,11 @@ class WeatherSkyShaderHolder {
         shader.setFloatUniform("uIsSnow", frame.snow)
         shader.setFloatUniform("uIsStorm", frame.storm)
         shader.setFloatUniform("uIsFog", frame.fog)
-        shader.setFloatUniform("uBolts", if (bolts) 1f else 0f)
-        shader.setFloatUniform("uLightning", if (isStill) 0f else frame.lightningFlash)
+        if (sky.hasStrikes) lightning?.applyTo(shader)
         shader.setFloatUniform("uMoonPhase", frame.moonPhase)
         shader.setFloatUniform("uSkyGlow", frame.glowTop, frame.glowBottom, frame.glowCurve)
         shader.setFloatUniform("uRamp", frame.ramp)
         shader.setFloatUniform("uPlainRamp", frame.plainRamp)
         prepared = sky
-    }
-
-    private companion object {
-        /** As in the shader: a bolt may strike once in each of these. */
-        const val LIGHTNING_TURNS_PER_S = 0.32f
     }
 }
