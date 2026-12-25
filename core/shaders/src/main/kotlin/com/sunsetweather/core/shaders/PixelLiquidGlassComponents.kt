@@ -4,6 +4,7 @@ import android.graphics.RenderEffect
 import android.graphics.Shader
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -710,6 +711,8 @@ fun PixelLiquidGlassCircleButton(
     pixelSizePxOverride: Float? = null,
     tintAmountOverride: Float? = null,
     customTint: Color = Color(0x1C263442),
+    /** Pressed, it swells and lights up as a button that is about to turn into its menu. */
+    opensMenu: Boolean = false,
     content: @Composable BoxScope.() -> Unit
 ) {
     val density = LocalDensity.current
@@ -754,14 +757,21 @@ fun PixelLiquidGlassCircleButton(
         label = "glassBtnPressProg"
     )
     val glyphAlpha by animateFloatAsState(
-        targetValue = if (isPressed) 0.56f else 1f,
-        animationSpec = tween(durationMillis = if (isPressed) 24 else 90),
+        targetValue = if (isPressed && !opensMenu) 0.56f else 1f,
+        animationSpec = when {
+            // One dim frame when the finger lands, gone 50 ms later
+            opensMenu && isPressed -> keyframes {
+                durationMillis = 67
+                0.5f at 16
+            }
+            else -> tween(durationMillis = if (isPressed) 24 else 90)
+        },
         label = "glassBtnGlyphAlpha"
     )
 
     val sx = (abs(animPullX) / maxPullPx).coerceIn(0f, 1.1f)
     val sy = (abs(animPullY) / maxPullPx).coerceIn(0f, 1.1f)
-    val baseScale = 1f + 0.06f * pressScale
+    val baseScale = 1f + (if (opensMenu) 0.15f else 0.06f) * pressScale
     val anisoX = (1f + 0.14f * sx - 0.05f * sy).coerceIn(0.92f, 1.18f)
     val anisoY = (1f + 0.14f * sy - 0.05f * sx).coerceIn(0.92f, 1.18f)
     val tPull = (hypot(animPullX, animPullY) / maxPullPx).coerceIn(0f, 1f)

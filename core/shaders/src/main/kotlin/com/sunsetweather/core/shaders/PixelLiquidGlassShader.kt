@@ -2,7 +2,7 @@ package com.sunsetweather.core.shaders
 
 import android.graphics.RuntimeShader
 
-private const val ROUND_BOX_SDF_AGSL = """
+internal const val ROUND_BOX_SDF_AGSL = """
 float3 sdRoundBoxGrad(float2 p, float2 b, float r) {
     float2 s = float2(p.x >= 0.0 ? 1.0 : -1.0, p.y >= 0.0 ? 1.0 : -1.0);
     float2 q = abs(p) - (b - float2(r));
