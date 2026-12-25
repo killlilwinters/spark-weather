@@ -130,7 +130,7 @@ class HdrLightTest {
     @Test
     fun everyColourShaderCanBeWrapped() {
         for (agsl in listOf(
-            WEATHER_SKY_AGSL, LIGHT_THROUGH_GLASS_AGSL, FROST_CEILING_AGSL,
+            WEATHER_SKY_AGSL, SDR_SKY_AGSL, LIGHT_THROUGH_GLASS_AGSL, FROST_CEILING_AGSL,
             CARD_GLASS_OVERLAY_AGSL, PIXEL_LIQUID_GLASS_AGSL, PIXEL_SEGMENTED_LENS_AGSL,
             GLASS_MENU_AGSL, GLASS_SWITCH_AGSL, TOGGLE_GLOW_AGSL, PIXEL_MOON_3D_AGSL, WEATHER_MAP_AGSL
         )) {
@@ -148,5 +148,12 @@ class HdrLightTest {
         // 1.65 times white in linear light, as on the iPhone
         assertEquals(1.245f, LightThroughGlass.rimPeak(2.5f), 0.002f)
         assertEquals(LightThroughGlass.rimPeak(2.5f), LightThroughGlass.rimPeak(8f), 0f)
+    }
+
+    @Test
+    fun theSdrSkyNeverBrightensAnything() {
+        assertTrue("float3 emit(float3 c, float gain) { return c; }" in SDR_SKY_AGSL)
+        assertFalse("l *= gain" in SDR_SKY_AGSL)
+        assertTrue("l *= gain" in WEATHER_SKY_AGSL)
     }
 }

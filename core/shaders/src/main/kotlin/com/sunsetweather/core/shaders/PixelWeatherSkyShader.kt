@@ -9,6 +9,15 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.sunsetweather.core.model.WeatherCondition
 import com.sunsetweather.core.model.WeatherSceneState
 
+private const val EMIT_AGSL = """// Turns up light without changing its hue. 1 leaves the colour exactly as it is
+float3 emit(float3 c, float gain) {
+    if (gain <= 1.0001) return c;
+    float3 l = mix(c / 12.92, pow((max(c, float3(0.04045)) + 0.055) / 1.055, float3(2.4)), step(float3(0.04045), c));
+    l *= gain;
+    return mix(12.92 * l, 1.055 * pow(max(l, float3(0.0031308)), float3(1.0 / 2.4)) - 0.055, step(float3(0.0031308), l));
+}
+"""
+
 /**
  * Procedural weather sky shader evaluated natively at VIRTUAL PIXEL GRID resolution
  * (e.g. 540x1080 at 2px on a 1080x2160 phone — 4x fewer fragments than physical res).
@@ -47,14 +56,7 @@ uniform float4 uFallingStar;  // head cell x, y, unit direction x, y
 uniform float2 uFallingTail;  // tail length in cells, light
 uniform float4 uEmission;     // how far above white, linear: sun or moon, stars, flares, lightning
 
-// Turns up light without changing its hue. 1 leaves the colour exactly as it is
-float3 emit(float3 c, float gain) {
-    if (gain <= 1.0001) return c;
-    float3 l = mix(c / 12.92, pow((max(c, float3(0.04045)) + 0.055) / 1.055, float3(2.4)), step(float3(0.04045), c));
-    l *= gain;
-    return mix(12.92 * l, 1.055 * pow(max(l, float3(0.0031308)), float3(1.0 / 2.4)) - 0.055, step(float3(0.0031308), l));
-}
-
+$EMIT_AGSL
 float hash21(float2 p) {
     p = fract(p * float2(123.34, 456.21));
     p += dot(p, p + 45.32);
@@ -441,28 +443,50 @@ half4 main(float2 fragCoord) {
 }
 """
 
-class WeatherSkyShaderHolder {
-    val shader = hdrAwareShader(WEATHER_SKY_AGSL, rawInputs = setOf("uStars"))
+/**
+ * The same sky with nothing above white, which is every sky in SDR. There [EMIT_AGSL] leaves each
+ * colour as it is, but the GPU still pays for asking: about 4 ms a frame on an Adreno 630.
+ */
+internal val SDR_SKY_AGSL = WEATHER_SKY_AGSL.replace(EMIT_AGSL, "float3 emit(float3 c, float gain) { return c; }\n")
+
+/** One compiled sky, and what it was last given. */
+private class SkyProgram(agsl: String) {
+    val shader = hdrAwareShader(agsl, rawInputs = setOf("uStars"))
     val brush = ShaderBrush(shader)
+    private var stars: StarField? = null
+    private var rampOf: WeatherCondition? = null
+    private var rampClarity = 0f
+
+    fun setStars(field: StarField) {
+        if (stars === field) return
+        stars = field
+        val bitmap = Bitmap.createBitmap(field.map, field.width, field.height, Bitmap.Config.ARGB_8888)
+        // A buffer, not a picture: raw values, one per cell
+        shader.setInputBuffer("uStars", BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP))
+    }
+
+    fun setRamp(condition: WeatherCondition, clarity: Float) {
+        if (condition == rampOf && clarity == rampClarity) return
+        rampOf = condition
+        rampClarity = clarity
+        shader.setFloatUniform("uRamp", SkyRamp.of(condition, clarity))
+        shader.setFloatUniform("uPlainRamp", SkyRamp.of(condition, 0f))
+    }
+}
+
+class WeatherSkyShaderHolder {
     val upscaleShader = RuntimeShader(NEAREST_UPSCALE_AGSL)
     private val events = NightSkyEvents()
 
     /** The brightest things in the sky, for the glass in front of it. */
     val lights = SkyLights()
     private var stars: StarField? = null
-    private var rampOf: WeatherCondition? = null
-    private var rampClarity = 0f
+    private val sdrSky by lazy(LazyThreadSafetyMode.NONE) { SkyProgram(SDR_SKY_AGSL) }
+    private val hdrSky by lazy(LazyThreadSafetyMode.NONE) { SkyProgram(WEATHER_SKY_AGSL) }
 
-    /** Scattered once per grid size, and uploaded once. */
-    private fun starField(width: Int, height: Int): StarField {
-        stars?.let { if (it.width == width && it.height == height) return it }
-        val field = StarField(width, height)
-        val bitmap = Bitmap.createBitmap(field.map, width, height, Bitmap.Config.ARGB_8888)
-        // A buffer, not a picture: raw values, one per cell
-        shader.setInputBuffer("uStars", BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP))
-        stars = field
-        return field
-    }
+    /** Scattered once per grid size. */
+    private fun starField(width: Int, height: Int): StarField =
+        stars?.takeIf { it.width == width && it.height == height } ?: StarField(width, height).also { stars = it }
 
     fun drawLowRes(
         drawScope: DrawScope,
@@ -475,6 +499,9 @@ class WeatherSkyShaderHolder {
         headroom: Float = 1f
     ) {
         val field = starField(gridW.toInt(), gridH.toInt())
+        val sky = if (headroom > 1f) hdrSky else sdrSky
+        val shader = sky.shader
+        sky.setStars(field)
         events.advance(timeSeconds, field, isStill)
         val (flareA, flareB) = events.flares
         val fall = events.fallingStar
@@ -488,7 +515,8 @@ class WeatherSkyShaderHolder {
             LightLevel.shown(LightLevel.LIGHTNING, headroom)
         )
         shader.setFloatUniform("uDisc", disc.x, disc.y, disc.light, if (disc.isSun) 1f else 0f)
-        shader.setFloatUniform("uClarity", nightClarity(scene))
+        val clarity = nightClarity(scene)
+        shader.setFloatUniform("uClarity", clarity)
         shader.setFloatUniform("uFlareA", flareA.x, flareA.y, flareA.light)
         shader.setFloatUniform("uFlareB", flareB.x, flareB.y, flareB.light)
         shader.setFloatUniform("uFallingStar", fall.x, fall.y, fall.dirX, fall.dirY)
@@ -505,13 +533,7 @@ class WeatherSkyShaderHolder {
         shader.setFloatUniform("uLightning", scene.lightningFlash)
         shader.setFloatUniform("uMoonPhase", scene.moonPhase)
         shader.setFloatUniform("uTransition", transitionProgress)
-        val clarity = nightClarity(scene)
-        if (scene.condition != rampOf || clarity != rampClarity) {
-            rampOf = scene.condition
-            rampClarity = clarity
-            shader.setFloatUniform("uRamp", SkyRamp.of(scene.condition, clarity))
-            shader.setFloatUniform("uPlainRamp", SkyRamp.of(scene.condition, 0f))
-        }
-        drawScope.drawRect(brush = brush)
+        sky.setRamp(scene.condition, clarity)
+        drawScope.drawRect(brush = sky.brush)
     }
 }
