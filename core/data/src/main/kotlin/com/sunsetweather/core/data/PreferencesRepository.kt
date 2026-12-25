@@ -32,6 +32,9 @@ class PreferencesRepository(private val context: Context) {
     private val keyPressureUnit = stringPreferencesKey("pressure_unit")
     private val keyDistanceUnit = stringPreferencesKey("distance_unit")
     private val keySelectedLoc = stringPreferencesKey("selected_location_id")
+    private val keyReduceTransparency = booleanPreferencesKey("reduce_transparency")
+    private val keyReduceMotion = booleanPreferencesKey("reduce_motion")
+    private val keyIncreaseContrast = booleanPreferencesKey("increase_contrast")
 
     val preferences: Flow<AppPreferences> = context.applicationContext.weatherPrefsStore.data.map { p ->
         val typo = p[keyTypography]
@@ -50,7 +53,10 @@ class PreferencesRepository(private val context: Context) {
             precipUnit = PrecipUnit.entries.firstOrNull { it.name == p[keyPrecipUnit] } ?: PrecipUnit.MM,
             pressureUnit = PressureUnit.entries.firstOrNull { it.name == p[keyPressureUnit] } ?: PressureUnit.HPA,
             distanceUnit = DistanceUnit.entries.firstOrNull { it.name == p[keyDistanceUnit] } ?: DistanceUnit.KM,
-            selectedLocationId = p[keySelectedLoc] ?: DefaultLocations.MY_LOCATION_ID
+            selectedLocationId = p[keySelectedLoc] ?: DefaultLocations.MY_LOCATION_ID,
+            reduceTransparency = p[keyReduceTransparency] ?: false,
+            reduceMotion = p[keyReduceMotion] ?: false,
+            increaseContrast = p[keyIncreaseContrast] ?: false
         )
     }
 
@@ -84,6 +90,18 @@ class PreferencesRepository(private val context: Context) {
 
     suspend fun setDistanceUnit(unit: DistanceUnit) {
         context.applicationContext.weatherPrefsStore.edit { it[keyDistanceUnit] = unit.name }
+    }
+
+    suspend fun setReduceTransparency(enabled: Boolean) {
+        context.applicationContext.weatherPrefsStore.edit { it[keyReduceTransparency] = enabled }
+    }
+
+    suspend fun setReduceMotion(enabled: Boolean) {
+        context.applicationContext.weatherPrefsStore.edit { it[keyReduceMotion] = enabled }
+    }
+
+    suspend fun setIncreaseContrast(enabled: Boolean) {
+        context.applicationContext.weatherPrefsStore.edit { it[keyIncreaseContrast] = enabled }
     }
 
     suspend fun setSelectedLocationId(id: String) {

@@ -3,6 +3,7 @@ package com.sunsetweather.app
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
@@ -102,6 +103,13 @@ internal class WeatherTransitionState(initialCityId: String = DefaultLocations.M
     var pinchOffsetY by mutableFloatStateOf(0f)
         private set
     var pinchRotationDeg by mutableFloatStateOf(0f)
+        private set
+
+    /** Reduce Motion: the list and the city cross-fade where they are, with nothing flying. */
+    var reduceMotion = false
+
+    /** True while such a cross-fade is running. */
+    var isFading by mutableStateOf(false)
         private set
 
     // Plain layout data: written during layout, read while drawing, never observed.
@@ -214,6 +222,11 @@ internal class WeatherTransitionState(initialCityId: String = DefaultLocations.M
 
     /** One spring (0 -> 1) drives scale, position, twist and morph in lockstep. */
     private suspend fun settle(toCard: Boolean, initialVelocity: Float, spec: AnimationSpec<Float>) {
+        if (reduceMotion) {
+            fade(toCard)
+            return
+        }
+        isFading = false
         val token = ++settleToken
         settleJob?.cancel()
         isPinching = false
@@ -255,7 +268,36 @@ internal class WeatherTransitionState(initialCityId: String = DefaultLocations.M
         }
     }
 
+    private suspend fun fade(toCard: Boolean) {
+        val token = ++settleToken
+        settleJob?.cancel()
+        isPinching = false
+        isShowingLocations = toCard
+        isFading = true
+        inMotion = true
+        pinchScale = 1f
+        pinchOffsetX = 0f
+        pinchOffsetY = 0f
+        pinchRotationDeg = 0f
+        val from = morphT
+        val goal = if (toCard) 1f else 0f
+        coroutineScope {
+            settleJob = launch {
+                animate(from, goal, animationSpec = tween(FADE_MS)) { value, _ ->
+                    if (token == settleToken) morphT = value
+                }
+                if (token == settleToken) {
+                    morphT = goal
+                    inMotion = false
+                    isFading = false
+                }
+            }
+        }
+    }
+
     private companion object {
+        const val FADE_MS = 180
+
         // Timed against the 60 fps reference capture: ~270 ms to the slot, about 1% overshoot
         val FlightSpring = spring(dampingRatio = 0.82f, stiffness = 380f, visibilityThreshold = 0.001f)
         val CancelSpring = spring(dampingRatio = 0.76f, stiffness = 420f, visibilityThreshold = 0.001f)
@@ -377,9 +419,9 @@ internal fun WeatherMorphHost(
                     tintAmount = tintAmount,
                     isActive = { transitionState.isShowingLocations },
                     hiddenLocationId = {
-                        if (transitionState.inMotion) transitionState.activeCityId else null
+                        if (transitionState.inMotion && !transitionState.isFading) transitionState.activeCityId else null
                     },
-                    searchBarMorphProvider = { transitionState.morphT },
+                    searchBarMorphProvider = { if (transitionState.isFading) 1f else transitionState.morphT },
                     onCardBoundsChanged = onCardBoundsChanged,
                     onSelectLocation = onSelectLocation,
                     onDeleteLocation = onDeleteLocation,
@@ -442,6 +484,14 @@ private fun DrawScope.drawFlight(
     cardLayer: GraphicsLayer
 ) {
     val slot = state.targetRect
+    if (state.isFading) {
+        detailLayer.resetPose()
+        detailLayer.alpha = (1f - state.morphT).coerceIn(0f, 1f)
+        drawLayer(detailLayer)
+        cardLayer.alpha = 0f
+        drawLayer(cardLayer)
+        return
+    }
     if (!state.inMotion || slot.width < 1f || size.width < 1f) {
         if (state.showDetailLayer) {
             detailLayer.resetPose()

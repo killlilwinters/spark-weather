@@ -56,6 +56,7 @@ import com.sunsetweather.core.model.SavedLocation
 import com.sunsetweather.core.model.WeatherMapLayer
 import com.sunsetweather.core.model.WeatherSnapshot
 import com.sunsetweather.core.model.WebMercator
+import com.sunsetweather.core.shaders.LocalAccessibilityStyle
 import com.sunsetweather.core.shaders.WeatherMapShader
 import kotlinx.coroutines.delay
 import kotlin.math.abs
@@ -84,7 +85,8 @@ internal fun WeatherMapSurface(
     var streakFrame by remember { mutableLongStateOf(0L) }
     val isWindShown by remember { derivedStateOf { state.layer == WeatherMapLayer.WIND && state.field?.layer == WeatherMapLayer.WIND } }
 
-    if (isWindShown) {
+    // Streaks exist only by moving, so Reduce Motion leaves the colour field and the figures
+    if (isWindShown && !LocalAccessibilityStyle.current.reduceMotion) {
         LaunchedEffect(streaks) { animateStreaks(state, streaks) { streakFrame = it } }
     }
 

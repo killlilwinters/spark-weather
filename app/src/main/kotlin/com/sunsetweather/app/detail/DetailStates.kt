@@ -25,21 +25,26 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.sunsetweather.core.designsystem.PixelTheme
 import com.sunsetweather.core.designsystem.PixelWeatherPalette
+import com.sunsetweather.core.shaders.LocalAccessibilityStyle
 
 /** Grey blocks where the day strip, figure and chart will appear, breathing while loading. */
 @Composable
 internal fun LoadingSkeleton(message: String = "Loading…") {
-    val pulse by rememberInfiniteTransition(label = "loading").animateFloat(
-        initialValue = 0.45f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(700, easing = LinearEasing), RepeatMode.Reverse),
-        label = "pulse"
-    )
+    val pulse = if (LocalAccessibilityStyle.current.reduceMotion) {
+        null
+    } else {
+        rememberInfiniteTransition(label = "loading").animateFloat(
+            initialValue = 0.45f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(700, easing = LinearEasing), RepeatMode.Reverse),
+            label = "pulse"
+        )
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(16.dp)
-            .graphicsLayer { alpha = pulse }
+            .graphicsLayer { alpha = pulse?.value ?: 0.75f }
     ) {
         SkeletonBlock(Modifier.fillMaxWidth().height(54.dp))
         Spacer(Modifier.height(22.dp))

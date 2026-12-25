@@ -3,6 +3,10 @@ package com.sunsetweather.core.designsystem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.ExperimentalTextApi
@@ -64,20 +68,41 @@ data class PixelWeatherTypography(
 )
 
 object PixelWeatherPalette {
+    /**
+     * Set by [PixelWeatherTheme] from the Increase Contrast setting. It is snapshot state, so
+     * whatever reads the colours below, draw lambdas included, repaints when it changes.
+     */
+    var increaseContrast by mutableStateOf(false)
+        internal set
+
     val TextPrimary = Color(0xFFF6FAFF)
-    val TextSecondary = Color(0xFFDDE7F2)
-    val TextMuted = Color(0xFFB5C7D9)
+    val StandardTextSecondary = Color(0xFFDDE7F2)
+    val StandardTextMuted = Color(0xFFB5C7D9)
+    val ContrastTextSecondary = Color(0xFFF2F7FF)
+    val ContrastTextMuted = Color(0xFFDCE7F3)
+    val TextSecondary: Color get() = if (increaseContrast) ContrastTextSecondary else StandardTextSecondary
+    val TextMuted: Color get() = if (increaseContrast) ContrastTextMuted else StandardTextMuted
     val RainBlue = Color(0xFF7CD4FF)
     val TempBarStart = Color(0xFF5DC4FF)
     val TempBarEnd = Color(0xFF9DE6FF)
     val WindBarStart = Color(0xFF47C7B2)
     val WindBarEnd = Color(0xFF8EF0DF)
     val TrackBg = Color(0x88101822)
-    val Divider = Color(0x26FFFFFF)
+    val Divider: Color get() = if (increaseContrast) Color(0x80FFFFFF) else Color(0x26FFFFFF)
     val TextShadow = Color(0xC80A1118)
 }
 
-fun buildPixelWeatherTypography(mode: TypographyMode): PixelWeatherTypography {
+fun buildPixelWeatherTypography(
+    mode: TypographyMode,
+    increaseContrast: Boolean = false
+): PixelWeatherTypography {
+    // Not read from the palette flag, which the theme only sets after this composition
+    val secondary = if (increaseContrast) {
+        PixelWeatherPalette.ContrastTextSecondary
+    } else {
+        PixelWeatherPalette.StandardTextSecondary
+    }
+    val muted = if (increaseContrast) PixelWeatherPalette.ContrastTextMuted else PixelWeatherPalette.StandardTextMuted
     val bodyFamily = when (mode) {
         TypographyMode.CRISP_PIXEL_SANS -> DotGothicFamily
         TypographyMode.HYBRID_PIXEL_SANS -> InterFamily
@@ -122,7 +147,7 @@ fun buildPixelWeatherTypography(mode: TypographyMode): PixelWeatherTypography {
             fontWeight = FontWeight.Normal,
             fontSize = 14.sp,
             lineHeight = 18.sp,
-            color = Color(0xFFD0DFEE)
+            color = if (increaseContrast) secondary else Color(0xFFD0DFEE)
         ),
         cardHeader = TextStyle(
             fontFamily = bodyFamily,
@@ -130,14 +155,14 @@ fun buildPixelWeatherTypography(mode: TypographyMode): PixelWeatherTypography {
             fontSize = if (isPixelBody) 13.sp else 12.sp,
             lineHeight = 16.sp,
             letterSpacing = if (isPixelBody) 1.0.sp else 0.8.sp,
-            color = PixelWeatherPalette.TextSecondary
+            color = secondary
         ),
         sectionLabel = TextStyle(
             fontFamily = bodyFamily,
             fontWeight = if (isPixelBody) FontWeight.Normal else FontWeight.Medium,
             fontSize = if (isPixelBody) 14.sp else 13.sp,
             lineHeight = 18.sp,
-            color = PixelWeatherPalette.TextSecondary
+            color = secondary
         ),
         metricValue = TextStyle(
             fontFamily = bodyFamily,
@@ -158,14 +183,14 @@ fun buildPixelWeatherTypography(mode: TypographyMode): PixelWeatherTypography {
             fontWeight = FontWeight.Normal,
             fontSize = if (isPixelBody) 15.sp else 14.sp,
             lineHeight = 20.sp,
-            color = PixelWeatherPalette.TextSecondary
+            color = secondary
         ),
         caption = TextStyle(
             fontFamily = bodyFamily,
             fontWeight = if (isPixelBody) FontWeight.Normal else FontWeight.Medium,
             fontSize = if (isPixelBody) 13.sp else 12.sp,
             lineHeight = 16.sp,
-            color = PixelWeatherPalette.TextMuted
+            color = muted
         ),
         precipAccent = TextStyle(
             fontFamily = bodyFamily,
@@ -184,9 +209,11 @@ val LocalPixelWeatherTypography = staticCompositionLocalOf {
 @Composable
 fun PixelWeatherTheme(
     typographyMode: TypographyMode = TypographyMode.CRISP_PIXEL_SANS,
+    increaseContrast: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val typography = buildPixelWeatherTypography(typographyMode)
+    val typography = buildPixelWeatherTypography(typographyMode, increaseContrast)
+    SideEffect { PixelWeatherPalette.increaseContrast = increaseContrast }
     CompositionLocalProvider(
         LocalPixelWeatherTypography provides typography,
         content = content

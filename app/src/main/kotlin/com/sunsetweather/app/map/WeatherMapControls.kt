@@ -61,6 +61,7 @@ import com.sunsetweather.core.model.MapRamps
 import com.sunsetweather.core.model.SavedLocation
 import com.sunsetweather.core.model.WeatherMapLayer
 import com.sunsetweather.core.model.WeatherSnapshot
+import com.sunsetweather.core.shaders.LocalAccessibilityStyle
 import com.sunsetweather.core.shaders.PixelLiquidGlassSurface
 import kotlinx.coroutines.delay
 import java.time.ZoneId
@@ -135,9 +136,10 @@ internal fun MapLegend(layer: WeatherMapLayer, prefs: AppPreferences, cellPx: In
         }
     }
     val barHeight = 18.dp * (labels.size - 1)
+    val legendFill = if (LocalAccessibilityStyle.current.reduceTransparency) Color(0xFF0E1924) else Color(0xD60E1924)
     Column(
         modifier = modifier
-            .drawBehind { drawSteppedPanel(Color(0xD60E1924), 12.dp.toPx(), cellPx.toFloat()) }
+            .drawBehind { drawSteppedPanel(legendFill, 12.dp.toPx(), cellPx.toFloat()) }
             .padding(horizontal = 10.dp, vertical = 9.dp)
             .semantics(mergeDescendants = true) {}
     ) {
@@ -216,6 +218,7 @@ internal fun DrawScope.drawSteppedPanel(color: Color, radius: Float, cell: Float
 /** OpenFreeMap leaves attribution to the app, so it is always on screen and leads to the sources. */
 @Composable
 internal fun MapAttribution(cellPx: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val plate = if (LocalAccessibilityStyle.current.reduceTransparency) Color(0xFF0E1924) else Color(0x9E0E1924)
     Text(
         text = "OpenFreeMap © OpenMapTiles  Data from OpenStreetMap · Open-Meteo",
         style = PixelTheme.typography.caption.copy(
@@ -233,7 +236,7 @@ internal fun MapAttribution(cellPx: Int, onClick: () -> Unit, modifier: Modifier
                 onClick = onClick
             )
             .padding(top = 4.dp)
-            .drawBehind { drawSteppedPanel(Color(0x9E0E1924), 6.dp.toPx(), cellPx.toFloat()) }
+            .drawBehind { drawSteppedPanel(plate, 6.dp.toPx(), cellPx.toFloat()) }
             .padding(horizontal = 7.dp, vertical = 2.dp)
     )
 }

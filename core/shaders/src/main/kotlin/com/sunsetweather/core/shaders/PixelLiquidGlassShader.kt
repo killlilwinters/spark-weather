@@ -83,13 +83,27 @@ uniform float uIsDark;
 uniform float uTintAmount;
 uniform float uSpecularBoost;
 layout(color) uniform half4 uCustomTint;
+uniform float uTopPx;         // The card starts this far down, where a pinned header cuts it
+uniform float uFill;          // 0.0 = edge only
+uniform float uEdge;          // 1.0 = hard light edge (Increase Contrast)
 $ROUND_BOX_SDF_AGSL
 $FROSTED_GLASS_AGSL
 half4 main(float2 fragCoord) {
     float px = max(uPixelSize, 1.0);
     float2 cellCenter = (floor(fragCoord / px) + 0.5) * px;
-    float2 halfSize = 0.5 * uSize;
-    return frostedGlass(cellCenter - halfSize, halfSize, uRadiusPx);
+    float2 origin = float2(0.0, uTopPx);
+    float2 halfSize = 0.5 * (uSize - origin);
+    float2 p = cellCenter - origin - halfSize;
+    float radius = min(uRadiusPx, min(halfSize.x, halfSize.y));
+    half4 o = (uFill > 0.5) ? frostedGlass(p, halfSize, radius) : half4(0.0);
+    if (uEdge > 0.5) {
+        float d = sdRoundBoxGrad(p, halfSize, radius).x;
+        if (d <= 0.0 && d > -1.05 * max(px, uDensity)) {
+            half e = 0.62;
+            o = half4(half3(0.86, 0.91, 0.97) * e, e) + o * (1.0 - e);
+        }
+    }
+    return o;
 }
 """
 

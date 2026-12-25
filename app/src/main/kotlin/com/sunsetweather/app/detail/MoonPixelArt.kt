@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.toArgb
 import com.sunsetweather.core.model.MoonGeometry
+import com.sunsetweather.core.designsystem.PixelWeatherPalette
 import kotlin.math.abs
 import kotlin.math.asin
 import kotlin.math.atan2
@@ -22,11 +23,11 @@ internal object MoonColors {
     val Section = Color(0xFF191B1F)
     val Card = Color(0xFF24272D)
     val Outline = Color(0xFF2B2E34)
-    val Divider = Color(0xFF1D2025)
-    val CardDivider = Color(0xFF32363D)
+    val Divider: Color get() = if (PixelWeatherPalette.increaseContrast) Color(0xFF6C737E) else Color(0xFF1D2025)
+    val CardDivider: Color get() = if (PixelWeatherPalette.increaseContrast) Color(0xFF7C838E) else Color(0xFF32363D)
     val Selected = Color(0xFF3D424B)
-    val Muted = Color(0xFF8C929B)
-    val HourTick = Color(0xFF5E636B)
+    val Muted: Color get() = if (PixelWeatherPalette.increaseContrast) Color(0xFFC3C9D2) else Color(0xFF8C929B)
+    val HourTick: Color get() = if (PixelWeatherPalette.increaseContrast) Color(0xFFAEB4BD) else Color(0xFF5E636B)
     val Accent = Color(0xFF7CD4FF)
 }
 
