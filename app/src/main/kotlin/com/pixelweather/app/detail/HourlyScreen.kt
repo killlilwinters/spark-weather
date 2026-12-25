@@ -251,7 +251,7 @@ private fun MetricSwitcher(
                 val items = SwitchableMetrics.map {
                     MenuItem(
                         label = it.title,
-                        subtitle = "Temperature · Feels Like".takeIf { _ -> it == DetailMetric.CONDITIONS },
+                        subtitle = "Actual · Feels Like".takeIf { _ -> it == DetailMetric.CONDITIONS },
                         icon = it.icon
                     )
                 }

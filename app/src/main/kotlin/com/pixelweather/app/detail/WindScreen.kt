@@ -129,7 +129,7 @@ private fun BeaufortTable(units: UnitFormat, currentMs: Float?) {
             val next = BeaufortScale.getOrNull(row.force + 1)
             fun limit(ms: Float) = UnitFormat.decimals(units.speedValue(ms), 1)
             val range = when {
-                next == null -> "> ${limit(row.fromMs)}"
+                next == null -> "${limit(row.fromMs)}+"
                 row.force == 0 -> "< ${limit(next.fromMs)}"
                 else -> "${limit(row.fromMs)} - ${limit(next.fromMs - 0.1f)}"
             }

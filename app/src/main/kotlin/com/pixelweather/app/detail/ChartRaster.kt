@@ -233,7 +233,8 @@ internal class ChartRaster(private val spec: ChartSpec, val width: Int, val heig
 
 /** Arrows and trend signs for the strip above a chart, on the same pixel grid. */
 internal object ChartGlyphs {
-    private const val SIZE = 11
+    /** Glyph side in cells; strokes are two cells thick so they read at a 2 px cell. */
+    private const val SIZE = 18
 
     /** An arrow pointing the way the wind blows, given where it comes from. */
     fun arrow(fromDeg: Float): Bitmap {
@@ -241,13 +242,13 @@ internal object ChartGlyphs {
         val rad = Math.toRadians(fromDeg + 180.0 - 90.0)
         val dx = cos(rad).toFloat()
         val dy = sin(rad).toFloat()
-        val c = SIZE / 2f - 0.5f
-        val tipX = c + dx * 5f
-        val tipY = c + dy * 5f
-        line(pixels, c - dx * 5f, c - dy * 5f, tipX, tipY)
+        val c = SIZE / 2f - 1f
+        val tipX = c + dx * 8f
+        val tipY = c + dy * 8f
+        line(pixels, c - dx * 8f, c - dy * 8f, tipX, tipY)
         for (side in intArrayOf(-1, 1)) {
             val head = rad + side * Math.toRadians(145.0)
-            line(pixels, tipX, tipY, tipX + cos(head).toFloat() * 4f, tipY + sin(head).toFloat() * 4f)
+            line(pixels, tipX, tipY, tipX + cos(head).toFloat() * 7f, tipY + sin(head).toFloat() * 7f)
         }
         return Bitmap.createBitmap(pixels, SIZE, SIZE, Bitmap.Config.ARGB_8888)
     }
@@ -256,18 +257,18 @@ internal object ChartGlyphs {
         val pixels = IntArray(SIZE * SIZE)
         when (trend) {
             Trend.STEADY -> {
-                line(pixels, 2f, 3.5f, 8f, 3.5f)
-                line(pixels, 2f, 6.5f, 8f, 6.5f)
+                line(pixels, 2f, 5f, 14f, 5f)
+                line(pixels, 2f, 10f, 14f, 10f)
             }
             Trend.RISING -> {
-                line(pixels, 5f, 1f, 5f, 9f)
-                line(pixels, 5f, 1f, 2f, 4f)
-                line(pixels, 5f, 1f, 8f, 4f)
+                line(pixels, 8f, 1f, 8f, 15f)
+                line(pixels, 8f, 1f, 3f, 6f)
+                line(pixels, 8f, 1f, 13f, 6f)
             }
             Trend.FALLING -> {
-                line(pixels, 5f, 1f, 5f, 9f)
-                line(pixels, 5f, 9f, 2f, 6f)
-                line(pixels, 5f, 9f, 8f, 6f)
+                line(pixels, 8f, 1f, 8f, 15f)
+                line(pixels, 8f, 15f, 3f, 10f)
+                line(pixels, 8f, 15f, 13f, 10f)
             }
         }
         return Bitmap.createBitmap(pixels, SIZE, SIZE, Bitmap.Config.ARGB_8888)
@@ -278,7 +279,12 @@ internal object ChartGlyphs {
         for (i in 0..steps) {
             val x = (x0 + (x1 - x0) * i / steps).roundToInt()
             val y = (y0 + (y1 - y0) * i / steps).roundToInt()
-            if (x in 0 until SIZE && y in 0 until SIZE) pixels[y * SIZE + x] = 0xFFEAF2FC.toInt()
+            // A 2x2 block per step
+            for (dy in 0..1) for (dx in 0..1) {
+                val px = x + dx
+                val py = y + dy
+                if (px in 0 until SIZE && py in 0 until SIZE) pixels[py * SIZE + px] = 0xFFEAF2FC.toInt()
+            }
         }
     }
 }

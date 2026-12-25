@@ -139,7 +139,7 @@ private fun MenuPanel(spec: MenuSpec, glass: SheetGlass, onDismiss: () -> Unit) 
             modifier = Modifier
                 .fillMaxWidth()
                 // Enough body that text behind the glass never competes with the labels
-                .background(Color(0xB0232A35), pixelRounded(24.dp))
+                .background(Color(0xEB232A35), pixelRounded(24.dp))
                 .verticalScroll(rememberScrollState())
                 .padding(vertical = 8.dp)
         ) {
