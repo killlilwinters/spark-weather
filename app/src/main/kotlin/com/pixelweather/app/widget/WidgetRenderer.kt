@@ -117,14 +117,18 @@ internal class WidgetRenderer(context: Context) {
         val bigSize = if (free >= Big && measure(temp, Big) <= inner) Big else 2 * Small
         val tempTop = Pad + Small + 2
         text(canvas, temp, Pad, tempTop, inner, size = bigSize)
-        val iconRoom = inner - measure(temp, bigSize) - 4
+        val bottom = height - Pad - Small
         forecast.icon?.let { icon ->
-            val scale = if (iconRoom >= IconW * 2 && bigSize == Big) 2 else 1
-            if (iconRoom >= IconW) {
-                icon(canvas, icon, width - Pad - IconW * scale, tempTop + (bigSize - 18 * scale) / 2, scale)
+            val room = inner - measure(temp, bigSize) - 2
+            val under = tempTop + bigSize + 4
+            when {
+                bigSize == Big && room >= 2 * IconW ->
+                    icon(canvas, icon, width - Pad - 2 * IconW, tempTop + (bigSize - 36) / 2, 2)
+                // A wide temperature leaves no room beside it, so the large icon moves underneath.
+                under + 36 <= bottom - Small - 4 -> icon(canvas, icon, width - Pad - 2 * IconW, under, 2)
+                room >= IconW -> icon(canvas, icon, width - Pad - IconW, tempTop + (bigSize - 18) / 2, 1)
             }
         }
-        val bottom = height - Pad - Small
         text(canvas, highLow(forecast, useF), Pad, bottom, inner)
         text(canvas, content.note ?: forecast.updatedLabel ?: forecast.conditionLabel, Pad, bottom - Small - 2, inner, MutedColor)
     }
