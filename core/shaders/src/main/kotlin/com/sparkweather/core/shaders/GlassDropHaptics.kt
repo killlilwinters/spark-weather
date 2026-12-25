@@ -47,7 +47,9 @@ internal class DropTickGate {
  * effect where it has those, and the view's own feedback otherwise.
  *
  * All of it is sent as touch feedback, which the system drops when the user has turned touch
- * vibration off. The effects are made once: nothing is allocated when it rains.
+ * vibration off. The motor is asked directly, so the view is asked first whether it may give
+ * feedback at all: that is what the app's own switch for vibrations turns off. The effects are
+ * made once: nothing is allocated when it rains.
  */
 internal class GlassDropHaptics(context: Context, private val view: View) {
     private val vibrator: Vibrator? =
@@ -78,6 +80,7 @@ internal class GlassDropHaptics(context: Context, private val view: View) {
 
     /** A hit of [strength], 0..1. Whether it may be felt at all is for [DropTickGate] to say. */
     fun tick(strength: Float, isSnow: Boolean) {
+        if (!view.isHapticFeedbackEnabled || !view.rootView.isHapticFeedbackEnabled) return
         val effects = if (isSnow) snow else rain
         if (vibrator != null && effects != null) {
             val level = (strength.coerceIn(0f, 1f) * effects.size).toInt().coerceAtMost(effects.size - 1)
