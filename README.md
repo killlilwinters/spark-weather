@@ -179,7 +179,7 @@ Spark Weather has **no accounts, no analytics, no ads, and no API keys**.
 - **[OpenFreeMap](https://openfreemap.org/)** — Vector map tiles ([MIT](https://github.com/hyperknot/openfreemap/blob/main/LICENSE.md)), using the **[OpenMapTiles](https://www.openmaptiles.org/)** schema (© OpenMapTiles, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) and **[OpenStreetMap](https://www.openstreetmap.org/copyright)** data (© OpenStreetMap contributors, [ODbL](https://opendatacommons.org/licenses/odbl/)).
 - **[commons-suncalc](https://github.com/shred/commons-suncalc)** — On-device sun and moon astronomy ([Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)).
 - **[OurAirports](https://ourairports.com/data/)** — Bundled airport search dataset (Public Domain).
-- **Fonts** (all licensed under the [SIL Open Font License 1.1](https://openfontlicense.org/)): **[DotGothic16](https://github.com/fontworks-fonts/DotGothic16)**, **[Inter](https://rsms.me/inter/)**, **[Silkscreen](https://github.com/googlefonts/silkscreen)**, and bundled **[Pixelify Sans](https://github.com/eifetx/Pixelify-Sans)**.
+- **Fonts** (all licensed under the [SIL Open Font License 1.1](https://openfontlicense.org/)): **[DotGothic16](https://github.com/fontworks-fonts/DotGothic16)** (its Cyrillic letters redrawn at Latin width for Spark, with the Ukrainian ones added), **[Inter](https://rsms.me/inter/)**, **[Silkscreen](https://github.com/googlefonts/silkscreen)**, and bundled **[Pixelify Sans](https://github.com/eifetx/Pixelify-Sans)**.
 
 ---
 
