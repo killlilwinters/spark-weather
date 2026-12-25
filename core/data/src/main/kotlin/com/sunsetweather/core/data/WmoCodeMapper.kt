@@ -14,8 +14,10 @@ object WmoCodeMapper {
         wmoCode: Int,
         isDay: Boolean,
         solarElevationDeg: Float = if (isDay) 25f else -25f,
-        precipMmHr: Float = 0f
+        precipMmHr: Float = 0f,
+        sunIsRising: Boolean = false
     ): MappedWeather {
+        val lowSunLabel = if (sunIsRising) "Sunrise" else "Sunset"
         val goldenHour = isDay &&
             solarElevationDeg in -3f..11f &&
             wmoCode in 0..2 &&
@@ -29,7 +31,7 @@ object WmoCodeMapper {
                     else -> WeatherCondition.CLEAR_NIGHT
                 },
                 icon = if (isDay) HourlyIconKind.SUN else HourlyIconKind.CLEAR_NIGHT,
-                label = if (goldenHour) "Sunset" else if (isDay) "Clear" else "Clear Night"
+                label = if (goldenHour) lowSunLabel else if (isDay) "Clear" else "Clear Night"
             )
             1 -> MappedWeather(
                 condition = when {
@@ -38,7 +40,7 @@ object WmoCodeMapper {
                     else -> WeatherCondition.CLEAR_NIGHT
                 },
                 icon = if (isDay) HourlyIconKind.SUN else HourlyIconKind.PARTLY_CLOUDY_NIGHT,
-                label = if (goldenHour) "Sunset" else "Mainly Clear"
+                label = if (goldenHour) lowSunLabel else "Mainly Clear"
             )
             2 -> MappedWeather(
                 condition = when {

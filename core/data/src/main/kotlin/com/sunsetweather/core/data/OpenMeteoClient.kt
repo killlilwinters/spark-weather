@@ -152,6 +152,16 @@ class OpenMeteoClient(
         val curHourPrefix = cur.time.take(13)
         val startIdx = hourlyDto.time.indexOfFirst { it.startsWith(curHourPrefix) }.coerceAtLeast(0)
 
+        val currentPrecip = max(cur.precipitation, cur.rain + cur.showers + cur.snowfall)
+        val mappedCur = WmoCodeMapper.map(
+            wmoCode = cur.weatherCode,
+            isDay = cur.isDay == 1,
+            solarElevationDeg = astronomy.solarElevationDeg,
+            precipMmHr = currentPrecip,
+            // Azimuth runs clockwise from north, so the sun climbs while it is in the east
+            sunIsRising = astronomy.solarAzimuthDeg < 180f
+        )
+
         val hourlyItems = ArrayList<HourlyForecastItem>(24)
         val endIdx = minOf(startIdx + 24, hourlyDto.time.size)
         for (i in startIdx until endIdx) {
@@ -163,17 +173,19 @@ class OpenMeteoClient(
             val hGust = hourlyDto.windGusts.getOrElse(i) { hWind }
             val hDir = hourlyDto.windDir.getOrElse(i) { cur.windDir }
             val mapped = WmoCodeMapper.map(hCode, hIsDay, precipMmHr = hPrecip)
-            val label = if (i == startIdx) "Now" else formatHourLabel(hourlyDto.time[i])
+            // "Now" shows what the header shows, not the start of the hour
+            val isNow = i == startIdx
+            val label = if (isNow) "Now" else formatHourLabel(hourlyDto.time[i])
             hourlyItems.add(
                 HourlyForecastItem(
                     time = label,
-                    tempC = hourlyDto.temperature.getOrElse(i) { cur.temperature }.roundToInt(),
+                    tempC = (if (isNow) cur.temperature else hourlyDto.temperature.getOrElse(i) { cur.temperature }).roundToInt(),
                     precipChancePct = hChance.coerceIn(0, 100),
                     intensityLabel = WmoCodeMapper.precipIntensityLabel(hPrecip, hChance),
                     windMs = hWind.roundToInt(),
                     gustMs = hGust.roundToInt(),
                     windDirDeg = hDir,
-                    icon = mapped.icon
+                    icon = if (isNow) mappedCur.icon else mapped.icon
                 )
             )
         }
@@ -201,14 +213,6 @@ class OpenMeteoClient(
                 )
             )
         }
-
-        val currentPrecip = max(cur.precipitation, cur.rain + cur.showers + cur.snowfall)
-        val mappedCur = WmoCodeMapper.map(
-            wmoCode = cur.weatherCode,
-            isDay = cur.isDay == 1,
-            solarElevationDeg = astronomy.solarElevationDeg,
-            precipMmHr = currentPrecip
-        )
 
         val precip24h = if (startIdx > 0) {
             var sum = 0f
