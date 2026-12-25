@@ -487,7 +487,8 @@ internal fun Phase1ShowcaseScreen(
                         }
                     }
                 },
-                onOpenLab = { showTuningDrawer = true }
+                onOpenLab = { showTuningDrawer = true },
+                awaitDetailBuilt = assemblies::awaitDone
             ) { morphTProvider ->
                 val stretch = rememberSceneStretch()
                 HoistedBackdropHost(

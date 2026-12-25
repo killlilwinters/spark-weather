@@ -9,6 +9,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -147,6 +148,20 @@ internal val CityCardSidePadding = 16.dp
 private val CardSpacing = 12.dp
 
 /**
+ * The order in which the hidden city list is composed ahead, one part per frame: all of it at once
+ * was the longest frame after a start. A list with n parts has all those below n.
+ */
+internal object CityListPart {
+    /** The list itself, with an empty place for each card. */
+    const val LIST = 0
+    const val MENU = 1
+    const val SEARCH = 2
+
+    /** The first card, then one part for each further one. Cards out of the window compose nothing. */
+    const val CARDS = 3
+}
+
+/**
  * Saved cities + search. Stays composed underneath the detail view, so anything that changes per
  * frame ([searchBarMorphProvider], [hiddenLocationId]) comes in as a lambda that is only read while
  * drawing.
@@ -172,7 +187,9 @@ internal fun WeatherLocationsScreen(
     onOpenUnits: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenLab: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** How much of it to compose, see [CityListPart]. Read by each part itself. */
+    parts: () -> Int = { Int.MAX_VALUE }
 ) {
     var isEditing by remember { mutableStateOf(false) }
     val menus = remember { MenuHost() }
@@ -225,6 +242,7 @@ internal fun WeatherLocationsScreen(
             onEditLocations = onEditLocations,
             pixelSizePx = pixelSizePx,
             tintAmount = tintAmount,
+            parts = parts,
             modifier = Modifier
                 .fillMaxSize()
                 .onGloballyPositioned { coords ->
@@ -234,6 +252,9 @@ internal fun WeatherLocationsScreen(
                 .recordBackdropOnce(sceneLayer)
         )
 
+        val hasMenu by remember(parts) { derivedStateOf { parts() > CityListPart.MENU } }
+        val hasSearch by remember(parts) { derivedStateOf { parts() > CityListPart.SEARCH } }
+        if (!hasMenu) return@Box
         val context = LocalContext.current
         val moreTint = if (isEditing) DoneBlue else Color(0x1C263442)
         val moreGlyph: @Composable BoxScope.() -> Unit = {
@@ -295,7 +316,7 @@ internal fun WeatherLocationsScreen(
             content = moreGlyph
         )
 
-        if (!isEditing) {
+        if (!isEditing && hasSearch) {
             LocationsSearchLayer(
                 sceneLayer = sceneLayer,
                 sceneOriginInRoot = sceneOriginInRoot,
@@ -329,6 +350,7 @@ private fun LocationsScene(
     onEditLocations: (List<SavedLocation>) -> Unit,
     pixelSizePx: Float,
     tintAmount: Float,
+    parts: () -> Int,
     modifier: Modifier = Modifier
 ) {
     val typo = PixelTheme.typography
@@ -419,12 +441,15 @@ private fun LocationsScene(
                             if (isEditing) confirmingId = null else onSelectLocation(index, location.id)
                         }
                 ) {
-                    CityCardSummaryContent(
-                        location = location,
-                        snapshot = snapshots[location.id],
-                        useFahrenheit = useFahrenheit,
-                        epochMinute = epochMinute
-                    )
+                    val hasContent by remember(parts, index) { derivedStateOf { parts() > CityListPart.CARDS + index } }
+                    if (hasContent) {
+                        CityCardSummaryContent(
+                            location = location,
+                            snapshot = snapshots[location.id],
+                            useFahrenheit = useFahrenheit,
+                            epochMinute = epochMinute
+                        )
+                    }
                 }
                 if (isEditing) {
                     when {

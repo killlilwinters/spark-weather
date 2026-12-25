@@ -76,4 +76,34 @@ class PageAssemblyTest {
         }
         assertNull(PageAssemblies.nextPage(pages, current = 2, isScrolling = true))
     }
+
+    @Test
+    fun aPageFurtherAwayIsBuiltOnlyAsFarAsAFlingShowsIt() {
+        val far = page()
+        val pages = mapOf(0 to page(isInView = true).finish(), 1 to page().finish(), 2 to far)
+        repeat(CityPagePart.FILL_SCREEN) {
+            assertSame(far, PageAssemblies.nextPage(pages, current = 0, isScrolling = false))
+            far.advance()
+        }
+        assertNull(PageAssemblies.nextPage(pages, current = 0, isScrolling = false))
+        // New data still reaches it, and next door it gets the rest
+        far.update(wind)
+        assertSame(far, PageAssemblies.nextPage(pages, current = 0, isScrolling = false))
+        far.advance()
+        assertNull(PageAssemblies.nextPage(pages, current = 0, isScrolling = false))
+        assertSame(far, PageAssemblies.nextPage(pages, current = 1, isScrolling = false))
+    }
+
+    @Test
+    fun theFirstPictureReachesTheEdgesOfTheWindow() {
+        // Up to the right edge, wherever the strip starts
+        for (width in listOf(320f, 392f, 411f, 600f, 1280f)) {
+            assertTrue(FirstPicture.hours(width) * ForecastChartStyle.COLUMN >= width)
+        }
+        // Down to the lower edge, with rows at their lowest and the cards as high as they go
+        for (height in listOf(480f, 640f, 785f, 914f, 1280f)) {
+            val top = height * HeroGeometry.CardTop + 131f
+            assertTrue(top + FirstPicture.days(height) * 50f >= height)
+        }
+    }
 }
