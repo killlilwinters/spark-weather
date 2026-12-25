@@ -144,6 +144,7 @@ The stretch, highlight, haptics, cancelling and Reduce Motion then come for free
 
 ## Screens and their parts
 
+- **Portrait only**: both activities are locked to it in the manifest. Android ignores the lock on tablets and unfolded phones, so layouts must still not break when they are wide.
 - **Main screen** (`Phase1ShowcaseScreen.kt`; the name is historical): pager of cities, collapsing header, hourly card with the selector, 10-day card, map card, metric cards, footer, dock.
 - **Start** (`StartState.kt`, `MainActivity.kt`): the splash screen stays until the stored cities, forecasts and settings are read, so the first frame is the right city with its own sky. Never draw a stand-in scene and then replace it. A city without a forecast yet has an empty sky with the real sun or moon, "--" and no cards (`clearSky`, `isLive = false`).
 - **City pages** (`CityPage.kt`): the pages beside the current one are built ahead, one part per frame, while the pager rests (`PageAssembly.kt`). Nothing on a page may read which page is current, and new data waits for the end of a swipe (`awaitRest`). A new card becomes a part in `CityPagePart`.
