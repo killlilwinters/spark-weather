@@ -36,11 +36,14 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.sparkweather.app.R
+import com.sparkweather.app.rememberAppStrings
 import com.sparkweather.core.data.PreferencesRepository
 import com.sparkweather.core.data.RegionalUnits
 import com.sparkweather.core.designsystem.PixelTheme
@@ -85,13 +88,15 @@ internal fun UnitsSheet(
 @Composable
 private fun UnitsContent(prefs: AppPreferences, prefsRepository: PreferencesRepository, onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
-    val units = remember(prefs) { prefs.unitFormat() }
+    val strings = rememberAppStrings()
+    val units = remember(prefs, strings) { prefs.unitFormat(strings) }
     val pickers = remember(units, prefs.usesSystemTemperature, prefsRepository) {
         UnitPickers(units, prefs.usesSystemTemperature, prefsRepository, scope)
     }
     val menus = remember { MenuHost() }
     val layer = rememberGraphicsLayer()
     var origin by remember { mutableStateOf(Offset.Zero) }
+    val doneCd = stringResource(R.string.action_done)
 
     Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot() }) {
         Column(
@@ -110,14 +115,14 @@ private fun UnitsContent(prefs: AppPreferences, prefsRepository: PreferencesRepo
         ) {
             Box(Modifier.fillMaxWidth().height(DetailHeaderHeight), contentAlignment = Alignment.Center) {
                 Text(
-                    text = "Units",
+                    text = stringResource(R.string.units_title),
                     style = PixelTheme.typography.heading,
                     modifier = Modifier.offset(y = HeaderCentre - DetailHeaderHeight / 2)
                 )
             }
-            GroupLabel("Temperature", top = 10.dp)
+            GroupLabel(stringResource(R.string.units_temperature), top = 10.dp)
             ChoiceCard(pickers.temperature())
-            GroupLabel("Other Units")
+            GroupLabel(stringResource(R.string.units_other))
             OptionsSection(
                 menus,
                 pickers.wind(),
@@ -143,7 +148,7 @@ private fun UnitsContent(prefs: AppPreferences, prefsRepository: PreferencesRepo
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(top = HeaderCentre - 22.dp, end = SheetMargin)
-                .semantics { contentDescription = "Done" }
+                .semantics { contentDescription = doneCd }
         ) {
             PixelTinyIcon(type = "check", modifier = Modifier.align(Alignment.Center).size(24.dp))
         }
@@ -205,13 +210,13 @@ private fun RestoreDefaults(enabled: Boolean, onClick: () -> Unit) {
             .padding(horizontal = 16.dp)
     ) {
         Text(
-            text = "Restore Defaults",
+            text = stringResource(R.string.units_restore_defaults),
             style = SheetText.row,
             color = if (enabled) PixelWeatherPalette.TextPrimary else DetailColors.Muted
         )
     }
     Text(
-        text = "Set all weather units to the defaults for your region.",
+        text = stringResource(R.string.units_restore_defaults_note),
         style = SheetText.note,
         modifier = Modifier.padding(start = UnitsMargin + 16.dp, end = UnitsMargin + 16.dp, top = 10.dp)
     )

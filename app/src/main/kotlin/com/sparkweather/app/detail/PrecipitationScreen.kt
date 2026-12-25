@@ -9,10 +9,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.sparkweather.core.model.PrecipUnit
+import com.sparkweather.app.R
+import com.sparkweather.app.chanceSubtitleRes
 import com.sparkweather.core.model.DetailDay
 import com.sparkweather.core.model.HourPoint
+import com.sparkweather.core.model.PrecipUnit
 import kotlin.math.roundToInt
 
 private const val LIGHT_LIMIT_MM = 2.5f
@@ -44,7 +47,7 @@ internal fun SheetContext.precipitationPage(day: DetailDay): HourlyPage {
     return HourlyPage(
         headline = Headline(
             value = units.precipAmount(total),
-            caption = if (snowy) "Total for the day, with some snow" else "Total for the day"
+            caption = strings.get(if (snowy) R.string.precip_total_day_snow else R.string.precip_total_day)
         ),
         scrubbed = { at ->
             val index = at.toInt()
@@ -52,7 +55,7 @@ internal fun SheetContext.precipitationPage(day: DetailDay): HourlyPage {
             val snow = hour?.snowCm ?: 0f
             Headline(
                 value = units.precipAmount(hour?.precipMm),
-                caption = if (snow > 0f) "Snow: ${units.snowDepth(snow)}" else "",
+                caption = if (snow > 0f) strings.get(R.string.precip_scrub_snow, units.snowDepth(snow)) else "",
                 time = timeAt(day, index.toFloat())
             )
         },
@@ -63,13 +66,17 @@ internal fun SheetContext.precipitationPage(day: DetailDay): HourlyPage {
             bars = ChartBars(values) { i ->
                 if (day.hours[i].isMostlySnow()) 0xFFFFFFFF.toInt() else 0xFF41D7FA.toInt()
             },
-            levels = listOf(ChartTick(3f, "Heavy"), ChartTick(2f, "Moderate"), ChartTick(1f, "Light")),
+            levels = listOf(
+                ChartTick(3f, strings.get(R.string.precip_level_heavy)),
+                ChartTick(2f, strings.get(R.string.precip_level_moderate)),
+                ChartTick(1f, strings.get(R.string.precip_level_light))
+            ),
             yTicks = listOf(ChartTick(0f, "")),
             xTicks = xTicks(day),
             axisWidth = PercentAxisWidth,
             now = day.nowPosition(nowSec)
         ),
-        emptyMessage = "No precipitation data for this day".takeIf { values.all { it.isNaN() } }
+        emptyMessage = strings.get(R.string.precip_empty).takeIf { values.all { it.isNaN() } }
     )
 }
 
@@ -100,10 +107,9 @@ internal fun ChanceOfPrecipitationSection(ctx: SheetContext, day: DetailDay, sli
     val scrub = remember(day.date) { ScrubState() }
     val values = remember(ctx.data, day.date) { ctx.series(day) { it.precipChancePct?.toFloat() } }
     val chance = day.precipChancePct ?: day.hours.span { it.precipChancePct?.toFloat() }?.max?.value?.roundToInt()
-    val name = ctx.summaries.dayName(day)
     ChartTitle(
-        "Chance of Precipitation",
-        subtitle = "$name's chance: ${chance?.let { "$it%" } ?: NO_VALUE}",
+        stringResource(R.string.precip_chance_title),
+        subtitle = stringResource(chanceSubtitleRes(day), chance?.let { "$it%" } ?: NO_VALUE),
         reading = if (!scrub.isActive) {
             null
         } else {
@@ -126,19 +132,21 @@ internal fun ChanceOfPrecipitationSection(ctx: SheetContext, day: DetailDay, sli
             PixelChart(spec = rememberChanceChart(ctx, shown), scrub = scrub, plotHeight = 215.dp)
         }
     }
-    Footnote("The chance for a whole day is usually higher than for each hour.")
+    Footnote(stringResource(R.string.precip_chance_footnote))
 }
 
 @Composable
 internal fun PrecipitationTotalsSection(ctx: SheetContext, day: DetailDay) {
-    SectionTitle(if (day.dayOffset == 0) "Precipitation Totals" else "Precipitation Total")
+    SectionTitle(
+        stringResource(if (day.dayOffset == 0) R.string.precip_totals_title_today else R.string.precip_totals_title_day)
+    )
     DetailCard {
         if (day.dayOffset == 0) {
-            TotalsBlock(ctx, "LAST 24 HOURS", ctx.data.last24h(ctx.nowSec), minCount = 20)
+            TotalsBlock(ctx, stringResource(R.string.precip_last_24h), ctx.data.last24h(ctx.nowSec), minCount = 20)
             Spacer(Modifier.height(12.dp))
             PixelDivider()
             Spacer(Modifier.height(12.dp))
-            TotalsBlock(ctx, "NEXT 24 HOURS", ctx.data.next24h(ctx.nowSec), minCount = 20)
+            TotalsBlock(ctx, stringResource(R.string.precip_next_24h), ctx.data.next24h(ctx.nowSec), minCount = 20)
         } else {
             TotalsBlock(ctx, null, day.hours, minCount = day.hours.size - 4)
         }
@@ -152,8 +160,8 @@ private fun TotalsBlock(ctx: SheetContext, title: String?, hours: List<HourPoint
     }
     val rain = hours.totalOf(minCount) { it.rainMm }
     val snow = hours.totalOf(minCount) { it.snowCm }
-    ValueRow("Rain", ctx.units.precipAmount(rain), dot = DetailColors.Rain, valueColor = DetailColors.Rain)
-    if (snow != null && snow > 0f) ValueRow("Snow", ctx.units.snowDepth(snow), dot = DetailColors.Snow)
+    ValueRow(stringResource(R.string.precip_row_rain), ctx.units.precipAmount(rain), dot = DetailColors.Rain, valueColor = DetailColors.Rain)
+    if (snow != null && snow > 0f) ValueRow(stringResource(R.string.precip_row_snow), ctx.units.snowDepth(snow), dot = DetailColors.Snow)
 }
 
 @Composable
@@ -163,14 +171,23 @@ internal fun PrecipitationSections(ctx: SheetContext, day: DetailDay, slide: Day
     val last = ctx.data.last24h(ctx.nowSec).totalOf(20) { it.precipMm }
     val next = ctx.data.next24h(ctx.nowSec).totalOf(20) { it.precipMm }
     val nextSnow = ctx.data.next24h(ctx.nowSec).totalOf(20) { it.snowCm }
-    TextSection("Daily Summary", ctx.summaries.precipitation(day, last, next, day.dayOffset == 0, nextSnow))
     TextSection(
-        "About Precipitation Intensity",
-        "Each bar is the water that falls in one hour. Up to " +
-            (if (ctx.units.precip == PrecipUnit.INCH) "0.1 in" else "2.5 mm") + " counts as light, up to " +
-            (if (ctx.units.precip == PrecipUnit.INCH) "0.3 in" else "7.6 mm") +
-            " as moderate and anything above as heavy. Snow is shown in white and measured as melted water, " +
-            "while snow totals give the depth that settles."
+        stringResource(R.string.detail_section_daily_summary),
+        ctx.summaries.precipitation(day, last, next, day.dayOffset == 0, nextSnow)
+    )
+    val lightLimit = if (ctx.units.precip == PrecipUnit.INCH) {
+        "${ctx.units.decimals(0.1f, 1)} ${ctx.units.precipLabel}"
+    } else {
+        "${ctx.units.decimals(2.5f, 1)} ${ctx.units.precipLabel}"
+    }
+    val moderateLimit = if (ctx.units.precip == PrecipUnit.INCH) {
+        "${ctx.units.decimals(0.3f, 1)} ${ctx.units.precipLabel}"
+    } else {
+        "${ctx.units.decimals(7.6f, 1)} ${ctx.units.precipLabel}"
+    }
+    TextSection(
+        stringResource(R.string.about_precip_title),
+        stringResource(R.string.about_precip_body, lightLimit, moderateLimit)
     )
     OptionsSection(ctx.menus, ctx.pickers.precipitation())
 }

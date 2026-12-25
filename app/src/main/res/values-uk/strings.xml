@@ -727,6 +727,17 @@
     <string name="summary_temp_cause_humidity_past">Через вологість відчувалося тепліше за фактичну температуру.</string>
     <string name="summary_temp_cause_humidity_future">Через вологість відчуватиметься тепліше за фактичну температуру.</string>
 
+    <string name="day_subject_today">Сьогодні</string>
+    <string name="day_subject_yesterday">Учора</string>
+    <string name="day_subject_mon">У понеділок</string>
+    <string name="day_subject_tue">У вівторок</string>
+    <string name="day_subject_wed">У середу</string>
+    <string name="day_subject_thu">У четвер</string>
+    <string name="day_subject_fri">У пʼятницю</string>
+    <string name="day_subject_sat">У суботу</string>
+    <string name="day_subject_sun">У неділю</string>
+    <string name="day_subject_other">Цього дня</string>
+
     <!-- Precipitation summary -->
     <string name="summary_precip_empty">Дані про опади на цей день недоступні.</string>
     <string name="summary_precip_last_24h_none">За останні 24 години опадів не було.</string>

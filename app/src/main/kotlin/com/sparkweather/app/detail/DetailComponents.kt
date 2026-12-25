@@ -32,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
@@ -40,6 +41,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sparkweather.app.R
 import com.sparkweather.core.designsystem.PixelTheme
 import com.sparkweather.core.designsystem.PixelTinyIcon
 import com.sparkweather.core.designsystem.PixelWeatherPalette
@@ -91,9 +93,10 @@ internal fun DetailCard(
 
 @Composable
 internal fun TextSection(title: String, text: String) {
+    val rules = rememberUnitTextRules()
     SectionTitle(title)
     DetailCard {
-        Text(text = withSmallPeriods(text), style = SheetText.body.copy(color = PixelWeatherPalette.TextPrimary))
+        Text(text = rules.withSmallPeriods(text), style = SheetText.body.copy(color = PixelWeatherPalette.TextPrimary))
     }
 }
 
@@ -288,7 +291,7 @@ internal fun DataCredit() {
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text = "Weather data by Open-Meteo.com",
+            text = stringResource(R.string.footer_credits_detail),
             style = PixelTheme.typography.caption.copy(color = DetailColors.Muted),
             textDecoration = TextDecoration.Underline
         )

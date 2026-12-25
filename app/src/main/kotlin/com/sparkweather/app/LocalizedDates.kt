@@ -74,6 +74,22 @@ internal fun possessiveDayRes(day: DetailDay): Int = when (day.dayOffset) {
 }
 
 @StringRes
+internal fun subjectDayRes(day: DetailDay): Int = when (day.dayOffset) {
+    0 -> R.string.day_subject_today
+    -1 -> R.string.day_subject_yesterday
+    else -> when (runCatching { LocalDate.parse(day.date).dayOfWeek }.getOrNull()) {
+        DayOfWeek.MONDAY -> R.string.day_subject_mon
+        DayOfWeek.TUESDAY -> R.string.day_subject_tue
+        DayOfWeek.WEDNESDAY -> R.string.day_subject_wed
+        DayOfWeek.THURSDAY -> R.string.day_subject_thu
+        DayOfWeek.FRIDAY -> R.string.day_subject_fri
+        DayOfWeek.SATURDAY -> R.string.day_subject_sat
+        DayOfWeek.SUNDAY -> R.string.day_subject_sun
+        null -> R.string.day_subject_other
+    }
+}
+
+@StringRes
 internal fun chanceSubtitleRes(day: DetailDay): Int = when (day.dayOffset) {
     0 -> R.string.precip_chance_subtitle_today
     -1 -> R.string.precip_chance_subtitle_yesterday

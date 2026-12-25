@@ -1,5 +1,6 @@
 package com.sparkweather.app.map
 
+import com.sparkweather.app.TestAppStrings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -47,11 +48,12 @@ class MapPlaybackTest {
 
     @Test
     fun cardLabelsCountWholeHours() {
-        assertEquals("Now", cardTimeLabel(0f))
-        assertEquals("Now", cardTimeLabel(0.98f))
-        assertEquals("In 1 hour", cardTimeLabel(1f))
-        assertEquals("In 2 hours", cardTimeLabel(2.4f))
-        assertEquals("In 11 hours", cardTimeLabel(11.99f))
+        val en = TestAppStrings.english()
+        assertEquals("Now", cardTimeLabel(0f, en))
+        assertEquals("Now", cardTimeLabel(0.98f, en))
+        assertEquals("In 1 hour", cardTimeLabel(1f, en))
+        assertEquals("In 2 hours", cardTimeLabel(2.4f, en))
+        assertEquals("In 11 hours", cardTimeLabel(11.99f, en))
     }
 
     @Test

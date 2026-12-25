@@ -48,6 +48,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -175,7 +176,7 @@ internal fun HourlyForecastCard(
                 .clickable(
                     interactionSource = null,
                     indication = null,
-                    onClickLabel = "open the details",
+                    onClickLabel = stringResource(R.string.hourly_open_details_action),
                     onClick = onOpenDetail
                 )
             if (items.isEmpty()) NoHours(body) else Box(modifier = body.horizontalScroll(scroll)) {
@@ -201,7 +202,7 @@ internal fun HourlyForecastCard(
 private fun NoHours(modifier: Modifier) {
     Box(contentAlignment = Alignment.Center, modifier = modifier.padding(horizontal = CardPadding)) {
         Text(
-            text = "The saved hourly forecast has ended.",
+            text = stringResource(R.string.hourly_empty),
             style = PixelTheme.typography.body.copy(color = PixelWeatherPalette.TextMuted),
             textAlign = TextAlign.Center
         )
@@ -217,11 +218,16 @@ private fun HourlyHeader(
 ) {
     val typo = PixelTheme.typography
     val isPinned by rememberIsCardPinned()
+    val windUnitLabel = stringResource(windUnit.labelRes())
+    val tabTitle = stringResource(selectedTab.shortTitleRes())
     val subtitle = when (selectedTab) {
-        ForecastTab.CONDITIONS -> "Temperature (°${if (useFahrenheit) "F" else "C"})"
-        ForecastTab.PRECIPITATION -> "Intensity · Chance of Rain"
-        ForecastTab.WIND -> "Speed (${windUnit.label}) · Gusts"
+        ForecastTab.CONDITIONS -> stringResource(R.string.hourly_subtitle_temp, if (useFahrenheit) "F" else "C")
+        ForecastTab.PRECIPITATION -> stringResource(R.string.hourly_subtitle_precip)
+        ForecastTab.WIND -> stringResource(R.string.hourly_subtitle_wind, windUnitLabel)
     }
+    val headerDescription = stringResource(R.string.hourly_header_cd, tabTitle, subtitle)
+    val pinnedTitle = stringResource(R.string.hourly_title_pinned)
+    val tabSpoken = ForecastTab.entries.map { stringResource(it.spokenTitleRes()) }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().height(44.dp).padding(horizontal = CardPadding)
@@ -235,7 +241,7 @@ private fun HourlyHeader(
                 .padding(end = 8.dp)
                 .clearAndSetSemantics {
                     heading()
-                    contentDescription = "Hourly forecast, ${selectedTab.shortTitle}. $subtitle"
+                    contentDescription = headerDescription
                 }
         ) { pinned ->
             Box(contentAlignment = Alignment.CenterStart, modifier = Modifier.fillMaxSize()) {
@@ -247,12 +253,12 @@ private fun HourlyHeader(
                             modifier = Modifier.size(15.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(text = "HOURLY FORECAST", style = typo.cardHeader, maxLines = 1)
+                        Text(text = pinnedTitle, style = typo.cardHeader, maxLines = 1)
                     }
                 } else {
                     Column {
                         Text(
-                            text = selectedTab.shortTitle,
+                            text = tabTitle,
                             style = typo.heading.copy(fontSize = 18.sp, lineHeight = 24.sp),
                             maxLines = 1
                         )
@@ -275,7 +281,7 @@ private fun HourlyHeader(
             height = 34.dp,
             refractsSky = true,
             modifier = Modifier.width(127.dp),
-            itemLabel = { ForecastTab.entries[it].title.replace(" · ", " and ") }
+            itemLabel = { tabSpoken[it] }
         ) { index, isSelected ->
             val type = when (index) {
                 0 -> if (isSelected) "cloud_sun" else "cloud"
@@ -336,21 +342,35 @@ private fun Modifier.spoken(text: String): Modifier =
 @Composable
 private fun ConditionsStrip(strip: List<StripItem>, zone: ZoneId, useFahrenheit: Boolean, shown: Int) {
     val typo = PixelTheme.typography
+    val strings = rememberAppStrings()
     HourStrip(strip.size, shown) { i ->
         when (val entry = strip[i]) {
             is StripItem.Hour -> {
                 val item = entry.item
+                val timeLabel = strings.displayHourLabel(item.time)
                 val temperature = formatTemp(item.tempC, useFahrenheit)
-                Box(Modifier.fillMaxSize().spoken("${item.time}, ${item.icon.spokenName}, ${spokenTemp(temperature)}")) {
-                    HourLabel(item.time)
+                val iconSpoken = stringResource(item.icon.spokenRes())
+                Box(
+                    Modifier.fillMaxSize().spoken(
+                        stringResource(
+                            R.string.hourly_hour_conditions_cd,
+                            timeLabel,
+                            iconSpoken,
+                            spokenTemp(temperature, strings)
+                        )
+                    )
+                ) {
+                    HourLabel(timeLabel)
                     PixelWeatherIcon(kind = item.icon, modifier = at(62.dp).size(30.dp))
                     Text(text = temperature, style = typo.metricValue.copy(fontSize = 18.sp), modifier = at(105.dp))
                 }
             }
             is StripItem.Sun -> {
-                val name = if (entry.event.isSunrise) "Sunrise" else "Sunset"
+                val name = stringResource(
+                    if (entry.event.isSunrise) R.string.hourly_strip_sunrise else R.string.hourly_strip_sunset
+                )
                 val time = clockLabel(entry.event.epochSec, zone, rememberIs24Hour())
-                Box(Modifier.fillMaxSize().spoken("$time, $name")) {
+                Box(Modifier.fillMaxSize().spoken(stringResource(R.string.hourly_hour_sun_cd, time, name))) {
                     HourLabel(time)
                     PixelTinyIcon(
                         type = if (entry.event.isSunrise) "sunrise" else "sunset",
@@ -369,6 +389,7 @@ private val SunGold = Color(0xFFFFD54F)
 @Composable
 private fun PrecipitationStrip(items: List<HourlyForecastItem>, shown: Int) {
     val typo = PixelTheme.typography
+    val strings = rememberAppStrings()
     val s = ForecastChartStyle
     HourStrip(
         count = items.size,
@@ -380,13 +401,19 @@ private fun PrecipitationStrip(items: List<HourlyForecastItem>, shown: Int) {
         }
     ) { i ->
         val item = items[i]
-        val kind = if (item.isSnow) "snow" else "rain"
+        val timeLabel = strings.displayHourLabel(item.time)
+        val intensity = strings.displayPrecipIntensity(item.intensityLabel)
         Box(
             Modifier.fillMaxSize().spoken(
-                "${item.time}, ${item.intensityLabel}, ${item.precipChancePct} percent chance of $kind"
+                stringResource(
+                    if (item.isSnow) R.string.hourly_hour_precip_snow_cd else R.string.hourly_hour_precip_rain_cd,
+                    timeLabel,
+                    intensity,
+                    item.precipChancePct
+                )
             )
         ) {
-            HourLabel(item.time)
+            HourLabel(timeLabel)
             Text(
                 text = "${item.precipChancePct}%",
                 style = if (item.precipChancePct > 0) {
@@ -403,6 +430,8 @@ private fun PrecipitationStrip(items: List<HourlyForecastItem>, shown: Int) {
 @Composable
 private fun WindStrip(items: List<HourlyForecastItem>, windUnit: WindUnit, nowSec: Long, shown: Int) {
     val typo = PixelTheme.typography
+    val strings = rememberAppStrings()
+    val windLabel = stringResource(windUnit.labelRes())
     val s = ForecastChartStyle
     // The line runs from the hour's start to its end, so "now" lies a little past the first column's middle
     val start = items.firstOrNull()?.epochSec ?: 0L
@@ -422,15 +451,18 @@ private fun WindStrip(items: List<HourlyForecastItem>, windUnit: WindUnit, nowSe
         }
     ) { i ->
         val item = items[i]
+        val timeLabel = strings.displayHourLabel(item.time)
         val wind = item.windExactMs ?: item.windMs.toFloat()
         val gust = item.gustExactMs ?: item.gustMs.toFloat()
+        val windText = "${windUnit.formatSpeedValue(wind)} $windLabel"
+        val gustText = "${windUnit.formatSpeedValue(gust)} $windLabel"
         Box(
             Modifier.fillMaxSize()
-                .spoken("${item.time}, wind ${windUnit.formatSpeed(wind)}, gusts ${windUnit.formatSpeed(gust)}")
+                .spoken(stringResource(R.string.hourly_hour_wind_cd, timeLabel, windText, gustText))
         ) {
-            HourLabel(item.time)
+            HourLabel(timeLabel)
             Text(text = windUnit.formatSpeedValue(wind), style = typo.metricValue.copy(fontSize = 18.sp), modifier = at(60.dp))
-            Text(text = windUnit.label, style = typo.caption, maxLines = 1, softWrap = false, modifier = at(79.dp))
+            Text(text = windLabel, style = typo.caption, maxLines = 1, softWrap = false, modifier = at(79.dp))
         }
     }
 }
@@ -510,10 +542,13 @@ internal fun TenDayForecastCard(
         items.maxOfOrNull { formatTemp(it.highC, useFahrenheit).length }?.coerceAtLeast(2) ?: 2
     }
 
+    val strings = rememberAppStrings()
+    val tenDayHeading = stringResource(R.string.ten_day_heading_cd)
+    val openDetailsLabel = stringResource(R.string.hourly_open_details_action)
     PixelLiquidGlassCard(cornerRadius = 30.dp, modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.fillMaxWidth()) {
             // The iPhone shows no title here; a screen reader still gets one to jump to
-            Spacer(Modifier.fillMaxWidth().height(1.dp).semantics { heading(); contentDescription = "10-day forecast" })
+            Spacer(Modifier.fillMaxWidth().height(1.dp).semantics { heading(); contentDescription = tenDayHeading })
             items.forEachIndexed { index, day ->
                 if (index > 0) {
                     HorizontalDivider(
@@ -522,7 +557,8 @@ internal fun TenDayForecastCard(
                         modifier = Modifier.padding(horizontal = CardPadding).requiredHeight(0.dp)
                     )
                 }
-                val spoken = day.spoken(selectedTab, useFahrenheit, windUnit, units)
+                val dayLabel = strings.displayDayShort(day.day)
+                val spoken = day.spoken(dayLabel, selectedTab, useFahrenheit, windUnit, units, strings)
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -535,7 +571,7 @@ internal fun TenDayForecastCard(
                         .clearAndSetSemantics {
                             role = Role.Button
                             contentDescription = spoken
-                            onClick("open the details") {
+                            onClick(openDetailsLabel) {
                                 onOpenDay(index)
                                 true
                             }
@@ -545,7 +581,7 @@ internal fun TenDayForecastCard(
                     if (index >= shownDays) return@Box
                     val typo = PixelTheme.typography
                     Text(
-                        text = day.day,
+                        text = dayLabel,
                         style = typo.metricValueLarge,
                         maxLines = 1,
                         modifier = Modifier.align(Alignment.CenterStart).liftPixelText(typo.metricValueLarge)
@@ -675,6 +711,7 @@ private fun RowScope.PrecipitationDay(day: DailyForecastItem, units: UnitFormat,
 @Composable
 private fun RowScope.WindDay(day: DailyForecastItem, windUnit: WindUnit, scale: Float, now: Float?) {
     val typo = PixelTheme.typography
+    val windLabel = stringResource(windUnit.labelRes())
     val s = ForecastChartStyle
     val figure = typo.metricValue.copy(fontSize = 18.sp)
     Spacer(Modifier.width((103 - s.DAY_WIND_MARGIN).dp))
@@ -684,14 +721,14 @@ private fun RowScope.WindDay(day: DailyForecastItem, windUnit: WindUnit, scale: 
     ) { dayWind(day.hours, scale, now) }
     val low = windUnit.formatSpeedValue(day.windMinMs.toFloat())
     val high = windUnit.formatSpeedValue(day.windMaxMs.toFloat())
-    val range = "$low - $high ${windUnit.label}"
+    val range = "$low - $high $windLabel"
     val unitColour = PixelWeatherPalette.TextFaint
     BoxWithConstraints(contentAlignment = Alignment.CenterEnd, modifier = Modifier.weight(1f)) {
         Text(
-            text = remember(range, unitColour) {
+            text = remember(range, windLabel, unitColour) {
                 buildAnnotatedString {
-                    append(range.removeSuffix(windUnit.label))
-                    withStyle(SpanStyle(color = unitColour)) { append(windUnit.label) }
+                    append(range.removeSuffix(windLabel))
+                    withStyle(SpanStyle(color = unitColour)) { append(windLabel) }
                 }
             },
             style = figure.fittedTo(range, maxWidth),
@@ -711,32 +748,31 @@ private fun Modifier.liftPixelText(style: TextStyle): Modifier {
 }
 
 private fun DailyForecastItem.spoken(
+    dayLabel: String,
     tab: ForecastTab,
     useFahrenheit: Boolean,
     windUnit: WindUnit,
-    units: UnitFormat
+    units: UnitFormat,
+    strings: AppStrings
 ): String {
     val reading = when (tab) {
-        ForecastTab.CONDITIONS -> "low ${spokenTemp(formatTemp(lowC, useFahrenheit))}, " +
-            "high ${spokenTemp(formatTemp(highC, useFahrenheit))}"
+        ForecastTab.CONDITIONS -> strings.get(
+            R.string.ten_day_reading_conditions_cd,
+            spokenTemp(formatTemp(lowC, useFahrenheit), strings),
+            spokenTemp(formatTemp(highC, useFahrenheit), strings)
+        )
         ForecastTab.PRECIPITATION -> units.precipAmount(amountMm)
-        ForecastTab.WIND -> "wind ${windUnit.formatSpeedValue(windMinMs.toFloat())} to " +
-            windUnit.formatSpeed(windMaxMs.toFloat())
+        ForecastTab.WIND -> strings.get(
+            R.string.ten_day_reading_wind_cd,
+            windUnit.formatSpeedValue(windMinMs.toFloat()),
+            "${windUnit.formatSpeedValue(windMaxMs.toFloat())} ${strings.get(windUnit.labelRes())}"
+        )
     }
-    val kind = if (isSnow) "snow" else "rain"
-    return "$day, ${icon.spokenName}, $precipChancePct percent chance of $kind, $reading"
+    return strings.get(
+        if (isSnow) R.string.ten_day_row_snow_cd else R.string.ten_day_row_rain_cd,
+        dayLabel,
+        strings.get(icon.spokenRes()),
+        precipChancePct,
+        reading
+    )
 }
-
-private val HourlyIconKind.spokenName: String
-    get() = when (this) {
-        HourlyIconKind.SUN -> "sunny"
-        HourlyIconKind.PARTLY_CLOUDY_NIGHT -> "partly cloudy"
-        HourlyIconKind.CLOUDY -> "cloudy"
-        HourlyIconKind.LIGHT_RAIN -> "light rain"
-        HourlyIconKind.MOD_RAIN -> "rain"
-        HourlyIconKind.HEAVY_RAIN -> "heavy rain"
-        HourlyIconKind.THUNDERSTORM -> "thunderstorm"
-        HourlyIconKind.SNOW -> "snow"
-        HourlyIconKind.FOG -> "fog"
-        HourlyIconKind.CLEAR_NIGHT -> "clear"
-    }

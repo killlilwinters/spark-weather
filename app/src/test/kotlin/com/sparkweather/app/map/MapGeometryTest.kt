@@ -1,5 +1,7 @@
 package com.sparkweather.app.map
 
+import com.sparkweather.app.TestAppStrings
+import com.sparkweather.app.compassShortRes
 import com.sparkweather.core.data.GridWindow
 import com.sparkweather.core.model.WeatherGrid
 import com.sparkweather.core.model.WebMercator
@@ -70,9 +72,10 @@ class MapGeometryTest {
 
     @Test
     fun compassNames() {
-        assertEquals("N", compass(359f))
-        assertEquals("ESE", compass(112.5f))
-        assertEquals("NNW", compass(337f))
+        val en = TestAppStrings.english()
+        assertEquals("N", en.get(compassShortRes(359f)))
+        assertEquals("ESE", en.get(compassShortRes(112.5f)))
+        assertEquals("NNW", en.get(compassShortRes(337f)))
     }
 
     @Test

@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -74,9 +75,9 @@ internal object HeaderText {
     const val NO_TEMPERATURE = "--°"
 
     /** The line under the big temperature: how it feels when that is well off, else the condition. */
-    fun second(tempC: Int?, feelsC: Int?, condition: String, useFahrenheit: Boolean): String =
+    fun second(tempC: Int?, feelsC: Int?, condition: String, useFahrenheit: Boolean, strings: AppStrings): String =
         if (tempC != null && feelsC != null && abs(tempC - feelsC) >= FELT_DIFFERENCE_C) {
-            "Feels Like: ${formatTemp(feelsC, useFahrenheit)}"
+            strings.get(R.string.header_feels_like, formatTemp(feelsC, useFahrenheit))
         } else {
             condition
         }
@@ -172,6 +173,7 @@ internal fun CollapsingWeatherHeader(
     placement: HeaderPlacement
 ) {
     val typo = PixelTheme.typography
+    val strings = rememberAppStrings()
     val density = LocalDensity.current
     val cell = LocalGlassBackdrop.current?.pixelSizePx ?: 2f
     // The small line above the city's name needs finer pixels than the name
@@ -185,12 +187,13 @@ internal fun CollapsingWeatherHeader(
     val feelsC = demoOverride?.feelsLikeC ?: snapshot.current.feelsLikeC
     val highC = demoOverride?.highC ?: snapshot.current.highC
     val lowC = demoOverride?.lowC ?: snapshot.current.lowC
-    val condLabel = demoOverride?.displayName ?: snapshot.current.conditionLabel
+    val condLabel = demoOverride?.let { stringResource(it.stringRes()) }
+        ?: strings.displayCondition(snapshot.current.conditionLabel)
     val temperature = HeaderText.temperature(tempC.takeIf { missing == null }, useFahrenheit)
-    val underLine = missing ?: HeaderText.second(tempC, feelsC, condLabel, useFahrenheit)
+    val underLine = missing ?: HeaderText.second(tempC, feelsC, condLabel, useFahrenheit, strings)
     val high = HeaderText.temperature(highC.takeIf { missing == null }, useFahrenheit)
     val low = HeaderText.temperature(lowC.takeIf { missing == null }, useFahrenheit)
-    val range = "H:$high  L:$low"
+    val range = stringResource(R.string.header_high_low, high, low)
     val metaStyle = typo.heroMeta.copy(
         fontSize = 20.sp,
         lineHeight = 28.sp,
@@ -198,15 +201,39 @@ internal fun CollapsingWeatherHeader(
         color = PixelWeatherPalette.TextPrimary,
         shadow = shadow
     )
-    val label = if (snapshot.location.isCurrentLocation) "MY LOCATION" else snapshot.location.country.uppercase()
-    val spoken = "${if (snapshot.location.isCurrentLocation) "My location" else snapshot.location.country}, " +
-        "${snapshot.location.name}. " + (
-            missing ?: (
-                "${spokenTemp(temperature)}, $condLabel. " +
-                    feelsC?.let { "Feels like ${spokenTemp(formatTemp(it, useFahrenheit))}. " }.orEmpty() +
-                    "High ${spokenTemp(high)}, low ${spokenTemp(low)}."
-                )
-            )
+    val label = if (snapshot.location.isCurrentLocation) {
+        stringResource(R.string.my_location_kicker)
+    } else {
+        snapshot.location.country.uppercase(strings.locale)
+    }
+    val cityName = strings.displayLocationName(snapshot.location)
+    val spokenPlace = if (snapshot.location.isCurrentLocation) {
+        stringResource(R.string.my_location)
+    } else {
+        snapshot.location.country
+    }
+    val spoken = when {
+        missing != null -> stringResource(R.string.header_spoken_missing, spokenPlace, cityName, missing)
+        feelsC != null -> stringResource(
+            R.string.header_spoken_with_feels,
+            spokenPlace,
+            cityName,
+            strings.spokenTemperature(temperature),
+            condLabel,
+            strings.spokenTemperature(formatTemp(feelsC, useFahrenheit)),
+            strings.spokenTemperature(high),
+            strings.spokenTemperature(low)
+        )
+        else -> stringResource(
+            R.string.header_spoken_no_feels,
+            spokenPlace,
+            cityName,
+            strings.spokenTemperature(temperature),
+            condLabel,
+            strings.spokenTemperature(high),
+            strings.spokenTemperature(low)
+        )
+    }
 
     val heights = remember { HeaderHeights() }
     val columnTopPx = with(density) { placement.columnTop.toPx() }.roundToInt()
@@ -289,7 +316,7 @@ internal fun CollapsingWeatherHeader(
                         val country = @Composable {
                             Text(text = label, style = typo.kicker.copy(shadow = shadow), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        val name = @Composable { CityName(snapshot.location.name, typo.cityTitle.copy(shadow = shadow)) }
+                        val name = @Composable { CityName(cityName, typo.cityTitle.copy(shadow = shadow)) }
                         if (splitsTitle) {
                             QuantizedLine(FinePixels.SmallText, country)
                             Spacer(modifier = Modifier.height(2.dp))
@@ -427,5 +454,5 @@ private fun CityName(name: String, style: TextStyle) {
 }
 
 /** "-3°" as a screen reader should say it. */
-internal fun spokenTemp(temperature: String): String =
-    temperature.replace("-", "minus ").replace("−", "minus ").replace("°", " degrees")
+internal fun spokenTemp(temperature: String, strings: AppStrings): String =
+    strings.spokenTemperature(temperature)

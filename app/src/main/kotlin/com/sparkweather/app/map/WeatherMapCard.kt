@@ -37,6 +37,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -46,6 +47,9 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.sparkweather.app.R
+import com.sparkweather.app.rememberAppStrings
+import com.sparkweather.app.titleRes
 import com.sparkweather.core.data.GridStatus
 import com.sparkweather.core.designsystem.PixelTheme
 import com.sparkweather.core.designsystem.PixelWeatherPalette
@@ -74,7 +78,8 @@ private data class CardKey(
     val layer: WeatherMapLayer,
     val size: IntSize,
     val cellPx: Int,
-    val hour: Long
+    val hour: Long,
+    val language: String
 )
 
 private class CardPicture(val image: ImageBitmap, val series: PointSeries?, val isFinal: Boolean)
@@ -99,15 +104,16 @@ internal fun WeatherMapCard(
 ) {
     val origin = remember { MapOrigin(16.dp) }
     val context = LocalContext.current
+    val strings = rememberAppStrings()
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
     val canvasLayer = rememberGraphicsLayer()
     val cellPx = mapCellPx(prefs.pixelSizePx)
     val hour = System.currentTimeMillis() / 3_600_000L
     var size by remember { mutableStateOf(IntSize.Zero) }
-    val key = CardKey(location.id, location.latitude, location.longitude, layer, size, cellPx, hour)
+    val key = CardKey(location.id, location.latitude, location.longitude, layer, size, cellPx, hour, strings.locale.language)
     var picture by remember(key) { mutableStateOf(pictures.get(key)) }
-    var notice by remember(key) { mutableStateOf("Loading map…") }
+    var noticeRes by remember(key) { mutableStateOf(R.string.map_loading) }
 
     LaunchedEffect(key) {
         if (size.width <= 0 || size.height <= 0) return@LaunchedEffect
@@ -118,14 +124,16 @@ internal fun WeatherMapCard(
                 picture = next
                 pictures.put(key, next)
             } else {
-                notice = "Map unavailable"
+                noticeRes = R.string.map_unavailable
             }
             if (next?.isFinal != true) delay(60_000L)
         }
     }
 
     val now = System.currentTimeMillis() / 1000.0
-    val reading = readingFor(layer, picture?.series, snapshot, 0f, now, prefs)
+    val reading = readingFor(layer, picture?.series, snapshot, 0f, now, prefs, strings)
+    val mapName = location.mapName(strings)
+    val cardCd = stringResource(R.string.map_card_cd, stringResource(layer.titleRes()), mapName, reading.description)
     val weatherRegistry = LocalWeatherCardRegistry.current
     val cornerRadiusPx = with(density) { 16.dp.toPx() }
     val occlusionKey = remember { Any() }
@@ -151,7 +159,7 @@ internal fun WeatherMapCard(
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onClick(origin) }
             .clearAndSetSemantics {
                 role = Role.Button
-                contentDescription = "${layer.title} map, ${location.mapName}: ${reading.description}. Opens the full map"
+                contentDescription = cardCd
                 onClick {
                     onClick(origin)
                     true
@@ -160,7 +168,7 @@ internal fun WeatherMapCard(
     ) {
         val shown = picture
         if (shown == null) {
-            Text(notice, style = PixelTheme.typography.caption)
+            Text(stringResource(noticeRes), style = PixelTheme.typography.caption)
         } else {
             Image(
                 bitmap = shown.image,
@@ -172,7 +180,7 @@ internal fun WeatherMapCard(
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 PinBubble(layer, reading, isSelected = false, diameter = 40.dp, cellPx = cellPx)
                 Text(
-                    location.mapName,
+                    mapName,
                     style = PixelTheme.typography.caption.copy(color = PixelWeatherPalette.TextPrimary)
                 )
             }

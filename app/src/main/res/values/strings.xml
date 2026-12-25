@@ -731,6 +731,18 @@
     <string name="summary_temp_cause_humidity_past">Humidity made it feel warmer than the actual temperature.</string>
     <string name="summary_temp_cause_humidity_future">Humidity will make it feel warmer than the actual temperature.</string>
 
+    <!-- Day subject forms for "dry" sentences ("Today will be dry", "Monday will be dry") -->
+    <string name="day_subject_today">Today</string>
+    <string name="day_subject_yesterday">Yesterday</string>
+    <string name="day_subject_mon">Monday</string>
+    <string name="day_subject_tue">Tuesday</string>
+    <string name="day_subject_wed">Wednesday</string>
+    <string name="day_subject_thu">Thursday</string>
+    <string name="day_subject_fri">Friday</string>
+    <string name="day_subject_sat">Saturday</string>
+    <string name="day_subject_sun">Sunday</string>
+    <string name="day_subject_other">This day</string>
+
     <!-- Precipitation summary -->
     <string name="summary_precip_empty">Precipitation data isn\'t available for this day.</string>
     <string name="summary_precip_last_24h_none">There has been no precipitation in the last 24 hours.</string>

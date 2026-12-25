@@ -19,9 +19,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.sparkweather.app.R
 import com.sparkweather.core.designsystem.PixelWeatherPalette
 
 /** "Daily Comparison": the sentence, then today's and yesterday's figures as two bars. */
@@ -44,9 +46,9 @@ internal fun ComparisonSection(
             remember(figures, style) { figures.maxOf { measurer.measure(it, style, maxLines = 1).size.width } }.toDp()
         } + 6.dp
         Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(vertical = 16.dp)) {
-            ComparisonBar("Today", (today ?: 0f) / top, figures[0], room, Color.White, DetailColors.Sheet)
+            ComparisonBar(stringResource(R.string.today), (today ?: 0f) / top, figures[0], room, Color.White, DetailColors.Sheet)
             ComparisonBar(
-                "Yesterday", (before ?: 0f) / top, figures[1], room, DetailColors.CardRaised,
+                stringResource(R.string.yesterday), (before ?: 0f) / top, figures[1], room, DetailColors.CardRaised,
                 PixelWeatherPalette.TextPrimary
             )
         }
@@ -56,7 +58,7 @@ internal fun ComparisonSection(
 /** The sentence over a rule across the whole card, and the figures under it. */
 @Composable
 private fun ComparisonCard(sentence: String, figures: @Composable ColumnScope.() -> Unit) {
-    SectionTitle("Daily Comparison")
+    SectionTitle(stringResource(R.string.detail_section_daily_comparison))
     DetailCard(padding = 0.dp) {
         Text(
             text = sentence,
@@ -104,8 +106,8 @@ internal fun RangeComparisonSection(
         val low = listOfNotNull(today?.first, yesterday?.first, now).minOrNull() ?: 0f
         val high = listOfNotNull(today?.second, yesterday?.second, now).maxOrNull() ?: 1f
         Column(Modifier.padding(vertical = 8.dp)) {
-            RangeRow("Today", today, low, high, units, now)
-            RangeRow("Yesterday", yesterday, low, high, units, null)
+            RangeRow(stringResource(R.string.today), today, low, high, units, now)
+            RangeRow(stringResource(R.string.yesterday), yesterday, low, high, units, null)
         }
     }
 }

@@ -29,8 +29,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,6 +47,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -56,6 +57,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
+import com.sparkweather.app.AppStrings
+import com.sparkweather.app.R
+import com.sparkweather.app.formatDayAndMonth
+import com.sparkweather.app.formatEventDate
+import com.sparkweather.app.rememberAppStrings
+import com.sparkweather.app.titleFirst
+import com.sparkweather.app.titleRes
 import com.sparkweather.core.data.PreferencesRepository
 import com.sparkweather.core.designsystem.PixelTheme
 import com.sparkweather.core.designsystem.PixelTinyIcon
@@ -64,9 +72,9 @@ import com.sparkweather.core.model.AppPreferences
 import com.sparkweather.core.model.MoonPhaseEvent
 import com.sparkweather.core.model.MoonPhaseKind
 import com.sparkweather.core.model.WeatherSnapshot
+import com.sparkweather.core.shaders.FinePixels
 import com.sparkweather.core.shaders.PixelLiquidGlassCircleButton
 import com.sparkweather.core.shaders.PixelMoon3D
-import com.sparkweather.core.shaders.FinePixels
 import com.sparkweather.core.shaders.PixelQuantizedBox
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -94,8 +102,6 @@ private val ReturnButtonTop = TitleTop + 5.dp
 /** The quantizer repeats its outermost pixels, so glyphs must not touch the edge of its box. */
 private val QuantizeMargin = 4.dp
 
-private val EventFormatter = DateTimeFormatter.ofPattern("EEE, d MMM", Locale.ENGLISH)
-
 /**
  * The Moon at any moment of the surrounding year. The dial and the calendar both move one
  * [MoonTimeline]; the Moon and the dial follow it while drawing, text follows it tick by tick.
@@ -106,6 +112,7 @@ private val EventFormatter = DateTimeFormatter.ofPattern("EEE, d MMM", Locale.EN
 @Composable
 internal fun MoonDetailSheet(snapshot: WeatherSnapshot, onDismiss: () -> Unit) {
     val context = LocalContext.current
+    val strings = rememberAppStrings()
     val prefsRepository = remember(context) { PreferencesRepository(context.applicationContext) }
     val prefs by prefsRepository.preferences.collectAsState(initial = AppPreferences())
     // Whole physical pixels: rectangles drawn on a fractional grid would get blurred edges
@@ -114,8 +121,8 @@ internal fun MoonDetailSheet(snapshot: WeatherSnapshot, onDismiss: () -> Unit) {
     val is24Hour = remember { DateFormat.is24HourFormat(context) }
     val haptics = rememberMoonDialHaptics()
     val timeline = rememberMoonTimeline(snapshot.location, haptics)
-    val units = rememberUpdatedState(prefs.unitFormat())
-    val readout = remember(timeline, is24Hour) { MoonReadout(timeline, is24Hour) { units.value } }
+    val units = rememberUpdatedState(prefs.unitFormat(strings))
+    val readout = remember(timeline, is24Hour, strings) { MoonReadout(timeline, is24Hour, strings) { units.value } }
     val isSouthernHemisphere = snapshot.location.latitude < 0.0
     val scroll = rememberScrollState()
     val density = LocalDensity.current
@@ -143,7 +150,7 @@ internal fun MoonDetailSheet(snapshot: WeatherSnapshot, onDismiss: () -> Unit) {
                     .navigationBarsPadding()
                     .padding(bottom = 28.dp)
             ) {
-                MoonSectionTitle("Calendar")
+                MoonSectionTitle(stringResource(R.string.moon_calendar_title))
                 MoonCard(px) {
                     Column {
                         MoonCalendar(
@@ -152,26 +159,23 @@ internal fun MoonDetailSheet(snapshot: WeatherSnapshot, onDismiss: () -> Unit) {
                             isSouthernHemisphere = isSouthernHemisphere
                         )
                         MoonDivider(MoonColors.CardDivider, px)
-                        ValueRow("New Moon", readout.nextNew)
+                        ValueRow(stringResource(R.string.moon_phase_new), readout.nextNew)
                         MoonDivider(MoonColors.CardDivider, px, Modifier.padding(horizontal = 16.dp))
-                        ValueRow("Full Moon", readout.nextFull)
+                        ValueRow(stringResource(R.string.moon_phase_full), readout.nextFull)
                     }
                 }
                 AboutCard(
-                    title = "About Illumination",
-                    text = "Half of the Moon is always in sunlight. Illumination tells you how much of " +
-                        "that bright half is turned towards Earth: close to 0% around a new Moon, 50% at " +
-                        "the quarters and 100% when it is full. It describes the Moon itself, so it stays " +
-                        "the same whether the Moon is above your horizon, below it or hidden by clouds.",
+                    title = stringResource(R.string.about_illumination_title),
+                    text = stringResource(R.string.about_illumination_body),
                     px = px
                 )
                 AboutCard(
-                    title = "About Moon Distance",
-                    text = "The Moon follows a slightly stretched orbit, coming closer and drifting away " +
-                        "again about once every four weeks. The distance here runs from the centre of the " +
-                        "Earth to the centre of the Moon. It ranges from roughly " +
-                        "${distanceText(356_400f, prefs.unitFormat())} to ${distanceText(406_700f, prefs.unitFormat())}, " +
-                        "which makes the nearest full Moons look about 14% wider than the farthest ones.",
+                    title = stringResource(R.string.about_moon_distance_title),
+                    text = stringResource(
+                        R.string.about_moon_distance_body,
+                        distanceText(356_400f, units.value),
+                        distanceText(406_700f, units.value)
+                    ),
                     px = px
                 )
             }
@@ -219,13 +223,14 @@ private class HeaderCollapse(private val scroll: ScrollState, density: Density) 
 private class MoonReadout(
     private val timeline: MoonTimeline,
     is24Hour: Boolean,
+    private val strings: AppStrings,
     private val units: () -> UnitFormat
 ) {
+    private val locale = strings.locale
     private val timeFormatter = DateTimeFormatter.ofPattern(if (is24Hour) "HH:mm" else "h:mm a", Locale.US)
     // The dial moves in steps of two hours, so minutes would say more than it knows
-    private val hour = if (is24Hour) "HH:mm" else "h a"
-    private val dateFormatter = DateTimeFormatter.ofPattern("d MMMM 'at' $hour", Locale.US)
-    private val todayFormatter = DateTimeFormatter.ofPattern("EEEE, d MMMM 'at' $hour", Locale.US)
+    private val hourFormatter = DateTimeFormatter.ofPattern(if (is24Hour) "HH:mm" else "h a", Locale.US)
+    private val todayDateFormatter = DateTimeFormatter.ofPattern("EEEE, d MMMM", locale)
 
     private val zone: ZoneId = timeline.zone
     private val day = derivedStateOf { timeline.day(timeline.selectedDay) }
@@ -233,9 +238,19 @@ private class MoonReadout(
     private val epochSec = derivedStateOf { day.value?.epochSecAt(tick.value) }
 
     val isToday = derivedStateOf { timeline.selectedDay == timeline.epochDayAt(timeline.nowPosition) }
-    val phase = text { epochSec.value?.let { timeline.phases?.nameAt(it) } ?: "" }
+    val phase = text {
+        epochSec.value?.let { timeline.phases?.phaseAt(it) }?.let { strings.get(it.titleRes()) } ?: ""
+    }
     val date = text {
-        epochSec.value?.let { format(it, if (isToday.value) todayFormatter else dateFormatter) } ?: ""
+        epochSec.value?.let { sec ->
+            val zoned = Instant.ofEpochSecond(sec).atZone(zone)
+            val datePart = if (isToday.value) {
+                zoned.format(todayDateFormatter).titleFirst(locale)
+            } else {
+                formatDayAndMonth(zoned.toLocalDate(), locale)
+            }
+            strings.get(R.string.moon_date_at_time, datePart, zoned.format(hourFormatter))
+        } ?: ""
     }
     val illumination = text {
         day.value?.let { "${(it.illuminationAt(tick.value) * 100f).roundToInt()}%" } ?: MISSING
@@ -243,8 +258,8 @@ private class MoonReadout(
     val distance = text {
         day.value?.let { distanceText(it.distanceKmAt(tick.value).toFloat(), units()) } ?: MISSING
     }
-    val rise = text { event(day.value?.riseEpochSec, none = "No moonrise") }
-    val set = text { event(day.value?.setEpochSec, none = "No moonset") }
+    val rise = text { event(day.value?.riseEpochSec, none = strings.get(R.string.moon_no_rise)) }
+    val set = text { event(day.value?.setEpochSec, none = strings.get(R.string.moon_no_set)) }
     val compactRise = text { day.value?.riseEpochSec?.let { format(it, timeFormatter) } ?: MISSING }
     val compactSet = text { day.value?.setEpochSec?.let { format(it, timeFormatter) } ?: MISSING }
 
@@ -257,9 +272,8 @@ private class MoonReadout(
     val daysToFull = text {
         when (val days = epochSec.value?.let { timeline.phases?.daysToFullMoon(it) }) {
             null -> MISSING
-            0 -> "Today"
-            1 -> "1 day"
-            else -> "$days days"
+            0 -> strings.get(R.string.today)
+            else -> strings.plural(R.plurals.days_count, days, days)
         }
     }
     val nextNew = text { eventDate(MoonPhaseKind.NEW) }
@@ -269,15 +283,15 @@ private class MoonReadout(
         val day = day.value ?: return MISSING
         return when {
             epochSec != null -> format(epochSec, timeFormatter)
-            day.isUpAllDay -> "Up all day"
-            day.isDownAllDay -> "Below horizon"
+            day.isUpAllDay -> strings.get(R.string.moon_up_all_day)
+            day.isDownAllDay -> strings.get(R.string.moon_below_horizon)
             else -> none
         }
     }
 
     private fun eventDate(kind: MoonPhaseKind): String {
         val event: MoonPhaseEvent? = epochSec.value?.let { timeline.phases?.next(kind, it) }
-        return event?.let { format(it.epochSec, EventFormatter) } ?: MISSING
+        return event?.let { formatEventDate(Instant.ofEpochSecond(it.epochSec).atZone(zone), locale) } ?: MISSING
     }
 
     private fun format(epochSec: Long, formatter: DateTimeFormatter): String =
@@ -357,16 +371,16 @@ private fun Modifier.slideOnGrid(px: Float, y: () -> Dp): Modifier =
 @Composable
 private fun CompactValues(readout: MoonReadout, px: Float, modifier: Modifier = Modifier) {
     Row(modifier = modifier) {
-        CompactValue("ILLUMINATION", readout.illumination)
+        CompactValue(stringResource(R.string.moon_compact_illumination), readout.illumination)
         CompactDivider(px)
         if (readout.setsBeforeRising.value) {
-            CompactValue("MOONSET", readout.compactSet)
+            CompactValue(stringResource(R.string.moon_compact_moonset), readout.compactSet)
             CompactDivider(px)
-            CompactValue("MOONRISE", readout.compactRise)
+            CompactValue(stringResource(R.string.moon_compact_moonrise), readout.compactRise)
         } else {
-            CompactValue("MOONRISE", readout.compactRise)
+            CompactValue(stringResource(R.string.moon_compact_moonrise), readout.compactRise)
             CompactDivider(px)
-            CompactValue("MOONSET", readout.compactSet)
+            CompactValue(stringResource(R.string.moon_compact_moonset), readout.compactSet)
         }
     }
 }
@@ -416,7 +430,7 @@ private fun BoxScope.ReturnToNowButton(
     MoonGlassButton(
         px = px,
         glassTint = glassTint,
-        label = "Return to now",
+        label = stringResource(R.string.moon_return_to_now_cd),
         onClick = remember(timeline, scope) { { scope.launch { timeline.returnToNow() } } },
         modifier = Modifier
             .align(if (fromFuture) Alignment.TopStart else Alignment.TopEnd)
@@ -436,7 +450,7 @@ private fun BoxScope.ReturnToNowButton(
 
 @Composable
 private fun CloseButton(px: Float, glassTint: Float, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
-    MoonGlassButton(px, glassTint, "Close", onDismiss, modifier) {
+    MoonGlassButton(px, glassTint, stringResource(R.string.action_close), onDismiss, modifier) {
         PixelTinyIcon(type = "close", modifier = Modifier.size(20.dp))
     }
 }
@@ -489,21 +503,21 @@ private fun MoonValues(readout: MoonReadout, px: Float) {
         modifier = Modifier.padding(top = 4.dp, bottom = 16.dp)
     ) {
         Column {
-            ValueRow("Illumination", readout.illumination)
+            ValueRow(stringResource(R.string.moon_row_illumination), readout.illumination)
             RowDivider(px)
             if (readout.setsBeforeRising.value) {
-                ValueRow("Moonset", readout.set)
+                ValueRow(stringResource(R.string.moon_row_moonset), readout.set)
                 RowDivider(px)
-                ValueRow("Moonrise", readout.rise)
+                ValueRow(stringResource(R.string.moon_row_moonrise), readout.rise)
             } else {
-                ValueRow("Moonrise", readout.rise)
+                ValueRow(stringResource(R.string.moon_row_moonrise), readout.rise)
                 RowDivider(px)
-                ValueRow("Moonset", readout.set)
+                ValueRow(stringResource(R.string.moon_row_moonset), readout.set)
             }
             RowDivider(px)
-            ValueRow("Next Full Moon", readout.daysToFull)
+            ValueRow(stringResource(R.string.moon_row_next_full), readout.daysToFull)
             RowDivider(px)
-            ValueRow("Distance", readout.distance)
+            ValueRow(stringResource(R.string.moon_row_distance), readout.distance)
         }
     }
 }
@@ -528,7 +542,8 @@ private fun ValueRow(label: String, value: State<String>) {
 /** Reads its state here, so a new value recomposes this one label and nothing around it. */
 @Composable
 private fun LiveText(text: State<String>, style: TextStyle, color: Color = PixelWeatherPalette.TextPrimary) {
-    Text(text = withSmallMeasure(text.value), style = style, color = color, maxLines = 1, textAlign = TextAlign.Center)
+    val unitRules = rememberUnitTextRules()
+    Text(text = unitRules.withSmallMeasure(text.value), style = style, color = color, maxLines = 1, textAlign = TextAlign.Center)
 }
 
 @Composable
@@ -594,4 +609,4 @@ internal fun MoonDivider(color: Color, px: Float, modifier: Modifier = Modifier)
 }
 
 private fun distanceText(km: Float, units: UnitFormat): String =
-    "${grouped(units.distanceValue(km).roundToInt())} ${units.distance.label}"
+    "${grouped(units.distanceValue(km).roundToInt())} ${units.distanceLabel}"

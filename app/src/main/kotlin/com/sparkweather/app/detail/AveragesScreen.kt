@@ -1,7 +1,5 @@
 package com.sparkweather.app.detail
 
-import com.sparkweather.core.designsystem.PixelWeatherPalette
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,14 +17,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sparkweather.app.R
+import com.sparkweather.app.formatShortMonth
 import com.sparkweather.core.designsystem.PixelTheme
+import com.sparkweather.core.designsystem.PixelWeatherPalette
 import com.sparkweather.core.model.ClimateNormals
 import com.sparkweather.core.model.PrecipUnit
 import java.time.Month
-import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -44,7 +45,11 @@ internal fun AveragesScreen(
 ) {
     var tab by remember { mutableIntStateOf(0) }
     Spacer(Modifier.height(10.dp))
-    SegmentedToggle(listOf("Temperature", "Precipitation"), tab, { tab = it })
+    SegmentedToggle(
+        listOf(stringResource(R.string.averages_tab_temp), stringResource(R.string.averages_tab_precip)),
+        tab,
+        { tab = it }
+    )
     if (tab == 0) {
         TemperatureAverages(normals, ctx, units, summaries, todayHighC)
         OptionsSection(menus, pickers.temperature())
@@ -62,6 +67,7 @@ private fun TemperatureAverages(
     summaries: DetailSummaries,
     todayHighC: Float?
 ) {
+    val strings = units.strings
     val delta = todayHighC?.let { units.tempDifference(it, normals.avgHighC) }
 
     // Today's forecast hours over the usual spread for the same hours
@@ -108,7 +114,7 @@ private fun TemperatureAverages(
             xTicks = if (ctx != null && today != null) ctx.xTicks(today) else emptyList(),
             markers = listOfNotNull(peak?.let { ChartMarker(it.toFloat(), line[it], color = TODAY_LINE) }),
             framed = true,
-            figures = listOf(ChartFigure("Today's High", units.temp(todayHighC)))
+            figures = listOf(ChartFigure(strings.get(R.string.averages_todays_high_figure), units.temp(todayHighC)))
         )
     }
 
@@ -123,33 +129,38 @@ private fun TemperatureAverages(
             val value = curveAt(spec.lines.first().values, scrub.position)
             Headline(
                 value = if (value.isNaN()) NO_VALUE else "${value.roundToInt()}°",
-                caption = "Normal range: ${units.temp(low)} to ${units.temp(high)}",
+                caption = strings.get(R.string.averages_normal_range_scrub, units.temp(low), units.temp(high)),
                 time = if (ctx != null && today != null) ctx.timeAt(today, scrub.position) else ""
             )
         },
         value = when {
             delta == null -> NO_VALUE
-            delta == 0 -> "Right on average"
-            else -> "${if (delta > 0) "+" else "−"}${abs(delta)}° ${if (delta > 0) "above" else "below"} average"
+            delta == 0 -> stringResource(R.string.averages_on_average)
+            delta > 0 -> stringResource(R.string.averages_above_average, abs(delta))
+            else -> stringResource(R.string.averages_below_average, abs(delta))
         },
-        caption = "Average high: ${units.temp(normals.avgHighC)}"
+        caption = stringResource(R.string.averages_avg_high_caption, units.temp(normals.avgHighC))
     )
     FramedChart {
         PixelChart(
             spec,
             scrub,
             plotHeight = 272.dp,
-            description = "Today's temperature over the normal range. Today's high ${units.temp(todayHighC)}."
+            description = stringResource(R.string.averages_temp_chart_cd, units.temp(todayHighC))
         )
     }
     Legend(
-        Color(TODAY_LINE) to "Today",
-        Color(0xFF2F6690) to "Normal Range (${units.temp(normals.normalLowC)} to ${units.temp(normals.normalHighC)})"
+        Color(TODAY_LINE) to stringResource(R.string.today),
+        Color(0xFF2F6690) to stringResource(
+            R.string.averages_legend_normal_range,
+            units.temp(normals.normalLowC),
+            units.temp(normals.normalHighC)
+        )
     )
 
-    TextSection("Summary", summaries.averageTemperature(normals, todayHighC))
+    TextSection(stringResource(R.string.detail_section_summary), summaries.averageTemperature(normals, todayHighC))
 
-    SectionTitle("Monthly Averages")
+    SectionTitle(stringResource(R.string.averages_monthly_title))
     DetailCard(padding = 0.dp) {
         val from = normals.months.minOfOrNull { it.avgLowC } ?: 0f
         val to = normals.months.maxOfOrNull { it.avgHighC } ?: 1f
@@ -158,7 +169,7 @@ private fun TemperatureAverages(
             if (i > 0) RowRule()
             Box(Modifier.padding(horizontal = 16.dp)) {
                 RangeRow(
-                    label = monthName(month.month),
+                    label = monthName(month.month, units.locale),
                     range = month.avgLowC to month.avgHighC,
                     from = from,
                     to = to,
@@ -170,30 +181,27 @@ private fun TemperatureAverages(
         }
     }
 
-    val years = "${normals.firstYear} to ${normals.lastYear}"
     TextSection(
-        "About the Normal Range",
-        if (normals.hourlyP10C.size == 24 && normals.hourlyP90C.size == 24) {
-            "The shaded band holds about eight in ten of the temperatures seen at each hour around " +
-                "this date from $years. A line above it is warmer than nine years in ten; below it, " +
-                "colder than nine in ten."
-        } else {
-            "Hour by hour history isn't available right now, so the band is flat. Its top is warmer " +
-                "than nine in ten daily highs around this date from $years, and its bottom colder " +
-                "than nine in ten daily lows."
-        }
+        stringResource(R.string.about_normal_range_title),
+        stringResource(
+            if (normals.hourlyP10C.size == 24 && normals.hourlyP90C.size == 24) {
+                R.string.about_normal_range_hourly
+            } else {
+                R.string.about_normal_range_daily
+            },
+            normals.firstYear,
+            normals.lastYear
+        )
     )
     TextSection(
-        "About Average Temperatures",
-        "The average high is the typical warmest temperature for this date over " +
-            "${normals.firstYear}–${normals.lastYear}. Monthly figures average every day's low and high " +
-            "in that month over the same years. They come from reanalysis of past weather, not from a " +
-            "single station."
+        stringResource(R.string.about_avg_temp_title),
+        stringResource(R.string.about_avg_temp_body, normals.firstYear, normals.lastYear)
     )
 }
 
 @Composable
 private fun PrecipitationAverages(normals: ClimateNormals, units: UnitFormat, summaries: DetailSummaries) {
+    val strings = units.strings
     val actual = normals.last30DaysMm.lastOrNull()
     val average = normals.average30DaysMm.lastOrNull()
     val hasRecent = normals.last30DaysMm.isNotEmpty()
@@ -220,14 +228,14 @@ private fun PrecipitationAverages(normals: ClimateNormals, units: UnitFormat, su
                 ChartLine(so, solid(0xFF41D7FA), width = 4f, smooth = false)
             ),
             yTicks = axis.ticks {
-                val label = if (axis.step < 1f) UnitFormat.decimals(it, 1) else it.roundToInt().toString()
-                if (it == 0f) "0 ${units.precip.label}" else label
+                val label = if (axis.step < 1f) units.decimals(it, 1) else it.roundToInt().toString()
+                if (it == 0f) "0 ${units.precipLabel}" else label
             },
             xTicks = listOf(
-                ChartTick(0f, "30d ago"),
+                ChartTick(0f, strings.get(R.string.averages_30d_ago)),
                 ChartTick(today / 3f, ""),
                 ChartTick(today * 2 / 3f, ""),
-                ChartTick(today.toFloat(), "Today", strong = true)
+                ChartTick(today.toFloat(), strings.get(R.string.today), strong = true)
             ),
             markers = listOfNotNull(
                 usual.getOrNull(today)?.takeIf { !it.isNaN() }
@@ -250,12 +258,16 @@ private fun PrecipitationAverages(normals: ClimateNormals, units: UnitFormat, su
             val index = scrub.position.roundToInt()
             Headline(
                 value = units.precipAmount(normals.last30DaysMm.getOrNull(index)),
-                caption = "Average: ${units.precipAmount(usualDays.getOrNull(index))}",
+                caption = strings.get(R.string.averages_precip_scrub_avg, units.precipAmount(usualDays.getOrNull(index))),
                 time = when (val ago = today - index) {
-                    0 -> "Today"
-                    1 -> "Yesterday"
-                    -1 -> "Tomorrow"
-                    else -> if (ago > 0) "$ago days ago" else "In ${-ago} days"
+                    0 -> strings.get(R.string.today)
+                    1 -> strings.get(R.string.yesterday)
+                    -1 -> strings.get(R.string.tomorrow)
+                    else -> if (ago > 0) {
+                        strings.plural(R.plurals.days_ago, ago, ago)
+                    } else {
+                        strings.plural(R.plurals.in_days, -ago, -ago)
+                    }
                 }
             )
         },
@@ -264,46 +276,48 @@ private fun PrecipitationAverages(normals: ClimateNormals, units: UnitFormat, su
         } else {
             val diff = units.precipDifference(actual, average)
             when {
-                abs(diff) < 1f -> "Close to average"
-                else -> "${if (diff > 0) "+" else "−"}${units.precipAmount(abs(diff))} from average"
+                abs(diff) < 1f -> stringResource(R.string.averages_precip_close)
+                diff > 0f -> stringResource(R.string.averages_precip_above, units.precipAmount(abs(diff)))
+                else -> stringResource(R.string.averages_precip_below, units.precipAmount(abs(diff)))
             }
         },
-        caption = "30-day average: ${units.precipAmount(average)}"
+        caption = stringResource(R.string.averages_30d_avg_caption, units.precipAmount(average))
     )
     FramedChart {
         PixelChart(
             spec,
             scrub,
             plotHeight = 272.dp,
-            description = "Rain and snow added up over 30 days. Last 30 days ${units.precipAmount(actual)}, " +
-                "average ${units.precipAmount(average)}."
+            description = stringResource(R.string.averages_precip_chart_cd, units.precipAmount(actual), units.precipAmount(average))
         )
     }
 
 
     if (hasRecent) {
-        Legend(Color(0xFF41D7FA) to "Last 30 days", Color(0xFF4A4A4E) to "Average", firstShare = 0.55f)
+        Legend(
+            Color(0xFF41D7FA) to stringResource(R.string.averages_legend_last_30),
+            Color(0xFF4A4A4E) to stringResource(R.string.averages_legend_average),
+            firstShare = 0.55f
+        )
     } else {
-        Legend(Color(0xFF4A4A4E) to "Average")
-        Footnote("Recent rain and snow couldn't be loaded, so only the average is drawn.")
+        Legend(Color(0xFF4A4A4E) to stringResource(R.string.averages_legend_average))
+        Footnote(stringResource(R.string.averages_recent_missing))
     }
 
-    TextSection("Summary", summaries.averagePrecipitation(normals))
+    TextSection(stringResource(R.string.detail_section_summary), summaries.averagePrecipitation(normals))
 
-    SectionTitle("Monthly Averages")
+    SectionTitle(stringResource(R.string.averages_monthly_title))
     DetailCard(padding = 0.dp) {
         val most = normals.months.maxOfOrNull { it.avgPrecipMm }?.coerceAtLeast(1f) ?: 1f
         MonthSentence(summaries.monthlyPrecipitation(normals))
         normals.months.forEachIndexed { i, month ->
             if (i > 0) RowRule()
-            AmountRow(monthName(month.month), month.avgPrecipMm / most, units.precipAmount(month.avgPrecipMm))
+            AmountRow(monthName(month.month, units.locale), month.avgPrecipMm / most, units.precipAmount(month.avgPrecipMm))
         }
     }
     TextSection(
-        "About Average Precipitation",
-        "Averages cover ${normals.firstYear}–${normals.lastYear} and count snow as the water it melts " +
-            "into, not its depth. The chart adds up rain and snow day by day over the last 30 days " +
-            "and sets it against what the same stretch usually brings."
+        stringResource(R.string.about_avg_precip_title),
+        stringResource(R.string.about_avg_precip_body, normals.firstYear, normals.lastYear)
     )
 }
 
@@ -381,5 +395,5 @@ private fun Legend(vararg entries: Pair<Color, String>, firstShare: Float = 0.36
 
 private const val TODAY_LINE = 0xFF5CCDED.toInt()
 
-private fun monthName(month: Int): String =
-    Month.of(month.coerceIn(1, 12)).getDisplayName(TextStyle.SHORT, Locale.US)
+private fun monthName(month: Int, locale: Locale): String =
+    formatShortMonth(Month.of(month.coerceIn(1, 12)), locale)

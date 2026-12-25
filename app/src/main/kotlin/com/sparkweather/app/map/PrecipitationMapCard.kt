@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -53,6 +54,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.sparkweather.app.BentoHeader
+import com.sparkweather.app.R
+import com.sparkweather.app.rememberAppStrings
 import com.sparkweather.core.data.GridSource
 import com.sparkweather.core.data.GridStatus
 import com.sparkweather.core.designsystem.PixelTheme
@@ -90,14 +93,20 @@ internal fun PrecipitationMapCard(
     morph: MapMorph,
     onOpen: (MapOrigin) -> Unit
 ) {
+    val strings = rememberAppStrings()
+    val mapName = location.mapName(strings)
     val value = placeTemperature(snapshot, prefs)
-    val badge by rememberUpdatedState<@Composable () -> Unit> { PlaceDot(value, location.mapName, mapCellPx(prefs.pixelSizePx)) }
+    val badge by rememberUpdatedState<@Composable () -> Unit> { PlaceDot(value, mapName, mapCellPx(prefs.pixelSizePx)) }
     val origin = remember { MapOrigin(CORNER, badge = { badge() }, matchesMap = true) }
     var hasStorms by remember(location.id) { mutableStateOf(false) }
+    val cardCd = stringResource(
+        if (hasStorms) R.string.map_precip_card_storms_cd else R.string.map_precip_card_cd,
+        mapName
+    )
 
     PixelLiquidGlassCard(cornerRadius = 30.dp, modifier = Modifier.fillMaxWidth()) {
         PinnedCardColumn(
-            header = { BentoHeader(iconType = "drop", title = "PRECIPITATION") },
+            header = { BentoHeader(iconType = "drop", title = stringResource(R.string.card_precip_title)) },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
             Spacer(Modifier.height(10.dp))
@@ -109,8 +118,7 @@ internal fun PrecipitationMapCard(
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onOpen(origin) }
                     .clearAndSetSemantics {
                         role = Role.Button
-                        contentDescription = "Precipitation map, ${location.mapName}. " +
-                            (if (hasStorms) "Thunderstorms on it in the next 12 hours. " else "") + "Opens the full map"
+                        contentDescription = cardCd
                         onClick {
                             onOpen(origin)
                             true
@@ -135,7 +143,7 @@ internal fun WindMapCard(
 ) {
     PixelLiquidGlassCard(cornerRadius = 30.dp, modifier = Modifier.fillMaxWidth()) {
         PinnedCardColumn(
-            header = { BentoHeader(iconType = "wind", title = "WIND MAP") },
+            header = { BentoHeader(iconType = "wind", title = stringResource(R.string.card_wind_map_title)) },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
             Spacer(Modifier.height(10.dp))
@@ -228,8 +236,9 @@ private fun PlayingMap(
         lifecycle.currentStateFlow.collect { isInFront = it.isAtLeast(Lifecycle.State.RESUMED) }
     }
 
+    val strings = rememberAppStrings()
     var scene by remember(key, size) { mutableStateOf<CardScene?>(null) }
-    var notice by remember(key, size) { mutableStateOf("Loading map…") }
+    var noticeRes by remember(key, size) { mutableIntStateOf(R.string.map_loading) }
     /** Redraws a still picture; while it plays, the sky's tick does. */
     var revision by remember { mutableIntStateOf(0) }
     if (isNear && isInFront) {
@@ -246,25 +255,25 @@ private fun PlayingMap(
                     // Another hour begins: the last one of the loop is not in the forecast yet
                     delay(3_600_000L - System.currentTimeMillis() % 3_600_000L + 5_000L)
                 } else {
-                    notice = "Map unavailable"
+                    noticeRes = R.string.map_unavailable
                     delay(60_000L)
                 }
             }
         }
     }
 
-    var label by remember { mutableStateOf(cardTimeLabel(0f)) }
+    var label by remember(strings) { mutableStateOf(cardTimeLabel(0f, strings)) }
     val isStill = LocalAccessibilityStyle.current.reduceMotion
     val current = scene
     // Covered by the full map it starts over from Now, on dry ground, as the map leaves it behind
-    LaunchedEffect(morph.isShown, current, isStill) {
-        label = cardTimeLabel(0f)
+    LaunchedEffect(morph.isShown, current, isStill, strings) {
+        label = cardTimeLabel(0f, strings)
         current?.paint(System.currentTimeMillis() / 1000.0, if (morph.isShown) 0f else if (isStill) 1f else 0f)
         revision++
     }
     val isPlaying = isVisible && isInFront && !isStill && !morph.isShown && current?.film != null && backdrop != null
     if (isPlaying) {
-        LaunchedEffect(current, backdrop) {
+        LaunchedEffect(current, backdrop, strings) {
             val playback = MapPlayback()
             var last = 0L
             var shownFor = 0f
@@ -274,7 +283,7 @@ private fun PlayingMap(
                 last = tick
                 shownFor += seconds
                 playback.advance(seconds, MapSpan.TWELVE_HOURS)
-                label = cardTimeLabel(playback.hourOffset)
+                label = cardTimeLabel(playback.hourOffset, strings)
                 current.paint(
                     System.currentTimeMillis() / 1000.0 + playback.hourOffset * 3600.0,
                     (shownFor / FADE_IN_SECONDS).coerceAtMost(1f),
@@ -285,7 +294,7 @@ private fun PlayingMap(
     }
 
     if (current == null) {
-        Text(notice, style = PixelTheme.typography.caption, modifier = Modifier.offset(y = 44.dp))
+        Text(stringResource(noticeRes), style = PixelTheme.typography.caption, modifier = Modifier.offset(y = 44.dp))
         return
     }
     val dryShader = remember { WeatherMapShader() }
@@ -321,7 +330,7 @@ private fun PlayingMap(
             modifier = Modifier.align(Alignment.BottomStart).padding(start = 10.dp, bottom = 8.dp)
         ) {
             Text(
-                if (current.film == null) "No forecast" else label,
+                if (current.film == null) stringResource(R.string.map_no_forecast) else label,
                 style = PixelTheme.typography.caption.copy(color = PixelWeatherPalette.TextPrimary, shadow = PinShadow)
             )
         }

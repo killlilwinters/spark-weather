@@ -1,8 +1,10 @@
 package com.sparkweather.app.detail
 
 import android.content.Context
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateMapOf
+import com.sparkweather.app.R
 import com.sparkweather.core.data.DetailRepository
 import com.sparkweather.core.data.OpenMeteoHttpException
 import com.sparkweather.core.model.ClimateNormals
@@ -107,11 +109,10 @@ internal class DetailStore(
 }
 
 /** What to tell the user about a load that failed. */
-internal fun loadErrorText(error: Throwable?): String = when {
-    error is OpenMeteoHttpException && error.code == 429 ->
-        "Open-Meteo's free request limit has been reached. Try again later."
-    error is OpenMeteoHttpException -> "Open-Meteo couldn't answer just now. Try again in a while."
-    error is UnknownHostException || error is ConnectException || error is InterruptedIOException ->
-        "Check your connection and try again."
-    else -> "The data couldn't be read. Try again in a while."
+@StringRes
+internal fun loadErrorRes(error: Throwable?): Int = when {
+    error is OpenMeteoHttpException && error.code == 429 -> R.string.error_rate_limit
+    error is OpenMeteoHttpException -> R.string.error_server
+    error is UnknownHostException || error is ConnectException || error is InterruptedIOException -> R.string.error_network
+    else -> R.string.error_generic
 }

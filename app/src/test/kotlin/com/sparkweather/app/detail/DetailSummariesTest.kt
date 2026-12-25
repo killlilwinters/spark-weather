@@ -1,5 +1,7 @@
 package com.sparkweather.app.detail
 
+import com.sparkweather.app.TestAppStrings
+import com.sparkweather.app.compassShortRes
 import com.sparkweather.core.model.ClimateNormals
 import com.sparkweather.core.model.DetailDay
 import com.sparkweather.core.model.HourPoint
@@ -17,9 +19,10 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 
 class DetailSummariesTest {
+    private val en = TestAppStrings.english()
     private val zone: ZoneId = ZoneOffset.UTC
     private val date = LocalDate.of(2026, 12, 25)
-    private val summaries = DetailSummaries(UnitFormat(), zone, is24Hour = true)
+    private val summaries = DetailSummaries(UnitFormat(en), zone, is24Hour = true, strings = en)
 
     private fun hour(index: Int, point: HourPoint.() -> HourPoint = { this }) = HourPoint(
         epochSec = date.atStartOfDay(zone).toEpochSecond() + index * SECONDS_PER_HOUR
@@ -157,13 +160,13 @@ class DetailSummariesTest {
 
     @Test
     fun speedsFollowTheWindUnit() {
-        val kmh = DetailSummaries(UnitFormat(wind = WindUnit.KMH), zone, is24Hour = true)
+        val kmh = DetailSummaries(UnitFormat(en, wind = WindUnit.KMH), zone, is24Hour = true, strings = en)
         assertTrue(kmh.wind(fullDay(), null).contains("14 to 18 km/h, with gusts up to 32 km/h"))
     }
 
     @Test
     fun temperaturesFollowFahrenheit() {
-        val fahrenheit = DetailSummaries(UnitFormat(useFahrenheit = true), zone, is24Hour = false)
+        val fahrenheit = DetailSummaries(UnitFormat(en, useFahrenheit = true), zone, is24Hour = false, strings = en)
         val text = fahrenheit.temperature(fullDay(offset = 2), null)
         assertTrue(text, text.startsWith("Sunday's low will be 30° between 4 AM and 5 AM, and the high will be 36° between 2 PM and 3 PM."))
     }
@@ -187,11 +190,11 @@ class DetailSummariesTest {
 
     @Test
     fun comparisonHandlesAMissingYesterday() {
-        assertEquals("There's no data from yesterday to compare with.", summaries.comparison("The peak", 1f, null, 1f))
-        assertEquals("The peak today is similar to yesterday.", summaries.comparison("The peak", 1.4f, 1f, 1f))
-        assertEquals("The peak today is higher than yesterday.", summaries.comparison("The peak", 3f, 1f, 1f))
-        assertEquals("The peak today is stronger than yesterday.", summaries.comparison("The peak", 3f, 1f, 1f, more = "stronger"))
-        assertEquals("The peak today is lower than yesterday.", summaries.comparison("The peak", 0f, 1f, 1f))
+        assertEquals("There's no data from yesterday to compare with.", summaries.comparison(ComparisonMetric.UV, 1f, null, 1f))
+        assertEquals("The peak UV index today is similar to yesterday.", summaries.comparison(ComparisonMetric.UV, 1.4f, 1f, 1f))
+        assertEquals("The peak UV index today is higher than yesterday.", summaries.comparison(ComparisonMetric.UV, 3f, 1f, 1f))
+        assertEquals("Visibility today is greater than yesterday.", summaries.comparison(ComparisonMetric.VISIBILITY, 10f, 5f, 2f))
+        assertEquals("The peak UV index today is lower than yesterday.", summaries.comparison(ComparisonMetric.UV, 0f, 1f, 1f))
     }
 
     @Test
@@ -233,14 +236,14 @@ class DetailSummariesTest {
 
     @Test
     fun unitsShowDashesForMissingValues() {
-        val units = UnitFormat()
+        val units = UnitFormat(en)
         listOf(
             units.temp(null), units.speed(null), units.precipAmount(null), units.snowDepth(null),
             units.pressureText(null), units.distanceText(null)
         ).forEach { assertEquals(NO_VALUE, it) }
         assertEquals("0 mm", units.precipAmount(0f))
         assertEquals("<1 mm", units.precipAmount(0.3f))
-        assertEquals("0.04 in", UnitFormat(precip = PrecipUnit.INCH).precipAmount(1f))
+        assertEquals("0.04 in", UnitFormat(en, precip = PrecipUnit.INCH).precipAmount(1f))
         assertEquals("0°", units.temp(-0.3f))
     }
 
@@ -271,8 +274,7 @@ class DetailSummariesTest {
         assertEquals(3, beaufortOf(5.4f).force)
         assertEquals(4, beaufortOf(5.5f).force)
         assertEquals(12, beaufortOf(40f).force)
-        assertEquals("N", compassShort(359f))
-        assertEquals("ESE", compassShort(112f))
-        assertEquals("", compassShort(null))
+        assertEquals("N", en.get(compassShortRes(359f)))
+        assertEquals("ESE", en.get(compassShortRes(112f)))
     }
 }

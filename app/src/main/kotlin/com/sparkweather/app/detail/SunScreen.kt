@@ -11,18 +11,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sparkweather.app.AppStrings
+import com.sparkweather.app.R
+import com.sparkweather.app.formatShortMonth
+import com.sparkweather.app.rememberAppStrings
 import com.sparkweather.core.model.MonthSunTimes
 import com.sparkweather.core.model.SunDayState
 import com.sparkweather.core.model.SunDetails
-import java.time.LocalDate
 import java.time.Month
-import java.time.format.DateTimeFormatter
-import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -37,6 +39,8 @@ internal fun SunDetails.isUpAt(epochSec: Long): Boolean {
 /** The sun's path today, the light times and how sunrise and sunset move over the year. */
 @Composable
 internal fun SunScreen(sun: SunDetails, summaries: DetailSummaries, is24Hour: Boolean, nowSec: Long) {
+    val strings = rememberAppStrings()
+    val unitRules = rememberUnitTextRules()
     fun time(epoch: Long?) = epoch?.let(summaries::time) ?: NO_VALUE
 
     // The curve runs from local midnight to the next, in equal steps
@@ -54,27 +58,34 @@ internal fun SunScreen(sun: SunDetails, summaries: DetailSummaries, is24Hour: Bo
     if (scrub.isActive) {
         headline = summaries.time(dayStart + (scrub.position / (heights.size - 1) * daySpan).toLong())
         val height = curveAt(heights, scrub.position)
-        val side = if (height >= 0f) "above" else "below"
-        caption = "Sun ${abs(height.roundToInt())}° $side the horizon"
+        caption = stringResource(
+            if (height >= 0f) R.string.sun_scrub_above else R.string.sun_scrub_below,
+            abs(height.roundToInt())
+        )
     } else {
         headline = when (sun.state) {
-            SunDayState.POLAR_DAY -> "Sun stays up"
-            SunDayState.POLAR_NIGHT -> "No sunrise"
+            SunDayState.POLAR_DAY -> stringResource(R.string.sun_stays_up)
+            SunDayState.POLAR_NIGHT -> stringResource(R.string.sun_no_sunrise)
             SunDayState.NORMAL -> time(if (showSunset) set else rise)
         }
-        caption = "Total daylight: ${duration(sun.daylightSec)}"
+        caption = stringResource(R.string.sun_total_daylight_caption, duration(sun.daylightSec, strings))
     }
-    val event = if (showSunset) "Sunset" else "Sunrise"
+    val event = stringResource(if (showSunset) R.string.detail_metric_sunset else R.string.detail_metric_sunrise)
+    val headlineCd = if (!scrub.isActive && sun.state == SunDayState.NORMAL) {
+        stringResource(R.string.sun_headline_cd, event, headline, caption)
+    } else {
+        null
+    }
 
     Column(
         Modifier
             .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 14.dp)
             .semantics(mergeDescendants = true) {
-                if (!scrub.isActive && sun.state == SunDayState.NORMAL) contentDescription = "$event at $headline. $caption"
+                if (headlineCd != null) contentDescription = headlineCd
             }
     ) {
-        Text(withSmallUnit(headline), style = HeadlineStyle.copy(fontSize = 36.sp, lineHeight = 42.sp))
-        Text(withSmallPeriods(caption), style = SheetText.subtitle, maxLines = 1)
+        Text(unitRules.withSmallUnit(headline), style = HeadlineStyle.copy(fontSize = 36.sp, lineHeight = 42.sp))
+        Text(unitRules.withSmallPeriods(caption), style = SheetText.subtitle, maxLines = 1)
     }
 
     val spec = remember(sun, is24Hour, nowSec / 60) {
@@ -135,14 +146,14 @@ internal fun SunScreen(sun: SunDetails, summaries: DetailSummaries, is24Hour: Bo
             spec,
             scrub,
             plotHeight = 272.dp,
-            description = "The sun's height over the day, with the horizon across it. Hold to follow the sun."
+            description = stringResource(R.string.sun_chart_cd)
         )
         val rows = listOf(
-            "First Light" to time(sun.firstLightEpochSec),
-            "Sunrise Today" to time(sun.sunriseEpochSec),
-            "Sunset Today" to time(sun.sunsetEpochSec),
-            "Last Light" to time(sun.lastLightEpochSec),
-            "Total Daylight" to duration(sun.daylightSec)
+            stringResource(R.string.sun_row_first_light) to time(sun.firstLightEpochSec),
+            stringResource(R.string.sun_row_sunrise_today) to time(sun.sunriseEpochSec),
+            stringResource(R.string.sun_row_sunset_today) to time(sun.sunsetEpochSec),
+            stringResource(R.string.sun_row_last_light) to time(sun.lastLightEpochSec),
+            stringResource(R.string.sun_row_total_daylight) to duration(sun.daylightSec, strings)
         )
         rows.forEach { (label, value) ->
             PixelDivider()
@@ -151,16 +162,20 @@ internal fun SunScreen(sun: SunDetails, summaries: DetailSummaries, is24Hour: Bo
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(label, style = SheetText.row, modifier = Modifier.weight(1f))
-                Text(withSmallPeriods(value), style = SheetText.row.copy(color = DetailColors.Muted))
+                Text(unitRules.withSmallPeriods(value), style = SheetText.row.copy(color = DetailColors.Muted))
             }
         }
     }
 
     Column(Modifier.padding(start = HeadingInset, end = SheetMargin, top = 28.dp, bottom = 12.dp)) {
-        Text("Sunrise and Sunset Averages", style = SheetText.heading)
+        Text(stringResource(R.string.sun_averages_title), style = SheetText.heading)
         Text(
-            withSmallPeriods(
-                "Longest daylight: ${duration(sun.longestDaylightSec)} ${shortDate(sun.longestDaylightDate)}"
+            unitRules.withSmallPeriods(
+                stringResource(
+                    R.string.sun_longest_daylight,
+                    duration(sun.longestDaylightSec, strings),
+                    shortDate(sun.longestDaylightDate, strings.locale)
+                )
             ),
             style = SheetText.subtitle
         )
@@ -171,7 +186,7 @@ internal fun SunScreen(sun: SunDetails, summaries: DetailSummaries, is24Hour: Bo
     DetailCard(padding = 0.dp) {
         sun.months.forEachIndexed { i, month ->
             if (i > 0) RowRule()
-            MonthRow(month, earliest, latest, is24Hour)
+            MonthRow(month, earliest, latest, is24Hour, strings.locale)
         }
     }
 }
@@ -192,7 +207,7 @@ internal fun crossings(values: FloatArray, level: Float): List<Float> = buildLis
 private const val HORIZON_DEG = -0.833f
 
 @Composable
-private fun MonthRow(month: MonthSunTimes, earliest: Int, latest: Int, is24Hour: Boolean) {
+private fun MonthRow(month: MonthSunTimes, earliest: Int, latest: Int, is24Hour: Boolean, locale: Locale) {
     val style = SheetText.row.copy(color = DetailColors.Muted)
     fun clock(minute: Int?): String {
         if (minute == null) return NO_VALUE
@@ -207,7 +222,7 @@ private fun MonthRow(month: MonthSunTimes, earliest: Int, latest: Int, is24Hour:
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            Month.of(month.month).getDisplayName(TextStyle.SHORT, Locale.US),
+            formatShortMonth(Month.of(month.month), locale),
             style = SheetText.row,
             modifier = Modifier.width(MonthWidth)
         )
@@ -218,7 +233,7 @@ private fun MonthRow(month: MonthSunTimes, earliest: Int, latest: Int, is24Hour:
         val staysUp = month.polarDayCount > 0 && month.polarDayCount >= month.polarNightCount
         if (from == null && to == null) {
             Text(
-                if (staysUp) "Sun stays up" else "No sunrise",
+                stringResource(if (staysUp) R.string.sun_stays_up else R.string.sun_no_sunrise),
                 style = style,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f)
@@ -249,7 +264,7 @@ private fun MonthRow(month: MonthSunTimes, earliest: Int, latest: Int, is24Hour:
     }
 }
 
-private fun duration(seconds: Long): String {
+private fun duration(seconds: Long, strings: AppStrings): String {
     val minutes = (seconds + 30) / 60
-    return "${minutes / 60}HR ${minutes % 60}MIN"
+    return strings.get(R.string.sun_duration, minutes / 60, minutes % 60)
 }

@@ -25,8 +25,9 @@ class AccessibilityTest {
 
     @Test
     fun temperaturesAreSpokenInWords() {
-        assertEquals("minus 3 degrees", spokenTemp("-3°"))
-        assertEquals("14 degrees", spokenTemp("14°"))
+        val en = TestAppStrings.english()
+        assertEquals("minus 3 degrees", spokenTemp("-3°", en))
+        assertEquals("14 degrees", spokenTemp("14°", en))
     }
 
     @Test

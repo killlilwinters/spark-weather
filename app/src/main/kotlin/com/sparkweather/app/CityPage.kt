@@ -70,7 +70,8 @@ internal fun CityPage(
     val hours = remember(demoOverride, snapshot) { demoOverride?.let { SampleWeatherData.hourlyFor(it) } ?: snapshot.hourly }
     val days = remember(demoOverride, snapshot) { demoOverride?.let { SampleWeatherData.dailyFor(it) } ?: snapshot.daily }
     val sunEvents = remember(demoOverride, snapshot) { if (demoOverride == null) snapshot.sunEvents else emptyList() }
-    val units = remember(prefs) { prefs.unitFormat() }
+    val strings = rememberAppStrings()
+    val units = remember(prefs, strings) { prefs.unitFormat(strings) }
     val windowHeight = LocalWindowInfo.current.containerSize.height
     val scroll = rememberScrollState()
     val pinLine = remember(scroll) { CardPinLine { scroll.value } }

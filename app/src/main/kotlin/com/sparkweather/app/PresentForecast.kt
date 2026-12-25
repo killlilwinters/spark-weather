@@ -102,12 +102,16 @@ internal fun ReadForecastsForNow(
 }
 
 /** When the forecast on a page was saved, for a page that no longer shows measured conditions. */
-internal fun savedNote(fetchedAtMs: Long, nowMs: Long, zone: ZoneId, is24Hour: Boolean): String {
+internal fun savedNote(
+    fetchedAtMs: Long,
+    nowMs: Long,
+    zone: ZoneId,
+    is24Hour: Boolean,
+    strings: AppStrings
+): String {
     val fetched = Instant.ofEpochMilli(fetchedAtMs).atZone(zone)
     val clock = clockLabel(fetched.toEpochSecond(), zone, is24Hour)
     val isToday = fetched.toLocalDate() == Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
-    val saved = if (isToday) clock else "${fetched.format(DayMonth)}, $clock"
-    return "Showing the forecast saved at $saved."
+    val saved = if (isToday) clock else "${formatShortDate(fetched.toLocalDate(), strings.locale)}, $clock"
+    return strings.get(R.string.status_saved_forecast, saved)
 }
-
-private val DayMonth = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)

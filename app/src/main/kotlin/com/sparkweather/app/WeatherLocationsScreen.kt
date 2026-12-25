@@ -11,6 +11,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.zIndex
@@ -256,6 +257,7 @@ internal fun WeatherLocationsScreen(
         val hasSearch by remember(parts) { derivedStateOf { parts() > CityListPart.SEARCH } }
         if (!hasMenu) return@Box
         val context = LocalContext.current
+        val strings = rememberAppStrings()
         val moreTint = if (isEditing) DoneBlue else Color(0x1C263442)
         val moreGlyph: @Composable BoxScope.() -> Unit = {
             PixelTinyIcon(
@@ -267,7 +269,7 @@ internal fun WeatherLocationsScreen(
         val more = rememberMenuTrigger(menus, TriggerGlass(24.dp, moreTint, tintAmount), moreGlyph) {
             val entries = moreEntries(hasLab = BuildConfig.HAS_DISPLAY_LAB)
             MenuSpec(
-                items = entries.map { it.item },
+                items = entries.map { it.toMenuItem(strings) },
                 selected = entries.indexOf(if (useFahrenheit) MoreEntry.FAHRENHEIT else MoreEntry.CELSIUS),
                 onSelect = { choice ->
                     when (entries[choice]) {
@@ -289,6 +291,7 @@ internal fun WeatherLocationsScreen(
                 }
             )
         }
+        val moreButtonCd = stringResource(if (isEditing) R.string.action_done else R.string.locations_more_cd)
         PixelLiquidGlassCircleButton(
             size = 48.dp,
             onClick = {
@@ -310,7 +313,7 @@ internal fun WeatherLocationsScreen(
                 .align(Alignment.TopEnd)
                 .statusBarsPadding()
                 .padding(top = 10.dp, end = 16.dp)
-                .semantics { contentDescription = if (isEditing) "Done" else "More options" }
+                .semantics { contentDescription = moreButtonCd }
                 .turnsIntoMenu(more)
                 .opensMenu(more, enabled = !isEditing),
             content = moreGlyph
@@ -386,7 +389,7 @@ private fun LocationsScene(
                 cell = pixelSizePx
             ) {
                 Text(
-                    text = "Weather",
+                    text = stringResource(R.string.locations_title),
                     style = typo.cityTitle.copy(fontSize = 34.sp, fontWeight = FontWeight.Bold)
                 )
             }
@@ -523,6 +526,7 @@ private fun LocationsSearchLayer(
             }
         }
     }
+    val voicePrompt = stringResource(R.string.locations_search_hint)
     val launchVoiceSearch: () -> Unit = {
         runCatching {
             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
@@ -530,7 +534,7 @@ private fun LocationsSearchLayer(
                     RecognizerIntent.EXTRA_LANGUAGE_MODEL,
                     RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
                 )
-                putExtra(RecognizerIntent.EXTRA_PROMPT, "Search for a city or airport")
+                putExtra(RecognizerIntent.EXTRA_PROMPT, voicePrompt)
             }
             voiceSearchLauncher.launch(intent)
         }
@@ -671,7 +675,7 @@ private fun LocationsSearchLayer(
                 Box(modifier = Modifier.weight(1f)) {
                     if (searchQuery.isEmpty()) {
                         Text(
-                            text = "Search for a city or airport",
+                            text = stringResource(R.string.locations_search_hint),
                             style = typo.body.copy(color = Color(0xD9D0DFEE)),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -690,6 +694,7 @@ private fun LocationsSearchLayer(
                     )
                 }
                 if (searchQuery.isNotEmpty()) {
+                    val clearSearchCd = stringResource(R.string.locations_clear_search_cd)
                     Box(
                         modifier = Modifier
                             .size(28.dp)
@@ -698,7 +703,7 @@ private fun LocationsSearchLayer(
                                 searchFieldState.clearText()
                                 results = null
                             }
-                            .semantics { contentDescription = "Clear search" },
+                            .semantics { contentDescription = clearSearchCd },
                         contentAlignment = Alignment.Center
                     ) {
                         PixelTinyIcon(
@@ -708,12 +713,13 @@ private fun LocationsSearchLayer(
                         )
                     }
                 } else {
+                    val voiceSearchCd = stringResource(R.string.locations_voice_search_cd)
                     Box(
                         modifier = Modifier
                             .size(28.dp)
                             .clip(CircleShape)
                             .clickable(onClick = launchVoiceSearch)
-                            .semantics { contentDescription = "Voice search" },
+                            .semantics { contentDescription = voiceSearchCd },
                         contentAlignment = Alignment.Center
                     ) {
                         PixelTinyIcon(
@@ -767,12 +773,16 @@ private fun SearchResultRows(
 
     if (results == null || results.items.isEmpty()) {
         when {
-            results == null || results.isLoading -> Note("Searching…", PixelWeatherPalette.TextSecondary)
-            results.citiesUnavailable -> Note("City search is unavailable. Check the connection.")
-            else -> Note("No matching cities or airports")
+            results == null || results.isLoading -> Note(
+                stringResource(R.string.locations_searching),
+                PixelWeatherPalette.TextSecondary
+            )
+            results.citiesUnavailable -> Note(stringResource(R.string.locations_search_offline))
+            else -> Note(stringResource(R.string.locations_search_empty))
         }
         return
     }
+    val airportCd = stringResource(R.string.locations_airport_cd)
     results.items.forEachIndexed { index, result ->
         if (index > 0) HorizontalDivider(color = PixelWeatherPalette.Divider, thickness = 1.dp)
         val touch = remember { GlassTouchState() }
@@ -807,7 +817,7 @@ private fun SearchResultRows(
                                 tint = PixelWeatherPalette.RainBlue,
                                 modifier = Modifier
                                     .size(14.5.dp)
-                                    .semantics { contentDescription = "Airport" }
+                                    .semantics { contentDescription = airportCd }
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                         }
@@ -819,7 +829,7 @@ private fun SearchResultRows(
             addGlass(touch)
         }
     }
-    if (results.citiesUnavailable) Note("City search is unavailable. Showing airports only.")
+    if (results.citiesUnavailable) Note(stringResource(R.string.locations_search_airports_only))
 }
 
 private fun searchBarScale(morphT: Float): Float = 0.52f + 0.48f * morphT.coerceIn(0f, 1f)
@@ -834,6 +844,7 @@ internal fun CityCardSummaryContent(
     modifier: Modifier = Modifier
 ) {
     val typo = PixelTheme.typography
+    val strings = rememberAppStrings()
     val condition = snapshot?.current?.condition ?: WeatherCondition.PARTLY_CLOUDY_NIGHT
     val isDaylight = snapshot?.current?.isDay ?: !condition.isNight
     val citySeed = location.id.hashCode()
@@ -841,9 +852,10 @@ internal fun CityCardSummaryContent(
     val tempStr = HeaderText.temperature(known?.current?.tempC, useFahrenheit)
     val highStr = HeaderText.temperature(known?.current?.highC, useFahrenheit)
     val lowStr = HeaderText.temperature(known?.current?.lowC, useFahrenheit)
-    val label = known?.current?.conditionLabel ?: "No data yet"
+    val label = known?.current?.conditionLabel?.let(strings::displayCondition)
+        ?: stringResource(R.string.no_data_yet)
     val subLine = if (location.isCurrentLocation) {
-        "My Location"
+        stringResource(R.string.my_location)
     } else {
         val minute = epochMinute.value
         val is24Hour = rememberIs24Hour()
@@ -889,7 +901,7 @@ internal fun CityCardSummaryContent(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
-                        text = location.name,
+                        text = strings.displayLocationName(location),
                         style = typo.metricValueLarge.copy(fontSize = 23.sp, lineHeight = 26.sp),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -922,7 +934,7 @@ internal fun CityCardSummaryContent(
                     )
                 }
                 Text(
-                    text = "H:$highStr  L:$lowStr",
+                    text = stringResource(R.string.header_high_low, highStr, lowStr),
                     style = typo.body.copy(lineHeight = 18.sp, color = Color(0xFFEAF2FA)),
                     maxLines = 1,
                     softWrap = false

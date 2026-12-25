@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
@@ -24,7 +25,6 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sparkweather.app.detail.NO_VALUE
-import com.sparkweather.app.detail.compassShort
 import com.sparkweather.core.designsystem.PixelTheme
 import com.sparkweather.core.designsystem.PixelWeatherPalette
 import com.sparkweather.core.model.CurrentWeatherMetrics
@@ -87,21 +87,33 @@ internal fun WindBentoCard(
     val typo = PixelTheme.typography
     val px = LocalGlassBackdrop.current?.pixelSizePx ?: 2f
     val white = PixelWeatherPalette.TextPrimary
+    val windLabel = stringResource(windUnit.labelRes())
     val from = metrics.windDirDeg
-    val speed = metrics.windSpeedMs?.let(windUnit::formatSpeed) ?: NO_VALUE
-    val gusts = metrics.windGustMs?.let(windUnit::formatSpeed) ?: NO_VALUE
+    val speed = metrics.windSpeedMs?.let { "${windUnit.formatSpeedValue(it)} $windLabel" } ?: NO_VALUE
+    val gusts = metrics.windGustMs?.let { "${windUnit.formatSpeedValue(it)} $windLabel" } ?: NO_VALUE
+    val dir = from?.let { stringResource(compassShortRes(it)) }
+    val spoken = if (dir != null) {
+        stringResource(R.string.card_wind_dir_cd, speed, dir, gusts)
+    } else {
+        stringResource(R.string.card_wind_cd, speed, gusts)
+    }
+    val cardinals = listOf(
+        stringResource(R.string.compass_short_n),
+        stringResource(R.string.compass_short_e),
+        stringResource(R.string.compass_short_s),
+        stringResource(R.string.compass_short_w)
+    )
 
     PixelLiquidGlassCard(
         cornerRadius = 28.dp,
         modifier = modifier
             .aspectRatio(1f)
             .semantics(mergeDescendants = true) {
-                contentDescription = listOfNotNull("Wind $speed", from?.let { "from ${compassShort(it)}" })
-                    .joinToString(" ") + ", gusts $gusts"
+                contentDescription = spoken
             }
     ) {
         PinnedCardColumn(
-            header = { BentoHeader(iconType = "wind", title = "WIND") },
+            header = { BentoHeader(iconType = "wind", title = stringResource(R.string.card_wind_title)) },
             modifier = Modifier
                 .fillMaxSize()
                 // The title at the height of the cards beside it; the compass hangs from the lower edge
@@ -131,7 +143,7 @@ internal fun WindBentoCard(
                         }
                     }
                 )
-                listOf("N", "E", "S", "W").forEachIndexed { i, letter ->
+                cardinals.forEachIndexed { i, letter ->
                     if (from == null || WindCompass.showsLetter(i * 90f, from)) {
                         val a = i * PI.toFloat() / 2f
                         Text(
@@ -152,12 +164,16 @@ internal fun WindBentoCard(
                     modifier = Modifier.centredAt(cx, cy - card * 0.051f)
                 )
                 Text(
-                    text = windUnit.label,
+                    text = windLabel,
                     style = typo.caption.copy(color = white),
                     maxLines = 1,
                     modifier = Modifier.centredAt(cx, cy + card * 0.053f)
                 )
-                val gustLine = "Gusts: $gusts ${compassShort(from)}".trim()
+                val gustLine = if (dir != null) {
+                    stringResource(R.string.card_wind_gusts_dir, gusts, dir)
+                } else {
+                    stringResource(R.string.card_wind_gusts, gusts)
+                }
                 Text(
                     text = gustLine,
                     style = MetricText.note.fittedTo(gustLine, maxWidth),
