@@ -36,6 +36,10 @@ class OpenMeteoClient(
         coerceInputValues = true
     }
 ) {
+    companion object {
+        internal const val USER_AGENT = "PixelWeather-Android/0.2"
+    }
+
     suspend fun fetchForecast(latitude: Double, longitude: Double): OpenMeteoForecastDto =
         withContext(Dispatchers.IO) {
             val url = "https://api.open-meteo.com/v1/forecast".toHttpUrl().newBuilder()
@@ -44,14 +48,14 @@ class OpenMeteoClient(
                 .addQueryParameter(
                     "current",
                     "temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,is_day," +
-                        "precipitation,rain,showers,snowfall,weather_code,cloud_cover,surface_pressure," +
+                        "precipitation,rain,showers,snowfall,weather_code,cloud_cover,pressure_msl," +
                         "wind_speed_10m,wind_direction_10m,wind_gusts_10m,visibility,uv_index"
                 )
                 .addQueryParameter(
                     "hourly",
                     "temperature_2m,precipitation_probability,precipitation,rain,snowfall,weather_code," +
                         "wind_speed_10m,wind_gusts_10m,wind_direction_10m,is_day,uv_index," +
-                        "relative_humidity_2m,surface_pressure"
+                        "relative_humidity_2m,pressure_msl"
                 )
                 .addQueryParameter(
                     "daily",
@@ -59,6 +63,8 @@ class OpenMeteoClient(
                         "precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,uv_index_max"
                 )
                 .addQueryParameter("wind_speed_unit", "ms")
+                // Yesterday's hours feed the 24-hour total and the pressure trend just after midnight.
+                .addQueryParameter("past_days", "1")
                 .addQueryParameter("forecast_days", "10")
                 .addQueryParameter("timezone", "auto")
                 .build()
@@ -122,7 +128,7 @@ class OpenMeteoClient(
     private fun executeGet(url: String): String {
         val req = Request.Builder()
             .url(url)
-            .header("User-Agent", "PixelWeather-Android/0.2")
+            .header("User-Agent", USER_AGENT)
             .build()
         httpClient.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) {
@@ -142,6 +148,7 @@ class OpenMeteoClient(
         val cur = forecast.current
         val hourlyDto = forecast.hourly
         val dailyDto = forecast.daily
+        val todayIdx = dailyDto.time.indexOf(cur.time.take(10)).coerceAtLeast(0)
         val curHourPrefix = cur.time.take(13)
         val startIdx = hourlyDto.time.indexOfFirst { it.startsWith(curHourPrefix) }.coerceAtLeast(0)
 
@@ -171,14 +178,14 @@ class OpenMeteoClient(
             )
         }
 
-        val maxPrecipMm = (dailyDto.precipSum.maxOrNull() ?: 1f).coerceAtLeast(1f)
+        val maxPrecipMm = (dailyDto.precipSum.drop(todayIdx).maxOrNull() ?: 1f).coerceAtLeast(1f)
         val dailyItems = ArrayList<DailyForecastItem>(dailyDto.time.size)
-        for (i in dailyDto.time.indices) {
+        for (i in todayIdx until dailyDto.time.size) {
             val dCode = dailyDto.weatherCode.getOrElse(i) { 3 }
             val dPrecipMm = dailyDto.precipSum.getOrElse(i) { 0f }
             val dChance = dailyDto.precipProbMax.getOrElse(i) { 0 }
             val mapped = WmoCodeMapper.map(dCode, isDay = true, precipMmHr = dPrecipMm / 6f)
-            val dayLabel = if (i == 0) "Today" else formatDayLabel(dailyDto.time[i])
+            val dayLabel = if (i == todayIdx) "Today" else formatDayLabel(dailyDto.time[i])
             dailyItems.add(
                 DailyForecastItem(
                     day = dayLabel,
@@ -210,12 +217,12 @@ class OpenMeteoClient(
             }
             sum
         } else {
-            dailyDto.precipSum.firstOrNull() ?: 0f
+            dailyDto.precipSum.getOrNull(todayIdx) ?: 0f
         }
 
         val pressureTrend = if (startIdx >= 3) {
-            val prev = hourlyDto.pressure.getOrElse(startIdx - 3) { cur.surfacePressure }
-            val diff = cur.surfacePressure - prev
+            val prev = hourlyDto.pressure.getOrElse(startIdx - 3) { cur.pressure }
+            val diff = cur.pressure - prev
             when {
                 diff >= 1.0f -> "Rising"
                 diff <= -1.0f -> "Falling"
@@ -235,9 +242,9 @@ class OpenMeteoClient(
             timezoneId = forecast.timezone?.ifBlank { location.timezoneId } ?: location.timezoneId
         )
 
-        val todayUvMax = dailyDto.uvIndexMax.firstOrNull() ?: cur.uvIndex
-        val todayHigh = dailyDto.tempMax.firstOrNull()?.roundToInt() ?: cur.temperature.roundToInt()
-        val todayLow = dailyDto.tempMin.firstOrNull()?.roundToInt() ?: cur.temperature.roundToInt()
+        val todayUvMax = dailyDto.uvIndexMax.getOrNull(todayIdx) ?: cur.uvIndex
+        val todayHigh = dailyDto.tempMax.getOrNull(todayIdx)?.roundToInt() ?: cur.temperature.roundToInt()
+        val todayLow = dailyDto.tempMin.getOrNull(todayIdx)?.roundToInt() ?: cur.temperature.roundToInt()
 
         return WeatherSnapshot(
             location = resolvedLocation,
@@ -266,7 +273,7 @@ class OpenMeteoClient(
                 humidityPct = cur.humidity.roundToInt().coerceIn(0, 100),
                 dewPointC = cur.dewPoint.roundToInt(),
                 visibilityKm = (cur.visibility / 1000f).coerceAtLeast(0.1f),
-                pressureHpa = cur.surfacePressure.roundToInt(),
+                pressureHpa = cur.pressure.roundToInt(),
                 pressureTrend = pressureTrend
             ),
             astronomy = astronomy,
@@ -314,7 +321,7 @@ data class OpenMeteoCurrentDto(
     val snowfall: Float = 0f,
     @SerialName("weather_code") val weatherCode: Int = 3,
     @SerialName("cloud_cover") val cloudCover: Float = 50f,
-    @SerialName("surface_pressure") val surfacePressure: Float = 1013f,
+    @SerialName("pressure_msl") val pressure: Float = 1013f,
     @SerialName("wind_speed_10m") val windSpeed: Float = 0f,
     @SerialName("wind_direction_10m") val windDir: Float = 0f,
     @SerialName("wind_gusts_10m") val windGusts: Float = 0f,
@@ -337,7 +344,7 @@ data class OpenMeteoHourlyDto(
     @SerialName("is_day") val isDay: List<Int> = emptyList(),
     @SerialName("uv_index") val uvIndex: List<Float> = emptyList(),
     @SerialName("relative_humidity_2m") val humidity: List<Float> = emptyList(),
-    @SerialName("surface_pressure") val pressure: List<Float> = emptyList()
+    @SerialName("pressure_msl") val pressure: List<Float> = emptyList()
 )
 
 @Serializable
