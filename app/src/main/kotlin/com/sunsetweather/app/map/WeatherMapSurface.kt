@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -101,6 +102,15 @@ internal fun WeatherMapSurface(
         Spacer(
             Modifier
                 .fillMaxSize()
+                // Kept as a texture while wind streaks move over a still map; drawn directly while
+                // panning or zooming so a pinch does not pay for a full-screen offscreen copy.
+                .graphicsLayer {
+                    compositingStrategy = if (isWindShown && !state.isMoving) {
+                        CompositingStrategy.Offscreen
+                    } else {
+                        CompositingStrategy.Auto
+                    }
+                }
                 .drawBehind {
                     drawGround(state.frame(), state.plate, state.field, state.layer, state.timeSec, shader)
                 }
@@ -109,6 +119,8 @@ internal fun WeatherMapSurface(
             Spacer(
                 Modifier
                     .fillMaxSize()
+                    // Own render node: a streak step must not record the pins and labels again
+                    .graphicsLayer { }
                     .drawBehind {
                         @Suppress("UNUSED_EXPRESSION")
                         streakFrame
@@ -239,7 +251,8 @@ private fun BoxScope.MapPin(
                     val isNear = x > -placeable.width && x < state.viewport.width + placeable.width &&
                         y > -placeable.height && y < state.viewport.height + placeable.height
                     if (isNear) {
-                        placeable.place(
+                        // In its own render node, which moves without being recorded again
+                        placeable.placeWithLayer(
                             x.roundToInt() - placeable.width / 2,
                             (y - pinPoint((bubble + PIN_STEM).toPx(), state.cellPx)).roundToInt()
                         )
