@@ -57,18 +57,23 @@ class GlassSwitchMotionTest {
     }
 
     @Test
-    fun `release goes by place, unless it was a flick`() {
-        assertFalse(GlassSwitchMotion.landsOn(0.4f, 0f))
-        assertTrue(GlassSwitchMotion.landsOn(0.6f, 0f))
-        assertTrue(GlassSwitchMotion.landsOn(0.2f, 6f))
-        assertFalse(GlassSwitchMotion.landsOn(0.8f, -6f))
+    fun `every touch turns the switch over`() {
+        for (wasOn in listOf(false, true)) {
+            assertEquals("held, or pulled against its own end", !wasOn, GlassSwitchMotion.letGo(wasOn, false, wasOn))
+            assertEquals("carried over", !wasOn, GlassSwitchMotion.letGo(wasOn, true, !wasOn))
+            assertEquals("carried over and back", wasOn, GlassSwitchMotion.letGo(wasOn, true, wasOn))
+        }
     }
 
     @Test
-    fun `the thumb gives a little past its ends`() {
+    fun `the thumb can be pulled past its ends, ever less`() {
         assertEquals(0.5f, GlassSwitchMotion.resisted(0.5f), 0f)
-        assertTrue(GlassSwitchMotion.resisted(9f) in 1.1f..1.16f)
-        assertTrue(GlassSwitchMotion.resisted(-9f) in -0.16f..-0.1f)
+        val pulled = List(40) { GlassSwitchMotion.resisted(1f + it / 10f) }
+        assertTrue(pulled.zipWithNext().all { (a, b) -> b > a && b - a <= 0.05f })
+        assertTrue(pulled.last() in 1.55f..1.64f)
+        for (pull in listOf(0.1f, 1f, 9f)) {
+            assertEquals(GlassSwitchMotion.resisted(1f + pull) - 1f, -GlassSwitchMotion.resisted(-pull), 0.0001f)
+        }
     }
 
     /** Drags the thumb in even steps of a 60 Hz screen and returns the colours it shows on the way. */

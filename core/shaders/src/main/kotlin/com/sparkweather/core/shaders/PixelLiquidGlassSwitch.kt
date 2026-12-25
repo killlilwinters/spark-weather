@@ -32,7 +32,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
@@ -65,7 +64,13 @@ internal object GlassSwitchStyle {
     val Stretch = 3.dp
 
     /** Room around the track for the lens to be drawn in. */
-    val Overhang = 16.dp
+    val Overhang = 28.dp
+
+    /**
+     * How far the thumb can be pulled past an end, in travels: 12 to 13 pt on the iPhone. It gives
+     * half as much as the finger asks at first, then less and less.
+     */
+    const val PullBeyond = 0.64f
 
     val Off = Color(0x4DA9BBD0)
     /** The green of iOS in sRGB. Every on/off switch has it. */
@@ -80,9 +85,6 @@ internal object GlassSwitchStyle {
 
     /** The lens stays up until the thumb is this close to its end. */
     const val LandsAt = 0.14f
-
-    /** A flick is worth this many seconds of its speed when deciding which end it goes to. */
-    const val FlickSeconds = 0.08f
 
     /** Colour split of the lens: held still, and at [FastTravels] thumb travels per second. */
     const val HeldDispersion = 0.06f
@@ -108,7 +110,10 @@ internal data class SwitchGoal(val target: Float, val isPressed: Boolean, val is
 internal class GlassSwitchMotion(isOn: Boolean) {
     private val place = SpringValue(if (isOn) 1f else 0f)
     private val lift = SpringValue(0f)
-    private var isColoured = isOn
+
+    /** The end last reached, which is the one the track has the colour of or is changing to. */
+    var isColoured = isOn
+        private set
     private var fade = if (isOn) 1f else 0f
 
     val position: Float get() = place.value
@@ -170,16 +175,23 @@ internal class GlassSwitchMotion(isOn: Boolean) {
         /** A frame that took too long is not made up for by a jump. */
         private const val LONGEST_STEP_S = 1f / 24f
 
-        /** Which end a released thumb goes to, by its place and its speed in travels per second. */
-        fun landsOn(position: Float, velocity: Float): Boolean =
-            position + velocity * GlassSwitchStyle.FlickSeconds > 0.5f
+        /**
+         * What the switch is after a drag. As on the iPhone every touch turns it over, also one that
+         * pulls the thumb against its own end or lets it go half way. Only a thumb that has already
+         * been to the other end stays with the end it reached last.
+         */
+        fun letGo(wasOn: Boolean, hasTurned: Boolean, isColoured: Boolean): Boolean =
+            if (hasTurned) isColoured else !wasOn
 
         /** The thumb gives a little past its ends. */
         fun resisted(raw: Float): Float = when {
-            raw < 0f -> -0.16f * (1f - exp(raw * 2.5f))
-            raw > 1f -> 1f + 0.16f * (1f - exp((1f - raw) * 2.5f))
+            raw < 0f -> -beyond(-raw)
+            raw > 1f -> 1f + beyond(raw - 1f)
             else -> raw
         }
+
+        private fun beyond(pull: Float): Float =
+            GlassSwitchStyle.PullBeyond * (1f - exp(-0.5f * pull / GlassSwitchStyle.PullBeyond))
     }
 }
 
@@ -266,15 +278,15 @@ fun PixelLiquidGlassSwitch(
                 awaitEachGesture {
                     // Nothing is consumed before it is a drag: taps belong to toggleable, scrolling to a parent
                     val down = awaitFirstDown(requireUnconsumed = false)
-                    val velocity = VelocityTracker()
-                    velocity.addPosition(down.uptimeMillis, down.position)
                     var from = 0f
+                    val colouredBefore = motion.isColoured
+                    var hasTurned = false
                     isPressed = true
                     try {
                         while (true) {
                             val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
                             if (change.isConsumed) break
-                            velocity.addPosition(change.uptimeMillis, change.position)
+                            if (motion.isColoured != colouredBefore) hasTurned = true
                             val dx = change.position.x - down.position.x
                             if (!isDragged && abs(dx) > viewConfiguration.touchSlop) {
                                 // From where the thumb is now, even if it was still on its way
@@ -283,11 +295,10 @@ fun PixelLiquidGlassSwitch(
                                 isDragged = true
                             }
                             if (isDragged) {
-                                val raw = from + dx / travel
                                 if (change.pressed) {
-                                    held = GlassSwitchMotion.resisted(raw)
+                                    held = GlassSwitchMotion.resisted(from + dx / travel)
                                 } else {
-                                    change(GlassSwitchMotion.landsOn(raw, velocity.calculateVelocity().x / travel))
+                                    change(GlassSwitchMotion.letGo(wanted, hasTurned, motion.isColoured))
                                 }
                                 change.consume()
                             }
@@ -444,6 +455,10 @@ half4 main(float2 fragCoord) {
     // 0 above and below, 1 at the ends, where the lens reaches in as the selector and the sliders do
     float sideways = 1.0 - n.y * n.y * n.y * n.y;
     float bend = shift * mix(1.0, -0.35, sideways);
+    // The outermost cells reach in all the way round: a line of the track's colour that runs out of
+    // the end with the track under it, along the rim, for as far as there is track further in
+    float rimLine = step(depth, max(px * 1.35, uDensity * 0.9));
+    bend = mix(bend, -0.45 * R * uGlass, rimLine);
     // Wavelengths part by no more than the bend itself, so there is no colour where nothing bends, and
     // none is ever bent the other way. As on the segmented pill only the caps split light, blue
     // leading at the top left and bottom right.
@@ -470,7 +485,7 @@ half4 main(float2 fragCoord) {
     // Light from the top left, and a weaker answer at the bottom right
     float lobe = pow(max(dot(n, float2(-0.70710678)), 0.0), 5.0) + 0.6 * pow(max(dot(n, float2(0.70710678)), 0.0), 5.0);
     float lit = floor(lobe * 4.0 + bayer8(cell)) / 4.0;
-    float c0 = step(depth, max(px * 1.35, uDensity * 0.9));
+    float c0 = rimLine;
     float c1 = step(depth, max(px * 2.6, uDensity * 1.8)) - c0;
     half rim = half((c0 * (0.24 + 0.56 * lit) + c1 * 0.18 * lit) * uGlass);
     o = half4(half3(0.95, 0.98, 1.0) * rim, rim) + o * (1.0 - rim);

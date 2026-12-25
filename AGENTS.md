@@ -84,6 +84,7 @@ How it works:
 - Buttons, capsules and menus are told from what is behind them by their lighter body (`clearGlass`, the curve measured on the iPhone), not by a bright border: their edge (`glassEdge`) is only a faint glint along the top and the bottom. The PDF says diagonal and a weaker bend; `GlassClearStyle` follows a screenshot of the iPhone instead.
 - A rainbow appears only at the edges of a lifted lens, not on resting glass.
 - Lifted lenses stretch what is behind them out to their left and right ends. An approved look is corrected in place, not redrawn.
+- **On/off switches** follow the iPhone's: a line of the track's colour runs along the lens' rim, the thumb can be pulled some 12 dp past either end, and every touch turns the switch over on release, also one held still or pulled against its own end (`GlassSwitchMotion.letGo`).
 - Touched glass lights up evenly as if from behind, and gives elastically towards the finger (`TouchShine.kt`).
 - Whatever depends on how the phone is held asks the one `ScreenGravity` (`rememberScreenGravity`): `listen(this, true)` only while it is needed, then `read(frameNanos)` once a frame. Don't register sensors yourself. The Display Lab sets a pose in place of the sensor.
 - `AppPreferences.tintAmount` is the user's glass opacity: 0 (default) is clear, 1 is milky. New glass must follow it; see `GlassClearStyle`, `GlassControlStyle` and `GlassPanelStyle`.
