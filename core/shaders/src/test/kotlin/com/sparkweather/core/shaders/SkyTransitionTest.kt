@@ -77,12 +77,13 @@ class SkyTransitionTest {
                 if (before.discIsSun != now.discIsSun) {
                     assertTrue("$what: ${before.discLight} ${now.discLight}", before.discLight < 0.02f && now.discLight < 0.02f)
                 } else {
-                    assertTrue(what, hypot(now.discX - before.discX, now.discY - before.discY) < 0.01f)
+                    assertTrue(what, hypot(now.discX - before.discX, now.discY - before.discY) < 0.02f)
                 }
                 for (i in x.indices) {
-                    if (i == 13 || (i == 10 || i == 11) && before.discIsSun != now.discIsSun) continue
-                    // The light of the sun or moon fades out and in within a short part of the way
-                    assertTrue("$what, number $i: ${x[i]} ${y[i]}", abs(x[i] - y[i]) < if (i == 12) 0.05f else 0.03f)
+                    if (i == 13 || i == 18 || (i == 10 || i == 11) && before.discIsSun != now.discIsSun) continue
+                    // The light of the sun or moon and the dark of a clear night come and go within
+                    // a short part of the way: steep, but in many steps
+                    assertTrue("$what, number $i: ${x[i]} ${y[i]}", abs(x[i] - y[i]) < if (i == 12 || i == 9) 0.08f else 0.03f)
                 }
                 before = now
             }

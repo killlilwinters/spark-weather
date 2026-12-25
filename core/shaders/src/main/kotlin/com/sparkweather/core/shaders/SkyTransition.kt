@@ -52,7 +52,7 @@ internal class SkyTransition {
             (x.precipIntensity - shared) * (1f - part(0f, dryBy, q)) +
             (y.precipIntensity - shared) * part(wetFrom, 1f, q)
 
-        out.solarElevationDeg = mix(x.solarElevationDeg, y.solarElevationDeg, light)
+        out.solarElevationDeg = elevationAt(x, y, light)
         out.moonPhase = mix(x.moonPhase, y.moonPhase, light)
         out.cloudCover = mix(x.cloudCover, y.cloudCover, clouds)
         out.wind = mix(x.windSpeed, y.windSpeed, clouds)
@@ -134,17 +134,40 @@ internal class SkyTransition {
         val day = if (xIsMoon) y else x
         val night = if (xIsMoon) x else y
         val u = if (xIsMoon) 1f - light else light
-        // Where the sun's height crosses the horizon by itself, if that is not too near either end
-        val fall = day.solarElevationDeg - night.solarElevationDeg
-        val setAt = (if (fall > 0.001f) (day.solarElevationDeg - SkyDisc.HORIZON) / fall else 0.5f).coerceIn(SET_EARLIEST, SET_LATEST)
+        val setAt = sunsetAt(day, night)
         if (u < setAt) {
             val sinking = mix(day.solarElevationDeg, SkyDisc.HORIZON, u / setAt)
             placeSun(sinking, open, 1f - smoothstep(setAt - DARK_SPAN, setAt, u), out)
         } else {
-            val isCalledNight = SkyDisc.isCalledNight(night)
-            val below = if (isCalledNight) elevation else min(elevation, SkyDisc.HORIZON)
-            placeMoon(SkyDisc.moonLight(below, open, isCalledNight) * smoothstep(setAt, setAt + DARK_SPAN, u), out)
+            val risen = SkyDisc.moonLight(night.solarElevationDeg, open, SkyDisc.isCalledNight(night))
+            placeMoon(risen * smoothstep(setAt, setAt + MOONRISE_SPAN, u), out)
         }
+    }
+
+    /**
+     * The height of the sun, which the sky takes its darkness from. Between a day and a night it
+     * is at the horizon just when the sun is seen to go down.
+     */
+    private fun elevationAt(x: WeatherSceneState, y: WeatherSceneState, light: Float): Float {
+        val xIsMoon = SkyDisc.isMoon(x)
+        if (xIsMoon == SkyDisc.isMoon(y)) return mix(x.solarElevationDeg, y.solarElevationDeg, light)
+        val day = if (xIsMoon) y else x
+        val night = if (xIsMoon) x else y
+        // A forecast may say night with the sun still up: nothing to cross then
+        if (night.solarElevationDeg >= SkyDisc.HORIZON) return mix(x.solarElevationDeg, y.solarElevationDeg, light)
+        val u = if (xIsMoon) 1f - light else light
+        val setAt = sunsetAt(day, night)
+        return if (u < setAt) {
+            mix(day.solarElevationDeg, SkyDisc.HORIZON, u / setAt)
+        } else {
+            mix(SkyDisc.HORIZON, night.solarElevationDeg, (u - setAt) / (1f - setAt))
+        }
+    }
+
+    /** Where the sun's height crosses the horizon by itself, if that is not too near either end. */
+    private fun sunsetAt(day: WeatherSceneState, night: WeatherSceneState): Float {
+        val fall = day.solarElevationDeg - night.solarElevationDeg
+        return (if (fall > 0.001f) (day.solarElevationDeg - SkyDisc.HORIZON) / fall else 0.5f).coerceIn(SET_EARLIEST, SET_LATEST)
     }
 
     private fun placeSun(elevation: Float, open: Float, lit: Float, out: SkyFrame) {
@@ -184,8 +207,9 @@ internal class SkyTransition {
         private const val SET_EARLIEST = 0.3f
         private const val SET_LATEST = 0.7f
 
-        /** How long before sunset and after it the light fades out and in. */
+        /** How long before sunset the sun's light fades out, and how long after it the moon's comes in. */
         private const val DARK_SPAN = 0.2f
+        private const val MOONRISE_SPAN = 0.3f
 
         /** Degrees of sun height that count as a whole change of light. */
         private const val FULL_LIGHT_CHANGE_DEG = 30f

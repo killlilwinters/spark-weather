@@ -2,15 +2,14 @@ package com.sparkweather.core.shaders
 
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
-import android.graphics.RenderEffect
 import android.graphics.RuntimeShader
 import android.graphics.Shader
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import com.sparkweather.core.model.WeatherCondition
 import com.sparkweather.core.model.WeatherSceneState
+import kotlin.math.floor
 
 private const val EMIT_AGSL = """// Turns up light without changing its hue. 1 leaves the colour exactly as it is
 float3 emit(float3 c, float gain) {
@@ -32,7 +31,9 @@ float3 emit(float3 c, float gain) {
  *  - Unmistakable 6-stop curated tonal palette quantized strictly via 8x8 ordered Bayer
  *    dithering (exact dot-matrix "missing pixel" look matching twitter_2135593746108387464_0.mp4).
  *  - Detailed fbm3 moon craters (hidden on heavy overcast storm/snow), far diagonal rain mist,
- *    drifting snowflakes, lightning bolts, and Bayer-dissolve transitions.
+ *    drifting snowflakes and lightning bolts.
+ *  - Every value of the weather is a number, so [SkyTransition] can give it one between two scenes:
+ *    clouds thin out and gather by their density, never by fading.
  *  - A dark, dense [StarField] on clear nights, with [NightSkyEvents]: flares and falling stars.
  */
 internal const val WEATHER_SKY_AGSL = """
@@ -57,6 +58,10 @@ uniform float3 uFlareB;
 uniform float4 uFallingStar;  // head cell x, y, unit direction x, y
 uniform float2 uFallingTail;  // tail length in cells, light
 uniform float4 uEmission;     // how far above white, linear: sun or moon, stars, flares, lightning
+uniform float3 uSkyGlow;      // SkyGlow: empty sky at the top, at the bottom, and the curve between
+uniform float uDiscShown;     // 0 under a closed sky, where the sun or moon only lights the clouds
+uniform float uBolts;         // 1 while lightning strikes by itself
+uniform float3 uFlow;         // SkyFlow: how far the clouds, the far rain and the snow's wind have come
 
 $EMIT_AGSL
 float hash21(float2 p) {
@@ -145,7 +150,8 @@ float3 applyWeatherPalette(float lum, float2 cell, float plain) {
     return mix(c, selectRamp6(band, uPlainRamp[0], uPlainRamp[1], uPlainRamp[2], uPlainRamp[3], uPlainRamp[4], uPlainRamp[5]), plain);
 }
 
-// Crisp diagonal rain streak layer (downward Y-down flow, per-column desynchronized speed & phase)
+// Crisp diagonal rain streak layer (downward Y-down flow, per-column desynchronized speed & phase).
+// [t] times [speed] is how far it has fallen: distance, so that rain growing heavier never skips
 float rainLayer(
     float2 cell,
     float t,
@@ -193,10 +199,10 @@ float rainLayer(
 }
 
 float lightningBolt(float2 uv, float aspect, float t) {
-    if (uIsStorm < 0.5 && uLightning < 0.01) return 0.0;
+    if (uBolts < 0.5 && uLightning < 0.01) return 0.0;
     float cycle = floor(t * 0.32);
     float pulse = fract(t * 0.32);
-    float boltActive = max(uLightning, step(0.91, pulse) * (1.0 - smoothstep(0.91, 0.99, pulse)));
+    float boltActive = max(uLightning, uBolts * step(0.91, pulse) * (1.0 - smoothstep(0.91, 0.99, pulse)));
     if (boltActive <= 0.01) return 0.0;
 
     float originX = 0.22 + 0.56 * hash21(float2(cycle, 7.1));
@@ -248,7 +254,6 @@ half4 main(float2 fragCoord) {
     float aspect = gridSize.x / max(gridSize.y, 1.0);
 
     float isDay = smoothstep(-6.0, 16.0, uSolarElev);
-    float isSunset = (1.0 - smoothstep(10.0, 26.0, abs(uSolarElev - 4.0))) * (1.0 - smoothstep(0.55, 0.85, uCloudCover));
     float stormFactor = clamp(uIsStorm * 0.95 + uPrecip * 0.72 * uCloudCover * (1.0 - uIsSnow), 0.0, 1.0);
 
     // 1. Light source (sun / moon break) position
@@ -258,13 +263,7 @@ half4 main(float2 fragCoord) {
     float distCel = length(dCel);
 
     // 2. Base scalar sky luminance gradient (0.0 shadow -> 1.0 highlight)
-    float skyLum = mix(0.18, 0.46, pow(clamp(uv.y, 0.0, 1.0), 0.82));
-    if (isDay > 0.5 && stormFactor < 0.4 && uIsSnow < 0.4 && uIsFog < 0.4) {
-        skyLum = mix(0.20, 0.62, pow(clamp(uv.y, 0.0, 1.0), 0.85));
-    }
-    if (isSunset > 0.25 || uIsFog > 0.25) {
-        skyLum = mix(0.26, 0.72, pow(clamp(uv.y, 0.0, 1.0), 0.78));
-    }
+    float skyLum = mix(uSkyGlow.x, uSkyGlow.y, pow(clamp(uv.y, 0.0, 1.0), uSkyGlow.z));
 
     // Clear night: darkest overhead, and only a tight glow is left around the moon
     float clear = clamp(uClarity, 0.0, 1.0);
@@ -279,7 +278,7 @@ half4 main(float2 fragCoord) {
 
     // 3. Physically inspired volumetric clouds: 2-step light march toward celPos
     //    Beer-Lambert optical depth + multi-scatter powder + Henyey-Greenstein silver lining
-    float windShift = uTime * (0.025 + 0.048 * uWindSpeed);
+    float windShift = uFlow.x;
     float yWarp = mix(1.02, 1.60, clamp(uv.y, 0.0, 1.0));
     float2 cp = float2(uv.x * aspect * 2.35, uv.y * yWarp * 2.55);
 
@@ -306,9 +305,7 @@ half4 main(float2 fragCoord) {
 
         float cloudLum = clamp(ambientLight + directLight * 0.68 + silverLining * 0.48, 0.04, 1.0);
         // Mist/fog keeps bright warm clouds softly veiled
-        if (uIsFog > 0.2) {
-            cloudLum = mix(cloudLum, 0.68 + 0.22 * beer, uIsFog * 0.45);
-        }
+        cloudLum = mix(cloudLum, 0.68 + 0.22 * beer, uIsFog * 0.45);
         skyLum = mix(skyLum, cloudLum, dens * (0.94 - 0.14 * smoothstep(0.68, 1.0, uv.y)));
     }
 
@@ -317,7 +314,7 @@ half4 main(float2 fragCoord) {
 
     // Lightning sky-wide luminance flash
     float flashPulse = fract(uTime * 0.32);
-    float skyFlash = (uIsStorm > 0.5) ? step(0.93, flashPulse) * (1.0 - smoothstep(0.93, 0.99, flashPulse)) * 0.55 : 0.0;
+    float skyFlash = (uBolts > 0.5) ? step(0.93, flashPulse) * (1.0 - smoothstep(0.93, 0.99, flashPulse)) * 0.55 : 0.0;
     skyFlash = max(skyFlash, uLightning * 0.60);
     skyLum = clamp(skyLum + skyFlash * (0.45 + 0.55 * dens), 0.0, 0.9999);
 
@@ -326,11 +323,12 @@ half4 main(float2 fragCoord) {
     col = emit(col, 1.0 + (uEmission.w - 1.0) * 0.30 * skyFlash);
 
     // 5. Crisp sun, or moon disc with real phase and near-side maria (hidden on heavy overcast storm/snow)
-    float showDisc = (1.0 - step(0.62, uCloudCover)) * (1.0 - step(0.12, uPrecip)) * (1.0 - step(0.35, stormFactor)) * (1.0 - step(0.6, uIsSnow));
-    if (showDisc > 0.5) {
+    if (uDiscShown > 0.0) {
         // Only the air right at the disc is above white too; its wide glow stays below
-        col = emit(col, 1.0 + (uEmission.x - 1.0) * 0.35 * discLight * exp(-max(distCel - 0.05, 0.0) * 42.0));
-        float discMask = discLight * smoothstep(0.056, 0.048, distCel);
+        col = emit(col, 1.0 + (uEmission.x - 1.0) * 0.35 * uDiscShown * discLight * exp(-max(distCel - 0.05, 0.0) * 42.0));
+        // As clouds close in, they take the disc cell by cell, the thickest of them first
+        float hidden = 0.5 * bayer8(cell) + 0.5 * dens;
+        float discMask = discLight * smoothstep(0.056, 0.048, distCel) * step(hidden, uDiscShown - 0.0001);
         if (discMask > 0.01) {
             float discLum = 0.98;
             float lit = 1.0;
@@ -393,9 +391,8 @@ half4 main(float2 fragCoord) {
     // 8. Fast, sparse far-distance rain mist (foreground rain is PixelPrecipitationOverlay)
     if (uPrecip > 0.04 && uIsSnow < 0.5) {
         float slant = 0.16 + 0.10 * uWindSpeed;
-        float baseSpeed = 510.0 + 315.0 * uPrecip;
-        float rFar = rainLayer(cell, uTime, baseSpeed * 0.85, 46.0, 120.0, 0.14 * uPrecip, slant,        0.18, 0.34, 1.0);
-        float rMid = rainLayer(cell, uTime, baseSpeed * 1.10, 58.0, 148.0, 0.15 * uPrecip, slant * 1.04, 0.22, 0.40, 2.0);
+        float rFar = rainLayer(cell, uFlow.y, 0.85, 46.0, 120.0, 0.14 * uPrecip, slant,        0.18, 0.34, 1.0);
+        float rMid = rainLayer(cell, uFlow.y, 1.10, 58.0, 148.0, 0.15 * uPrecip, slant * 1.04, 0.22, 0.40, 2.0);
         float3 rainTint = float3(0.86, 0.93, 0.98);
         col = mix(col, rainTint, clamp(rFar * 0.15 + rMid * 0.26, 0.0, 0.26));
     }
@@ -407,7 +404,7 @@ half4 main(float2 fragCoord) {
             float layer = float(i) + 1.0;
             float sz = mix(14.0, 30.0, float(i) * 0.5);
             float drift = sin(uTime * (0.7 + layer * 0.3) + cell.y * 0.02 + layer * 2.1) * (6.0 * layer);
-            float2 sp = float2(cell.x + drift + uTime * (8.0 * uWindSpeed * layer), cell.y - uTime * (18.0 + 12.0 * layer));
+            float2 sp = float2(cell.x + drift + uFlow.z * layer, cell.y - uTime * (18.0 + 12.0 * layer));
             float2 id = floor(sp / sz);
             float2 f = fract(sp / sz);
             float rnd = hash21(id + layer * 17.3);
@@ -442,13 +439,11 @@ half4 main(float2 fragCoord) {
  */
 internal val SDR_SKY_AGSL = WEATHER_SKY_AGSL.replace(EMIT_AGSL, "float3 emit(float3 c, float gain) { return c; }\n")
 
-/** One compiled sky, and what it was last given. */
+/** One compiled sky. */
 private class SkyProgram(agsl: String) {
     val shader = hdrAwareShader(agsl, rawInputs = setOf("uStars"))
     val brush = ShaderBrush(shader)
     private var stars: StarField? = null
-    private var rampOf: WeatherCondition? = null
-    private var rampClarity = 0f
 
     fun setStars(field: StarField) {
         if (stars === field) return
@@ -457,13 +452,42 @@ private class SkyProgram(agsl: String) {
         // A buffer, not a picture: raw values, one per cell
         shader.setInputBuffer("uStars", BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP))
     }
+}
 
-    fun setRamp(condition: WeatherCondition, clarity: Float) {
-        if (condition == rampOf && clarity == rampClarity) return
-        rampOf = condition
-        rampClarity = clarity
-        shader.setFloatUniform("uRamp", SkyRamp.of(condition, clarity))
-        shader.setFloatUniform("uPlainRamp", SkyRamp.of(condition, 0f))
+/**
+ * How far everything that drifts has come. The shader used to multiply the time by a speed, which
+ * is the same as long as the speed stays as it is. When the wind or the rain changes, time times
+ * the new speed would be another place altogether: the clouds would leap.
+ */
+internal class SkyFlow {
+    var clouds = 0f
+        private set
+    var farRain = 0f
+        private set
+    var snowWind = 0f
+        private set
+    private var at = Float.NaN
+
+    fun advance(t: Float, wind: Float, precip: Float) {
+        val cloudSpeed = 0.025f + 0.048f * wind
+        val rainSpeed = 510f + 315f * precip
+        val snowWindSpeed = 8f * wind
+        val dt = t - at
+        // First picture, the clock went back, or a long pause: as if this weather had always been
+        if (at.isNaN() || dt < 0f || dt > LONGEST_STEP_S) {
+            clouds = t * cloudSpeed
+            farRain = t * rainSpeed
+            snowWind = t * snowWindSpeed
+        } else {
+            clouds += dt * cloudSpeed
+            farRain += dt * rainSpeed
+            snowWind += dt * snowWindSpeed
+        }
+        at = t
+    }
+
+    private companion object {
+        const val LONGEST_STEP_S = 1f
     }
 }
 
@@ -476,13 +500,26 @@ class WeatherSkyShaderHolder {
     private var stars: StarField? = null
     private val sdrSky by lazy(LazyThreadSafetyMode.NONE) { SkyProgram(SDR_SKY_AGSL) }
     private val hdrSky by lazy(LazyThreadSafetyMode.NONE) { SkyProgram(WEATHER_SKY_AGSL) }
+    private val flow = SkyFlow()
+    private val ofScene = SkyFrame()
 
     /** Scattered once per grid size. */
     private fun starField(width: Int, height: Int): StarField =
         stars?.takeIf { it.width == width && it.height == height } ?: StarField(width, height).also { stars = it }
 
     private var prepared: SkyProgram? = null
-    private var showLights: () -> Unit = {}
+
+    // What the lights of the prepared sky are made from, kept until that sky is shown
+    private val preparedFrame = SkyFrame()
+    private var preparedW = 1f
+    private var preparedH = 1f
+    private var preparedTime = 0f
+    private var preparedHeadroom = 1f
+    private var preparedBolts = false
+
+    /** Lightning waits for the next of its turns after a change of weather, so none begins half way. */
+    private var hadLightning: Boolean? = null
+    private var boltsFromTurn = Float.NEGATIVE_INFINITY
 
     fun drawLowRes(
         drawScope: DrawScope,
@@ -493,9 +530,10 @@ class WeatherSkyShaderHolder {
         isStill: Boolean = false,
         headroom: Float = 1f
     ) {
-        prepare(gridW, gridH, scene, timeSeconds, isStill, headroom)
+        ofScene.set(scene)
+        prepare(gridW, gridH, ofScene, timeSeconds, isStill, headroom)
         drawPrepared(drawScope)
-        showLights()
+        showPreparedLights()
     }
 
     /** Draws the sky as last [prepare]d, or only a part of it. */
@@ -504,13 +542,14 @@ class WeatherSkyShaderHolder {
     }
 
     /** Lets the glass know of the lights in the sky as last [prepare]d. Call it as that sky is shown. */
-    fun showPreparedLights() = showLights()
+    fun showPreparedLights() =
+        lights.update(preparedFrame, events.fallingStar, preparedW, preparedH, preparedTime, preparedHeadroom, preparedBolts)
 
-    /** Sets everything for the sky at [timeSeconds], and draws nothing yet. */
-    fun prepare(
+    /** Sets everything for the sky [frame] at [timeSeconds], and draws nothing yet. */
+    internal fun prepare(
         gridW: Float,
         gridH: Float,
-        scene: WeatherSceneState,
+        frame: SkyFrame,
         timeSeconds: Float,
         isStill: Boolean = false,
         headroom: Float = 1f
@@ -520,105 +559,59 @@ class WeatherSkyShaderHolder {
         val shader = sky.shader
         sky.setStars(field)
         events.advance(timeSeconds, field, isStill)
+        flow.advance(timeSeconds, frame.wind, frame.precip)
         val (flareA, flareB) = events.flares
         val fall = events.fallingStar
-        val disc = SkyDisc.of(scene)
-        showLights = { lights.update(scene, disc, fall, gridW, gridH, timeSeconds, headroom) }
+
+        val turn = floor(timeSeconds * LIGHTNING_TURNS_PER_S)
+        if (hadLightning != frame.hasLightning) {
+            boltsFromTurn = if (hadLightning == null || !frame.hasLightning) Float.NEGATIVE_INFINITY else turn + 1f
+            hadLightning = frame.hasLightning
+        }
+        val bolts = frame.hasLightning && turn >= boltsFromTurn
+
+        preparedFrame.copyFrom(frame)
+        preparedW = gridW
+        preparedH = gridH
+        preparedTime = timeSeconds
+        preparedHeadroom = headroom
+        preparedBolts = bolts
+
         shader.setFloatUniform(
             "uEmission",
-            LightLevel.shown(if (disc.isSun) LightLevel.SUN else LightLevel.MOON, headroom),
+            LightLevel.shown(if (frame.discIsSun) LightLevel.SUN else LightLevel.MOON, headroom),
             LightLevel.shown(LightLevel.STAR, headroom),
             LightLevel.shown(LightLevel.FLARE, headroom),
             LightLevel.shown(LightLevel.LIGHTNING, headroom)
         )
-        shader.setFloatUniform("uDisc", disc.x, disc.y, disc.light, if (disc.isSun) 1f else 0f)
-        val clarity = nightClarity(scene)
-        shader.setFloatUniform("uClarity", clarity)
+        shader.setFloatUniform("uDisc", frame.discX, frame.discY, frame.discLight, if (frame.discIsSun) 1f else 0f)
+        shader.setFloatUniform("uDiscShown", frame.discShown)
+        shader.setFloatUniform("uClarity", frame.clarity)
         shader.setFloatUniform("uFlareA", flareA.x, flareA.y, flareA.light)
         shader.setFloatUniform("uFlareB", flareB.x, flareB.y, flareB.light)
         shader.setFloatUniform("uFallingStar", fall.x, fall.y, fall.dirX, fall.dirY)
         shader.setFloatUniform("uFallingTail", fall.tail, fall.light)
         shader.setFloatUniform("uResolution", gridW, gridH)
         shader.setFloatUniform("uTime", timeSeconds)
-        shader.setFloatUniform("uSolarElev", scene.solarElevationDeg)
-        shader.setFloatUniform("uCloudCover", scene.cloudCover)
-        shader.setFloatUniform("uPrecip", scene.precipIntensity)
-        shader.setFloatUniform("uWindSpeed", scene.windSpeed)
-        shader.setFloatUniform("uIsSnow", if (scene.condition.isSnow) 1f else 0f)
-        shader.setFloatUniform("uIsStorm", if (scene.condition.isStorm) 1f else 0f)
-        shader.setFloatUniform("uIsFog", if (scene.condition.isFog) 1f else 0f)
-        shader.setFloatUniform("uLightning", scene.lightningFlash)
-        shader.setFloatUniform("uMoonPhase", scene.moonPhase)
-        sky.setRamp(scene.condition, clarity)
+        shader.setFloatUniform("uFlow", flow.clouds, flow.farRain, flow.snowWind)
+        shader.setFloatUniform("uSolarElev", frame.solarElevationDeg)
+        shader.setFloatUniform("uCloudCover", frame.cloudCover)
+        shader.setFloatUniform("uPrecip", frame.precip)
+        shader.setFloatUniform("uWindSpeed", frame.wind)
+        shader.setFloatUniform("uIsSnow", frame.snow)
+        shader.setFloatUniform("uIsStorm", frame.storm)
+        shader.setFloatUniform("uIsFog", frame.fog)
+        shader.setFloatUniform("uBolts", if (bolts) 1f else 0f)
+        shader.setFloatUniform("uLightning", if (isStill) 0f else frame.lightningFlash)
+        shader.setFloatUniform("uMoonPhase", frame.moonPhase)
+        shader.setFloatUniform("uSkyGlow", frame.glowTop, frame.glowBottom, frame.glowCurve)
+        shader.setFloatUniform("uRamp", frame.ramp)
+        shader.setFloatUniform("uPlainRamp", frame.plainRamp)
         prepared = sky
     }
-}
 
-/**
- * The Bayer dissolve with which another city's sky comes in. It changes on every frame while the
- * sky itself only moves on its ticks, so it is laid over the finished sky: a frame of the fade then
- * costs a few instructions a pixel and not the clouds again.
- */
-private const val DISSOLVE_AGSL = """
-uniform float uTransition; // 0 as the new sky arrives, 1 once it is all there
-
-float bayer2(float2 a) {
-    a = floor(a);
-    return fract(a.x * 0.5 + a.y * a.y * 0.75);
-}
-
-float bayer8(float2 p) {
-    return bayer2(p) + 0.25 * bayer2(0.5 * p) + 0.0625 * bayer2(0.25 * p);
-}
-
-half4 dissolve(half4 sky, float2 cell) {
-    float3 col = float3(sky.rgb);
-    float bMask = bayer8(cell);
-    float reveal = smoothstep(uTransition - 0.08, uTransition + 0.02, bMask);
-    float edge = 1.0 - smoothstep(0.0, 0.08, abs(bMask - uTransition));
-    col = mix(col, col * 0.38 + float3(0.14, 0.20, 0.26), reveal * 0.68);
-    col += float3(0.26, 0.34, 0.42) * edge;
-    return half4(half3(col), 1.0);
-}
-"""
-
-/** [NEAREST_UPSCALE_AGSL] with the dissolve on the way. */
-internal const val DISSOLVE_UPSCALE_AGSL = "uniform shader uLowRes;\n" + DISSOLVE_AGSL + """
-uniform float uPixelSize;
-uniform float2 uGridSize;
-half4 main(float2 fragCoord) {
-    float2 cell = floor(fragCoord / max(uPixelSize, 1.0)) + 0.5;
-    float2 at = clamp(cell, float2(0.5), max(uGridSize - float2(0.5), float2(0.5)));
-    return dissolve(uLowRes.eval(at), floor(at));
-}
-"""
-
-/** The dissolve on the small sky that is about to be blurred, where one pixel is several cells. */
-internal const val DISSOLVE_SMALL_AGSL = "uniform shader uLowRes;\n" + DISSOLVE_AGSL + """
-uniform float2 uCellsPerPixel;
-half4 main(float2 fragCoord) {
-    return dissolve(uLowRes.eval(fragCoord), floor(fragCoord * uCellsPerPixel));
-}
-"""
-
-/** From here on the dissolve no longer shows. */
-internal const val DISSOLVED = 0.999f
-
-/** The dissolve for the two places that show the sky. Make a new effect of each per frame. */
-internal class SkyDissolve {
-    private val upscale = hdrAwareShader(DISSOLVE_UPSCALE_AGSL)
-    private val small = hdrAwareShader(DISSOLVE_SMALL_AGSL)
-
-    fun upscaled(progress: Float, pixelSizePx: Float, gridW: Float, gridH: Float): RenderEffect {
-        upscale.setFloatUniform("uTransition", progress)
-        upscale.setFloatUniform("uPixelSize", pixelSizePx)
-        upscale.setFloatUniform("uGridSize", gridW, gridH)
-        return RenderEffect.createRuntimeShaderEffect(upscale, "uLowRes")
-    }
-
-    fun small(progress: Float, gridW: Float, gridH: Float): RenderEffect {
-        small.setFloatUniform("uTransition", progress)
-        small.setFloatUniform("uCellsPerPixel", gridW / SKY_BLUR_W, gridH / SKY_BLUR_H)
-        return RenderEffect.createRuntimeShaderEffect(small, "uLowRes")
+    private companion object {
+        /** As in the shader: a bolt may strike once in each of these. */
+        const val LIGHTNING_TURNS_PER_S = 0.32f
     }
 }

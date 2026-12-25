@@ -6,12 +6,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
-import com.sparkweather.core.model.WeatherSceneState
+import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.floor
@@ -34,10 +35,13 @@ import kotlin.math.sqrt
  * card bounds written during this frame's layout pass are already current, so everything attached
  * to a card scrolls in lockstep with it. The frame loop parks itself once the sky is dry and
  * every particle and snow cap is gone.
+ *
+ * What falls is read from [sky] while drawing, so it follows a change of weather under the finger:
+ * as rain thins out, the drops in the air still reach the ground and no new ones start.
  */
 @Composable
 internal fun PixelPrecipitationOverlay(
-    scene: WeatherSceneState,
+    sky: SkyDirector,
     backdrop: LiquidGlassBackdropState,
     registry: WeatherCardBoundsRegistry,
     isPaused: Boolean,
@@ -47,11 +51,14 @@ internal fun PixelPrecipitationOverlay(
     val batch = remember { PixelQuadBatch() }
     val tick = remember { mutableLongStateOf(0L) }
 
-    LaunchedEffect(simulation, scene, isPaused) {
+    LaunchedEffect(simulation, sky, isPaused) {
         if (isPaused) return@LaunchedEffect
-        simulation.wake()
         val onFrame: (Long) -> Unit = { tick.longValue = it }
-        while (simulation.isActive) withFrameNanos(onFrame)
+        // Parked while the sky is dry; woken when rain or snow starts, also in the middle of a swipe
+        snapshotFlow { sky.precipStarts }.collectLatest {
+            simulation.wake()
+            while (simulation.isActive) withFrameNanos(onFrame)
+        }
     }
 
     Canvas(modifier = modifier.graphicsLayer { }) {
@@ -59,7 +66,12 @@ internal fun PixelPrecipitationOverlay(
         val origin = backdrop.rootOrigin
         simulation.step(
             frameNanos = frameNanos,
-            scene = scene,
+            precip = sky.frame.precip,
+            isSnow = sky.frame.isSnowing,
+            windSpeed = sky.frame.wind,
+            rightPageFrom = sky.rightPageFrom,
+            snowsOnLeft = sky.snowsOnLeft,
+            snowsOnRight = sky.snowsOnRight,
             viewportW = size.width,
             viewportH = size.height,
             pixelSizePx = backdrop.pixelSizePx,
@@ -295,7 +307,14 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
 
     fun step(
         frameNanos: Long,
-        scene: WeatherSceneState,
+        precip: Float,
+        isSnow: Boolean,
+        windSpeed: Float,
+        /** Where the page on the right begins, as a fraction of the width; 1 and more with one page. */
+        rightPageFrom: Float,
+        /** Whether it snows in the weather of the page on the left, and of the one on the right. */
+        snowsOnLeft: Boolean,
+        snowsOnRight: Boolean,
         viewportW: Float,
         viewportH: Float,
         pixelSizePx: Float,
@@ -309,8 +328,8 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
         px = pixelSizePx
         this.density = density
         unit = density / REFERENCE_DENSITY
-        wind = scene.windSpeed
-        syncCards(rootX, rootY)
+        wind = windSpeed
+        syncCards(rootX, rootY, rightPageFrom * viewportW, snowsOnLeft, snowsOnRight)
 
         // Tick 0 is the pre-loop composition draw. A repeated tick is a redraw of the same frame.
         if (frameNanos == 0L || frameNanos == lastNanos) return
@@ -321,9 +340,8 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
         }
         lastNanos = frameNanos
 
-        val precip = scene.precipIntensity
-        val raining = precip > 0.05f && !scene.condition.isSnow
-        val snowing = precip > 0.05f && scene.condition.isSnow
+        val raining = precip > SkyDirector.PRECIP_SEEN && !isSnow
+        val snowing = precip > SkyDirector.PRECIP_SEEN && isSnow
 
         var busy = raining || snowing
         busy = stepRain(dt, raining, precip) or busy
@@ -352,7 +370,7 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
 
     // ----------------------------------------------------------------------------------- Cards
 
-    private fun syncCards(rootX: Float, rootY: Float) {
+    private fun syncCards(rootX: Float, rootY: Float, rightPageX: Float, snowsOnLeft: Boolean, snowsOnRight: Boolean) {
         if (syncedVersion != registry.structureVersion) {
             syncedVersion = registry.structureVersion
             // Splashes know their card by its index. Cards of other pages come and go during a
@@ -375,6 +393,7 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
         for (i in 0 until cards.size) {
             val card = cards[i]
             card.updateFrame(rootX, rootY, w, h, px, density)
+            card.isInSnow = if (card.centerX >= rightPageX) snowsOnRight else snowsOnLeft
             if (card.bounds.collidesWithWeather && card.topVisible) collidableCards++
             if (card.visible) visibleCards[visibleCount++] = card
         }
@@ -640,7 +659,7 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
         val x = flakeX[i]
         for (c in 0 until cards.size) {
             val card = cards[c]
-            if (!card.bounds.collidesWithWeather || !card.topVisible || prevY >= card.top || !card.canLandAt(x)) continue
+            if (!card.bounds.collidesWithWeather || !card.isInSnow || !card.topVisible || prevY >= card.top || !card.canLandAt(x)) continue
             if (flakeSkip[i] > 0) {
                 if (nextY >= card.top) {
                     flakeSkip[i]--
@@ -691,6 +710,15 @@ internal class CardPhysics(val bounds: CardWeatherBounds, private val seed: Int)
         private set
     var topVisible = false
         private set
+
+    val centerX: Float get() = left + width * 0.5f
+
+    /**
+     * It snows in the weather of the page this card is on. During a swipe that is not the same as
+     * snow falling right now: the cap of a card that leaves stays as it is, and no snow settles on
+     * the card of a dry city that comes in while the last flakes of the other still fall.
+     */
+    var isInSnow = false
 
     /** Past the left or right edge of the screen. */
     private var isBeside = false
@@ -796,13 +824,14 @@ internal class CardPhysics(val bounds: CardWeatherBounds, private val seed: Int)
             wasSnowing = false
             return false
         }
-        if (snowing && !wasSnowing) seedLeft = SNOW_SEED_SECONDS
-        wasSnowing = snowing
-        if (!snowing && !hasSnow) return false
+        val settles = snowing && isInSnow
+        if (settles && !wasSnowing) seedLeft = SNOW_SEED_SECONDS
+        wasSnowing = settles
+        if (!settles && !hasSnow) return false
 
         val n = snow.size
         var peak = 0f
-        if (snowing) {
+        if (settles) {
             val seeding = seedLeft > 0f
             seedLeft -= dt
             val seedEase = min(dt * 7f, 1f)
@@ -814,7 +843,7 @@ internal class CardPhysics(val bounds: CardWeatherBounds, private val seed: Int)
                 if (seeding && snow[i] < seedHeight) snow[i] += (seedHeight - snow[i]) * seedEase
                 snow[i] += ambient * max(1f - snow[i] / cap, 0f)
             }
-        } else {
+        } else if (!isInSnow) {
             val warmth = if (raining) 1.8f else 1f
             val keep = exp(-0.5f * warmth * dt)
             val melt = 0.5f * density * warmth * dt
