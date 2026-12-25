@@ -547,6 +547,11 @@ fun Phase1ShowcaseScreen(
                 onDismiss = { showMap = false }
             )
 
+            // Taps pass through the drawer to the cards under it, and it draws above the sheets
+            LaunchedEffect(openDetail) {
+                if (openDetail != null) showTuningDrawer = false
+            }
+
             WeatherDetailHost(
                 request = openDetail,
                 snapshot = activeSnapshot,

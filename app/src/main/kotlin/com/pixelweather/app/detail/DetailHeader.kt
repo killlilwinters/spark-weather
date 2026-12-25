@@ -61,14 +61,24 @@ internal fun DetailHeader(
                 .fillMaxWidth()
                 .height(DetailHeaderHeight)
                 .drawBehind {
-                    // Same top left corner as the content, so the button needs no other offset
-                    val side = DetailHeaderHeight.roundToPx() + LensMargin.roundToPx()
-                    lens.record(size = IntSize(side, side)) { drawLayer(glass.layer) }
-
                     val amount = (scrolled() / 24.dp.toPx()).coerceIn(0f, 1f)
+                    if (amount > 0f) {
+                        frost.record { drawLayer(glass.layer) }
+                        frost.alpha = amount
+                    }
+
+                    // What the close button sits on: the content, frosted once it scrolls under. The
+                    // copy shares the content's top left corner, so the button needs no other offset.
+                    val side = DetailHeaderHeight.roundToPx() + LensMargin.roundToPx()
+                    lens.record(size = IntSize(side, side)) {
+                        drawLayer(glass.layer)
+                        if (amount > 0f) {
+                            drawLayer(frost)
+                            drawRect(DetailColors.Sheet, alpha = 0.7f * amount)
+                        }
+                    }
+
                     if (amount <= 0f) return@drawBehind
-                    frost.record { drawLayer(glass.layer) }
-                    frost.alpha = amount
                     drawLayer(frost)
                     drawRect(DetailColors.Sheet, alpha = 0.7f * amount)
                     drawRect(
