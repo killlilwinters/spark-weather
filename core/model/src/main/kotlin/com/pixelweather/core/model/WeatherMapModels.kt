@@ -123,8 +123,8 @@ class WeatherGrid(
     }
 
     companion object {
-        /** 32 dp between points when the map zoom equals the level. */
-        const val POINTS_PER_TILE = 16
+        /** 37 dp between points when the map zoom equals the level: any phone screen fits one request. */
+        const val POINTS_PER_TILE = 14
         fun pointsPerWorld(level: Int): Int = POINTS_PER_TILE shl level
     }
 }

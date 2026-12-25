@@ -52,8 +52,8 @@ class WeatherMapTest {
     @Test
     fun gridSamplesInWorldCoordinates() {
         val g = grid(2, 2, 2, values = mapOf(GridVariable.TEMPERATURE_C to floatArrayOf(0f, 4f, 8f, 12f, 10f, 14f, 18f, 22f)))
-        val x = 2.5 / 16
-        val y = 3.5 / 16
+        val x = 2.5 / WeatherGrid.POINTS_PER_TILE
+        val y = 3.5 / WeatherGrid.POINTS_PER_TILE
         assertEquals(6f, g.sample(GridVariable.TEMPERATURE_C, x, y, 1000 * 3600.0), 1e-4f)
         assertEquals(11f, g.sample(GridVariable.TEMPERATURE_C, x, y, 1000.5 * 3600), 1e-4f)
         assertTrue(g.sample(GridVariable.TEMPERATURE_C, x, y, 1001.5 * 3600).isNaN())
@@ -71,8 +71,8 @@ class WeatherMapTest {
                 GridVariable.WIND_V to floatArrayOf(windV(5f, 350f), windV(5f, 10f))
             )
         )
-        val u = g.sample(GridVariable.WIND_U, 2.5 / 16, 3.0 / 16, 1000 * 3600.0)
-        val v = g.sample(GridVariable.WIND_V, 2.5 / 16, 3.0 / 16, 1000 * 3600.0)
+        val u = g.sample(GridVariable.WIND_U, 2.5 / WeatherGrid.POINTS_PER_TILE, 3.0 / WeatherGrid.POINTS_PER_TILE, 1000 * 3600.0)
+        val v = g.sample(GridVariable.WIND_V, 2.5 / WeatherGrid.POINTS_PER_TILE, 3.0 / WeatherGrid.POINTS_PER_TILE, 1000 * 3600.0)
         val from = windFromDegrees(u, v)
         assertTrue("from $from", from < 0.01f || from > 359.99f)
         assertEquals(4.92f, windSpeed(u, v), 0.01f)
