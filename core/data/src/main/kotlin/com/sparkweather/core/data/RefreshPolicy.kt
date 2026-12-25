@@ -61,6 +61,20 @@ class RefreshGate {
     /** After a refusal or without a connection no city can be answered, so all of them wait. */
     private var ofAll: Hold? = null
 
+    private var onHold: ((untilMs: Long) -> Unit)? = null
+
+    /**
+     * Takes up the wait that an earlier run was told, so that starting the app over and over does not
+     * ask over and over, and reports every later one to [save]. Only what a server said: a
+     * missing connection may well be back at the next start. Does nothing the second time.
+     */
+    fun resume(savedUntilMs: Long, nowMs: Long, save: (untilMs: Long) -> Unit) {
+        if (onHold != null) return
+        // Further away than any wait: the clock was set back
+        if (ofAll == null && savedUntilMs - nowMs in 1..DAY_MS + RESET_MARGIN_MS) ofAll = Hold(1, savedUntilMs)
+        onHold = save
+    }
+
     fun started(id: String) {
         asking.merge(id, 1, Int::plus)
     }
@@ -73,6 +87,7 @@ class RefreshGate {
 
     fun succeeded(id: String) {
         ofCity.remove(id)
+        if (ofAll != null) onHold?.invoke(0L)
         ofAll = null
     }
 
@@ -84,7 +99,11 @@ class RefreshGate {
         }
         // Requests that were out side by side and fail together count once
         val running = ofAll?.takeIf { nowMs < it.untilMs }
-        if (isForAll && running == null) ofAll = next(ofAll, error, nowMs)
+        if (isForAll && running == null) {
+            val hold = next(ofAll, error, nowMs)
+            ofAll = hold
+            if (error is OpenMeteoHttpException) onHold?.invoke(hold.untilMs)
+        }
     }
 
     /** The city is somewhere else now: what failed for the old place says nothing about this one. */

@@ -8,6 +8,7 @@ import android.graphics.Path
 import android.graphics.Typeface
 import android.util.LruCache
 import androidx.core.content.res.ResourcesCompat
+import com.sparkweather.core.data.ShownLanguage
 import com.sparkweather.core.data.MapTileSource
 import com.sparkweather.core.data.TileFeature
 import com.sparkweather.core.data.TileLayer
@@ -19,7 +20,6 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
-import java.util.Locale
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
@@ -119,7 +119,7 @@ internal class BasemapTiles(private val source: MapTileSource, private val scope
     private val loading = HashMap<TileKey, Deferred<BasemapTile?>>()
     private var cachedLanguage = currentLanguage()
 
-    private fun currentLanguage(): String = Locale.getDefault().language.ifBlank { "en" }
+    private fun currentLanguage(): String = ShownLanguage.locale.language
 
     private fun syncLanguage(): String {
         val language = currentLanguage()
@@ -186,7 +186,7 @@ internal class LabelPainter(context: Context, density: Float) {
 
     private fun paint(place: MapPlace, isBig: Boolean): LabelArt {
         val isArea = place.kind == PlaceKind.STATE || place.kind == PlaceKind.COUNTRY
-        val display = if (isArea) place.name.uppercase(Locale.getDefault()) else place.name
+        val display = if (isArea) place.name.uppercase(ShownLanguage.locale) else place.name
         // Silkscreen has Latin only; fall back to DotGothic16 when a label uses characters it lacks
         val useCaps = isArea && hasAllCapsGlyphs(display)
         val paint = Paint().apply {

@@ -27,11 +27,15 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT)
         )
         super.onCreate(savedInstanceState)
+        tellShownLanguage()
         // A restored activity or a relaunch from Recents must not jump back to the widget's city.
         if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
             launchCityId = intent.getStringExtra(EXTRA_LOCATION_ID)
         }
-        lifecycleScope.launch { start = StartState.load(applicationContext) }
+        lifecycleScope.launch {
+            RequestHold.restore(applicationContext)
+            start = StartState.load(applicationContext)
+        }
         val firstFrame = FirstFrame(window.decorView)
         setContent {
             start?.let {

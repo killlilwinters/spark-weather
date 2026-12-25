@@ -4,6 +4,8 @@
     <!-- =================================================================== -->
     <!-- Common, dates and time                                              -->
     <!-- =================================================================== -->
+    <!-- The language of this file, for dates and for names of places. Not a text -->
+    <string name="language_tag" translatable="true">uk</string>
     <string name="today">Сьогодні</string>
     <string name="yesterday">Учора</string>
     <string name="tomorrow">Завтра</string>
@@ -412,12 +414,12 @@
     <string name="settings_preview_title">Перегляд</string>
     <string name="settings_preview_caption">Скло на тлі неба</string>
     <string name="settings_glass_opacity">Щільність скла</string>
-    <string name="settings_percent_spoken">%1$d відсотків</string>
+    <string name="settings_percent_spoken">%1$d%%</string>
     <string name="settings_opacity_clear">Прозоре</string>
     <string name="settings_opacity_frosted">Матове</string>
     <string name="settings_reduce_transparency_note">Увімкнено зменшення прозорості, тому скло непрозоре.</string>
     <string name="settings_pixel_size">Розмір пікселів</string>
-    <string name="settings_pixel_scale_spoken">%1$s разів</string>
+    <string name="settings_pixel_scale_spoken">×%1$s</string>
     <string name="settings_pixel_fine">Дрібні</string>
     <string name="settings_pixel_bold">Великі</string>
     <string name="settings_reset">Скинути налаштування</string>

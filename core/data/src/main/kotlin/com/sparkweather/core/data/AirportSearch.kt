@@ -83,7 +83,7 @@ internal class AirportIndex(lines: Sequence<String>) {
     )
 
     private fun countryName(code: String): String = runCatching {
-        Locale.Builder().setRegion(code).build().getDisplayCountry(Locale.getDefault())
+        Locale.Builder().setRegion(code).build().getDisplayCountry(ShownLanguage.locale)
     }.getOrDefault(code)
 
     companion object {

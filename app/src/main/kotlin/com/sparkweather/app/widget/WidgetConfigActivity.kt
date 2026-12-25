@@ -27,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
+import com.sparkweather.app.tellShownLanguage
 import com.sparkweather.app.CityCardHeight
 import com.sparkweather.app.CityCardSummaryContent
 import com.sparkweather.app.R
@@ -51,6 +52,7 @@ class WidgetConfigActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
         super.onCreate(savedInstanceState)
+        tellShownLanguage()
         val widgetId = intent.getIntExtra(
             AppWidgetManager.EXTRA_APPWIDGET_ID,
             AppWidgetManager.INVALID_APPWIDGET_ID

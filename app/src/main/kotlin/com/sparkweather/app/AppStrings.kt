@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import com.sparkweather.core.data.ShownLanguage
 import java.util.Locale
 
 /**
@@ -22,8 +23,8 @@ internal interface AppStrings {
 }
 
 internal class ContextStrings(private val context: Context) : AppStrings {
-    override val locale: Locale
-        get() = context.resources.configuration.locales[0] ?: Locale.getDefault()
+    // That of the texts and not of the phone, or a phone in a third language would mix the two
+    override val locale: Locale = Locale.forLanguageTag(context.getString(R.string.language_tag))
 
     override fun get(@StringRes id: Int): String = context.getString(id)
 
@@ -31,6 +32,11 @@ internal class ContextStrings(private val context: Context) : AppStrings {
 
     override fun plural(@PluralsRes id: Int, quantity: Int, vararg args: Any): String =
         context.resources.getQuantityString(id, quantity, *args)
+}
+
+/** Call before anything asks for the name of a place. */
+internal fun Context.tellShownLanguage() {
+    ShownLanguage.locale = ContextStrings(this).locale
 }
 
 @Composable

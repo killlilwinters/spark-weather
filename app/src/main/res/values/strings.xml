@@ -4,6 +4,8 @@
     <!-- =================================================================== -->
     <!-- Common, dates and time                                              -->
     <!-- =================================================================== -->
+    <!-- The language of this file, for dates and for names of places. Not a text -->
+    <string name="language_tag" translatable="true">en</string>
     <string name="today">Today</string>
     <string name="yesterday">Yesterday</string>
     <string name="tomorrow">Tomorrow</string>

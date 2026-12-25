@@ -109,6 +109,32 @@ class RefreshPolicyTest {
     }
 
     @Test
+    fun aRefusalOutlivesTheApp() {
+        var saved = 0L
+        val first = RefreshGate()
+        first.resume(0L, now) { saved = it }
+        first.failed(place.id, refusal, now)
+        assertEquals(now + MINUTE, saved)
+
+        val second = RefreshGate()
+        second.resume(saved, now + 1000L) { saved = it }
+        assertEquals(MINUTE - 1000L, second.millisUntilRefresh(place, null, now + 1000L))
+        second.succeeded(place.id)
+        assertEquals(0L, saved)
+        // Without a connection the next start may ask at once
+        second.failed(place.id, offline, now)
+        assertEquals(0L, saved)
+
+        // Over, or from a clock that has been set back since
+        val third = RefreshGate()
+        third.resume(now - 1L, now) {}
+        assertEquals(0L, third.millisUntilRefresh(place, null, now))
+        val fourth = RefreshGate()
+        fourth.resume(now + 72 * 60 * MINUTE, now) {}
+        assertEquals(0L, fourth.millisUntilRefresh(place, null, now))
+    }
+
+    @Test
     fun aFailureOfOneCitysOwnHoldsOnlyThatCity() {
         val gate = RefreshGate()
         gate.failed(place.id, OpenMeteoHttpException(400, "bad place"), now)
