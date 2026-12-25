@@ -69,19 +69,23 @@ internal class TestAppStrings private constructor(
 
         internal class ParsedResources(
             val strings: Map<String, String>,
-            val plurals: Map<String, Map<String, String>>
+            val plurals: Map<String, Map<String, String>>,
+            val unformattedStrings: Set<String> = emptySet()
         )
 
         internal fun parseStringsXml(file: File): ParsedResources {
             val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
             doc.documentElement.normalize()
             val strings = LinkedHashMap<String, String>()
+            val unformatted = HashSet<String>()
             val plurals = LinkedHashMap<String, Map<String, String>>()
 
             val stringNodes = doc.getElementsByTagName("string")
             for (i in 0 until stringNodes.length) {
                 val el = stringNodes.item(i) as Element
-                strings[el.getAttribute("name")] = unescapeAndroidString(el.textContent)
+                val name = el.getAttribute("name")
+                strings[name] = unescapeAndroidString(el.textContent)
+                if (el.getAttribute("formatted") == "false") unformatted += name
             }
 
             val pluralNodes = doc.getElementsByTagName("plurals")
@@ -95,7 +99,7 @@ internal class TestAppStrings private constructor(
                 }
                 plurals[el.getAttribute("name")] = items
             }
-            return ParsedResources(strings, plurals)
+            return ParsedResources(strings, plurals, unformatted)
         }
 
         private fun unescapeAndroidString(raw: String): String =
