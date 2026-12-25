@@ -233,6 +233,8 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 adb shell cmd package compile -m speed -f com.sparkweather.app
 ```
 
+The APK for GitHub is built with `./gradlew :app:assembleRelease -PreleaseKey=<properties file>`: signed with the release key, which never enters the repository, and without the Display Lab. Raise `versionCode` each time. It cannot go over a build signed with a debug key.
+
 Releases go through R8, which shrinks and optimises but renames nothing (`app/proguard-rules.pro`). Code that is found by its name at run time needs a rule there, and a look at the release build.
 
 The build and test command must finish with no Kotlin warnings and all tests passing. `LiveEndpointsTest` is skipped unless `LIVE_OPEN_METEO` is set, as it uses real quota.

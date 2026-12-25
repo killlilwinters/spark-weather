@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -15,10 +17,22 @@ android {
         applicationId = "com.sparkweather.app"
         minSdk = 33
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.2.0-phase2"
+        versionCode = 3
+        versionName = "1.0.0"
         // Not a test suite: reports HDR on a real display, see HdrCheck
         testInstrumentationRunner = "com.sparkweather.app.HdrCheck"
+    }
+
+    // The key of the published app lies outside the repository: -PreleaseKey=<path of a properties file>
+    // with storeFile, storePassword, keyAlias and keyPassword
+    val releaseKey = providers.gradleProperty("releaseKey").orNull?.let { path ->
+        val key = Properties().apply { file(path).inputStream().use { load(it) } }
+        signingConfigs.create("release") {
+            storeFile = file(key.getProperty("storeFile"))
+            storePassword = key.getProperty("storePassword")
+            keyAlias = key.getProperty("keyAlias")
+            keyPassword = key.getProperty("keyPassword")
+        }
     }
 
     buildTypes {
@@ -33,8 +47,8 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // A build for one's own phone, installable as it comes. Real releases are signed elsewhere
-            if (labInRelease) signingConfig = signingConfigs.getByName("debug")
+            // A build for one's own phone, installable as it comes, is signed with the debug key
+            signingConfig = if (labInRelease) signingConfigs.getByName("debug") else releaseKey
             buildConfigField("boolean", "HAS_DISPLAY_LAB", "$labInRelease")
         }
     }
