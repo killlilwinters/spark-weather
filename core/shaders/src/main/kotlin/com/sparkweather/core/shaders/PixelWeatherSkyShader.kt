@@ -43,7 +43,6 @@ uniform float uTime;
 uniform float uSolarElev;
 uniform float uCloudCover;
 uniform float uPrecip;
-uniform float uWindSpeed;
 uniform float uIsSnow;
 uniform float uIsStorm;
 uniform float uIsFog;
@@ -165,7 +164,6 @@ float rainStreak(
     float speed,
     float2 scale,
     float density,
-    float slant,
     float minLen,
     float maxLen,
     float layerSeed
@@ -196,7 +194,6 @@ float rainStreak(
 
     // From here to the tip on the screen, and how far back along the streak that is
     float2 tip = float2(xTarget, segEnd) * scale - float2(p.x - colId * scale.x, yFlow - rowId * scale.y);
-    tip.x -= slant * tip.y;
     bool isSteep = abs(dir.y) >= abs(dir.x);
     float back = isSteep ? tip.y / dir.y : tip.x / dir.x;
     float2 off = abs(tip - back * dir);
@@ -217,18 +214,17 @@ float rainLayer(
     float speed,
     float2 scale,
     float density,
-    float slant,
     float minLen,
     float maxLen,
     float layerSeed
 ) {
-    float2 p = float2(at.x + at.y * slant - speed * uRainFlow.z, at.y);
-    float2 dir = float2(uRainLean.x - slant, uRainLean.y);
+    float2 p = float2(at.x - speed * uRainFlow.z, at.y);
+    float2 dir = uRainLean;
     float colId = floor(p.x / scale.x);
-    float hit = rainStreak(p, colId, dir, speed, scale, density, slant, minLen, maxLen, layerSeed);
+    float hit = rainStreak(p, colId, dir, speed, scale, density, minLen, maxLen, layerSeed);
     // A leaning streak reaches back into the next column, never further
     if (uRainLean.x != 0.0) {
-        hit = max(hit, rainStreak(p, colId + sign(uRainLean.x), dir, speed, scale, density, slant, minLen, maxLen, layerSeed));
+        hit = max(hit, rainStreak(p, colId + sign(uRainLean.x), dir, speed, scale, density, minLen, maxLen, layerSeed));
     }
     return hit;
 }
@@ -405,9 +401,8 @@ half4 main(float2 fragCoord) {
 
     // 8. Fast, sparse far-distance rain mist (foreground rain is PixelPrecipitationOverlay)
     if (uPrecip > 0.04 && uIsSnow < 0.5) {
-        float slant = 0.16 + 0.10 * uWindSpeed;
-        float rFar = rainLayer(fallAt, 0.85, float2(46.0, 120.0), 0.14 * uPrecip, slant,        0.18, 0.34, 1.0);
-        float rMid = rainLayer(fallAt, 1.10, float2(58.0, 148.0), 0.15 * uPrecip, slant * 1.04, 0.22, 0.40, 2.0);
+        float rFar = rainLayer(fallAt, 0.85, float2(46.0, 120.0), 0.14 * uPrecip, 0.18, 0.34, 1.0);
+        float rMid = rainLayer(fallAt, 1.10, float2(58.0, 148.0), 0.15 * uPrecip, 0.22, 0.40, 2.0);
         float3 rainTint = float3(0.86, 0.93, 0.98);
         col = mix(col, rainTint, clamp(rFar * 0.15 + rMid * 0.26, 0.0, 0.26));
     }
@@ -496,7 +491,7 @@ internal class SkyFlow {
     var rainTogether = 0f
         private set
 
-    /** What it came across the slanted columns, to the right. */
+    /** What it came across the columns, to the right. */
     var rainAcross = 0f
         private set
 
@@ -548,7 +543,7 @@ internal class SkyFlow {
             val alone = 1f - SkyMath.smoothstep(LEANS_FROM, LEANS_TO, abs(rainX))
             rainDown += dt * rainSpeed * rainY * alone
             rainTogether += dt * rainSpeed * rainY * (1f - alone)
-            rainAcross += dt * rainSpeed * (rainX - rainSlant(wind) * (1f - rainY))
+            rainAcross += dt * rainSpeed * rainX
             snowDown += dt * snowY * along
             snowAcross += dt * snowX * along
             snowWind += dt * snowWindSpeed
@@ -566,9 +561,6 @@ internal class SkyFlow {
 
         /** How many times a second far rain gets from the back of the picture to the glass, straight on. */
         private const val RAIN_ARRIVES_PER_S = 1.1f
-
-        /** How far the wind carries upright rain to the left for each step down, near and far alike. */
-        fun rainSlant(wind: Float): Float = 0.16f + 0.10f * wind
     }
 }
 
@@ -742,7 +734,6 @@ class WeatherSkyShaderHolder(
         shader.setFloatUniform("uSolarElev", frame.solarElevationDeg)
         shader.setFloatUniform("uCloudCover", frame.cloudCover)
         shader.setFloatUniform("uPrecip", frame.precip)
-        shader.setFloatUniform("uWindSpeed", frame.wind)
         shader.setFloatUniform("uIsSnow", frame.snow)
         shader.setFloatUniform("uIsStorm", frame.storm)
         shader.setFloatUniform("uIsFog", frame.fog)

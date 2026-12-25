@@ -17,7 +17,7 @@ class SkyFlowTest {
     /** Where a drop of a middling column has come on the screen, as the shader places it. */
     private fun rain(): Pair<Float, Float> {
         val down = flow.rainDown + flow.rainTogether
-        return flow.rainAcross - SkyFlow.rainSlant(wind) * down to down
+        return flow.rainAcross to down
     }
 
     private fun advance(t: Float, lean: Float) =
@@ -42,7 +42,7 @@ class SkyFlowTest {
             for (i in 1..50) advance(100f + i * 0.01f, a)
             val to = rain()
             val slope = (to.first - from.first) / (to.second - from.second)
-            assertEquals((sin(a) - SkyFlow.rainSlant(wind)) / cos(a), slope, 0.02f)
+            assertEquals(sin(a) / cos(a), slope, 0.02f)
         }
     }
 

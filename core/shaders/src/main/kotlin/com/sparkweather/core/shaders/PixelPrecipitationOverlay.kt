@@ -321,13 +321,11 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
     private var hits: GlassHits? = null
     private var collidableCards = 0
 
-    // Rain: (x, y) is the streak head. Speed, length and slope (dx/dy, the wind's part) are those of
-    // upright rain; what the lean makes of them is worked out as they are used.
+    // Rain: (x, y) is the streak head. Speed and length are those of upright rain; what the lean makes of them is worked out as they are used.
     private val rainLive = BooleanArray(RAIN_CAPACITY)
     private val rainX = FloatArray(RAIN_CAPACITY)
     private val rainY = FloatArray(RAIN_CAPACITY)
     private val rainVy = FloatArray(RAIN_CAPACITY)
-    private val rainSlope = FloatArray(RAIN_CAPACITY)
     private val rainLen = FloatArray(RAIN_CAPACITY)
     private val rainAlpha = FloatArray(RAIN_CAPACITY)
     private val rainWait = FloatArray(RAIN_CAPACITY)
@@ -503,12 +501,9 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
     // ------------------------------------------------------------------------------------ Rain
 
     private fun stepRain(dt: Float, raining: Boolean, precip: Float): Boolean {
-        // Same leftward slant as the far rain in WEATHER_SKY_AGSL so both depths agree on wind.
-        val slant = SkyFlow.rainSlant(wind)
-        val spread = slant * h
         // Leaning, drops come in over two edges and leave by the others, so none is ever beside the screen
         val target = if (raining) {
-            ((40f + 70f * precip) * (if (rainLeanX == 0f) 1f + spread / w else 1f)).toInt().coerceAtMost(RAIN_CAPACITY)
+            (40f + 70f * precip).toInt().coerceAtMost(RAIN_CAPACITY)
         } else {
             0
         }
@@ -516,7 +511,7 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
         for (i in 0 until RAIN_CAPACITY) {
             if (!rainLive[i]) {
                 if (i >= target) continue
-                spawnRain(i, slant, spread)
+                spawnRain(i)
                 rainWait[i] = rng.next() * RAIN_TRANSIT_FAR_S
             }
             any = true
@@ -531,14 +526,14 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
                 rainZ[i] -= rainVy[i] * towards * dt / h
                 if (rainZ[i] <= 0f) {
                     if (rainStopY[i].isNaN() && isOnScreen(rainX[i], rainY[i])) hits?.rain(rainX[i], rainY[i])
-                    if (i < target) spawnRain(i, slant, spread) else rainLive[i] = false
+                    if (i < target) spawnRain(i) else rainLive[i] = false
                     continue
                 }
             }
 
             val prevY = rainY[i]
             val dy = rainVy[i] * rainLeanY * along * dt
-            val slope = rainSlopeNow(i)
+            val slope = rainSlope()
             val nextY = prevY + dy
             if (rainStopY[i].isNaN()) {
                 val hit = findRainHit(i, prevY, nextY)
@@ -556,7 +551,7 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
             val stop = if (rainStopY[i].isNaN()) h else rainStopY[i]
             val height = streakHeight(i)
             if (nextY - height > stop || isPastSide(rainX[i] - height * slope, slope)) {
-                if (i < target) spawnRain(i, slant, spread) else rainLive[i] = false
+                if (i < target) spawnRain(i) else rainLive[i] = false
             }
         }
         return any
@@ -589,8 +584,8 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
      */
     private fun entersFromBehind(): Boolean = towards > 0f && rng.next() * (towards + along) < towards
 
-    /** dx/dy of a drop right now: gravity where the phone leans, and the wind on top of it. */
-    private fun rainSlopeNow(i: Int): Float = (rainLeanX + rainSlope[i]) / rainLeanY
+    /** dx/dy of the drops: gravity where the phone leans, and nothing else. Upright, rain falls straight down. */
+    private fun rainSlope(): Float = rainLeanX / rainLeanY
 
     /** True if the end of a leaning streak at [tailX] has left the screen on the side it falls to. */
     private fun isPastSide(tailX: Float, slope: Float): Boolean =
@@ -600,12 +595,11 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
      * Where a drop comes in when the phone leans: anywhere along the top or the side the rain comes
      * from, as often as rain crosses each. From the top alone it would leave a corner dry.
      */
-    private fun enterLeaning(i: Int, slant: Float) {
-        val across = rainLeanX - slant
-        val throughSide = h * abs(across)
+    private fun enterLeaning(i: Int) {
+        val throughSide = h * abs(rainLeanX)
         val throughBoth = throughSide + w * rainLeanY
         if (rng.next() * throughBoth < throughSide) {
-            rainX[i] = if (across < 0f) w else 0f
+            rainX[i] = if (rainLeanX < 0f) w else 0f
             rainY[i] = rng.next() * h
         } else {
             rainX[i] = rng.next() * w
@@ -614,7 +608,7 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
         rainWait[i] *= w / throughBoth
     }
 
-    private fun spawnRain(i: Int, slant: Float, spread: Float) {
+    private fun spawnRain(i: Int) {
         val r = rng.next()
         val depth = r * sqrt(r)
         val transit = (lerp(RAIN_TRANSIT_FAR_S, RAIN_TRANSIT_NEAR_S, depth) * rng.range(0.90f, 1.10f))
@@ -622,16 +616,15 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
         val vy = h / transit
         rainLive[i] = true
         rainVy[i] = vy
-        rainSlope[i] = -slant * rng.range(0.93f, 1.07f)
         rainLen[i] = vy * rng.range(0.014f, 0.026f)
         rainAlpha[i] = lerp(0.20f, 0.50f, depth) * rng.range(0.75f, 1.25f)
-        rainX[i] = rng.next() * (w + spread)
+        rainX[i] = rng.next() * w
         rainY[i] = 0f
         rainWait[i] = rng.next() * 0.34f
         rainSkip[i] = pickSkip()
         rainStopY[i] = Float.NaN
         rainZ[i] = depthOfSlot(i)
-        if (rainLeanX != 0f) enterLeaning(i, slant)
+        if (rainLeanX != 0f) enterLeaning(i)
         if (entersFromBehind()) {
             rainX[i] = rng.next() * w
             rainY[i] = rng.next() * h
@@ -647,7 +640,7 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
             val card = cards[c]
             val top = card.top
             if (!card.bounds.collidesWithWeather || !card.topVisible || top <= prevY || top > nextY || top >= hitTop) continue
-            if (!card.canLandAt(rainX[i] + (top - prevY) * rainSlopeNow(i))) continue
+            if (!card.canLandAt(rainX[i] + (top - prevY) * rainSlope())) continue
             hit = c
             hitTop = top
         }
@@ -661,7 +654,7 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
     private fun drawRain(out: PixelQuadBatch) {
         for (i in 0 until RAIN_CAPACITY) {
             if (!rainLive[i] || rainWait[i] > 0f) continue
-            val slope = rainSlopeNow(i)
+            val slope = rainSlope()
             val height = streakHeight(i)
             if (abs(slope) <= 1f) drawSteepStreak(out, i, slope, height) else drawShallowStreak(out, i, slope, height)
         }
@@ -741,7 +734,7 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
             splashCard[s] = cardIndex
             splashX[s] = localX
             splashY[s] = 0f
-            splashVx[s] = (side * rng.range(45f, 190f) - 34f * wind) * unit
+            splashVx[s] = side * rng.range(45f, 190f) * unit
             splashVy[s] = -rng.range(SPLASH_VY_MIN, SPLASH_VY_MAX) * unit
             splashAge[s] = 0f
             splashLife[s] = rng.range(SPLASH_LIFE_MIN_S, SPLASH_LIFE_MAX_S)

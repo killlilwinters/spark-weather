@@ -89,6 +89,34 @@ class PrecipitationSimulationTest {
         assertEquals(0, frame(0f, isSnow = true))
     }
 
+    /** Every streak of upright rain is one straight column of cells, however strong the wind. */
+    @Test
+    fun uprightRainFallsStraightDown() {
+        val sim = PrecipitationSimulation(WeatherCardBoundsRegistry())
+        for (f in 1..300) {
+            sim.step(
+                frameNanos = f * 16_666_667L, precip = 1f, isSnow = false, windSpeed = 1.5f,
+                rightPageFrom = 2f, snowsOnLeft = false, snowsOnRight = false,
+                viewportW = 1080f, viewportH = 2160f, pixelSizePx = 4f, density = 2.75f, rootX = 0f, rootY = 0f
+            )
+        }
+        fun columns(): Set<Float> {
+            batch.begin(null)
+            sim.draw(batch)
+            return (0 until batch.quadCount).map { batch.verts[it * 8] }.toSet()
+        }
+        val before = columns()
+        sim.step(
+            frameNanos = 301 * 16_666_667L, precip = 1f, isSnow = false, windSpeed = 1.5f,
+            rightPageFrom = 2f, snowsOnLeft = false, snowsOnRight = false,
+            viewportW = 1080f, viewportH = 2160f, pixelSizePx = 4f, density = 2.75f, rootX = 0f, rootY = 0f
+        )
+        val after = columns()
+        assertTrue(before.size > 20)
+        // Only a drop that has just come in is in a new column
+        assertTrue("${(after - before).size} of ${after.size}", (after - before).size <= after.size / 10)
+    }
+
     /** Cells drawn over ten seconds in each ninth of the screen, row by row, for a phone at [degrees]. */
     private fun spread(degrees: Float, isSnow: Boolean): FloatArray {
         val a = Math.toRadians(degrees.toDouble()).toFloat()
