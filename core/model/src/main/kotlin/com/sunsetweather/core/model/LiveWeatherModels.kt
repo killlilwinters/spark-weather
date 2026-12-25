@@ -126,7 +126,9 @@ data class WeatherSnapshot(
     val astronomy: AstronomyInfo,
     val airQuality: AirQualityInfo?,
     val hourly: List<HourlyForecastItem>,
-    val daily: List<DailyForecastItem>
+    val daily: List<DailyForecastItem>,
+    /** Today's and tomorrow's. */
+    val sunEvents: List<SunEvent> = emptyList()
 ) {
     fun toSceneState(lightningFlash: Float = 0f): WeatherSceneState = WeatherSceneState(
         condition = current.condition,

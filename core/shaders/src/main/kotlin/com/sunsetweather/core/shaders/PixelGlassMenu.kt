@@ -164,7 +164,7 @@ fun PixelGlassMenuStage(
                     setFloatUniform("uStage", stage.width.toFloat(), stage.height.toFloat())
                     setFloatUniform("uDensity", density)
                     setFloatUniform("uPixelSize", pixelSizePx)
-                    val hasButton = frame.buttonPresence > 0f
+                    val hasButton = frame.button.width > 0f
                     setFloatUniform("uButtonCenter", frame.button.center.x, frame.button.center.y)
                     setFloatUniform(
                         "uButtonHalf",
@@ -185,7 +185,7 @@ fun PixelGlassMenuStage(
                     setFloatUniform("uRowBlur", frame.rowBlur)
                     setFloatUniform("uWarp", if (isSolid) 0f else frame.warp)
                     setFloatUniform("uGlyphSize", now.button.width, now.button.height)
-                    setFloatUniform("uGlyph", ((frame.buttonPresence - 0.25f) / 0.6f).coerceIn(0f, 1f))
+                    setFloatUniform("uGlyph", frame.glyph)
                     setFloatUniform("uTouch", finger.x, finger.y)
                     setFloatUniform("uGlow", GlassPanelStyle.Glow * touch.glow)
                     setFloatUniform("uShineMost", GlassGlow.ICON_FILL)

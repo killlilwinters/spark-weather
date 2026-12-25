@@ -1,6 +1,7 @@
 package com.sunsetweather.core.model
 
 import kotlinx.serialization.Serializable
+import kotlin.math.abs
 
 @Serializable
 enum class WeatherCondition(
@@ -192,7 +193,31 @@ data class HourlyForecastItem(
     val windMs: Int,
     val gustMs: Int,
     val windDirDeg: Float,
-    val icon: HourlyIconKind
+    val icon: HourlyIconKind,
+    /** Start of the hour; 0 when not known, as in samples and forecasts stored by older versions. */
+    val epochSec: Long = 0L,
+    val precipMm: Float = 0f,
+    val isSnow: Boolean = false,
+    /** Unrounded, for the chart. Null in forecasts stored by older versions. */
+    val windExactMs: Float? = null,
+    val gustExactMs: Float? = null
+)
+
+/** Sunrise or sunset, to be set among the hours. */
+@Serializable
+data class SunEvent(val epochSec: Long, val isSunrise: Boolean)
+
+/** One day hour by hour, for the small charts of the 10-day card. Lists run from midnight. */
+@Serializable
+data class DayHours(
+    val windMs: List<Float> = emptyList(),
+    val gustMs: List<Float> = emptyList(),
+    /** Twelve sums over two hours each. */
+    val precipMm: List<Float> = emptyList(),
+    /** For each of the twelve: whether any of it falls as snow. */
+    val isSnow: List<Boolean> = emptyList(),
+    /** For each of the twelve: whether its middle is in daylight. */
+    val isDay: List<Boolean> = emptyList()
 )
 
 @Serializable
@@ -206,11 +231,44 @@ data class DailyForecastItem(
     val windMinMs: Int,
     val windMaxMs: Int,
     val icon: HourlyIconKind,
-    val isSnow: Boolean = false
+    val isSnow: Boolean = false,
+    /** [precipMm] before rounding, so that a trace is not called dry. */
+    val precipExactMm: Float? = null,
+    val hours: DayHours = DayHours()
 )
 
 object SampleWeatherData {
-    fun hourlyFor(condition: WeatherCondition): List<HourlyForecastItem> = when (condition) {
+    fun hourlyFor(condition: WeatherCondition): List<HourlyForecastItem> =
+        hours(condition).map { it.copy(precipMm = sampleRate(it.intensityLabel), isSnow = condition.isSnow) }
+
+    fun dailyFor(condition: WeatherCondition): List<DailyForecastItem> =
+        days(condition).map { it.copy(hours = sampleHours(it)) }
+
+    /** A rate in mm/h that the label stands for. */
+    private fun sampleRate(label: String): Float = when (label) {
+        "Heavy" -> 9f
+        "Mod." -> 4f
+        "Light" -> 1f
+        "Flurry" -> 0.3f
+        else -> 0f
+    }
+
+    /** Wind that rises to its highest in the afternoon, and the day's rain between noon and ten. */
+    private fun sampleHours(day: DailyForecastItem): DayHours {
+        val wind = List(24) { hour ->
+            val rise = 1f - abs(hour - 15) / 15f
+            day.windMinMs + (day.windMaxMs - day.windMinMs) * rise.coerceIn(0f, 1f)
+        }
+        return DayHours(
+            windMs = wind,
+            gustMs = wind.map { it * 1.6f },
+            precipMm = List(12) { bin -> if (bin in 6..10) day.precipMm / 5f else 0f },
+            isSnow = List(12) { day.isSnow },
+            isDay = List(12) { it in 4..8 }
+        )
+    }
+
+    private fun hours(condition: WeatherCondition): List<HourlyForecastItem> = when (condition) {
         WeatherCondition.HEAVY_RAIN, WeatherCondition.THUNDERSTORM -> listOf(
             HourlyForecastItem("Now", 14, 85, "Heavy", 6, 11, 215f, HourlyIconKind.HEAVY_RAIN),
             HourlyForecastItem("4PM", 13, 80, "Heavy", 6, 12, 220f, HourlyIconKind.HEAVY_RAIN),
@@ -245,7 +303,7 @@ object SampleWeatherData {
         )
     }
 
-    fun dailyFor(condition: WeatherCondition): List<DailyForecastItem> = when (condition) {
+    private fun days(condition: WeatherCondition): List<DailyForecastItem> = when (condition) {
         WeatherCondition.HEAVY_RAIN, WeatherCondition.THUNDERSTORM -> listOf(
             DailyForecastItem("Today", 85, 1, 0.35f, 10, 15, 4, 7, HourlyIconKind.HEAVY_RAIN),
             DailyForecastItem("Sat", 50, 4, 0.55f, 9, 14, 3, 6, HourlyIconKind.MOD_RAIN),

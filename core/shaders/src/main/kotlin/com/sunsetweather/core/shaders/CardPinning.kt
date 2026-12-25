@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -95,6 +96,13 @@ class CardPinState internal constructor(private val line: CardPinLine?) {
 }
 
 internal val LocalCardPin = staticCompositionLocalOf<CardPinState?> { null }
+
+/** Whether the card this is in has begun to slide under the page's header. */
+@Composable
+fun rememberIsCardPinned(): State<Boolean> {
+    val pin = LocalCardPin.current
+    return remember(pin) { derivedStateOf { pin != null && pin.cut > 0f } }
+}
 
 /** The card's vertical padding above and below its header, taken together. */
 private val HeaderPadding = 32.dp

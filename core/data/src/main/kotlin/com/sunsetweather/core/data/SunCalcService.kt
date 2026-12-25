@@ -1,6 +1,7 @@
 package com.sunsetweather.core.data
 
 import com.sunsetweather.core.model.AstronomyInfo
+import com.sunsetweather.core.model.SunEvent
 import org.shredzone.commons.suncalc.MoonIllumination
 import org.shredzone.commons.suncalc.SunPosition
 import org.shredzone.commons.suncalc.SunTimes
@@ -11,6 +12,28 @@ import kotlin.math.roundToInt
 
 class SunCalcService {
     private val timeFmt = DateTimeFormatter.ofPattern("HH:mm")
+
+    /** Sunrises and sunsets of today and tomorrow at the place, in order; none in polar day or night. */
+    fun sunEvents(
+        latitude: Double,
+        longitude: Double,
+        timezoneId: String,
+        at: Instant = Instant.now()
+    ): List<SunEvent> {
+        val zone = runCatching { ZoneId.of(timezoneId) }.getOrElse { ZoneId.systemDefault() }
+        val today = at.atZone(zone).toLocalDate()
+        return (0L..1L).flatMap { offset ->
+            val date = today.plusDays(offset)
+            val times = SunTimes.compute().at(latitude, longitude).on(date).timezone(zone).execute()
+            // The library looks on to the next days when the sun does not rise or set on this one
+            listOfNotNull(
+                times.rise?.takeIf { it.withZoneSameInstant(zone).toLocalDate() == date }
+                    ?.let { SunEvent(it.toEpochSecond(), isSunrise = true) },
+                times.set?.takeIf { it.withZoneSameInstant(zone).toLocalDate() == date }
+                    ?.let { SunEvent(it.toEpochSecond(), isSunrise = false) }
+            )
+        }.sortedBy { it.epochSec }
+    }
 
     fun compute(
         latitude: Double,

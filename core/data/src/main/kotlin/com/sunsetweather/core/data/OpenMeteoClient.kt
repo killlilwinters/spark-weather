@@ -4,6 +4,7 @@ import com.sunsetweather.core.model.AirQualityInfo
 import com.sunsetweather.core.model.AstronomyInfo
 import com.sunsetweather.core.model.CurrentWeatherMetrics
 import com.sunsetweather.core.model.DailyForecastItem
+import com.sunsetweather.core.model.DayHours
 import com.sunsetweather.core.model.GeocodingResult
 import com.sunsetweather.core.model.HourlyForecastItem
 import com.sunsetweather.core.model.SavedLocation
@@ -162,6 +163,7 @@ class OpenMeteoClient(
             sunIsRising = astronomy.solarAzimuthDeg < 180f
         )
 
+        val zone = zoneOrUtc(forecast.timezone?.ifBlank { null } ?: location.timezoneId)
         val hourlyItems = ArrayList<HourlyForecastItem>(24)
         val endIdx = minOf(startIdx + 24, hourlyDto.time.size)
         for (i in startIdx until endIdx) {
@@ -185,7 +187,13 @@ class OpenMeteoClient(
                     windMs = hWind.roundToInt(),
                     gustMs = hGust.roundToInt(),
                     windDirDeg = hDir,
-                    icon = if (isNow) mappedCur.icon else mapped.icon
+                    icon = if (isNow) mappedCur.icon else mapped.icon,
+                    epochSec = runCatching { LocalDateTime.parse(hourlyDto.time[i]).atZone(zone).toEpochSecond() }
+                        .getOrDefault(0L),
+                    precipMm = hPrecip,
+                    isSnow = hourlyDto.snowfall.getOrElse(i) { 0f } > 0f,
+                    windExactMs = hWind,
+                    gustExactMs = hGust
                 )
             )
         }
@@ -197,6 +205,8 @@ class OpenMeteoClient(
             val dPrecipMm = dailyDto.precipSum.getOrElse(i) { 0f }
             val dChance = dailyDto.precipProbMax.getOrElse(i) { 0 }
             val mapped = WmoCodeMapper.map(dCode, isDay = true, precipMmHr = dPrecipMm / 6f)
+            val hours = dayHours(hourlyDto, dailyDto.time[i])
+            val windMax = dailyDto.windMax.getOrElse(i) { cur.windSpeed }
             val dayLabel = if (i == todayIdx) "Today" else formatDayLabel(dailyDto.time[i])
             dailyItems.add(
                 DailyForecastItem(
@@ -206,10 +216,12 @@ class OpenMeteoClient(
                     intensityFraction = (dPrecipMm / maxPrecipMm).coerceIn(0f, 1f),
                     lowC = dailyDto.tempMin.getOrElse(i) { cur.temperature }.roundToInt(),
                     highC = dailyDto.tempMax.getOrElse(i) { cur.temperature }.roundToInt(),
-                    windMinMs = (dailyDto.windMax.getOrElse(i) { cur.windSpeed } * 0.55f).roundToInt(),
-                    windMaxMs = dailyDto.windMax.getOrElse(i) { cur.windSpeed }.roundToInt(),
+                    windMinMs = (hours.windMs.minOrNull() ?: windMax).roundToInt(),
+                    windMaxMs = windMax.roundToInt(),
                     icon = mapped.icon,
-                    isSnow = mapped.condition.isSnow
+                    isSnow = mapped.condition.isSnow,
+                    precipExactMm = dPrecipMm,
+                    hours = hours
                 )
             )
         }
@@ -284,6 +296,20 @@ class OpenMeteoClient(
             airQuality = airQuality,
             hourly = hourlyItems,
             daily = dailyItems
+        )
+    }
+
+    /** The hours of [date], which are 24 except on the days the clocks change. */
+    private fun dayHours(h: OpenMeteoHourlyDto, date: String): DayHours {
+        val indices = h.time.indices.filter { h.time[it].startsWith(date) }
+        fun pair(bin: Int) = indices.filter { (h.time[it].substring(11, 13).toIntOrNull() ?: 0) / 2 == bin }
+        val bins = if (indices.isEmpty()) IntRange.EMPTY else 0 until 12
+        return DayHours(
+            windMs = indices.mapNotNull { h.windSpeed.getOrNull(it) },
+            gustMs = indices.mapNotNull { h.windGusts.getOrNull(it) },
+            precipMm = bins.map { bin -> pair(bin).sumOf { h.precipitation.getOrElse(it) { 0f }.toDouble() }.toFloat() },
+            isSnow = bins.map { bin -> pair(bin).any { h.snowfall.getOrElse(it) { 0f } > 0f } },
+            isDay = bins.map { bin -> pair(bin).lastOrNull()?.let { h.isDay.getOrNull(it) } == 1 }
         )
     }
 

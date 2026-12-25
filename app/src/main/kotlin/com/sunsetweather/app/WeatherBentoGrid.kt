@@ -68,7 +68,7 @@ internal fun WeatherBentoGrid(
 ) {
     fun Modifier.opens(metric: DetailMetric) = quietClickable { onOpenDetail(metric) }
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(CardGap)) {
         if (airQuality != null) {
             AirQualityBentoCard(
                 aqi = airQuality,
@@ -128,7 +128,7 @@ internal fun WeatherBentoGrid(
 private fun BentoRow(content: @Composable RowScope.() -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(CardGap),
         content = content
     )
 }
@@ -232,7 +232,7 @@ private fun UvIndexBentoCard(
             header = { BentoHeader(iconType = "uv", title = "UV INDEX") },
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp),
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             fillBody = true
         ) {
             Spacer(modifier = Modifier.height(6.dp))
@@ -288,7 +288,7 @@ private fun SunPathBentoCard(
             header = { BentoHeader(iconType = if (isDaylight) "sunset" else "sunrise", title = title) },
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp),
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             fillBody = true
         ) {
             Spacer(modifier = Modifier.height(6.dp))
@@ -368,7 +368,7 @@ private fun WindCompassBentoCard(
             header = { BentoHeader(iconType = "wind", title = "WIND") },
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp),
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             fillBody = true
         ) {
             Box(
@@ -464,7 +464,7 @@ private fun Precipitation24hBentoCard(
             header = { BentoHeader(iconType = "drop", title = "PRECIPITATION") },
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp),
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             fillBody = true
         ) {
             Spacer(modifier = Modifier.height(8.dp))
@@ -501,7 +501,7 @@ private fun FeelsLikeBentoCard(
             header = { BentoHeader(iconType = "thermo", title = "FEELS LIKE") },
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp),
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             fillBody = true
         ) {
             Spacer(modifier = Modifier.height(8.dp))
@@ -532,7 +532,7 @@ private fun HumidityBentoCard(
             header = { BentoHeader(iconType = "humidity", title = "HUMIDITY") },
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp),
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             fillBody = true
         ) {
             Spacer(modifier = Modifier.height(8.dp))
@@ -573,7 +573,7 @@ private fun VisibilityBentoCard(
             header = { BentoHeader(iconType = "visibility", title = "VISIBILITY") },
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp),
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             fillBody = true
         ) {
             Spacer(modifier = Modifier.height(8.dp))
@@ -601,7 +601,7 @@ private fun MoonPhaseBentoCard(
             header = { BentoHeader(iconType = "moon", title = astronomy.moonPhaseName.uppercase(Locale.ENGLISH)) },
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp),
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             fillBody = true
         ) {
             PixelMoon3D(
