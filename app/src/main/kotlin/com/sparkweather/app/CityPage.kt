@@ -127,7 +127,8 @@ internal fun CityPage(
                         sunEvents = sunEvents,
                         timezoneId = snapshot.location.timezoneId,
                         useFahrenheit = prefs.useFahrenheit,
-                        windUnit = prefs.windUnit
+                        windUnit = prefs.windUnit,
+                        isWhole = parts > CityPagePart.MORE_HOURS
                     )
                 }
                 if (parts > CityPagePart.DAYS) {
@@ -140,7 +141,8 @@ internal fun CityPage(
                         timezoneId = snapshot.location.timezoneId,
                         useFahrenheit = prefs.useFahrenheit,
                         windUnit = prefs.windUnit,
-                        units = units
+                        units = units,
+                        isWhole = parts > CityPagePart.MORE_DAYS
                     )
                 }
                 if (parts > CityPagePart.MAP) {

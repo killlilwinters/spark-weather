@@ -35,6 +35,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -45,6 +46,8 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -87,6 +90,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.Locale
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 private val CardPadding = 16.dp
@@ -144,9 +148,14 @@ internal fun HourlyForecastCard(
     sunEvents: List<SunEvent>,
     timezoneId: String,
     useFahrenheit: Boolean,
-    windUnit: WindUnit
+    windUnit: WindUnit,
+    /** False leaves out the hours beyond the card's edge, see [CityPagePart.HOURS]. Their room is there. */
+    isWhole: Boolean = true
 ) {
     val scroll = rememberScrollState()
+    val isScrolled by remember(scroll) { derivedStateOf { scroll.value > 0 } }
+    val windowWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+    val shownHours = if (isWhole || isScrolled) Int.MAX_VALUE else FirstPicture.hours(windowWidth.value)
     val zone = remember(timezoneId) { zoneOf(timezoneId) }
     val is24Hour = rememberIs24Hour()
     val items = remember(hours, zone, is24Hour) { if (is24Hour) hours.on24HourClock(zone) else hours }
@@ -175,10 +184,11 @@ internal fun HourlyForecastCard(
                         ForecastTab.CONDITIONS -> ConditionsStrip(
                             strip = remember(items, sunEvents, epochMinute) { stripOf(items, sunEvents, epochMinute * 60) },
                             zone = zone,
-                            useFahrenheit = useFahrenheit
+                            useFahrenheit = useFahrenheit,
+                            shown = shownHours
                         )
-                        ForecastTab.PRECIPITATION -> PrecipitationStrip(items)
-                        ForecastTab.WIND -> WindStrip(items, windUnit, epochMinute * 60)
+                        ForecastTab.PRECIPITATION -> PrecipitationStrip(items, shownHours)
+                        ForecastTab.WIND -> WindStrip(items, windUnit, epochMinute * 60, shownHours)
                     }
                 }
             }
@@ -283,10 +293,11 @@ private fun HourlyHeader(
 
 private val ForecastTab.shortTitle: String get() = title.substringBefore(" ·")
 
-/** The columns of one tab over [chart], which scrolls with them. */
+/** The columns of one tab over [chart], which scrolls with them. Only the first [shown] have content. */
 @Composable
 private fun HourStrip(
     count: Int,
+    shown: Int,
     chart: @Composable BoxScope.() -> Unit = {},
     column: @Composable BoxScope.(Int) -> Unit
 ) {
@@ -294,7 +305,7 @@ private fun HourStrip(
     Box(modifier = Modifier.width((2 * s.LEAD + s.COLUMN * count).dp).height(HourlyBodyHeight)) {
         chart()
         Row(modifier = Modifier.padding(start = s.LEAD.dp)) {
-            repeat(count) { i ->
+            repeat(minOf(count, shown)) { i ->
                 Box(modifier = Modifier.width(s.COLUMN.dp).fillMaxHeight()) { column(i) }
             }
         }
@@ -323,9 +334,9 @@ private fun Modifier.spoken(text: String): Modifier =
     semantics(mergeDescendants = true) {}.clearAndSetSemantics { contentDescription = text }
 
 @Composable
-private fun ConditionsStrip(strip: List<StripItem>, zone: ZoneId, useFahrenheit: Boolean) {
+private fun ConditionsStrip(strip: List<StripItem>, zone: ZoneId, useFahrenheit: Boolean, shown: Int) {
     val typo = PixelTheme.typography
-    HourStrip(strip.size) { i ->
+    HourStrip(strip.size, shown) { i ->
         when (val entry = strip[i]) {
             is StripItem.Hour -> {
                 val item = entry.item
@@ -356,11 +367,12 @@ private fun ConditionsStrip(strip: List<StripItem>, zone: ZoneId, useFahrenheit:
 private val SunGold = Color(0xFFFFD54F)
 
 @Composable
-private fun PrecipitationStrip(items: List<HourlyForecastItem>) {
+private fun PrecipitationStrip(items: List<HourlyForecastItem>, shown: Int) {
     val typo = PixelTheme.typography
     val s = ForecastChartStyle
     HourStrip(
         count = items.size,
+        shown = shown,
         chart = {
             CellPicture(Modifier.offset(y = 34.dp).fillMaxWidth().height((s.BASELINE + 2f).dp), items) {
                 precipSlots(items.map { it.precipMm }, items.map { it.isSnow })
@@ -389,7 +401,7 @@ private fun PrecipitationStrip(items: List<HourlyForecastItem>) {
 }
 
 @Composable
-private fun WindStrip(items: List<HourlyForecastItem>, windUnit: WindUnit, nowSec: Long) {
+private fun WindStrip(items: List<HourlyForecastItem>, windUnit: WindUnit, nowSec: Long, shown: Int) {
     val typo = PixelTheme.typography
     val s = ForecastChartStyle
     // The line runs from the hour's start to its end, so "now" lies a little past the first column's middle
@@ -397,6 +409,7 @@ private fun WindStrip(items: List<HourlyForecastItem>, windUnit: WindUnit, nowSe
     val now = if (start > 0L) ((nowSec - start) / 3600f).coerceIn(0f, (items.size - 1).coerceAtLeast(0).toFloat()) else 0f
     HourStrip(
         count = items.size,
+        shown = shown,
         chart = {
             CellPicture(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(37.dp), items, now) {
                 windStrip(
@@ -445,6 +458,21 @@ private fun BoxScope.HourDividers(count: Int) {
 
 private val DividerColour = Color(0x4DDDE7F2)
 
+/**
+ * How much of the hours and days a page shows before anything is scrolled. The rest is most of the
+ * two cards and is built a frame later each, so that the first frame does not wait for it.
+ */
+internal object FirstPicture {
+    /** The strip runs from one side of the window to the other at the most. */
+    fun hours(windowWidthDp: Float): Int = ceil(windowWidthDp / ForecastChartStyle.COLUMN).toInt()
+
+    /** The cards start no higher than [HeroGeometry.CardTop], and the hours come before the days. */
+    fun days(windowHeightDp: Float): Int {
+        val room = windowHeightDp * (1f - HeroGeometry.CardTop) - HourlyBodyHeight.value
+        return ceil(room / LowRow.value).toInt().coerceAtLeast(1)
+    }
+}
+
 private val TallRow = 58.dp
 private val LowRow = 50.dp
 
@@ -458,8 +486,12 @@ internal fun TenDayForecastCard(
     timezoneId: String,
     useFahrenheit: Boolean,
     windUnit: WindUnit,
-    units: UnitFormat
+    units: UnitFormat,
+    /** False leaves the days below the window's edge empty, see [CityPagePart.DAYS]. Their room is there. */
+    isWhole: Boolean = true
 ) {
+    val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+    val shownDays = if (isWhole) Int.MAX_VALUE else FirstPicture.days(windowHeight.value)
     val isStill = LocalAccessibilityStyle.current.reduceMotion
     // Rows with an icon over its percentage are taller. Read in layout only
     val rowHeight = animateDpAsState(
@@ -510,6 +542,7 @@ internal fun TenDayForecastCard(
                         }
                         .padding(horizontal = CardPadding)
                 ) {
+                    if (index >= shownDays) return@Box
                     val typo = PixelTheme.typography
                     Text(
                         text = day.day,

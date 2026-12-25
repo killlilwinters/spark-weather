@@ -147,10 +147,10 @@ The stretch, highlight, haptics, cancelling and Reduce Motion then come for free
 - **Portrait only**: both activities are locked to it in the manifest. Android ignores the lock on tablets and unfolded phones, so layouts must still not break when they are wide.
 - **Main screen** (`Phase1ShowcaseScreen.kt`; the name is historical): pager of cities, collapsing header, hourly card with the selector, 10-day card, map card, metric cards, footer, dock.
 - **Start** (`StartState.kt`, `MainActivity.kt`): the splash screen stays until the stored cities, forecasts and settings are read, so the first frame is the right city with its own sky. Never draw a stand-in scene and then replace it. A city without a forecast yet has an empty sky with the real sun or moon, "--" and no cards (`clearSky`, `isLive = false`).
-- **City pages** (`CityPage.kt`): the pages beside the current one are built ahead, one part per frame, while the pager rests (`PageAssembly.kt`). Nothing on a page may read which page is current, and new data waits for the end of a swipe (`awaitRest`). A new card becomes a part in `CityPagePart`.
+- **City pages** (`CityPage.kt`): the pages beside the current one are built ahead, one part per frame, while the pager rests (`PageAssembly.kt`). Nothing on a page may read which page is current, and new data waits for the end of a swipe (`awaitRest`). A new card becomes a part in `CityPagePart`, and a card that is long because of what lies outside the window is two (`FirstPicture`): the first frame composes only what it shows, with the full room for the rest. Pages further away than next door stop at what fills the screen.
 - **Cards** keep their title pinned while they slide under the header: use `PinnedCardColumn` and `CardPinning.kt`.
 - **Ends of a scroll** stretch with Android's own overscroll effect everywhere, and not at all under Reduce Motion. Don't switch it off or imitate it. Glass may refract a layer that has stretching content inside. Rain and snow are drawn apart from the pages, so `SceneStretch` stretches both layers alike: the pager and its pages report to it (`ofPager`, `ofPages`) instead of drawing an effect of their own. Whatever else is drawn over the cards from outside must use it too.
-- **City list** (`WeatherLocationsScreen.kt`) and the pinch or tap morph between it and a city (`WeatherMorphContainer.kt`).
+- **City list** (`WeatherLocationsScreen.kt`) and the pinch or tap morph between it and a city (`WeatherMorphContainer.kt`). It is composed ahead behind the city, part by part (`CityListPart`), after the pages are done.
 - **Detail sheets** (`app/detail/`): `DetailSheetShell` is the frame. Build pages from `SectionTitle`, `DetailCard`, `ValueRow`, `OptionRow`, `Footnote` and `PixelDivider`, and charts with `PixelChart`. Axes come from `niceAxis` and `temperatureAxis`.
 - **Moon** (`MoonDetailSheet.kt`, `MoonTimeline.kt`, `MoonAstronomy.kt`): surface and terminator turn together by the lunar axis of the shown moment minus the sky's lean (parallactic angle) of the present. The lean stays at now while the dial moves; both were measured on the iPhone. The main screen's card has the same tilt, calendar thumbnails always have lunar north up, and the night sky's moon doesn't tilt. The return button is on the left in the future and on the right in the past.
 - **Map** (`app/map/`): own renderer for OpenFreeMap vector tiles and Open-Meteo grids, with its own morph from the card. The full map is drawn by a shader (`WeatherMapShader`) and its card on the main screen by `MapFilm` on the CPU, cell for cell alike: change one and you change the other.
@@ -194,6 +194,8 @@ The target is a smooth 60 fps on a Snapdragon 845, a 2018 phone, and more where 
 - Read fast-changing state in draw or layer lambdas, not in composition. Don't allocate per frame.
 - Shaders run at virtual pixel resolution and are then enlarged with nearest-neighbour. Elements at rest must cost nothing.
 - Prefer one shared blur or offscreen layer to several.
+- **A start is judged on a fresh install.** Until Android compiles an app, days later perhaps, its code is interpreted and several times slower, and in a debug build it always is. So nothing composes more than a few cards' worth in one frame, and nothing that can wait shares a frame with something else. Look at a start in a Perfetto trace, on a release build installed but not compiled.
+- Whatever shaders the first seconds need are drawn in the first frame, under the splash screen: one that is new to the second frame stops it for as long as it compiles.
 - Debug builds are slow. Measure a release build (it needs signing before you can install it), compiled first with `adb shell cmd package compile -m speed -f com.sparkweather.app`, using `adb shell dumpsys gfxinfo com.sparkweather.app`. Compare old and new alternately, because phones slow down as they warm up.
 
 ## Code
@@ -219,7 +221,17 @@ Needs JDK 21 and the Android SDK. In a new worktree, copy the git-ignored `local
 ./gradlew --parallel :app:assembleDebug testDebugUnitTest
 ```
 
-It must finish with no Kotlin warnings and all tests passing. `LiveEndpointsTest` is skipped unless `LIVE_OPEN_METEO` is set, as it uses real quota.
+For a phone that somebody uses, make the fast build, with the Display Lab and signed with your debug key, so it goes over a debug build and keeps its data:
+
+```bash
+./gradlew :app:assembleRelease -PdisplayLab=true
+adb install -r app/build/outputs/apk/release/app-release.apk
+adb shell cmd package compile -m speed -f com.sparkweather.app
+```
+
+Releases go through R8, which shrinks and optimises but renames nothing (`app/proguard-rules.pro`). Code that is found by its name at run time needs a rule there, and a look at the release build.
+
+The build and test command must finish with no Kotlin warnings and all tests passing. `LiveEndpointsTest` is skipped unless `LIVE_OPEN_METEO` is set, as it uses real quota.
 
 ### Before you call it done
 

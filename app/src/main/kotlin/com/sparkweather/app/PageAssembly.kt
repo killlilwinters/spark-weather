@@ -26,12 +26,19 @@ import kotlin.math.abs
 /** The parts of a [CityPage] from top to bottom. A page with n parts has all those below n. */
 internal object CityPagePart {
     const val HEADER = 0
+    /** The hours that show before the strip is scrolled. */
     const val HOURS = 1
+
+    /** The days that show before the page is scrolled; the card has its full height from the start. */
     const val DAYS = 2
-    const val MAP = 3
+
+    // What a still page does not show from here on
+    const val MORE_HOURS = 3
+    const val MORE_DAYS = 4
+    const val MAP = 5
 
     /** Air quality, then the rows of square cards, each a part of its own. */
-    const val METRICS = 4
+    const val METRICS = 6
     const val METRIC_ROWS = 6
     const val FOOTER = METRICS + METRIC_ROWS
     const val COUNT = FOOTER + 1
@@ -61,11 +68,12 @@ internal class PageAssembly(startsInView: Boolean, first: PageContent, private v
 
     val isComplete: Boolean get() = built >= CityPagePart.COUNT
     val fillsScreen: Boolean get() = built >= CityPagePart.FILL_SCREEN
-    val hasWork: Boolean get() = !isComplete || shown != latest
+    val isOutdated: Boolean get() = shown != latest
+    val hasWork: Boolean get() = !isComplete || isOutdated
 
     /** One frame's worth of work. */
     fun advance() {
-        if (shown != latest) shown = latest else built = (built + 1).coerceAtMost(CityPagePart.COUNT)
+        if (isOutdated) shown = latest else built = (built + 1).coerceAtMost(CityPagePart.COUNT)
     }
 
     /** How many parts to show. A page that comes into view early gets at once what fills the screen. */
@@ -103,6 +111,11 @@ internal class PageAssemblies(private val pager: PagerState) {
 
     private fun next(): PageAssembly? = nextPage(pages, pager.currentPage, pager.isScrollInProgress)
 
+    /** Returns once there is nothing left to build and the pages stand still. */
+    suspend fun awaitDone() {
+        snapshotFlow { !pager.isScrollInProgress && next() == null }.first { it }
+    }
+
     suspend fun run() {
         while (true) {
             snapshotFlow { next() != null }.first { it }
@@ -117,11 +130,18 @@ internal class PageAssemblies(private val pager: PagerState) {
 
         /**
          * Whose turn it is. During a swipe only a neighbour that could not yet fill the screen: building
-         * it now costs less than all at once when it comes into view.
+         * it now costs less than all at once when it comes into view. A page further away gets only
+         * what a fling past it shows; its lower cards wait until it is next door. Building those as
+         * well took half of the time after a start, most of it for pages nobody goes to.
          */
         fun nextPage(pages: Map<Int, PageAssembly>, current: Int, isScrolling: Boolean): PageAssembly? = pages.entries
             .filter { (page, assembly) ->
-                if (isScrolling) abs(page - current) <= 1 && !assembly.fillsScreen else assembly.hasWork
+                val isBeside = abs(page - current) <= 1
+                when {
+                    isScrolling -> isBeside && !assembly.fillsScreen
+                    isBeside -> assembly.hasWork
+                    else -> !assembly.fillsScreen || assembly.isOutdated
+                }
             }
             .minByOrNull { (page, _) -> abs(page - current) }
             ?.value

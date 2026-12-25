@@ -20,6 +20,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -340,6 +341,8 @@ internal fun WeatherMorphHost(
     onOpenUnits: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenLab: () -> Unit,
+    /** Returns when the detail view has nothing left to build, and the list can take its turn. */
+    awaitDetailBuilt: suspend () -> Unit,
     detailContent: @Composable (morphTProvider: () -> Float) -> Unit
 ) {
     val scope = rememberCoroutineScope()
@@ -358,16 +361,28 @@ internal fun WeatherMorphHost(
 
     // Compose the city list and compile its glass shaders while the app is idle, hidden behind the
     // opaque detail view, so the first pinch does not pay for a cold mount.
-    var isWarm by remember { mutableStateOf(false) }
+    // One part per frame, and after the pages of the detail view, which are wanted first.
+    var warmParts by remember { mutableIntStateOf(0) }
     var isWarmingUp by remember { mutableStateOf(true) }
     LaunchedEffect(Unit) {
         delay(WarmUpDelayMs)
-        isWarm = true
+        while (warmParts < CityListPart.CARDS + locations.size) {
+            // Opened early, it has everything already and keeps it
+            if (!transitionState.showLocationsLayer) awaitDetailBuilt()
+            withFrameNanos { }
+            if (transitionState.showLocationsLayer) break
+            warmParts++
+        }
+        warmParts = Int.MAX_VALUE
         repeat(WarmUpFrames) { withFrameNanos { } }
         isWarmingUp = false
     }
     val mountLocations by remember(transitionState) {
-        derivedStateOf { isWarm || transitionState.showLocationsLayer }
+        derivedStateOf { warmParts > 0 || transitionState.showLocationsLayer }
+    }
+    // Opened before its time, it is all there at once
+    val listParts = remember(transitionState) {
+        { if (transitionState.showLocationsLayer) Int.MAX_VALUE else warmParts }
     }
 
     KeepActiveCardOnScreen(transitionState, listState, activeLocation.id, locations)
@@ -436,7 +451,8 @@ internal fun WeatherMorphHost(
                     onSelectFahrenheit = onSelectFahrenheit,
                     onOpenUnits = onOpenUnits,
                     onOpenSettings = onOpenSettings,
-                    onOpenLab = onOpenLab
+                    onOpenLab = onOpenLab,
+                    parts = listParts
                 )
             }
         }
