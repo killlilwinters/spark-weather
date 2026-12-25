@@ -15,7 +15,7 @@ Read this before changing anything the user can see. The README describes featur
 - The current weather sits centred between the status bar and the first card.
 - The night moon keeps its own place and size, and haze may pass in front of it.
 - Icons of unselected segments are grey.
-- Extra entries exist in the "..." menu: Settings and Display Lab.
+- Extra entries exist in the "..." menu: Settings and, in debug builds, Display Lab.
 - The Moon sheet glides back to now; the iPhone jumps.
 
 ## Look
@@ -123,7 +123,7 @@ The stretch, highlight, haptics, cancelling and Reduce Motion then come for free
   - **Thunderstorms flash** (`MapFlash`, `LightningSchedule`): never a drawn bolt, only its light scattered by the precipitation around it, dithered, small and sparse. A place sees at most two strokes a second and no flash is ever larger than about 60 dp; keep it that way.
   - Both run by the clock, playing or paused, cost nothing where the forecast has neither, and are off with Reduce Motion.
 - **Widgets** (`app/widget/`): pixel art rendered to bitmaps for `RemoteViews`.
-- **Display Lab** is for development and will be hidden in a release.
+- **Display Lab** is for development. Release builds hide it, unless built with `-PdisplayLab=true` to measure speed (`HAS_DISPLAY_LAB`).
 
 ## Data and wording
 
