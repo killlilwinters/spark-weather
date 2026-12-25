@@ -28,7 +28,7 @@ Read this before changing anything the user can see. The README describes featur
 - Cells set how fine something is drawn, never how far or how fast it moves. Speeds, sway, spacing and streak lengths are the same on the screen at every Pixel Size: far rain and snow are measured in `FALL_UNIT_PX`, the near ones in density.
 - Edges step in whole cells. For plain shapes use `pixelBackground`, `pixelFrame` and `cornerInsets` (`detail/DetailStyle.kt`), not `RoundedCornerShape` fills or anti-aliased paths. Paths and path clips are also slow, because the renderer builds a mask for them every frame.
 - Gradients are quantised with the 8x8 Bayer matrix into a few tones (`SkyRamp`). No smooth gradients.
-- Large header text goes through `PixelQuantizedBox`.
+- Large header text goes through `PixelQuantizedBox`, the temperatures in the city list too. Outside the main screen pass it `cell`, or it stays at the finest pixels.
 
 ### Type
 

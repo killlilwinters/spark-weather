@@ -520,17 +520,19 @@ fun Density.cellUpTo(cell: Float, coarsest: Dp): Float = minOf(cell, floor(coars
 
 /**
  * 1-tap high-DPI pixel quantizer wrapper for tall iOS-proportioned hero typography. Its pixels grow
- * with the pixel size setting up to [coarsest].
+ * with the pixel size setting up to [coarsest]. Where there is no [LocalGlassBackdrop] to know that
+ * setting from, as in the city list, it must be told as [cell].
  */
 @Composable
 fun PixelQuantizedBox(
     modifier: Modifier = Modifier,
     coarsest: Dp = Dp.Infinity,
+    cell: Float? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
     val backdrop = LocalGlassBackdrop.current
     val shader = SharedGlass.textQuantize
-    val pixelSizePx = LocalDensity.current.cellUpTo(backdrop?.pixelSizePx ?: 2f, coarsest)
+    val pixelSizePx = LocalDensity.current.cellUpTo(cell ?: backdrop?.pixelSizePx ?: 2f, coarsest)
     val effectCache = remember { QuantizeEffectCache() }
     Box(
         modifier = modifier.graphicsLayer {

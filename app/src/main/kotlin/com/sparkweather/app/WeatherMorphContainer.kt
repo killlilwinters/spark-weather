@@ -416,7 +416,8 @@ internal fun WeatherMorphHost(
                 location = activeLocation,
                 snapshot = snapshots[activeLocation.id],
                 useFahrenheit = useFahrenheit,
-                epochMinute = epochMinute
+                epochMinute = epochMinute,
+                pixelSizePx = pixelSizePx
             )
         }
 

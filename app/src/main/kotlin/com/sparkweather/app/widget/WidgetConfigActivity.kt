@@ -96,7 +96,8 @@ class WidgetConfigActivity : ComponentActivity() {
                                     location = location,
                                     snapshot = snapshot,
                                     useFahrenheit = prefs.useFahrenheit,
-                                    epochMinute = minute
+                                    epochMinute = minute,
+                                    pixelSizePx = prefs.pixelSizePx
                                 )
                             }
                         }

@@ -382,7 +382,8 @@ private fun LocationsScene(
         item(key = "header", contentType = "header") {
             // End padding keeps the title clear of the floating "..." button
             PixelQuantizedBox(
-                modifier = Modifier.padding(start = 2.dp, end = 58.dp, top = 14.dp, bottom = 4.dp)
+                modifier = Modifier.padding(start = 2.dp, end = 58.dp, top = 14.dp, bottom = 4.dp),
+                cell = pixelSizePx
             ) {
                 Text(
                     text = "Weather",
@@ -447,7 +448,8 @@ private fun LocationsScene(
                             location = location,
                             snapshot = snapshots[location.id],
                             useFahrenheit = useFahrenheit,
-                            epochMinute = epochMinute
+                            epochMinute = epochMinute,
+                            pixelSizePx = pixelSizePx
                         )
                     }
                 }
@@ -828,6 +830,7 @@ internal fun CityCardSummaryContent(
     snapshot: WeatherSnapshot?,
     useFahrenheit: Boolean,
     epochMinute: State<Long>,
+    pixelSizePx: Float,
     modifier: Modifier = Modifier
 ) {
     val typo = PixelTheme.typography
@@ -910,12 +913,14 @@ internal fun CityCardSummaryContent(
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
-                    text = tempStr,
-                    style = typo.heroTemp.copy(fontSize = 53.sp, lineHeight = 58.sp, letterSpacing = (-1.5).sp),
-                    maxLines = 1,
-                    softWrap = false
-                )
+                PixelQuantizedBox(cell = pixelSizePx) {
+                    Text(
+                        text = tempStr,
+                        style = typo.heroTemp.copy(fontSize = 53.sp, lineHeight = 58.sp, letterSpacing = (-1.5).sp),
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
                 Text(
                     text = "H:$highStr  L:$lowStr",
                     style = typo.body.copy(lineHeight = 18.sp, color = Color(0xFFEAF2FA)),
