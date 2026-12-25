@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -43,6 +44,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
@@ -50,6 +52,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -65,21 +68,34 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.sunsetweather.app.detail.UnitFormat
 import com.sunsetweather.app.detail.DetailStore
 import com.sunsetweather.app.detail.WeatherDetailHost
 import com.sunsetweather.app.detail.unitFormat
+import com.sunsetweather.app.detail.AppSettingsSheet
 import com.sunsetweather.app.detail.UnitsSheet
 import com.sunsetweather.app.detail.visibleWhen
 import com.sunsetweather.app.map.WeatherMapCard
@@ -99,6 +115,7 @@ import com.sunsetweather.core.model.DetailMetric
 import com.sunsetweather.core.model.DetailRequest
 import com.sunsetweather.core.model.ForecastTab
 import com.sunsetweather.core.model.HourlyForecastItem
+import com.sunsetweather.core.model.HourlyIconKind
 import com.sunsetweather.core.model.SampleWeatherData
 import com.sunsetweather.core.model.SavedLocation
 import com.sunsetweather.core.model.TypographyMode
@@ -109,11 +126,15 @@ import com.sunsetweather.core.data.shortAirportName
 import com.sunsetweather.core.model.LocationList
 import com.sunsetweather.core.model.WindUnit
 import com.sunsetweather.core.model.formatTemp
+import com.sunsetweather.core.shaders.CardPinLine
 import com.sunsetweather.core.shaders.HoistedBackdropHost
+import com.sunsetweather.core.shaders.LocalAccessibilityStyle
+import com.sunsetweather.core.shaders.LocalCardPinLine
+import com.sunsetweather.core.shaders.PinnedCardColumn
 import com.sunsetweather.core.shaders.PixelLiquidGlassCard
 import com.sunsetweather.core.shaders.PixelLiquidGlassCircleButton
 import com.sunsetweather.core.shaders.PixelLiquidGlassSegmentedPill
-import com.sunsetweather.core.shaders.PixelQuantizedBox
+import com.sunsetweather.core.shaders.cutUnderPinnedHeader
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -144,6 +165,7 @@ fun Phase1ShowcaseScreen(
     var forecastTab by remember { mutableStateOf(ForecastTab.CONDITIONS) }
     var showTuningDrawer by remember { mutableStateOf(false) }
     var showUnits by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
     var openDetail by remember { mutableStateOf<DetailRequest?>(null) }
     var showMap by remember { mutableStateOf(false) }
     var detailCovering by remember { mutableStateOf(false) }
@@ -234,6 +256,7 @@ fun Phase1ShowcaseScreen(
             showMap = false
             showTuningDrawer = false
             showUnits = false
+            showSettings = false
             pagerState.scrollToPage(index)
             if (transitionState.isShowingLocations) transitionState.openFromCard(id)
         }
@@ -270,7 +293,11 @@ fun Phase1ShowcaseScreen(
     val statusBarPad = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBarPad = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-    PixelWeatherTheme(typographyMode = prefs.typographyMode) {
+    val accessibility = accessibilityStyle(prefs, rememberAnimatorDurationScale())
+    SideEffect { transitionState.reduceMotion = accessibility.reduceMotion }
+
+    PixelWeatherTheme(typographyMode = prefs.typographyMode, increaseContrast = accessibility.increaseContrast) {
+        CompositionLocalProvider(LocalAccessibilityStyle provides accessibility) {
         Box(modifier = Modifier.fillMaxSize()) {
             WeatherMorphHost(
                 // Not drawn at all behind an open sheet or map, so the sky and rain cost no GPU time
@@ -303,6 +330,7 @@ fun Phase1ShowcaseScreen(
                 onSearch = repository::search,
                 onSelectFahrenheit = { scope.launch { prefsRepo.setUseFahrenheit(it) } },
                 onOpenUnits = { showUnits = true },
+                onOpenSettings = { showSettings = true },
                 onAddCity = { geo ->
                     val newId = geo.locationId
                     val existingIdx = savedLocations.indexOfFirst { it.id == newId }
@@ -351,6 +379,10 @@ fun Phase1ShowcaseScreen(
                     modifier = Modifier.fillMaxSize(),
                     isPaused = detailCovering || mapCovering,
                     scrollableContent = {
+                        // White text over a bright daytime sky needs the sky turned down
+                        if (accessibility.increaseContrast) {
+                            Box(Modifier.fillMaxSize().background(Color(0xA6060B12)))
+                        }
                         CompositionLocalProvider(LocalOverscrollFactory provides null) {
                             HorizontalPager(
                                 state = pagerState,
@@ -362,11 +394,14 @@ fun Phase1ShowcaseScreen(
                                 val dailyItems = demoOverride?.let { SampleWeatherData.dailyFor(it) } ?: snap.daily
                                 val note = statusNotes[loc.id] ?: if (snap.isLive) "Live" else "Cached"
                                 val pageScrollState = rememberScrollState()
+                                val pinLine = remember(pageScrollState) { CardPinLine { pageScrollState.value } }
 
+                                CompositionLocalProvider(LocalCardPinLine provides pinLine) {
                                 Column(
                                     modifier = Modifier
                                         .fillMaxSize()
                                         .verticalScroll(state = pageScrollState, overscrollEffect = null)
+                                        .onPlaced { pinLine.content = it }
                                         .padding(
                                             top = statusBarPad + 18.dp,
                                             bottom = navBarPad + 112.dp,
@@ -375,13 +410,23 @@ fun Phase1ShowcaseScreen(
                                         ),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
-                                HeroWeatherHeader(
+                                CollapsingWeatherHeader(
                                     snapshot = snap,
                                     demoOverride = demoOverride,
-                                    useFahrenheit = prefs.useFahrenheit
+                                    useFahrenheit = prefs.useFahrenheit,
+                                    scrollState = pageScrollState,
+                                    pinLine = pinLine,
+                                    placement = HeaderPlacement(
+                                        windowHeightPx = LocalWindowInfo.current.containerSize.height,
+                                        columnTop = statusBarPad + 18.dp,
+                                        pinnedTop = statusBarPad + 6.dp,
+                                        bottomCover = navBarPad + 112.dp,
+                                        sunSitsLow = sunSitsLow(
+                                            demoOverride?.toSceneState(moonPhase = snap.astronomy.moonPhase)
+                                                ?: snap.toSceneState()
+                                        )
+                                    )
                                 )
-
-                                Spacer(modifier = Modifier.height(14.dp))
 
                                 HourlyForecastCard(
                                     selectedTab = forecastTab,
@@ -414,7 +459,7 @@ fun Phase1ShowcaseScreen(
                                         mapLayer = WeatherMapLayer.PRECIPITATION
                                         showMap = true
                                     },
-                                    modifier = Modifier.fillMaxWidth().height(200.dp)
+                                    modifier = Modifier.fillMaxWidth().height(200.dp).cutUnderPinnedHeader(16.dp)
                                 )
 
                                 Spacer(modifier = Modifier.height(14.dp))
@@ -445,9 +490,16 @@ fun Phase1ShowcaseScreen(
                                         } else {
                                             "Open-Meteo · SunCalc · $note"
                                         },
-                                        style = PixelTheme.typography.caption.copy(color = Color(0x99DDE7F2)),
+                                        style = PixelTheme.typography.caption.copy(
+                                            color = if (accessibility.increaseContrast) {
+                                                PixelWeatherPalette.TextMuted
+                                            } else {
+                                                Color(0x99DDE7F2)
+                                            }
+                                        ),
                                         textAlign = TextAlign.Center
                                     )
+                                }
                                 }
                             }
                         }
@@ -500,13 +552,23 @@ fun Phase1ShowcaseScreen(
                                 modifier = Modifier
                                     .padding(bottom = 10.dp)
                                     .clip(RoundedCornerShape(10.dp))
-                                    .background(Color(0x880B131C))
+                                    .background(
+                                        if (accessibility.reduceTransparency) Color(0xFF0B131C) else Color(0x880B131C)
+                                    )
                                     .border(0.5.dp, Color(0x38FFFFFF), RoundedCornerShape(10.dp))
                                     .padding(horizontal = 10.dp, vertical = 4.dp)
+                                    .clearAndSetSemantics {
+                                        contentDescription =
+                                            "City ${safePage + 1} of ${savedLocations.size}, ${activeLocation.name}"
+                                    }
                             ) {
                                 savedLocations.forEachIndexed { idx, loc ->
                                     val isCurrent = idx == safePage
-                                    val tint = if (isCurrent) Color(0xFFF6FAFF) else Color(0x66DDE7F2)
+                                    val tint = when {
+                                        isCurrent -> Color(0xFFF6FAFF)
+                                        accessibility.increaseContrast -> Color(0xB3DDE7F2)
+                                        else -> Color(0x66DDE7F2)
+                                    }
                                     if (loc.isCurrentLocation) {
                                         PixelTinyIcon(
                                             type = "nav",
@@ -534,7 +596,9 @@ fun Phase1ShowcaseScreen(
                                         mapLayer = null
                                         showMap = true
                                     },
-                                    modifier = Modifier.align(Alignment.CenterStart)
+                                    modifier = Modifier
+                                        .align(Alignment.CenterStart)
+                                        .semantics { contentDescription = "Weather map" }
                                 ) {
                                     PixelTinyIcon(type = "map", modifier = Modifier.size(24.dp))
                                 }
@@ -543,7 +607,13 @@ fun Phase1ShowcaseScreen(
                                     size = 60.dp,
                                     onClick = {
                                         demoOverride = null
-                                        scope.launch { pagerState.animateScrollToPage(0) }
+                                        scope.launch {
+                                            if (accessibility.reduceMotion) {
+                                                pagerState.scrollToPage(0)
+                                            } else {
+                                                pagerState.animateScrollToPage(0)
+                                            }
+                                        }
                                         if (repository.locationProvider.hasLocationPermission()) {
                                             scope.launch {
                                                 refreshAllLocations(checkGps = true)
@@ -554,7 +624,9 @@ fun Phase1ShowcaseScreen(
                                             )
                                         }
                                     },
-                                    modifier = Modifier.align(Alignment.Center)
+                                    modifier = Modifier
+                                        .align(Alignment.Center)
+                                        .semantics { contentDescription = "My location and refresh" }
                                 ) {
                                     PixelTinyIcon(type = "nav", modifier = Modifier.size(22.dp))
                                 }
@@ -566,7 +638,9 @@ fun Phase1ShowcaseScreen(
                                             transitionState.closeToLocations(activeLocation.id)
                                         }
                                     },
-                                    modifier = Modifier.align(Alignment.CenterEnd)
+                                    modifier = Modifier
+                                        .align(Alignment.CenterEnd)
+                                        .semantics { contentDescription = "Your cities" }
                                 ) {
                                     PixelTinyIcon(type = "list", modifier = Modifier.size(24.dp))
                                 }
@@ -614,11 +688,27 @@ fun Phase1ShowcaseScreen(
                 onDismiss = { showUnits = false }
             )
 
+            AppSettingsSheet(
+                visible = showSettings,
+                prefs = prefs,
+                prefsRepository = prefsRepo,
+                scene = scene,
+                onDismiss = { showSettings = false }
+            )
+
             // Shader, Units & Font Lab drawer rendered ABOVE both detail & locations screens
             AnimatedVisibility(
                 visible = showTuningDrawer,
-                enter = fadeIn(tween(180)) + slideInVertically { it / 2 },
-                exit = fadeOut(tween(140)) + slideOutVertically { it / 2 },
+                enter = if (accessibility.reduceMotion) {
+                    fadeIn(tween(180))
+                } else {
+                    fadeIn(tween(180)) + slideInVertically { it / 2 }
+                },
+                exit = if (accessibility.reduceMotion) {
+                    fadeOut(tween(140))
+                } else {
+                    fadeOut(tween(140)) + slideOutVertically { it / 2 }
+                },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(start = 14.dp, end = 14.dp, bottom = navBarPad + 84.dp)
@@ -650,9 +740,14 @@ fun Phase1ShowcaseScreen(
                     onPixelSizeChange = { px ->
                         scope.launch { prefsRepo.setPixelSizePx(px) }
                     },
+                    motionReducedBySystem = accessibility.reduceMotion && !prefs.reduceMotion,
+                    onReduceTransparency = { scope.launch { prefsRepo.setReduceTransparency(it) } },
+                    onReduceMotion = { scope.launch { prefsRepo.setReduceMotion(it) } },
+                    onIncreaseContrast = { scope.launch { prefsRepo.setIncreaseContrast(it) } },
                     onClose = { showTuningDrawer = false }
                 )
             }
+        }
         }
     }
 }
@@ -678,66 +773,6 @@ private fun WeatherBackHandler(
 }
 
 @Composable
-private fun HeroWeatherHeader(
-    snapshot: WeatherSnapshot,
-    demoOverride: WeatherCondition?,
-    useFahrenheit: Boolean
-) {
-    val typo = PixelTheme.typography
-    val shadow = Shadow(
-        color = PixelWeatherPalette.TextShadow,
-        offset = Offset(0f, 3f),
-        blurRadius = 2f
-    )
-    val tempC = demoOverride?.defaultTempC ?: snapshot.current.tempC
-    val feelsC = demoOverride?.feelsLikeC ?: snapshot.current.feelsLikeC
-    val highC = demoOverride?.highC ?: snapshot.current.highC
-    val lowC = demoOverride?.lowC ?: snapshot.current.lowC
-    val condLabel = demoOverride?.displayName ?: snapshot.current.conditionLabel
-
-    PixelQuantizedBox(
-        modifier = Modifier
-            .fillMaxWidth()
-            .graphicsLayer { scaleY = 0.98f }
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 4.dp)
-        ) {
-            Text(
-                text = if (snapshot.location.isCurrentLocation) "MY LOCATION" else snapshot.location.country.uppercase(),
-                style = typo.kicker.copy(shadow = shadow)
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = snapshot.location.name,
-                style = typo.cityTitle.copy(shadow = shadow)
-            )
-            Text(
-                text = formatTemp(tempC, useFahrenheit),
-                style = typo.heroTemp.copy(shadow = shadow),
-                modifier = Modifier.padding(start = 18.dp)
-            )
-            Text(
-                text = condLabel,
-                style = typo.heroCondition.copy(shadow = shadow)
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = "Feels Like: ${formatTemp(feelsC, useFahrenheit)}",
-                style = typo.heroMeta.copy(shadow = shadow)
-            )
-            Text(
-                text = "H:${formatTemp(highC, useFahrenheit)}  L:${formatTemp(lowC, useFahrenheit)}",
-                style = typo.heroMeta.copy(shadow = shadow)
-            )
-        }
-    }
-}
-
-@Composable
 private fun HourlyForecastCard(
     selectedTab: ForecastTab,
     onSelectTab: (ForecastTab) -> Unit,
@@ -755,11 +790,11 @@ private fun HourlyForecastCard(
         participatesInWeatherPhysics = true,
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(
+        PinnedCardColumn(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp)
-        ) {
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            header = {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -791,9 +826,14 @@ private fun HourlyForecastCard(
                             } else {
                                 tab.title
                             },
-                            style = typo.sectionLabel,
+                            style = typo.heading.copy(
+                                fontSize = 14.sp,
+                                lineHeight = 18.sp,
+                                color = PixelWeatherPalette.TextSecondary
+                            ),
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.semantics { heading() }
                         )
                     }
                 }
@@ -802,7 +842,8 @@ private fun HourlyForecastCard(
                     selectedIndex = selectedTab.ordinal,
                     onSelect = { onSelectTab(ForecastTab.entries[it]) },
                     height = 38.dp,
-                    modifier = Modifier.width(132.dp)
+                    modifier = Modifier.width(132.dp),
+                    itemLabel = { ForecastTab.entries[it].title.replace(" · ", " and ") }
                 ) { index, isSelected ->
                     val type = when (index) {
                         0 -> "cloud"
@@ -816,7 +857,8 @@ private fun HourlyForecastCard(
                     )
                 }
             }
-
+            }
+        ) {
             Spacer(modifier = Modifier.height(10.dp))
             HorizontalDivider(color = PixelWeatherPalette.Divider, thickness = 1.dp)
             Spacer(modifier = Modifier.height(12.dp))
@@ -824,14 +866,24 @@ private fun HourlyForecastCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .quietClickable(onOpenDetail)
+                    .clickable(
+                        interactionSource = null,
+                        indication = null,
+                        onClickLabel = "open the details",
+                        onClick = onOpenDetail
+                    )
                     .horizontalScroll(hourlyScrollState),
                 horizontalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 items.forEach { item ->
+                    val spoken = item.spoken(selectedTab, useFahrenheit, windUnit)
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.width(56.dp)
+                        // Its own stop for a screen reader, not one run-on line with the whole row
+                        modifier = Modifier
+                            .width(56.dp)
+                            .semantics(mergeDescendants = true) {}
+                            .clearAndSetSemantics { contentDescription = spoken }
                     ) {
                         Text(
                             text = item.time,
@@ -926,11 +978,11 @@ private fun TenDayForecastCard(
         cornerRadius = 30.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(
+        PinnedCardColumn(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 16.dp)
-        ) {
+                .padding(horizontal = 18.dp, vertical = 16.dp),
+            header = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 PixelTinyIcon(
                     type = "calendar",
@@ -940,20 +992,31 @@ private fun TenDayForecastCard(
                 Spacer(modifier = Modifier.width(7.dp))
                 Text(
                     text = "10-DAY FORECAST",
-                    style = typo.cardHeader
+                    style = typo.cardHeader,
+                    modifier = Modifier.semantics { heading() }
                 )
             }
-
+            }
+        ) {
             Spacer(modifier = Modifier.height(10.dp))
 
             items.forEachIndexed { idx, day ->
                 if (idx > 0) {
                     HorizontalDivider(color = PixelWeatherPalette.Divider, thickness = 1.dp)
                 }
+                val spoken = day.spoken(selectedTab, useFahrenheit, windUnit, units)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .quietClickable { onOpenDay(idx) }
+                        .clearAndSetSemantics {
+                            role = Role.Button
+                            contentDescription = spoken
+                            onClick("open the details") {
+                                onOpenDay(idx)
+                                true
+                            }
+                        }
                         .padding(vertical = 11.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -1081,6 +1144,47 @@ private fun TenDayForecastCard(
     }
 }
 
+private fun HourlyForecastItem.spoken(tab: ForecastTab, useFahrenheit: Boolean, windUnit: WindUnit): String {
+    val sky = icon.spokenName
+    val reading = when (tab) {
+        ForecastTab.CONDITIONS -> spokenTemp(formatTemp(tempC, useFahrenheit))
+        ForecastTab.PRECIPITATION -> "$intensityLabel, $precipChancePct percent chance"
+        ForecastTab.WIND -> "wind ${windUnit.formatSpeed(windMs.toFloat())}, gusts ${windUnit.formatSpeed(gustMs.toFloat())}"
+    }
+    return "$time, $sky, $reading"
+}
+
+private fun DailyForecastItem.spoken(
+    tab: ForecastTab,
+    useFahrenheit: Boolean,
+    windUnit: WindUnit,
+    units: UnitFormat
+): String {
+    val reading = when (tab) {
+        ForecastTab.CONDITIONS -> "low ${spokenTemp(formatTemp(lowC, useFahrenheit))}, " +
+            "high ${spokenTemp(formatTemp(highC, useFahrenheit))}"
+        ForecastTab.PRECIPITATION -> units.precipAmount(precipMm.toFloat())
+        ForecastTab.WIND -> "wind ${windUnit.formatSpeedValue(windMinMs.toFloat())} to " +
+            windUnit.formatSpeed(windMaxMs.toFloat())
+    }
+    val kind = if (isSnow) "snow" else "rain"
+    return "$day, ${icon.spokenName}, $precipChancePct percent chance of $kind, $reading"
+}
+
+private val HourlyIconKind.spokenName: String
+    get() = when (this) {
+        HourlyIconKind.SUN -> "sunny"
+        HourlyIconKind.PARTLY_CLOUDY_NIGHT -> "partly cloudy"
+        HourlyIconKind.CLOUDY -> "cloudy"
+        HourlyIconKind.LIGHT_RAIN -> "light rain"
+        HourlyIconKind.MOD_RAIN -> "rain"
+        HourlyIconKind.HEAVY_RAIN -> "heavy rain"
+        HourlyIconKind.THUNDERSTORM -> "thunderstorm"
+        HourlyIconKind.SNOW -> "snow"
+        HourlyIconKind.FOG -> "fog"
+        HourlyIconKind.CLEAR_NIGHT -> "clear"
+    }
+
 /** Moves an element vertically by a fraction of [style]'s font size, without affecting layout. */
 private fun Modifier.shiftByEm(style: TextStyle, em: Float): Modifier =
     offset { IntOffset(0, (style.fontSize.toPx() * em).roundToInt()) }
@@ -1128,20 +1232,29 @@ private fun ShaderTuningSheet(
     onSelectWindUnit: (WindUnit) -> Unit,
     onTintAmountChange: (Float) -> Unit,
     onPixelSizeChange: (Float) -> Unit,
+    motionReducedBySystem: Boolean,
+    onReduceTransparency: (Boolean) -> Unit,
+    onReduceMotion: (Boolean) -> Unit,
+    onIncreaseContrast: (Boolean) -> Unit,
     onClose: () -> Unit
 ) {
     val typo = PixelTheme.typography
+    val accessibility = LocalAccessibilityStyle.current
+    // Scrolls when the switches do not fit above the dock
+    val maxHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } * 0.74f
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(max = maxHeight)
             .clip(RoundedCornerShape(30.dp))
-            .background(Color(0xEC111A24))
-            .border(1.dp, Color(0x4AFFFFFF), RoundedCornerShape(30.dp))
+            .background(if (accessibility.reduceTransparency || accessibility.increaseContrast) Color(0xFF111A24) else Color(0xEC111A24))
+            .border(1.dp, Color(if (accessibility.increaseContrast) 0xC8FFFFFF else 0x4AFFFFFF), RoundedCornerShape(30.dp))
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -1150,7 +1263,11 @@ private fun ShaderTuningSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(text = "SHADER, UNITS & FONT LAB", style = typo.cardHeader)
+                Text(
+                    text = "SHADER, UNITS & FONT LAB",
+                    style = typo.cardHeader,
+                    modifier = Modifier.semantics { heading() }
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
                         text = "REFRESH",
@@ -1201,7 +1318,7 @@ private fun ShaderTuningSheet(
                                 .weight(1f)
                                 .clip(RoundedCornerShape(50))
                                 .background(if (active) Color(0xFF4CA8E0) else Color(0x36FFFFFF))
-                                .clickable { onSelectTypography(mode) }
+                                .selectable(selected = active, role = Role.RadioButton) { onSelectTypography(mode) }
                                 .padding(vertical = 8.dp, horizontal = 8.dp),
                             contentAlignment = Alignment.Center
                         ) {
@@ -1240,7 +1357,7 @@ private fun ShaderTuningSheet(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(text = "iOS 27 Glass Transparency", style = typo.caption)
+                    Text(text = "Glass Opacity", style = typo.caption)
                     Text(text = "${(prefs.tintAmount * 100).roundToInt()}", style = typo.caption)
                 }
                 PixelTransparencySlider(
@@ -1266,6 +1383,22 @@ private fun ShaderTuningSheet(
                     }
                 }
             }
+
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = "ACCESSIBILITY",
+                    style = typo.cardHeader,
+                    modifier = Modifier.semantics { heading() }
+                )
+                PixelSwitchRow("Reduce Transparency", prefs.reduceTransparency, onReduceTransparency)
+                PixelSwitchRow(
+                    label = "Reduce Motion",
+                    checked = prefs.reduceMotion || motionReducedBySystem,
+                    onCheckedChange = onReduceMotion,
+                    note = if (motionReducedBySystem) "On: the system has animations removed" else null
+                )
+                PixelSwitchRow("Increase Contrast", prefs.increaseContrast, onIncreaseContrast)
+            }
         }
     }
 }
@@ -1277,7 +1410,7 @@ private fun LabChip(label: String, active: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .clip(RoundedCornerShape(50))
             .background(if (active) Color(0xFF4CA8E0) else Color(0x36FFFFFF))
-            .clickable(onClick = onClick)
+            .selectable(selected = active, role = Role.Button, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 6.dp)
     ) {
         Text(
@@ -1300,6 +1433,14 @@ private fun PixelTransparencySlider(
     val density = LocalDensity.current
     Canvas(
         modifier = modifier
+            .semantics {
+                contentDescription = "Glass transparency"
+                progressBarRangeInfo = ProgressBarRangeInfo(value, 0f..1f)
+                setProgress { target ->
+                    onValueChange(target.coerceIn(0f, 1f))
+                    true
+                }
+            }
             .pointerInput(onValueChange) {
                 detectTapGestures { offset ->
                     val pad = 9.dp.toPx()

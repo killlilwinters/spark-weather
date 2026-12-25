@@ -164,6 +164,7 @@ internal fun WeatherLocationsScreen(
     onAddCity: (GeocodingResult) -> Unit,
     onSelectFahrenheit: (Boolean) -> Unit,
     onOpenUnits: () -> Unit,
+    onOpenSettings: () -> Unit,
     onOpenLab: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -234,6 +235,7 @@ internal fun WeatherLocationsScreen(
                     MenuItem("Celsius", glyph = "°C", dividerBefore = true),
                     MenuItem("Fahrenheit", glyph = "°F"),
                     MenuItem("Units", icon = "units", dividerBefore = true),
+                    MenuItem("Settings", icon = "settings"),
                     MenuItem("Display Lab", icon = "sliders", dividerBefore = true),
                     MenuItem("Report an Issue", icon = "issue", dividerBefore = true)
                 ),
@@ -244,7 +246,8 @@ internal fun WeatherLocationsScreen(
                         1 -> onSelectFahrenheit(false)
                         2 -> onSelectFahrenheit(true)
                         3 -> onOpenUnits()
-                        4 -> onOpenLab()
+                        4 -> onOpenSettings()
+                        5 -> onOpenLab()
                         else -> runCatching {
                             context.startActivity(
                                 Intent(

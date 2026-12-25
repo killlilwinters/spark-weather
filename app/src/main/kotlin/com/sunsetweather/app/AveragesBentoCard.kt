@@ -25,6 +25,7 @@ import com.sunsetweather.app.detail.UnitFormat
 import com.sunsetweather.core.designsystem.PixelTheme
 import com.sunsetweather.core.designsystem.PixelWeatherPalette
 import com.sunsetweather.core.model.ClimateNormals
+import com.sunsetweather.core.shaders.PinnedCardColumn
 import com.sunsetweather.core.shaders.PixelLiquidGlassCard
 import kotlin.math.abs
 
@@ -56,8 +57,10 @@ internal fun AveragesBentoCard(
         if (!seen && bounds.width > 0f && bounds.height > 0f) seen = true
     }
     PixelLiquidGlassCard(cornerRadius = 30.dp, modifier = visibility.fillMaxWidth()) {
-        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp)) {
-            BentoHeader(iconType = "chart", title = "AVERAGES")
+        PinnedCardColumn(
+            header = { BentoHeader(iconType = "chart", title = "AVERAGES") },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp)
+        ) {
             Spacer(modifier = Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {

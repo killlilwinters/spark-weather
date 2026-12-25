@@ -22,6 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -38,6 +40,7 @@ import com.sunsetweather.core.model.PrecipUnit
 import com.sunsetweather.core.model.WindUnit
 import com.sunsetweather.core.model.formatTemp
 import com.sunsetweather.core.shaders.LocalGlassBackdrop
+import com.sunsetweather.core.shaders.PinnedCardColumn
 import com.sunsetweather.core.shaders.PixelLiquidGlassCard
 import com.sunsetweather.core.shaders.PixelMoon3D
 import java.util.Locale
@@ -154,7 +157,8 @@ internal fun BentoHeader(iconType: String, title: String) {
             text = title,
             style = typo.cardHeader,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.semantics { heading() }
         )
     }
 }
@@ -175,12 +179,12 @@ private fun AirQualityBentoCard(aqi: AirQualityInfo, modifier: Modifier = Modifi
         cornerRadius = 30.dp,
         modifier = modifier.fillMaxWidth()
     ) {
-        Column(
+        PinnedCardColumn(
+            header = { BentoHeader(iconType = "aqi", title = "AIR QUALITY") },
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 18.dp, vertical = 16.dp)
         ) {
-            BentoHeader(iconType = "aqi", title = "AIR QUALITY")
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = "${aqi.europeanAqi} · ${aqi.category}",
@@ -230,12 +234,13 @@ private fun UvIndexBentoCard(
         cornerRadius = 28.dp,
         modifier = modifier.aspectRatio(1f)
     ) {
-        Column(
+        PinnedCardColumn(
+            header = { BentoHeader(iconType = "uv", title = "UV INDEX") },
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp)
+                .padding(16.dp),
+            fillBody = true
         ) {
-            BentoHeader(iconType = "uv", title = "UV INDEX")
             Spacer(modifier = Modifier.height(6.dp))
             Text(text = uvValue, style = typo.metricValueLarge.copy(fontSize = 30.sp))
             Text(
@@ -285,12 +290,13 @@ private fun SunPathBentoCard(
         cornerRadius = 28.dp,
         modifier = modifier.aspectRatio(1f)
     ) {
-        Column(
+        PinnedCardColumn(
+            header = { BentoHeader(iconType = if (isDaylight) "sunset" else "sunrise", title = title) },
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp)
+                .padding(16.dp),
+            fillBody = true
         ) {
-            BentoHeader(iconType = if (isDaylight) "sunset" else "sunrise", title = title)
             Spacer(modifier = Modifier.height(6.dp))
             Text(text = primaryTime, style = typo.metricValueLarge.copy(fontSize = 26.sp))
             Spacer(modifier = Modifier.height(6.dp))
@@ -364,12 +370,13 @@ private fun WindCompassBentoCard(
         cornerRadius = 28.dp,
         modifier = modifier.aspectRatio(1f)
     ) {
-        Column(
+        PinnedCardColumn(
+            header = { BentoHeader(iconType = "wind", title = "WIND") },
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp)
+                .padding(16.dp),
+            fillBody = true
         ) {
-            BentoHeader(iconType = "wind", title = "WIND")
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -459,12 +466,13 @@ private fun Precipitation24hBentoCard(
         cornerRadius = 28.dp,
         modifier = modifier.aspectRatio(1f)
     ) {
-        Column(
+        PinnedCardColumn(
+            header = { BentoHeader(iconType = "drop", title = "PRECIPITATION") },
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp)
+                .padding(16.dp),
+            fillBody = true
         ) {
-            BentoHeader(iconType = "drop", title = "PRECIPITATION")
             Spacer(modifier = Modifier.height(8.dp))
             Text(text = formatted, style = typo.metricValueLarge.copy(fontSize = 28.sp))
             Text(
@@ -495,12 +503,13 @@ private fun FeelsLikeBentoCard(
         cornerRadius = 28.dp,
         modifier = modifier.aspectRatio(1f)
     ) {
-        Column(
+        PinnedCardColumn(
+            header = { BentoHeader(iconType = "thermo", title = "FEELS LIKE") },
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp)
+                .padding(16.dp),
+            fillBody = true
         ) {
-            BentoHeader(iconType = "thermo", title = "FEELS LIKE")
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = formatTemp(metrics.feelsLikeC, useFahrenheit),
@@ -525,12 +534,13 @@ private fun HumidityBentoCard(
         cornerRadius = 28.dp,
         modifier = modifier.aspectRatio(1f)
     ) {
-        Column(
+        PinnedCardColumn(
+            header = { BentoHeader(iconType = "humidity", title = "HUMIDITY") },
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp)
+                .padding(16.dp),
+            fillBody = true
         ) {
-            BentoHeader(iconType = "humidity", title = "HUMIDITY")
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = "${metrics.humidityPct}%",
@@ -565,12 +575,13 @@ private fun VisibilityBentoCard(
         cornerRadius = 28.dp,
         modifier = modifier.aspectRatio(1f)
     ) {
-        Column(
+        PinnedCardColumn(
+            header = { BentoHeader(iconType = "visibility", title = "VISIBILITY") },
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp)
+                .padding(16.dp),
+            fillBody = true
         ) {
-            BentoHeader(iconType = "visibility", title = "VISIBILITY")
             Spacer(modifier = Modifier.height(8.dp))
             Text(text = valueStr, style = typo.metricValueLarge.copy(fontSize = 28.sp))
             Spacer(modifier = Modifier.weight(1f))
@@ -593,12 +604,13 @@ private fun PressureBentoCard(
         cornerRadius = 28.dp,
         modifier = modifier.aspectRatio(1f)
     ) {
-        Column(
+        PinnedCardColumn(
+            header = { BentoHeader(iconType = "pressure", title = "PRESSURE") },
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp)
+                .padding(16.dp),
+            fillBody = true
         ) {
-            BentoHeader(iconType = "pressure", title = "PRESSURE")
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -670,12 +682,12 @@ private fun MoonPhaseBentoCard(
         cornerRadius = 30.dp,
         modifier = modifier.fillMaxWidth()
     ) {
-        Column(
+        PinnedCardColumn(
+            header = { BentoHeader(iconType = "moon", title = astronomy.moonPhaseName.uppercase(Locale.ENGLISH)) },
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 18.dp, vertical = 16.dp)
         ) {
-            BentoHeader(iconType = "moon", title = astronomy.moonPhaseName.uppercase(Locale.ENGLISH))
             Spacer(modifier = Modifier.height(10.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),

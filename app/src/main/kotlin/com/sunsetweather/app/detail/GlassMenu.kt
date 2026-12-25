@@ -3,6 +3,7 @@ package com.sunsetweather.app.detail
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -40,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import com.sunsetweather.core.designsystem.PixelTheme
 import com.sunsetweather.core.designsystem.PixelTinyIcon
 import com.sunsetweather.core.designsystem.PixelWeatherPalette
+import com.sunsetweather.core.shaders.LocalAccessibilityStyle
 import com.sunsetweather.core.shaders.PixelLiquidGlassSurface
 import kotlin.math.roundToInt
 
@@ -80,7 +82,10 @@ private val SwallowScroll = object : NestedScrollConnection {
 internal fun GlassMenuOverlay(spec: MenuSpec, glass: SheetGlass, onDismiss: () -> Unit) {
     BackHandler(onBack = onDismiss)
     val appear = remember(spec) { Animatable(0f) }
-    LaunchedEffect(spec) { appear.animateTo(1f, spring(dampingRatio = 0.72f, stiffness = 600f)) }
+    val reduceMotion = LocalAccessibilityStyle.current.reduceMotion
+    LaunchedEffect(spec) {
+        appear.animateTo(1f, if (reduceMotion) tween(120) else spring(dampingRatio = 0.72f, stiffness = 600f))
+    }
     val origin = glass.origin()
 
     Box(
@@ -98,8 +103,9 @@ internal fun GlassMenuOverlay(spec: MenuSpec, glass: SheetGlass, onDismiss: () -
                     modifier = Modifier.graphicsLayer {
                         val t = appear.value
                         alpha = t.coerceIn(0f, 1f)
-                        scaleX = 0.6f + 0.4f * t
-                        scaleY = 0.6f + 0.4f * t
+                        val scale = if (reduceMotion) 1f else 0.6f + 0.4f * t
+                        scaleX = scale
+                        scaleY = scale
                         transformOrigin = TransformOrigin(1f, if (opensUp[0]) 1f else 0f)
                     }
                 ) { MenuPanel(spec, glass, onDismiss) }
@@ -146,7 +152,10 @@ private fun MenuPanel(spec: MenuSpec, glass: SheetGlass, onDismiss: () -> Unit) 
             modifier = Modifier
                 .fillMaxWidth()
                 // Enough body that text behind the glass never competes with the labels
-                .pixelBackground(Color(0xEB232A35), 24.dp)
+                .pixelBackground(
+                    if (LocalAccessibilityStyle.current.reduceTransparency) Color(0xFF232A35) else Color(0xEB232A35),
+                    24.dp
+                )
                 .verticalScroll(rememberScrollState())
                 .padding(vertical = 8.dp)
         ) {
