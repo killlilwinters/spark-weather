@@ -28,6 +28,7 @@ uniform float uNeck;           // Reach of the smooth union, px
 uniform float uPlatter;        // 0 = button glass, 1 = menu glass
 uniform float uFrost;          // 0 = sharp backdrop, 1 = frosted
 uniform float uVisibility;     // Dissolves the glass into what is behind it
+uniform float uShineMost;      // Luminance the pressed button stops at, as in PIXEL_LIQUID_GLASS_AGSL
 uniform float uFlush;          // Light left over from the press
 uniform float2 uRowShift;
 uniform float uRows;
@@ -188,7 +189,7 @@ half4 main(float2 fragCoord) {
         if (uButtonFrost > 0.001) lin = mix(clear, entry(q, 1.0).rgb, uButtonFrost);
         float y = clamp(dot(lin, LUMA), 0.0, 1.0);
         float3 glass = stained(clearGlass(lin, y, uButtonMilk), y, uButtonTint, uButtonLuma);
-        glass += float3(0.27, 0.32, 0.43) * uFlush;
+        glass = touchFill(glass, uFlush, uShineMost);
         col = mix(col, glass, asButton);
     }
 
@@ -214,11 +215,6 @@ half4 main(float2 fragCoord) {
         col += float3(0.90, 0.96, 1.0) * (floor(g * uGlow * 32.0 + bayer8(cell)) / 32.0);
     }
     col = clamp(col + ign(cell) / 255.0, 0.0, 1.0);
-    if (uShinePeak > 1.0) {
-        // The finger on the rows, and what is left of the press on the button
-        float2 light = max(shineLight(toTouch, uGlow, uDensity, bayer8(cell)), float2(uFlush * asButton));
-        col = touchShine(col, light, shineEdge(depth, bevel, c0 + 0.6 * c1), mix(uMaxLuma, uButtonLuma, asButton));
-    }
 
     // Text in the glass: the growing rim stretches it and folds it back on itself
     if (uRows > 0.004) {
@@ -259,6 +255,13 @@ half4 main(float2 fragCoord) {
             mark *= half(uGlyph);
             col = float3(mark.rgb) + col * (1.0 - float(mark.a));
         }
+    }
+
+    if (uShinePeak > 1.0) {
+        // HDR: the finger on the rows, and what is left of the press on the button, text and all
+        float light = max(shineLight(toTouch, 70.0 * uDensity, uGlow, bayer8(cell)), uFlush * asButton);
+        // The rows are hardly filled with light, so their text needs only a little of it
+        col = touchBoost(col, light, c0 * (0.25 + 0.45 * clamp(lobeQ, 0.0, 1.0)), mix(0.4, 1.0, asButton));
     }
 
     if (uVisibility < 0.999) col = mix(entry(c, 0.0).rgb, col, uVisibility);

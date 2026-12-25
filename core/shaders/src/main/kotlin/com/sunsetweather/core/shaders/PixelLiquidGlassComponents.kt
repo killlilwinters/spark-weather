@@ -3,6 +3,7 @@ package com.sunsetweather.core.shaders
 import android.graphics.RenderEffect
 import android.graphics.RuntimeShader
 import android.graphics.Shader
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.keyframes
@@ -438,6 +439,12 @@ fun PixelLiquidGlassSurface(
     dispersion: Float = 0.028f,
     pressProgress: Float = 0f,
     touchPos: Offset = Offset.Zero,
+    /** How far the light of the touch has come. */
+    touchReachPx: Float = 0f,
+    /** Luminance of the lit glass that what lies on it can stand. By default it carries text. */
+    litLuma: Float? = null,
+    /** True if [content] shines with the glass, see [ContentShine]; then all of it goes above white in HDR. */
+    contentShines: Boolean = false,
     visualOffset: Offset = Offset.Zero,
     customTint: Color = Color.Transparent,
     specularBoost: Float = 1.6f,
@@ -487,7 +494,7 @@ fun PixelLiquidGlassSurface(
     val shinePeak = if (isLit) LocalHdrLight.current.touchHeadroom else 1f
 
     val cachedEffect = remember(
-        shinePeak, w, h, density, pixelSizePx, cornerRadiusPx,
+        shinePeak, touchReachPx, litLuma, contentShines, w, h, density, pixelSizePx, cornerRadiusPx,
         isClear, foldStrength, dispersion, isDark, maxLuma,
         tintAmount, pressProgress, touchPos, tintArgb, specularBoost, blurScale, isCompactPill, frostPx
     ) {
@@ -530,6 +537,9 @@ fun PixelLiquidGlassSurface(
             shader.setFloatUniform("uPressProgress", pressProgress)
             shader.setFloatUniform("uTouchPos", resolvedTouch.x, resolvedTouch.y)
             shader.setFloatUniform("uShinePeak", shinePeak)
+            shader.setFloatUniform("uShineReach", if (touchReachPx > 0f) touchReachPx else 120f * density)
+            shader.setFloatUniform("uShineMost", litLuma ?: GlassGlow.textFill(givenLuma))
+            shader.setFloatUniform("uShineBody", if (contentShines) 1f else 0f)
             shader.setFloatUniform("uSpecularBoost", specularBoost)
             shader.setFloatUniform("uBlurScale", blurScale)
             shader.setFloatUniform("uSoftness", GlassClearStyle.softness(tintAmount))
@@ -847,20 +857,20 @@ fun PixelLiquidGlassCircleButton(
         animationSpec = tween(durationMillis = if (isPressed) 70 else 190),
         label = "glassBtnPressProg"
     )
-    val hdr = LocalHdrLight.current
-    val glyphAlpha by animateFloatAsState(
-        // In HDR the glass gets much brighter, and a dimmed icon would be lost in it
-        targetValue = if (isPressed && !opensMenu) 0.56f + 0.44f * (hdr.touchHeadroom - 1f).coerceIn(0f, 1f) else 1f,
-        animationSpec = when {
-            // One dim frame when the finger lands, gone 50 ms later
-            opensMenu && isPressed -> keyframes {
+    val glow = rememberGlassGlow(isPressed)
+    val shine = rememberContentShine()
+    // The icon dims for one frame when the finger lands, and is white again before the glass is lit
+    val glyphAlpha = remember { Animatable(1f) }
+    LaunchedEffect(isPressed) {
+        if (isPressed) {
+            glyphAlpha.animateTo(1f, keyframes {
                 durationMillis = 67
                 0.5f at 16
-            }
-            else -> tween(durationMillis = if (isPressed) 24 else 90)
-        },
-        label = "glassBtnGlyphAlpha"
-    )
+            })
+        } else {
+            glyphAlpha.snapTo(1f)
+        }
+    }
 
     val sx = (abs(animPullX) / maxPullPx).coerceIn(0f, 1.1f)
     val sy = (abs(animPullY) / maxPullPx).coerceIn(0f, 1.1f)
@@ -882,9 +892,13 @@ fun PixelLiquidGlassCircleButton(
         isClear = isClear,
         isCompactPill = true,
         foldStrength = 0.30f + 0.45f * pressProg + 0.10f * tPull,
-        dispersion = 0.045f * pressProg + 0.025f * tPull,
-        pressProgress = (pressProg + 0.30f * tPull).coerceIn(0f, 1f),
+        // The iPhone's button splits no light, neither pressed nor pulled
+        dispersion = 0f,
+        pressProgress = glow.amount,
         touchPos = lastTouch,
+        touchReachPx = with(glow) { density.reach() },
+        litLuma = GlassGlow.ICON_FILL,
+        contentShines = true,
         visualOffset = transOffset,
         specularBoost = 1.0f + 0.45f * tPull,
         blurScale = 0.22f,
@@ -960,7 +974,9 @@ fun PixelLiquidGlassCircleButton(
                     scaleY = 1f / anisoY
                     translationX = animPullX * 0.08f
                     translationY = animPullY * 0.08f
-                    alpha = glyphAlpha
+                    alpha = glyphAlpha.value
+                    compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
+                    renderEffect = shine.effect(glow.amount, lastTouch, with(glow) { reach() })
                 },
             content = content
         )
@@ -1035,6 +1051,8 @@ fun PixelLiquidGlassCapsule(
         label = "glassCapsulePressScale"
     )
     val glowActive = isPressed || pressHold
+    val glow = rememberGlassGlow(glowActive)
+    val shine = rememberContentShine()
     val pressProg by animateFloatAsState(
         targetValue = if (glowActive) 1f else 0f,
         animationSpec = tween(durationMillis = if (glowActive) 60 else 200),
@@ -1060,9 +1078,11 @@ fun PixelLiquidGlassCapsule(
         isClear = isClear,
         isCompactPill = true,
         foldStrength = 0.30f + 0.25f * pressProg,
-        dispersion = 0.035f * pressProg,
-        pressProgress = pressProg,
+        dispersion = 0f,
+        pressProgress = glow.amount,
         touchPos = lastTouch,
+        touchReachPx = with(glow) { density.reach(GlassGlow.TextReach) },
+        contentShines = true,
         visualOffset = transOffset,
         specularBoost = 1.0f + 0.45f * pressProg,
         blurScale = 0.22f,
@@ -1117,6 +1137,7 @@ fun PixelLiquidGlassCapsule(
                     scaleY = 1f / anisoY
                     translationX = animPullX * 0.08f
                     translationY = animPullY * 0.08f
+                    renderEffect = shine.effect(glow.amount, lastTouch, with(glow) { reach(GlassGlow.TextReach) })
                 },
             content = content
         )

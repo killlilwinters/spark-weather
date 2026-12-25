@@ -6,7 +6,6 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateOffsetAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -128,11 +127,11 @@ fun PixelGlassControlPanel(
         animationSpec = spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMedium),
         label = "glassPanelSwell"
     )
-    val press by animateFloatAsState(
-        targetValue = if (touch.isPressed) 1f else 0f,
-        animationSpec = tween(durationMillis = if (touch.isPressed) 70 else 220),
-        label = "glassPanelPress"
-    )
+    val light = rememberGlassGlow(touch.isPressed)
+    val press = light.amount
+    val shine = rememberContentShine()
+    // Icons stand more light than text, and glass with text has more of it than a finger should light
+    val reach = if (style.isFrosted) GlassGlow.TextReach else GlassGlow.FarReach
     val pullShare = (pull.getDistance() / with(density) { MAX_PULL.toPx() }).coerceIn(0f, 1f)
     val shift = pull * PULL_SHIFT
 
@@ -150,10 +149,13 @@ fun PixelGlassControlPanel(
         isClear = true,
         isCompactPill = !style.isFrosted,
         foldStrength = style.foldStrength + 0.35f * press + 0.10f * pullShare,
-        // None at rest; while held only the outermost band, where the light bends, splits
-        dispersion = 0.040f * press + 0.025f * pullShare,
+        // The iPhone's glass splits no light, neither pressed nor pulled
+        dispersion = 0f,
         pressProgress = press * style.glow,
         touchPos = touch.position,
+        touchReachPx = with(light) { density.reach(reach) },
+        litLuma = if (style.isFrosted) null else GlassGlow.ICON_FILL,
+        contentShines = true,
         visualOffset = shift,
         specularBoost = 1f + 0.45f * pullShare,
         blurScale = 0.22f,
@@ -188,6 +190,7 @@ fun PixelGlassControlPanel(
                 val grow = SWELL.toPx()
                 scaleX = 1f / stretch(pull.x, pull.y, size.width, grow)
                 scaleY = 1f / stretch(pull.y, pull.x, size.height, grow)
+                renderEffect = shine.effect(light.amount * style.glow, touch.position, with(light) { reach(reach) })
             }
         ) {
             remember(raised, touch, pixelSizePx, tintAmount) {

@@ -206,7 +206,8 @@ class GlassMenuMorph {
     private val button = SpringValue(1f)
     private val wide = SpringValue(1f)
     private var turn = 0f
-    private var flush = 0f
+    // Lit from the start: it is drawn once before it opens, in place of a button that was just pressed
+    private var flush = 1f
     private var sinceClose = 0f
     private var recoilScale = 0f
     private var warp = 1f

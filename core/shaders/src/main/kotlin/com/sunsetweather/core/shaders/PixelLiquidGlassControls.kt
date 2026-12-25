@@ -4,7 +4,6 @@ import android.graphics.RenderEffect
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -40,6 +39,8 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -154,13 +155,6 @@ private fun damp(drag: Offset, max: Float): Offset {
     return drag * (damped / distance)
 }
 
-@Composable
-private fun glowOf(touch: GlassTouchState): State<Float> = animateFloatAsState(
-    targetValue = if (touch.isPressed) 1f else 0f,
-    animationSpec = tween(durationMillis = if (touch.isPressed) 70 else 220),
-    label = "glassGlow"
-)
-
 /**
  * A small glass control: chip, bead or button. It glows under the finger, swells when pressed and
  * stretches a little after a drag; [content] keeps its proportions. The caller puts
@@ -184,7 +178,8 @@ fun PixelLiquidGlassControl(
     content: @Composable BoxScope.() -> Unit
 ) {
     val tint = (tintAmountOverride ?: LocalGlassBackdrop.current?.tintAmount ?: 0.5f).coerceIn(0f, 1f)
-    val maxPullPx = with(LocalDensity.current) { maxPull.toPx() }
+    val density = LocalDensity.current
+    val maxPullPx = with(density) { maxPull.toPx() }
     // Reduce Motion: the finger still lights the glass, but nothing stretches or swells
     val isStill = LocalAccessibilityStyle.current.reduceMotion
     val target = if (isStill) Offset.Zero else damp(touch.drag, maxPullPx)
@@ -195,8 +190,11 @@ fun PixelLiquidGlassControl(
         animationSpec = spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium),
         label = "glassSwell"
     )
-    val glow by glowOf(touch)
+    val light = rememberGlassGlow(touch.isPressed)
+    val glow = light.amount
+    val shine = rememberContentShine()
     var origin by remember { mutableStateOf(Offset.Zero) }
+    var contentOrigin by remember { mutableStateOf(Offset.Zero) }
 
     Box(
         contentAlignment = Alignment.Center,
@@ -212,8 +210,10 @@ fun PixelLiquidGlassControl(
             maxLumaSdrOverride = maxLumaSdr,
             isClear = false,
             foldStrength = 0.50f + 0.35f * glow,
-            dispersion = 0.16f * glow,
+            dispersion = 0.02f * glow,
             pressProgress = glow,
+            touchReachPx = with(light) { density.reach() },
+            contentShines = true,
             // Left alone at rest, so a finger elsewhere on the hit area costs nothing
             touchPos = if (glow > 0f) touch.position - origin else Offset.Zero,
             customTint = customTint.copy(alpha = GlassControlStyle.tintAlpha(customTint.alpha, tint)),
@@ -233,10 +233,15 @@ fun PixelLiquidGlassControl(
         )
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.graphicsLayer {
-                translationX = pullX.value * 0.3f
-                translationY = pullY.value * 0.3f
-            },
+            modifier = Modifier
+                .onPlaced { contentOrigin = it.positionInParent() }
+                .graphicsLayer {
+                    translationX = pullX.value * 0.3f
+                    translationY = pullY.value * 0.3f
+                    renderEffect = shine.effect(
+                        light.amount, touch.position - origin - contentOrigin, with(light) { reach() }
+                    )
+                },
             content = content
         )
     }
@@ -259,8 +264,10 @@ fun PixelLiquidGlassPanel(
     tintAmountOverride: Float? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
+    val density = LocalDensity.current
     val touch = remember { GlassTouchState() }
-    val glow by glowOf(touch)
+    val light = rememberGlassGlow(touch.isPressed)
+    val glow = light.amount
     var origin by remember { mutableStateOf(Offset.Zero) }
     val tint = (tintAmountOverride ?: LocalGlassBackdrop.current?.tintAmount ?: 0.5f).coerceIn(0f, 1f)
 
@@ -276,7 +283,9 @@ fun PixelLiquidGlassPanel(
         isCompactPill = false,
         foldStrength = GlassPanelStyle.Fold,
         dispersion = GlassPanelStyle.HeldDispersion * glow,
-        pressProgress = GlassPanelStyle.Glow * glow,
+        // Only the area under the finger, and gently: this glass is large and mostly text
+        pressProgress = 0.5f * GlassPanelStyle.Glow * glow,
+        touchReachPx = with(light) { density.reach(GlassGlow.TextReach) },
         touchPos = if (glow > 0f) touch.position - origin else Offset.Zero,
         customTint = GlassPanelStyle.tint(tint),
         specularBoost = 0.8f,
@@ -291,7 +300,7 @@ fun PixelLiquidGlassPanel(
 /** What makes panel glass thicker than a button's. */
 object GlassPanelStyle {
     const val Fold = 0.62f
-    const val HeldDispersion = 0.05f
+    const val HeldDispersion = 0.01f
     const val Glow = 0.7f
 
     /**

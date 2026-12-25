@@ -3,6 +3,7 @@ package com.sunsetweather.core.shaders
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.pow
 
 class TouchShineTest {
     private val touched = mapOf(
@@ -17,19 +18,50 @@ class TouchShineTest {
     fun allTouchedGlassSharesOneLight() {
         for ((name, agsl) in touched) {
             assertEquals(name, 1, agsl.split("uniform float uShinePeak;").size - 1)
-            assertTrue(name, "touchShine" in agsl.substringAfter("half4 main("))
+            val body = agsl.substringAfter("half4 main(")
+            assertTrue(name, "touchBoost(" in body || "touchShineOver(" in body)
         }
     }
 
     @Test
-    fun withoutHdrNothingIsAdded() {
-        // Every use sits behind this test, and an unset uniform is 0
-        for ((name, agsl) in touched) {
-            val body = agsl.replace(TOUCH_SHINE_AGSL, "")
-            val uses = Regex("""(col|o) = touchShine""").findAll(body).count()
+    fun onlyBodiesLightUpWithoutHdr() {
+        // A lens hardly lights up on the iPhone, so what it does there sits behind this test
+        for (name in listOf("segmented pill and slider", "toggle", "switch")) {
+            val body = touched.getValue(name).replace(TOUCH_SHINE_AGSL, "")
+            val uses = Regex("""= touch(ShineOver|Boost|Fill)""").findAll(body).count()
             assertEquals(name, uses, Regex("""if \(uShinePeak > 1\.0\)""").findAll(body).count())
         }
+        assertTrue("= touchFill(" in PIXEL_LIQUID_GLASS_AGSL.replace(TOUCH_SHINE_AGSL, ""))
         assertEquals(1f, HdrLight().touchHeadroom, 0f)
+    }
+
+    @Test
+    fun litGlassLeavesItsTextReadable() {
+        // White against the brightest the glass gets, for the ceilings in use
+        fun contrast(fill: Float) = 1.05f / (fill + 0.05f)
+        assertTrue(contrast(GlassGlow.ICON_FILL) >= 1.9f)
+        for (maxLuma in listOf(0.32f, 0.39f, 0.46f, 0.5f)) assertTrue(contrast(GlassGlow.textFill(maxLuma)) >= 3f)
+        // and the light is still an addition to what the glass may have at rest
+        for (maxLuma in listOf(0.32f, 0.39f, 0.46f, 0.5f)) {
+            assertTrue(GlassGlow.textFill(maxLuma) > ((maxLuma + 0.055f) / 1.055f).pow(2.4f))
+        }
+    }
+
+    @Test
+    fun theLightFadesLikeTheRecording() {
+        // Frames after the finger lifted, 1/60 s each, from RPReplay_Final1798153694
+        val seen = mapOf(1 to .83f, 3 to .62f, 5 to .44f, 8 to .25f, 11 to .14f)
+        var ours = 1f
+        for (frame in 1..60) {
+            ours = GlassGlow.faded(ours, 1f / 60f)
+            seen[frame]?.let { assertEquals("frame $frame", it, ours, 0.05f) }
+        }
+        assertEquals(0f, ours, 0f)
+    }
+
+    @Test
+    fun aSlowFrameDoesNotSwallowTheLight() {
+        assertTrue(GlassGlow.faded(1f, 0.6f) > 0.8f)
     }
 
     @Test
