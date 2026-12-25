@@ -19,6 +19,8 @@
     <string name="action_try_again">Try Again</string>
     <string name="state_loading">Loading…</string>
     <string name="state_updating">Updating</string>
+    <!-- Shown until the phone's own location is known -->
+    <string name="default_city">Los Angeles</string>
     <string name="my_location">My Location</string>
     <!-- Small uppercase kicker above the current city name -->
     <string name="my_location_kicker">MY LOCATION</string>
@@ -267,8 +269,8 @@
     <string name="footer_report_issue_body">Having trouble with the app? You can open an issue on our GitHub to help improve Spark.</string>
     <string name="footer_open_in_maps">Open in Maps</string>
     <!-- Credits sentence: [prefix][Open-Meteo][middle][SunCalc] -->
-    <string name="footer_credits_prefix">Weather data by </string>
-    <string name="footer_credits_middle"> · Astronomy by </string>
+    <string name="footer_credits_prefix">Weather data by\u0020</string>
+    <string name="footer_credits_middle">\u0020· Astronomy by\u0020</string>
     <string name="footer_credits_detail">Weather data by Open-Meteo.com</string>
 
     <!-- =================================================================== -->

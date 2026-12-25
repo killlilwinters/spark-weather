@@ -23,7 +23,7 @@ internal class TestAppStrings private constructor(
 
     override fun get(id: Int, vararg args: Any): String {
         val template = get(id)
-        return String.format(locale, template, *args)
+        return String.format(locale, template, *args).withSingleStop()
     }
 
     override fun plural(id: Int, quantity: Int, vararg args: Any): String {
@@ -32,7 +32,7 @@ internal class TestAppStrings private constructor(
         val category = pluralCategory(locale.language, quantity)
         val template = forms[category] ?: forms["other"]
             ?: error("Missing plural form '$category' (and 'other') in '$name' for ${locale.toLanguageTag()}")
-        return String.format(locale, template, *args)
+        return String.format(locale, template, *args).withSingleStop()
     }
 
     companion object {
@@ -103,7 +103,10 @@ internal class TestAppStrings private constructor(
         }
 
         private fun unescapeAndroidString(raw: String): String =
-            raw.replace("\\'", "'")
+            // Android drops the bare spaces around a text; only \\u0020 stays
+            raw.trim()
+                .replace("\\u0020", " ")
+                .replace("\\'", "'")
                 .replace("\\\"", "\"")
                 .replace("\\n", "\n")
 

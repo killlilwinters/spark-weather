@@ -126,6 +126,24 @@ class LocalizationResourcesTest {
         assertEquals("Localization resource mismatches:\n${errors.joinToString("\n")}", emptyList<String>(), errors)
     }
 
+    /** Android drops them, which glued "Weather data by" to the name after it. */
+    @Test
+    fun spacesAroundATextAreEscaped() {
+        val bareSpace = Regex(""">\s+[^<\s][^<]*</(?:string|item)>|[^<>\s]\s+</(?:string|item)>""")
+        val offenders = TestAppStrings.resDir().walkTopDown()
+            .filter { it.name == "strings.xml" }
+            .flatMap { file -> bareSpace.findAll(file.readText()).map { "${file.parentFile?.name}: ${it.value}" } }
+            .toList()
+        assertEquals("Write a space at either end as \\u0020", emptyList<String>(), offenders)
+        assertEquals("Погода: ", TestAppStrings.ukrainian().get(R.string.footer_credits_prefix))
+    }
+
+    @Test
+    fun aUnitWithAFullStopDoesNotDoubleTheSentences() {
+        assertEquals("Тиск 30,2 дюйм рт. ст.", "Тиск 30,2 дюйм рт. ст..".withSingleStop())
+        assertEquals("Loading...", "Loading...".withSingleStop())
+    }
+
     @Test
     fun noOtherModuleDefinesStringResources() {
         val repoRoot = repoRootDir()
@@ -340,7 +358,7 @@ class LocalizationResourcesTest {
         assertEquals("Сьогодні буде сухо.", summaries.precipitation(detailDay, null, null, isToday = true))
         assertEquals("Сьогодні максимальний УФ-індекс вищий, ніж учора.", summaries.comparison(ComparisonMetric.UV, 5f, 2f, 1f))
         assertEquals(
-            "Для 25 грудня норма температури становить від -14° до 3°, а середній максимум — -1°.",
+            "Для 25 грудня норма температури становить від -14° до 3°, а середній максимум дорівнює -1°.",
             summaries.averageTemperature(
                 ClimateNormals(
                     locationId = "kyiv", date = "2026-12-25", firstYear = 1970, lastYear = 2025,

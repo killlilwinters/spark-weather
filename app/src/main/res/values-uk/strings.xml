@@ -19,6 +19,7 @@
     <string name="action_try_again">Спробувати ще раз</string>
     <string name="state_loading">Завантаження…</string>
     <string name="state_updating">Оновлення</string>
+    <string name="default_city">Лос-Анджелес</string>
     <string name="my_location">Моє місце</string>
     <!-- Small uppercase kicker above the current city name -->
     <string name="my_location_kicker">МОЄ МІСЦЕ</string>
@@ -264,8 +265,8 @@
     <string name="footer_report_issue_title">Повідомити про проблему</string>
     <string name="footer_report_issue_body">Виникла проблема? Відкрийте звернення на нашому GitHub, щоб допомогти покращити Spark.</string>
     <string name="footer_open_in_maps">Відкрити на мапі</string>
-    <string name="footer_credits_prefix">Погода: </string>
-    <string name="footer_credits_middle"> · Астрономія: </string>
+    <string name="footer_credits_prefix">Погода:\u0020</string>
+    <string name="footer_credits_middle">\u0020· Астрономія:\u0020</string>
     <string name="footer_credits_detail">Дані про погоду: Open-Meteo.com</string>
 
     <!-- =================================================================== -->
@@ -349,7 +350,7 @@
     <string name="card_wind_map_title">МАПА ВІТРУ</string>
 
     <!-- Short sentences at the foot of the square metric cards -->
-    <string name="note_not_saved">Немає у збереженому прогнозі.</string>
+    <string name="note_not_saved">Немає в прогнозі.</string>
     <string name="note_feels_wind_colder">Вітер робить повітря холоднішим.</string>
     <string name="note_feels_colder">Відчувається холодніше, ніж є.</string>
     <string name="note_feels_humidity_warmer">Вологість додає відчуття тепла.</string>
@@ -404,7 +405,7 @@
     <string name="settings_hdr_unavailable">Недоступно: цей телефон не надає застосункам яскравість HDR.</string>
     <string name="settings_vibrations_title">Вібрація</string>
     <string name="settings_vibrations_summary">Усі тактильні відгуки в застосунку.</string>
-    <string name="settings_section_immersive">Ефекти занурення</string>
+    <string name="settings_section_immersive">Ефекти присутності</string>
     <string name="settings_frozen_glass_title">Морозне скло</string>
     <string name="settings_frozen_glass_summary">Кнопки вкриваються льодом на морозі. Сильно потягніть, щоб розбити лід.</string>
     <string name="settings_gravity_title">Ефекти гравітації</string>
@@ -718,10 +719,10 @@
     <string name="day_possessive_sun">У неділю</string>
     <string name="day_possessive_other">Цього дня</string>
 
-    <string name="summary_temp_day_past_times">%1$s мінімум становив %2$s між %3$s і %4$s, а максимум — %5$s між %6$s і %7$s.</string>
-    <string name="summary_temp_day_future_times">%1$s мінімум становитиме %2$s між %3$s і %4$s, а максимум — %5$s між %6$s і %7$s.</string>
-    <string name="summary_temp_day_past_plain">%1$s мінімум становив %2$s, а максимум — %3$s.</string>
-    <string name="summary_temp_day_future_plain">%1$s мінімум становитиме %2$s, а максимум — %3$s.</string>
+    <string name="summary_temp_day_past_times">%1$s мінімум становив %2$s між %3$s і %4$s, а максимум сягав %5$s між %6$s і %7$s.</string>
+    <string name="summary_temp_day_future_times">%1$s мінімум становитиме %2$s між %3$s і %4$s, а максимум сягатиме %5$s між %6$s і %7$s.</string>
+    <string name="summary_temp_day_past_plain">%1$s мінімум становив %2$s, а максимум сягав %3$s.</string>
+    <string name="summary_temp_day_future_plain">%1$s мінімум становитиме %2$s, а максимум сягатиме %3$s.</string>
     <string name="summary_temp_felt_range_past">Відчувалася температура %1$s.</string>
     <string name="summary_temp_felt_range_future">Відчуватиметься температура %1$s.</string>
     <string name="summary_temp_cause_wind_past">Через вітер відчувалося холодніше за фактичну температуру.</string>
@@ -782,7 +783,7 @@
     <string name="summary_humidity_avg_today">%1$s середня вологість становить %2$d%%.</string>
     <string name="summary_humidity_avg_future">%1$s середня вологість становитиме %2$d%%.</string>
     <string name="summary_dew_point_past">Точка роси становила %1$s.</string>
-    <string name="summary_dew_point_today">Точка роси — %1$s.</string>
+    <string name="summary_dew_point_today">Точка роси становить %1$s.</string>
     <string name="summary_dew_point_future">Точка роси становитиме %1$s.</string>
 
     <!-- Visibility summary -->
@@ -825,12 +826,12 @@
     <string name="comparison_aqi_lower">Сьогодні максимальний індекс якості повітря нижчий, ніж учора.</string>
 
     <!-- Averages summaries -->
-    <string name="summary_avg_temp">Для %1$s норма температури становить від %2$s до %3$s, а середній максимум — %4$s.</string>
-    <string name="summary_avg_temp_with_today">Для %1$s норма температури становить від %2$s до %3$s, а середній максимум — %4$s. Сьогоднішній максимум — %5$s.</string>
+    <string name="summary_avg_temp">Для %1$s норма температури становить від %2$s до %3$s, а середній максимум дорівнює %4$s.</string>
+    <string name="summary_avg_temp_with_today">Для %1$s норма температури становить від %2$s до %3$s, а середній максимум дорівнює %4$s. Сьогоднішній максимум становить %5$s.</string>
     <string name="summary_avg_precip_empty">Історія опадів недоступна.</string>
     <string name="summary_avg_precip_history">За багаторічними даними, середня кількість опадів із %1$s по %2$s становить %3$s.</string>
     <string name="summary_avg_precip_today">Сьогодні підсумок за останні 30 днів становить %1$s.</string>
-    <string name="summary_monthly_temp">%1$s середній денний мінімум становить %2$s, а максимум — %3$s.</string>
+    <string name="summary_monthly_temp">%1$s середній денний мінімум становить %2$s, а максимум сягає %3$s.</string>
     <string name="summary_monthly_precip">%1$s середня кількість опадів становить %2$s.</string>
 
     <!-- =================================================================== -->

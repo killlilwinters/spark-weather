@@ -182,7 +182,7 @@ The stretch, highlight, haptics, cancelling and Reduce Motion then come for free
 - **No language branches or custom translation tables:** never write `if (language == "uk")`. Dates, months, weekdays and numbers come from the locale of the texts, `AppStrings.locale` (`java.time`, `LocalizedDates.kt`), and names of places from `ShownLanguage`; never from `Locale.getDefault()`, which mixes two languages on a phone in a third one; network, disk and shader formatting stay `Locale.US` / `Locale.ROOT`.
 - **Adding a language** means adding one `app/src/main/res/values-<lang>/strings.xml` file with all keys, placeholders and required plural forms. AGP's `generateLocaleConfig = true` (with `app/src/main/res/resources.properties`) exposes it in Android's per-app language picker automatically.
 - **Pixel font glyphs:** text drawn in DotGothic16 needs its letters in `core/designsystem/src/main/res/font/dotgothic16_regular.ttf` (for Cyrillic, see `tools/cyrillic_dotgothic16.py`). Map area labels fall back from Silkscreen to DotGothic16 when a glyph is missing.
-- **Checks** (`LocalizationResourcesTest.kt`): one test compares every `values-*/strings.xml` against English (same keys, same placeholders, complete plural forms), and a second fails if Kotlin files in `app/` pass literal English strings to UI text calls.
+- **Checks** (`LocalizationResourcesTest.kt`): one test compares every `values-*/strings.xml` against English (same keys, same placeholders, complete plural forms), and a second fails if Kotlin files in `app/` pass literal English strings to UI text calls. Android trims texts: write a space at either end as `\u0020`, which a third test checks.
 
 ## Settings every new element must respect
 

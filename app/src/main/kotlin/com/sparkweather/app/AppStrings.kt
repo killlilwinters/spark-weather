@@ -28,11 +28,16 @@ internal class ContextStrings(private val context: Context) : AppStrings {
 
     override fun get(@StringRes id: Int): String = context.getString(id)
 
-    override fun get(@StringRes id: Int, vararg args: Any): String = context.getString(id, *args)
+    override fun get(@StringRes id: Int, vararg args: Any): String = context.getString(id, *args).withSingleStop()
 
     override fun plural(@PluralsRes id: Int, quantity: Int, vararg args: Any): String =
-        context.resources.getQuantityString(id, quantity, *args)
+        context.resources.getQuantityString(id, quantity, *args).withSingleStop()
 }
+
+/** A unit such as "мм рт. ст." at the end of a sentence brings its own full stop. */
+internal fun String.withSingleStop(): String = if (".." in this) replace(DoubledStop, ".") else this
+
+private val DoubledStop = Regex("""(?<!\.)\.\.(?!\.)""")
 
 /** Call before anything asks for the name of a place. */
 internal fun Context.tellShownLanguage() {

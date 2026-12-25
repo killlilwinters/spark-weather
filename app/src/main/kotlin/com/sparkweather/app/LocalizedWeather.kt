@@ -3,6 +3,7 @@ package com.sparkweather.app
 import androidx.annotation.StringRes
 import com.sparkweather.app.detail.Trend
 import com.sparkweather.core.data.OUT_OF_DATE
+import com.sparkweather.core.model.DefaultLocations
 import com.sparkweather.core.model.DetailMetric
 import com.sparkweather.core.model.DistanceUnit
 import com.sparkweather.core.model.ForecastTab
@@ -347,7 +348,12 @@ internal fun AppStrings.displayHourLabel(canonical: String): String =
     if (canonical == "Now") get(R.string.time_now) else canonical
 
 internal fun AppStrings.displayLocationName(location: SavedLocation): String =
-    if (location.isCurrentLocation && location.name == "My Location") get(R.string.my_location) else location.name
+    when {
+        !location.isCurrentLocation -> location.name
+        location.name == "My Location" -> get(R.string.my_location)
+        location.name == DefaultLocations.losAngeles.name -> get(R.string.default_city)
+        else -> location.name
+    }
 
 internal fun AppStrings.spokenTemperature(temperature: String): String {
     val clean = temperature.trim()
