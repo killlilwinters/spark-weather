@@ -29,4 +29,5 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.commons.suncalc)
     implementation(libs.androidx.datastore.preferences)
+    testImplementation(libs.junit)
 }

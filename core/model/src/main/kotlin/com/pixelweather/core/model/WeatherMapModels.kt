@@ -133,10 +133,11 @@ fun bilinear(values: FloatArray, offset: Int, columns: Int, rows: Int, cx: Doubl
     if (cx.isNaN() || cy.isNaN() || cx < 0.0 || cy < 0.0 || cx > columns - 1.0 || cy > rows - 1.0) return Float.NaN
     val c0 = min(cx.toInt(), max(columns - 2, 0))
     val r0 = min(cy.toInt(), max(rows - 2, 0))
-    val c1 = min(c0 + 1, columns - 1)
-    val r1 = min(r0 + 1, rows - 1)
     val fx = (cx - c0).toFloat()
     val fy = (cy - r0).toFloat()
+    // A neighbour with no weight must not matter, even when it is missing
+    val c1 = if (fx == 0f) c0 else min(c0 + 1, columns - 1)
+    val r1 = if (fy == 0f) r0 else min(r0 + 1, rows - 1)
     val v00 = values[offset + r0 * columns + c0]
     val v10 = values[offset + r0 * columns + c1]
     val v01 = values[offset + r1 * columns + c0]
@@ -276,5 +277,4 @@ object MapRamps {
     }
 }
 
-/** Colour for a wind or temperature cell plus everything the pins need to describe a place. */
 fun windSpeed(u: Float, v: Float): Float = hypot(u, v)
