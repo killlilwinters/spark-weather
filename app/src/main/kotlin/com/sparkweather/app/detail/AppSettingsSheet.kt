@@ -1,0 +1,472 @@
+package com.sparkweather.app.detail
+
+import android.graphics.RenderEffect
+import android.graphics.Shader
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import com.sparkweather.app.isHdrLightSupported
+import com.sparkweather.core.data.PreferencesRepository
+import com.sparkweather.core.designsystem.PixelTheme
+import com.sparkweather.core.designsystem.PixelTinyIcon
+import com.sparkweather.core.model.AppPreferences
+import com.sparkweather.core.model.TypographyMode
+import com.sparkweather.core.model.WeatherSceneState
+import com.sparkweather.core.shaders.LiquidGlassBackdropState
+import com.sparkweather.core.shaders.LocalAccessibilityStyle
+import com.sparkweather.core.shaders.LocalGlassBackdrop
+import com.sparkweather.core.shaders.PixelLiquidGlassCard
+import com.sparkweather.core.shaders.PixelLiquidGlassCircleButton
+import com.sparkweather.core.shaders.PixelLiquidGlassSlider
+import com.sparkweather.core.shaders.PixelLiquidGlassSurface
+import com.sparkweather.core.shaders.PixelLiquidGlassSwitch
+import com.sparkweather.core.shaders.WeatherSkyShaderHolder
+import kotlin.math.ceil
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
+
+/** The look of the app: readability and glass opacity, opened from the city list's menu. */
+@Composable
+internal fun AppSettingsSheet(
+    visible: Boolean,
+    prefs: AppPreferences,
+    prefsRepository: PreferencesRepository,
+    scene: WeatherSceneState,
+    onDismiss: () -> Unit
+) {
+    BackHandler(enabled = visible, onBack = onDismiss)
+    val sheet = rememberDetailSheetState(onDismiss)
+    var shown by remember { mutableStateOf(false) }
+
+    // Held out here so that a write started as the sheet leaves is not cancelled with its content
+    val scope = rememberCoroutineScope()
+    val draft = remember { TintDraft() }
+    val commit by rememberUpdatedState {
+        draft.takePending()?.let { value -> scope.launch { prefsRepository.setTintAmount(value) } }
+        Unit
+    }
+
+    LaunchedEffect(visible) {
+        if (visible) {
+            shown = true
+            withFrameNanos { }
+            sheet.animateTo(0f)
+        } else if (shown) {
+            // Dismissed with a finger still on the slider
+            commit()
+            sheet.animateTo(1f) {
+                shown = false
+                draft.clear()
+            }
+        }
+    }
+    DisposableEffect(Unit) { onDispose { commit() } }
+    LaunchedEffect(prefs.tintAmount) { draft.onStored(prefs.tintAmount) }
+    if (!shown) return
+
+    DetailSheetShell(state = sheet, interactive = visible, pixelSizePx = prefs.pixelSizePx) {
+        AppSettingsContent(
+            prefs = prefs,
+            tint = draft.shown(prefs.tintAmount),
+            scene = scene,
+            onEasierText = { on -> scope.launch { prefsRepository.setTypographyMode(typographyFor(on)) } },
+            onHdr = { on -> scope.launch { prefsRepository.setHdrEnabled(on) } },
+            onTintChange = draft::drag,
+            onTintCommit = { commit() },
+            onReset = {
+                val defaults = AppPreferences()
+                draft.drag(defaults.tintAmount)
+                commit()
+                scope.launch {
+                    prefsRepository.setTypographyMode(defaults.typographyMode)
+                    prefsRepository.setHdrEnabled(defaults.hdrEnabled)
+                }
+            },
+            onDismiss = onDismiss
+        )
+    }
+}
+
+internal fun typographyFor(easierText: Boolean): TypographyMode =
+    if (easierText) TypographyMode.HYBRID_PIXEL_SANS else TypographyMode.CRISP_PIXEL_SANS
+
+/**
+ * The glass opacity while it is being scrubbed. It lives in memory and is written once, when the
+ * finger lifts, and it stays on screen until the stored value has caught up.
+ */
+@Stable
+internal class TintDraft {
+    private var value by mutableStateOf<Float?>(null)
+    private var isPending = false
+
+    fun shown(stored: Float): Float = value ?: stored
+
+    fun drag(to: Float) {
+        value = to.coerceIn(0f, 1f)
+        isPending = true
+    }
+
+    /** The value still to be written, handed out once. */
+    fun takePending(): Float? {
+        if (!isPending) return null
+        isPending = false
+        return value
+    }
+
+    fun onStored(stored: Float) {
+        if (!isPending && value == stored) value = null
+    }
+
+    fun clear() {
+        value = null
+        isPending = false
+    }
+}
+
+/** The whole row is the switch as far as touch and accessibility go. */
+@Composable
+private fun SwitchRow(
+    title: String,
+    caption: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    pixelSizePx: Float,
+    tint: Float,
+    enabled: Boolean = true
+) {
+    val typo = PixelTheme.typography
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(
+                value = checked,
+                interactionSource = null,
+                indication = null,
+                enabled = enabled,
+                role = Role.Switch,
+                onValueChange = onCheckedChange
+            )
+            .alpha(if (enabled) 1f else 0.5f)
+            .heightIn(min = 60.dp)
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(text = title, style = typo.metricValue)
+            Text(text = caption, style = typo.caption)
+        }
+        Spacer(Modifier.width(10.dp))
+        Box(Modifier.clearAndSetSemantics { }) {
+            PixelLiquidGlassSwitch(
+                checked = checked,
+                onCheckedChange = onCheckedChange,
+                enabled = enabled,
+                onColor = SwitchOnTrack,
+                pixelSizePxOverride = pixelSizePx,
+                tintAmountOverride = tint
+            )
+        }
+    }
+}
+
+@Composable
+private fun AppSettingsContent(
+    prefs: AppPreferences,
+    tint: Float,
+    scene: WeatherSceneState,
+    onEasierText: (Boolean) -> Unit,
+    onHdr: (Boolean) -> Unit,
+    onTintChange: (Float) -> Unit,
+    onTintCommit: () -> Unit,
+    onReset: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val typo = PixelTheme.typography
+    val context = LocalContext.current
+    val isHdrSupported = remember(context) { isHdrLightSupported(context) }
+    val layer = rememberGraphicsLayer()
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    val easierText = prefs.typographyMode == TypographyMode.HYBRID_PIXEL_SANS
+    val percent = (tint * 100).roundToInt()
+
+    Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot() }) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                // Kept as a layer for the close button to refract
+                .drawWithContent {
+                    layer.record {
+                        drawRect(DetailColors.Sheet)
+                        this@drawWithContent.drawContent()
+                    }
+                    drawLayer(layer)
+                }
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 28.dp)
+        ) {
+            Box(Modifier.fillMaxWidth().height(DetailHeaderHeight), contentAlignment = Alignment.Center) {
+                Text(text = "Settings", style = typo.heading)
+            }
+
+            DetailCard(padding = 0.dp, margin = 12.dp) {
+                SwitchRow(
+                    title = "Easier-to-Read Text",
+                    caption = "Uses a regular font for small text. Headings stay pixelated.",
+                    checked = easierText,
+                    onCheckedChange = onEasierText,
+                    pixelSizePx = prefs.pixelSizePx,
+                    tint = tint
+                )
+                SwitchRow(
+                    title = "HDR (Experimental)",
+                    caption = if (isHdrSupported) {
+                        "The sun, moon, stars and touched glass shine brighter than white."
+                    } else {
+                        "Not available: this phone does not offer HDR brightness to apps."
+                    },
+                    checked = isHdrSupported && prefs.hdrEnabled,
+                    onCheckedChange = onHdr,
+                    pixelSizePx = prefs.pixelSizePx,
+                    tint = tint,
+                    enabled = isHdrSupported
+                )
+            }
+
+            Text(
+                text = "Liquid Glass",
+                style = typo.heading,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 9.dp)
+            )
+            DetailCard(margin = 12.dp) {
+                GlassPreview(scene, prefs.pixelSizePx, tint)
+                Row(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                    Text(text = "Opacity", style = typo.metricValue, modifier = Modifier.weight(1f))
+                    Spacer(Modifier.width(10.dp))
+                    Text(text = "$percent%", style = typo.metricValue.copy(color = DetailColors.Muted))
+                }
+                val currentCommit by rememberUpdatedState(onTintCommit)
+                val currentChange by rememberUpdatedState(onTintChange)
+                val touch = remember { BooleanArray(1) }
+                PixelLiquidGlassSlider(
+                    value = tint,
+                    onValueChange = {
+                        currentChange(it)
+                        // TalkBack sets a value with no finger to lift
+                        if (!touch[0]) currentCommit()
+                    },
+                    height = 48.dp,
+                    pixelSizePxOverride = prefs.pixelSizePx,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .semantics {
+                            contentDescription = "Liquid Glass opacity"
+                            stateDescription = "$percent percent"
+                        }
+                        // Watches the finger from outside, so it works around any slider
+                        .pointerInput(Unit) {
+                            awaitEachGesture {
+                                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                touch[0] = true
+                                try {
+                                    do {
+                                        val event = awaitPointerEvent(PointerEventPass.Final)
+                                    } while (event.changes.any { it.pressed })
+                                } finally {
+                                    touch[0] = false
+                                    currentCommit()
+                                }
+                            }
+                        }
+                )
+                Row(Modifier.fillMaxWidth()) {
+                    Text(text = "Clear", style = typo.caption, modifier = Modifier.weight(1f))
+                    Text(text = "Frosted", style = typo.caption)
+                }
+                if (LocalAccessibilityStyle.current.reduceTransparency) {
+                    Text(
+                        text = "Reduce Transparency is on, so glass stays solid.",
+                        style = typo.caption,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(22.dp))
+            DetailCard(padding = 0.dp, margin = 12.dp) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onReset)
+                        .heightIn(min = 52.dp)
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(text = "Reset to Defaults", style = typo.metricValue.copy(color = DetailColors.Accent))
+                }
+            }
+        }
+        PixelLiquidGlassCircleButton(
+            onClick = onDismiss,
+            size = 48.dp,
+            customBackdropLayer = layer,
+            customBackdropRootOrigin = origin,
+            pixelSizePxOverride = prefs.pixelSizePx,
+            tintAmountOverride = tint,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 8.dp, end = 12.dp)
+                .semantics { contentDescription = "Close" }
+        ) {
+            PixelTinyIcon(type = "close", modifier = Modifier.align(Alignment.Center).size(20.dp))
+        }
+    }
+}
+
+/**
+ * A strip of the current sky with the same glass the main screen uses on top of it: a card over the
+ * blurred sky and a button refracting it, since the sheet hides the real ones.
+ */
+@Composable
+private fun GlassPreview(scene: WeatherSceneState, pixelSizePx: Float, tintAmount: Float) {
+    val cell = pixelSizePx.coerceAtLeast(2f)
+    val lowRes = rememberGraphicsLayer()
+    val blurSource = rememberGraphicsLayer()
+    val blurred = rememberGraphicsLayer()
+    val sharp = rememberGraphicsLayer()
+    val sky = remember { WeatherSkyShaderHolder() }
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    val backdrop = remember(tintAmount, cell, origin) {
+        LiquidGlassBackdropState(lowRes, blurred, sharp, cell, tintAmount, isDark = true).also {
+            it.rootOrigin = origin
+            it.blurScaleX = BLUR_DOWNSCALE
+            it.blurScaleY = BLUR_DOWNSCALE
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .onGloballyPositioned { origin = it.positionInRoot() }
+            .clearAndSetSemantics { contentDescription = "Glass preview" }
+    ) {
+        Spacer(
+            modifier = Modifier
+                .matchParentSize()
+                .drawWithContent {
+                    sharp.record { this@drawWithContent.drawContent() }
+                    drawLayer(sharp)
+                }
+                .graphicsLayer {
+                    sky.upscaleShader.setFloatUniform("uPixelSize", cell)
+                    sky.upscaleShader.setFloatUniform("uGridSize", ceil(size.width / cell), ceil(size.height / cell))
+                    renderEffect = RenderEffect.createRuntimeShaderEffect(sky.upscaleShader, "uLowRes")
+                        .asComposeRenderEffect()
+                    clip = true
+                }
+                .drawWithCache {
+                    val grid = IntSize(
+                        ceil(size.width / cell).toInt().coerceAtLeast(1),
+                        ceil(size.height / cell).toInt().coerceAtLeast(1)
+                    )
+                    val small = IntSize(
+                        ceil(size.width / BLUR_DOWNSCALE).toInt().coerceAtLeast(1),
+                        ceil(size.height / BLUR_DOWNSCALE).toInt().coerceAtLeast(1)
+                    )
+                    lowRes.record(size = grid) {
+                        sky.drawLowRes(
+                            this, grid.width.toFloat(), grid.height.toFloat(), scene,
+                            timeSeconds = PREVIEW_SKY_SECONDS, transitionProgress = 1f
+                        )
+                    }
+                    blurSource.renderEffect =
+                        RenderEffect.createBlurEffect(5f, 5f, Shader.TileMode.CLAMP).asComposeRenderEffect()
+                    blurSource.record(size = small) {
+                        scale(cell / BLUR_DOWNSCALE, cell / BLUR_DOWNSCALE, Offset.Zero) { drawLayer(lowRes) }
+                    }
+                    blurred.record(size = small) { drawLayer(blurSource) }
+                    onDrawBehind { drawLayer(lowRes) }
+                }
+        )
+        CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                PixelLiquidGlassCard(cornerRadius = 22.dp, modifier = Modifier.weight(1f)) {
+                    Column(Modifier.padding(horizontal = 14.dp, vertical = 16.dp)) {
+                        Text(text = "Preview", style = PixelTheme.typography.metricValue)
+                        Text(text = "Glass over the sky", style = PixelTheme.typography.caption)
+                    }
+                }
+                Spacer(Modifier.width(12.dp))
+                PixelLiquidGlassSurface(
+                    cornerRadius = 28.dp,
+                    customBackdropLayer = sharp,
+                    customBackdropRootOrigin = origin,
+                    modifier = Modifier.size(56.dp)
+                ) {
+                    PixelTinyIcon(type = "settings", modifier = Modifier.align(Alignment.Center).size(22.dp))
+                }
+            }
+        }
+    }
+}
+
+private val SwitchOnTrack = Color(0xFF2F9E5B)
+private const val BLUR_DOWNSCALE = 6f
+private const val PREVIEW_SKY_SECONDS = 12f

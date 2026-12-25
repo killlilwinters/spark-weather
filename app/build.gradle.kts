@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.sunsetweather.app"
+    namespace = "com.sparkweather.app"
     compileSdk {
         version = release(37) {
             minorApiLevel = 1
@@ -12,13 +12,13 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.sunsetweather.app"
+        applicationId = "com.sparkweather.app"
         minSdk = 33
         targetSdk = 37
         versionCode = 2
         versionName = "0.2.0-phase2"
         // Not a test suite: reports HDR on a real display, see HdrCheck
-        testInstrumentationRunner = "com.sunsetweather.app.HdrCheck"
+        testInstrumentationRunner = "com.sparkweather.app.HdrCheck"
     }
 
     buildTypes {

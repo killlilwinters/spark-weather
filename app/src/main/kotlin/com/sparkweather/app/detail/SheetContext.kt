@@ -1,0 +1,232 @@
+package com.sparkweather.app.detail
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.sparkweather.core.data.PreferencesRepository
+import com.sparkweather.core.model.DetailDay
+import com.sparkweather.core.model.DistanceUnit
+import com.sparkweather.core.model.HourPoint
+import com.sparkweather.core.model.HourlyIconKind
+import com.sparkweather.core.model.PrecipUnit
+import com.sparkweather.core.model.PressureUnit
+import com.sparkweather.core.model.WeatherDetailData
+import com.sparkweather.core.model.WeatherSnapshot
+import com.sparkweather.core.model.WindUnit
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.log10
+import kotlin.math.pow
+
+/** Everything a screen needs to describe the loaded forecast. */
+@Stable
+internal class SheetContext(
+    val data: WeatherDetailData,
+    val snapshot: WeatherSnapshot,
+    val units: UnitFormat,
+    val zone: ZoneId,
+    val is24Hour: Boolean,
+    val nowSec: Long,
+    val pickers: UnitPickers,
+    val menus: MenuHost
+) {
+    val summaries = DetailSummaries(units, zone, is24Hour)
+
+    /**
+     * Lowest and highest temperature, actual or felt, over every loaded day, in the chosen unit. The
+     * temperature charts share it, so a flat day looks flat beside a changeable one.
+     */
+    val temperatureRange: Pair<Float, Float>? by lazy {
+        val hours = data.allHours()
+        fun values(select: (HourPoint) -> Float?) =
+            FloatArray(hours.size) { i -> select(hours[i])?.let(units::tempValue) ?: Float.NaN }
+        finiteRange(values { it.tempC }, values { it.feelsLikeC })
+    }
+
+    fun current(day: DetailDay): HourPoint? = if (day.dayOffset == 0) data.hourAt(nowSec) else null
+
+    val yesterday: DetailDay? get() = data.day(-1)
+
+    fun timeAt(day: DetailDay, index: Int): String =
+        day.hours.getOrNull(index)?.let { summaries.time(it.epochSec) } ?: ""
+
+    /** Values at each hour boundary, closing the day with the next day's first hour. */
+    fun series(day: DetailDay, select: (HourPoint) -> Float?): FloatArray {
+        val next = data.day(day.dayOffset + 1)?.hours?.firstOrNull()
+        return FloatArray(day.hours.size + 1) { i ->
+            val hour = if (i < day.hours.size) day.hours[i] else next
+            hour?.let(select) ?: Float.NaN
+        }
+    }
+
+    fun xTicks(day: DetailDay): List<ChartTick> = buildList {
+        var previous = -1
+        day.hours.forEachIndexed { index, hour ->
+            val local = hour.localHour(zone)
+            if (local % 6 == 0 && local != previous) {
+                val label = if (is24Hour) {
+                    String.format(Locale.US, "%02d", local)
+                } else {
+                    DetailSummaries.twelveHour(local).replace(" ", "")
+                }
+                add(ChartTick(index.toFloat(), label))
+            }
+            previous = local
+        }
+    }
+
+    fun clock(epochSec: Long): String =
+        Instant.ofEpochSecond(epochSec).atZone(zone).format(DateTimeFormatter.ofPattern("HH:mm", Locale.US))
+}
+
+internal class Headline(
+    val value: String,
+    val caption: String,
+    /** Shown beside the value: dimmed, or if it names a level, white and smaller. */
+    val secondary: String? = null,
+    val icon: HourlyIconKind? = null,
+    val secondaryIsLevel: Boolean = false
+)
+
+/** One day of one metric: the figure at the top and the chart under it. */
+internal class HourlyPage(
+    val headline: Headline,
+    val scrubbed: (Int) -> Headline,
+    val chart: ChartSpec,
+    val emptyMessage: String? = null
+)
+
+internal class Axis(val min: Float, val max: Float, val step: Float) {
+    fun ticks(label: (Float) -> String): List<ChartTick> {
+        val count = floor((max - min) / step + 0.5f).toInt()
+        return (0..count).map { min + it * step }.map { ChartTick(it, label(it)) }
+    }
+}
+
+/** Round limits around [low]..[high] with about [count] intervals no finer than [minStep]. */
+internal fun niceAxis(low: Float, high: Float, count: Int = 5, minStep: Float = 1f): Axis {
+    var lo = low
+    var hi = high
+    if (hi - lo < minStep * 2) {
+        lo -= minStep
+        hi += minStep
+    }
+    val raw = ((hi - lo) / count).coerceAtLeast(minStep)
+    val magnitude = 10f.pow(floor(log10(raw)))
+    val step = magnitude * when {
+        raw / magnitude <= 1f -> 1f
+        raw / magnitude <= 2f -> 2f
+        raw / magnitude <= 5f -> 5f
+        else -> 10f
+    }
+    return Axis(floor(lo / step) * step, ceil(hi / step) * step, step)
+}
+
+/**
+ * The axis of a temperature chart around [low]..[high], both in the chosen unit. Steps of 3° (5° in
+ * Fahrenheit), with a little room below, more above for the marker's letter, and at least seven
+ * intervals so a few degrees of change never fill the chart. A wider range takes a coarser step.
+ */
+internal fun temperatureAxis(low: Float, high: Float, fahrenheit: Boolean): Axis {
+    val steps = if (fahrenheit) floatArrayOf(5f, 10f, 20f, 50f) else floatArrayOf(3f, 5f, 10f, 20f)
+    val below = if (fahrenheit) 2f else 1f
+    val above = if (fahrenheit) 5f else 3f
+    var min = 0f
+    var max = 0f
+    var step = steps.first()
+    for (candidate in steps) {
+        step = candidate
+        min = floor((low - below) / step) * step
+        max = ceil((high + above) / step) * step
+        if ((max - min) / step <= MAX_TEMPERATURE_INTERVALS) break
+    }
+    var upward = true
+    while ((max - min) / step < MIN_TEMPERATURE_INTERVALS - 0.5f) {
+        if (upward) max += step else min -= step
+        upward = !upward
+    }
+    return Axis(min, max, step)
+}
+
+private const val MIN_TEMPERATURE_INTERVALS = 7
+private const val MAX_TEMPERATURE_INTERVALS = 9
+
+/** Lowest and highest finite value across several series, or null if there is none. */
+internal fun finiteRange(vararg series: FloatArray): Pair<Float, Float>? {
+    var low = Float.MAX_VALUE
+    var high = -Float.MAX_VALUE
+    for (values in series) {
+        for (value in values) {
+            if (value.isNaN()) continue
+            low = minOf(low, value)
+            high = maxOf(high, value)
+        }
+    }
+    return if (high >= low) low to high else null
+}
+
+internal fun indexOfMin(values: FloatArray, count: Int): Int? =
+    (0 until minOf(count, values.size)).filter { !values[it].isNaN() }.minByOrNull { values[it] }
+
+internal fun indexOfMax(values: FloatArray, count: Int): Int? =
+    (0 until minOf(count, values.size)).filter { !values[it].isNaN() }.maxByOrNull { values[it] }
+
+/** A setting shown in a screen's Options card. */
+internal class UnitOption(
+    val label: String,
+    val choices: List<String>,
+    val selected: Int,
+    val onSelect: (Int) -> Unit
+)
+
+/** The unit settings, each written straight back to preferences. */
+internal class UnitPickers(
+    private val units: UnitFormat,
+    private val repository: PreferencesRepository,
+    private val scope: CoroutineScope
+) {
+    fun temperature() = UnitOption("Temperature", listOf("°C", "°F"), if (units.useFahrenheit) 1 else 0) {
+        scope.launch { repository.setUseFahrenheit(it == 1) }
+    }
+
+    fun wind() = UnitOption("Wind speed", WindUnit.entries.map { it.label }, units.wind.ordinal) {
+        scope.launch { repository.setWindUnit(WindUnit.entries[it]) }
+    }
+
+    fun precipitation() = UnitOption("Precipitation", PrecipUnit.entries.map { it.label }, units.precip.ordinal) {
+        scope.launch { repository.setPrecipUnit(PrecipUnit.entries[it]) }
+    }
+
+    fun pressure() = UnitOption("Pressure", PressureUnit.entries.map { it.label }, units.pressure.ordinal) {
+        scope.launch { repository.setPressureUnit(PressureUnit.entries[it]) }
+    }
+
+    fun distance() = UnitOption("Distance", DistanceUnit.entries.map { it.label }, units.distance.ordinal) {
+        scope.launch { repository.setDistanceUnit(DistanceUnit.entries[it]) }
+    }
+}
+
+@Composable
+internal fun OptionsSection(
+    menus: MenuHost,
+    vararg options: UnitOption,
+    title: String? = "Options",
+    margin: Dp = SheetMargin
+) {
+    if (title != null) SectionTitle(title)
+    DetailCard(padding = 0.dp, margin = margin) {
+        options.forEachIndexed { index, option ->
+            if (index > 0) PixelDivider()
+            OptionRow(menus, option.label, option.choices[option.selected]) {
+                MenuSpec(option.choices.map { MenuItem(it) }, option.selected, option.onSelect)
+            }
+        }
+    }
+}

@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.sunsetweather.core.designsystem"
+    namespace = "com.sparkweather.core.designsystem"
     compileSdk {
         version = release(37) {
             minorApiLevel = 1
