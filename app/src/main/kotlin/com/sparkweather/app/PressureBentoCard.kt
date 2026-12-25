@@ -90,7 +90,8 @@ internal fun PressureBentoCard(
                 .fillMaxSize()
                 // The title at the height of the cards beside it; the gauge hangs from the lower edge
                 .padding(start = CardPadding, top = MetricCardStyle.Top, end = CardPadding, bottom = CardPadding),
-            fillBody = true
+            fillBody = true,
+            headerPadding = MetricCardStyle.FoldedPadding
         ) {
             BoxWithConstraints(modifier = Modifier.fillMaxWidth().weight(1f)) {
                 val card = maxWidth + CardPadding * 2

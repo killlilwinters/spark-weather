@@ -59,6 +59,9 @@ internal object MetricCardStyle {
     val Side = 16.dp
     val Top = 8.dp
     val Bottom = 12.dp
+
+    /** Around the title of a card that has folded under the page's header, where 36 dp are left of it. */
+    val FoldedPadding = 18.dp
     val Inset = Modifier.padding(horizontal = Side)
 }
 
@@ -110,6 +113,7 @@ internal fun MetricCard(
                 .fillMaxSize()
                 .padding(top = MetricCardStyle.Top, bottom = MetricCardStyle.Bottom),
             fillBody = true,
+            headerPadding = MetricCardStyle.FoldedPadding,
             body = body
         )
     }
