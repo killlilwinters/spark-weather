@@ -6,7 +6,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.abs
-import kotlin.math.hypot
 import kotlin.math.min
 
 class GlassMenuMorphTest {
@@ -83,16 +82,17 @@ class GlassMenuMorphTest {
     }
 
     @Test
-    fun `the button is never far from the droplet it joins`() {
+    fun `the neck never snaps`() {
         val morph = GlassMenuMorph()
         morph.open()
-        repeat(12) {
-            morph.advance(1 / 60f)
+        repeat(300) {
+            if (it == 100) morph.close()
+            morph.advance(1 / 200f)
             with(morph.frame()) {
-                if (buttonPresence > 0.05f) {
-                    val dx = abs(this.button.center.x - droplet.center.x) - droplet.width / 2f - this.button.width / 2f
-                    val dy = abs(this.button.center.y - droplet.center.y) - droplet.height / 2f - this.button.height / 2f
-                    assertTrue(hypot(dx.coerceAtLeast(0f), dy.coerceAtLeast(0f)) <= neck + 2f)
+                if (buttonPresence > 0.15f) {
+                    val gap = droplet.outlineDistance(this.button.center, dropletRadius) - this.button.width / 2f
+                    // The smooth union closes a gap of up to half its reach; allow a cell for rounding
+                    assertTrue("step $it: gap $gap, neck $neck", gap <= neck / 2f + 2f)
                 }
             }
         }

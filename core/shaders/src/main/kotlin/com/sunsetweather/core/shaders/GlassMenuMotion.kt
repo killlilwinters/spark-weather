@@ -34,7 +34,10 @@ object GlassMenuMotion {
     val CloseWidth = SpringSpec(16.5f, 0.85f)
     val CloseHeight = SpringSpec(18f, 0.85f)
     val CloseAcross = SpringSpec(16f, 0.90f)
-    val CloseDown = SpringSpec(15.5f, 0.75f)
+    val CloseDown = SpringSpec(14f, 0.80f)
+
+    /** The first frame is already this many seconds in, so a tap is answered at once. */
+    const val HeadStartSeconds = 0.012f
 
     /** Closing starts with a push away from the button, in menu travels per second. */
     const val ClosePush = 12f
@@ -42,7 +45,7 @@ object GlassMenuMotion {
     // The button: swallowed at once, back as soon as the droplet has shrunk to [ButtonReturnsAt]
     val ButtonLeaves = SpringSpec(34f, 1f)
     val ButtonReturns = SpringSpec(42f, 0.85f)
-    const val ButtonReturnsAt = 0.47f
+    const val ButtonReturnsAt = 0.41f
 
     // A wide button is drawn in to a circle first, and spreads out again last
     val WideCollapses = SpringSpec(25f, 0.94f)
@@ -55,6 +58,9 @@ object GlassMenuMotion {
 
     /** Reach of the liquid neck between the button and the droplet. */
     const val NeckDp = 34f
+
+    /** The button never gets further from the droplet than this part of [NeckDp], or the neck snaps. */
+    const val NeckStretch = 0.38f
 
     /** Size of the droplet inside the button, relative to the button's short side. */
     const val DropletStart = 0.78f
@@ -139,7 +145,7 @@ private fun smooth(range: ClosedFloatingPointRange<Float>, x: Float): Float {
 }
 
 /** Signed distance from [p] to this rectangle with corners of [radius]. */
-private fun Rect.outlineDistance(p: Offset, radius: Float): Float {
+internal fun Rect.outlineDistance(p: Offset, radius: Float): Float {
     val x = abs(p.x - center.x) - width / 2f + radius
     val y = abs(p.y - center.y) - height / 2f + radius
     return hypot(max(x, 0f), max(y, 0f)) + min(max(x, y), 0f) - radius
@@ -221,6 +227,7 @@ class GlassMenuMorph {
         isClosing = false
         if (size.value < 0.02f) {
             turn = 0f
+            advance(GlassMenuMotion.HeadStartSeconds)
             flush = 1f
         }
     }
@@ -351,20 +358,21 @@ class GlassMenuMorph {
         // Where the line from the droplet to the button leaves the droplet
         var inside = 0f
         var outside = 1f
+        var reach = 1f
         if (droplet.outlineDistance(rest, frame.dropletRadius) > 0f) {
             repeat(8) {
                 val middle = (inside + outside) / 2f
                 val at = droplet.center + toButton * middle
                 if (droplet.outlineDistance(at, frame.dropletRadius) > 0f) outside = middle else inside = middle
             }
+            reach = inside + (radius + m.NeckStretch * m.NeckDp * density) / max(distance, 1f)
             inside = (inside - 0.8f * radius / max(distance, 1f)).coerceAtLeast(0f)
         } else {
             inside = 1f
         }
-        val tip = droplet.center + toButton * inside
         // Leaving, it is pulled along at once; coming back, it grows where it belongs
         val out = byTurn((presence - 0.35f) / 0.65f, presence * 1.5f).coerceIn(0f, 1f)
-        val centre = tip + (rest - tip) * out
+        val centre = droplet.center + toButton * min(mix(inside, 1f, out), max(reach, inside))
         val spread = (from.width - short) / 2f * wide.value
         val spreadDown = (from.height - short) / 2f * wide.value
         frame.button = if (isClosing && isSettled) {
