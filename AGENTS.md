@@ -15,6 +15,7 @@ Read this before changing anything the user can see. The README describes featur
 - The current weather sits centred between the status bar and the first card.
 - The night moon keeps its own place and size, and haze may pass in front of it.
 - Icons of unselected segments are grey.
+- A city opened from the list has no "<" button: the list button in the dock leads back.
 - Extra entries exist in the "..." menu: Settings and, in debug builds, Display Lab.
 - The Moon sheet glides back to now; the iPhone jumps.
 
@@ -105,7 +106,7 @@ Hold the phone above you, screen down, and it rains onto the glass: drops splash
 
 ### Frozen glass
 
-In a city below 0 °C (`tempExactC`, unrounded and never the displayed unit) the glass buttons of its screen, the dock and "<", ice over.
+In a city below 0 °C (`tempExactC`, unrounded and never the displayed unit) the glass buttons of its dock ice over.
 
 - **Existing glass stays untouched.** Frost is a picture that lies between the usual glass and its icon (`FreezableGlassCircleButton`); no glass shader knows of it. The only thing it changes in `PixelLiquidGlassCircleButton` is how far the glass gives way to a drag, through `yieldTo`, which is null for everyone else.
 - The selector bubble, cards, menus, sheets, the map and the city list never freeze. Cards were tried with frost and stay clear.

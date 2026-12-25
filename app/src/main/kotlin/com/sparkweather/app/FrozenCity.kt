@@ -17,7 +17,7 @@ import com.sparkweather.core.shaders.frostTowards
 import kotlinx.coroutines.flow.first
 
 /** The glass buttons that belong to a city's screen. The dock is shared by all cities, their ice is not. */
-internal enum class FreezingButton { MAP, PAGES, LIST, BACK }
+internal enum class FreezingButton { MAP, PAGES, LIST }
 
 /** The ice that has been broken: per city and button, until the app is started anew. */
 @Stable
