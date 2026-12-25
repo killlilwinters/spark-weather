@@ -699,6 +699,7 @@ fun PixelLiquidGlassCircleButton(
     backdropRevision: Long = 0L,
     pixelSizePxOverride: Float? = null,
     tintAmountOverride: Float? = null,
+    customTint: Color = Color(0x1C263442),
     content: @Composable BoxScope.() -> Unit
 ) {
     val density = LocalDensity.current
@@ -774,7 +775,7 @@ fun PixelLiquidGlassCircleButton(
         visualOffset = transOffset,
         specularBoost = 1.0f + 0.45f * tPull,
         blurScale = 0.22f,
-        customTint = Color(0x1C263442),
+        customTint = customTint,
         modifier = modifier
             .size(size)
             .semantics {

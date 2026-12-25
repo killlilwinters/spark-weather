@@ -5,6 +5,7 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,6 +27,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
@@ -34,11 +36,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -50,7 +56,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
-import com.sunsetweather.app.quietClickable
 import com.sunsetweather.core.data.PreferencesRepository
 import com.sunsetweather.core.designsystem.PixelTheme
 import com.sunsetweather.core.designsystem.PixelTinyIcon
@@ -176,10 +181,12 @@ internal fun MoonDetailSheet(snapshot: WeatherSnapshot, onDismiss: () -> Unit) {
             readout = readout,
             collapse = collapse,
             px = px,
+            glassTint = prefs.tintAmount,
             isSouthernHemisphere = isSouthernHemisphere
         )
         CloseButton(
             px = px,
+            glassTint = prefs.tintAmount,
             onDismiss = onDismiss,
             modifier = Modifier.padding(start = 14.dp, top = 14.dp)
         )
@@ -278,6 +285,7 @@ private fun MoonHeader(
     readout: MoonReadout,
     collapse: HeaderCollapse,
     px: Float,
+    glassTint: Float,
     isSouthernHemisphere: Boolean
 ) {
     val typo = PixelTheme.typography
@@ -336,7 +344,8 @@ private fun MoonHeader(
             timeline = timeline,
             collapse = collapse,
             px = px,
-            modifier = Modifier.padding(start = 10.dp, top = TitleTop - 4.dp)
+            glassTint = glassTint,
+            modifier = Modifier.padding(start = 14.dp, top = TitleTop - 2.dp)
         )
     }
 }
@@ -385,6 +394,7 @@ private fun ReturnToNowButton(
     timeline: MoonTimeline,
     collapse: HeaderCollapse,
     px: Float,
+    glassTint: Float,
     modifier: Modifier = Modifier
 ) {
     val scope = rememberCoroutineScope()
@@ -397,13 +407,12 @@ private fun ReturnToNowButton(
     }
     val shownAlpha = animateFloatAsState(if (isOffered) 1f else 0f, label = "moonReturnAlpha")
     if (!isOffered && shownAlpha.value == 0f) return
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = modifier
-            .size(48.dp)
-            .graphicsLayer { alpha = shownAlpha.value * collapse.restingAlpha(fadePx) }
-            .semantics { contentDescription = "Return to now" }
-            .quietClickable { scope.launch { timeline.returnToNow() } }
+    MoonGlassButton(
+        px = px,
+        glassTint = glassTint,
+        label = "Return to now",
+        onClick = remember(timeline, scope) { { scope.launch { timeline.returnToNow() } } },
+        modifier = modifier.graphicsLayer { alpha = shownAlpha.value * collapse.restingAlpha(fadePx) }
     ) {
         Spacer(
             modifier = Modifier
@@ -416,31 +425,51 @@ private fun ReturnToNowButton(
     }
 }
 
-/**
- * Nothing ever scrolls behind this button because the header is opaque black, so the glass gets a
- * fixed backdrop instead of a live recording of the sheet.
- */
 @Composable
-private fun CloseButton(px: Float, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
-    val backdrop = rememberGraphicsLayer()
-    val side = with(LocalDensity.current) { 120.dp.roundToPx() }
-    PixelLiquidGlassCircleButton(
-        onClick = onDismiss,
-        size = 44.dp,
-        customBackdropLayer = backdrop,
-        pixelSizePxOverride = px,
-        modifier = modifier
-            .semantics { contentDescription = "Close" }
-            .drawWithCache {
-                backdrop.record(size = IntSize(side, side)) { drawRect(GlassBackdrop) }
-                onDrawBehind { }
-            }
-    ) {
-        PixelTinyIcon(type = "close", modifier = Modifier.align(Alignment.Center).size(20.dp))
+private fun CloseButton(px: Float, glassTint: Float, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+    MoonGlassButton(px, glassTint, "Close", onDismiss, modifier) {
+        PixelTinyIcon(type = "close", modifier = Modifier.size(20.dp))
     }
 }
 
-private val GlassBackdrop = Color(0xFF15181D)
+/**
+ * Nothing ever scrolls behind the buttons on this sheet because the header is opaque black, so
+ * their glass gets a fixed backdrop instead of a live recording of the sheet.
+ */
+@Composable
+private fun MoonGlassButton(
+    px: Float,
+    glassTint: Float,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val backdrop = rememberGraphicsLayer()
+    val side = with(LocalDensity.current) { 120.dp.roundToPx() }
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    PixelLiquidGlassCircleButton(
+        onClick = onClick,
+        size = 44.dp,
+        customBackdropLayer = backdrop,
+        customBackdropRootOrigin = origin,
+        pixelSizePxOverride = px,
+        tintAmountOverride = glassTint,
+        modifier = modifier
+            .semantics { contentDescription = label }
+            .onGloballyPositioned { origin = it.positionInRoot() - Offset(side / 3f, side / 3f) }
+            .drawWithCache {
+                val fill = lerp(ClearBackdrop, FrostedBackdrop, glassTint)
+                backdrop.record(size = IntSize(side, side)) { drawRect(fill) }
+                onDrawBehind { }
+            },
+        content = content
+    )
+}
+
+/** On plain black only this shows how opaque the glass is set to be. */
+private val ClearBackdrop = Color(0xFF07090B)
+private val FrostedBackdrop = Color(0xFF23272F)
 
 @Composable
 private fun MoonValues(readout: MoonReadout, px: Float) {

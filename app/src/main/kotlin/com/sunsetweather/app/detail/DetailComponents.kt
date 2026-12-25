@@ -4,8 +4,6 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -13,15 +11,12 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -42,13 +37,12 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sunsetweather.core.designsystem.PixelTheme
 import com.sunsetweather.core.designsystem.PixelTinyIcon
 import com.sunsetweather.core.designsystem.PixelWeatherPalette
-import kotlin.math.roundToInt
+import com.sunsetweather.core.shaders.PixelLiquidGlassToggle
 
 @Composable
 internal fun SectionTitle(text: String, subtitle: String? = null) {
@@ -131,7 +125,7 @@ internal fun ValueRow(
     }
 }
 
-/** Two or more exclusive choices in a capsule, with the selection sliding between them. */
+/** Two or more exclusive choices in a capsule, with a glass lens to drag between them. */
 @Composable
 internal fun SegmentedToggle(
     options: List<String>,
@@ -139,46 +133,26 @@ internal fun SegmentedToggle(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val position by animateFloatAsState(
-        targetValue = selected.toFloat(),
-        animationSpec = spring(dampingRatio = 0.82f, stiffness = 500f),
-        label = "segment"
-    )
-    BoxWithConstraints(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp)
-            .height(36.dp)
-            .pixelBackground(DetailColors.Card, 18.dp)
-            .padding(3.dp)
-    ) {
-        val segment = maxWidth / options.size
-        Box(
-            modifier = Modifier
-                .offset { IntOffset((position * segment.toPx()).roundToInt(), 0) }
-                .width(segment)
-                .fillMaxHeight()
-                .pixelBackground(DetailColors.CardRaised, 15.dp)
+    val tintAmount = LocalGlassTint.current
+    PixelLiquidGlassToggle(
+        selectedIndex = selected,
+        onSelect = onSelect,
+        itemCount = options.size,
+        pixelSizePx = LocalPixelCell.current,
+        tintAmount = tintAmount,
+        trackTint = ToggleTrack.copy(alpha = 0.4f + 0.6f * tintAmount),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp)
+    ) { index ->
+        Text(
+            text = options[index],
+            style = PixelTheme.typography.caption.copy(color = PixelWeatherPalette.TextPrimary),
+            maxLines = 1
         )
-        Row {
-            options.forEachIndexed { index, label ->
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clickable(interactionSource = null, indication = null) { onSelect(index) },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = label,
-                        style = PixelTheme.typography.caption.copy(color = PixelWeatherPalette.TextPrimary),
-                        maxLines = 1
-                    )
-                }
-            }
-        }
     }
 }
+
+/** Brings the frosted track close to the colour of the cards around it. */
+private val ToggleTrack = Color(0xFF3A3D45)
 
 /** Text whose characters roll over individually when they change. */
 @Composable

@@ -1,12 +1,14 @@
 package com.sunsetweather.app.map
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -34,6 +36,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
@@ -61,7 +64,11 @@ import com.sunsetweather.core.model.MapRamps
 import com.sunsetweather.core.model.SavedLocation
 import com.sunsetweather.core.model.WeatherMapLayer
 import com.sunsetweather.core.model.WeatherSnapshot
-import com.sunsetweather.core.shaders.PixelLiquidGlassSurface
+import com.sunsetweather.core.shaders.ControlPanelScope
+import com.sunsetweather.core.shaders.ControlPanelGlass
+import com.sunsetweather.core.shaders.ControlPanelButton
+import com.sunsetweather.core.shaders.PixelGlassControlPanel
+import com.sunsetweather.core.shaders.glassButtonTint
 import kotlinx.coroutines.delay
 import java.time.ZoneId
 import kotlin.math.floor
@@ -72,30 +79,55 @@ import kotlin.math.sqrt
 internal const val TIMELINE_HOURS = 24f
 
 /** What every glass control over the map needs to refract it. */
-internal class MapGlass(val recording: GraphicsLayer, val pixelSizePx: Float, val tintAmount: Float)
+internal class MapGlass(
+    /** The map itself, for the large panels, which frost it themselves. */
+    val recording: GraphicsLayer,
+    /** The map under the icon buttons, softened so a place name does not compete with an icon. */
+    val softened: GraphicsLayer,
+    val pixelSizePx: Float,
+    val tintAmount: Float
+) {
+    /** Never fully clear: a place name bent under an icon would make it unreadable. */
+    val iconTintAmount = 0.4f + 0.6f * tintAmount
 
-/** Large glass panel: darker and calmer than the buttons, because it carries text. */
+    /** As clear as the round buttons, but white place names under it are held further back. */
+    val iconPill = ControlPanelGlass(
+        isFrosted = false,
+        tint = glassButtonTint(tintAmount),
+        maxLuma = 0.46f,
+        foldStrength = 0.30f,
+        glow = 0.75f
+    )
+
+    /**
+     * Takes the colour of the map it lies on. The blur has already dissolved place names, so the
+     * tint only has to keep white text readable: it lifts dark ground and dims bright weather.
+     */
+    val panel = ControlPanelGlass(
+        isFrosted = true,
+        tint = Color(0xFF26384A).copy(alpha = 0.10f + 0.56f * tintAmount),
+        maxLuma = 0.38f - 0.06f * tintAmount,
+        foldStrength = 0.62f,
+        glow = 0.7f
+    )
+}
+
+/** Glass that holds other controls: frosted if it [holdsText], otherwise as clear as the buttons. */
 @Composable
 internal fun MapGlassPanel(
     glass: MapGlass,
     modifier: Modifier = Modifier,
     corner: Dp = 26.dp,
-    content: @Composable BoxScope.() -> Unit
+    holdsText: Boolean = true,
+    content: @Composable ControlPanelScope.() -> Unit
 ) {
-    PixelLiquidGlassSurface(
+    PixelGlassControlPanel(
         cornerRadius = corner,
-        customBackdropLayer = glass.recording,
-        customBackdropRootOrigin = Offset.Zero,
-        pixelSizePxOverride = glass.pixelSizePx,
-        tintAmountOverride = (0.35f + glass.tintAmount * 0.65f).coerceAtMost(1f),
-        maxLumaSdrOverride = 0.34f,
-        isClear = false,
-        isCompactPill = false,
-        foldStrength = 0.42f,
-        dispersion = 0.02f,
-        specularBoost = 1.0f,
-        blurScale = 1.3f,
-        customTint = Color(0xB00F1B28),
+        backdropLayer = if (holdsText) glass.recording else glass.softened,
+        backdropOrigin = { Offset.Zero },
+        pixelSizePx = glass.pixelSizePx,
+        tintAmount = if (holdsText) glass.tintAmount else glass.iconTintAmount,
+        style = if (holdsText) glass.panel else glass.iconPill,
         // Panels swallow touches: a drag on glass must not move the map below
         modifier = modifier.pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false).consume() } },
         content = content
@@ -104,18 +136,24 @@ internal fun MapGlassPanel(
 
 @Composable
 internal fun MapIconTarget(icon: String, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val interaction = remember { MutableInteractionSource() }
+    val isPressed by interaction.collectIsPressedAsState()
+    // Dims at once under the finger, like the icon of a glass button
+    val iconAlpha = animateFloatAsState(if (isPressed) 0.56f else 1f, tween(if (isPressed) 24 else 90), label = "mapIcon")
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                role = Role.Button,
-                onClick = onClick
-            )
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label }
     ) {
-        PixelTinyIcon(type = icon, modifier = Modifier.size(22.dp))
+        PixelTinyIcon(type = icon, modifier = Modifier.size(22.dp).graphicsLayer { alpha = iconAlpha.value })
+    }
+}
+
+@Composable
+private fun ControlPanelScope.PanelCloseButton(label: String, onClose: () -> Unit) {
+    ControlPanelButton(onClose, 44.dp, Modifier.semantics { contentDescription = label }) {
+        PixelTinyIcon(type = "close", modifier = Modifier.size(20.dp))
     }
 }
 
@@ -269,7 +307,7 @@ internal fun LayerMenu(selected: WeatherMapLayer, onSelect: (WeatherMapLayer) ->
 
 /** Play button, date and scrubber. The scrubber covers now to 24 hours ahead. */
 @Composable
-internal fun MapTimeline(
+internal fun ControlPanelScope.MapTimeline(
     state: WeatherMapState,
     zone: ZoneId,
     isPlaying: Boolean,
@@ -283,17 +321,10 @@ internal fun MapTimeline(
     val date by remember(state, zone) { derivedStateOf { dateLabel(localTime(state.timeSec, zone)) } }
     Column(modifier.padding(start = 14.dp, end = 16.dp, top = 12.dp, bottom = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(40.dp)
-                    .drawBehind { drawSteppedPanel(Color(0x30FFFFFF), size.width / 2, state.cellPx.toFloat()) }
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        role = Role.Button
-                    ) { onPlayingChange(!isPlaying) }
-                    .semantics { contentDescription = if (isPlaying) "Pause forecast" else "Play forecast" }
+            ControlPanelButton(
+                onClick = { onPlayingChange(!isPlaying) },
+                size = 40.dp,
+                modifier = Modifier.semantics { contentDescription = if (isPlaying) "Pause forecast" else "Play forecast" }
             ) {
                 PixelTinyIcon(type = if (isPlaying) "pause" else "play", modifier = Modifier.size(20.dp))
             }
@@ -424,7 +455,7 @@ private fun TickLabel(text: String, fraction: Float) {
 }
 
 @Composable
-internal fun MapLocationsSheet(
+internal fun ControlPanelScope.MapLocationsSheet(
     state: WeatherMapState,
     locations: List<SavedLocation>,
     snapshots: Map<String, WeatherSnapshot>,
@@ -442,7 +473,7 @@ internal fun MapLocationsSheet(
                 Text(state.layer.title, style = typography.body.copy(color = PixelWeatherPalette.TextPrimary))
                 Text("Your Locations", style = typography.caption)
             }
-            MapIconTarget("close", "Close locations", onClose, Modifier.size(44.dp))
+            PanelCloseButton("Close locations", onClose)
         }
         Spacer(Modifier.height(8.dp))
         Column(
@@ -487,7 +518,7 @@ internal fun MapLocationsSheet(
 }
 
 @Composable
-internal fun MapSourcesSheet(onClose: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ControlPanelScope.MapSourcesSheet(onClose: () -> Unit, modifier: Modifier = Modifier) {
     val typography = PixelTheme.typography
     val uriHandler = LocalUriHandler.current
     Column(modifier.padding(14.dp)) {
@@ -497,7 +528,7 @@ internal fun MapSourcesSheet(onClose: () -> Unit, modifier: Modifier = Modifier)
                 style = typography.body.copy(color = PixelWeatherPalette.TextPrimary),
                 modifier = Modifier.weight(1f)
             )
-            MapIconTarget("close", "Close map data", onClose, Modifier.size(44.dp))
+            PanelCloseButton("Close map data", onClose)
         }
         Text(
             "Weather layers are an hourly model forecast, not radar. Colours between forecast points are interpolated. " +

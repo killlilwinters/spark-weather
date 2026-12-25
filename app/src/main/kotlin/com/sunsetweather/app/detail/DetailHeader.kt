@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.sunsetweather.core.designsystem.PixelTheme
 import com.sunsetweather.core.designsystem.PixelTinyIcon
 import com.sunsetweather.core.shaders.PixelLiquidGlassCircleButton
+import com.sunsetweather.core.shaders.glassButtonTint
 
 internal val DetailHeaderHeight = 64.dp
 
@@ -105,6 +106,7 @@ internal fun DetailHeader(
             customBackdropRootOrigin = glass.origin(),
             pixelSizePxOverride = glass.pixelSizePx,
             tintAmountOverride = glass.tintAmount,
+            customTint = glassButtonTint(glass.tintAmount),
             modifier = Modifier.align(Alignment.CenterStart).padding(start = 12.dp)
         ) {
             PixelTinyIcon(type = "close", modifier = Modifier.size(20.dp))
