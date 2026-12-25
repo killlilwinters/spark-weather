@@ -98,10 +98,14 @@ half4 main(float2 fragCoord) {
  */
 internal const val PIXEL_TEXT_QUANTIZE_AGSL = """
 uniform shader uContent;
+uniform float2 uSize;
 uniform float uPixelSize;
 half4 main(float2 fragCoord) {
+    if (fragCoord.x < 0.0 || fragCoord.y < 0.0 || fragCoord.x >= uSize.x || fragCoord.y >= uSize.y) {
+        return half4(0.0);
+    }
     float px = max(uPixelSize, 1.0);
-    float2 q = floor(fragCoord / px) * px + 0.5 * px;
+    float2 q = clamp(floor(fragCoord / px) * px + 0.5 * px, float2(0.5), max(uSize - float2(0.5), float2(0.5)));
     half4 c = uContent.eval(q);
     half a = smoothstep(half(0.28), half(0.56), c.a);
     half3 rgb = (c.a > half(0.01)) ? clamp(c.rgb / c.a, half3(0.0), half3(1.0)) : half3(0.0);
@@ -168,6 +172,9 @@ float ignDither(float2 p) {
 }
 
 half4 main(float2 fragCoord) {
+    if (fragCoord.x < 0.0 || fragCoord.y < 0.0 || fragCoord.x >= uSize.x || fragCoord.y >= uSize.y) {
+        return half4(0.0);
+    }
     float px = max(uPixelSize, 1.0);
     float2 cell = floor(fragCoord / px);
     float2 cellCenter = (cell + 0.5) * px;

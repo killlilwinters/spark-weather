@@ -1,7 +1,13 @@
 package com.sunsetweather.app
 
+import android.app.Activity
+import android.content.Intent
 import android.graphics.Bitmap
+import android.net.Uri
+import android.speech.RecognizerIntent
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
@@ -56,6 +62,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
@@ -96,6 +103,7 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -216,6 +224,7 @@ internal fun WeatherLocationsScreen(
                 .recordOnce(sceneLayer)
         )
 
+        val context = LocalContext.current
         val openMenu = {
             menu = MenuSpec(
                 anchor = moreBounds,
@@ -224,7 +233,8 @@ internal fun WeatherLocationsScreen(
                     MenuItem("Celsius", glyph = "°C", dividerBefore = true),
                     MenuItem("Fahrenheit", glyph = "°F"),
                     MenuItem("Units", icon = "units", dividerBefore = true),
-                    MenuItem("Display Lab", icon = "sliders", dividerBefore = true)
+                    MenuItem("Display Lab", icon = "sliders", dividerBefore = true),
+                    MenuItem("Report an Issue", icon = "issue", dividerBefore = true)
                 ),
                 selected = if (useFahrenheit) 2 else 1,
                 onSelect = { choice ->
@@ -233,7 +243,15 @@ internal fun WeatherLocationsScreen(
                         1 -> onSelectFahrenheit(false)
                         2 -> onSelectFahrenheit(true)
                         3 -> onOpenUnits()
-                        else -> onOpenLab()
+                        4 -> onOpenLab()
+                        else -> runCatching {
+                            context.startActivity(
+                                Intent(
+                                    Intent.ACTION_VIEW,
+                                    Uri.parse("https://github.com/killlilwinters/sunset-weather/issues")
+                                )
+                            )
+                        }
                     }
                 }
             )
@@ -458,6 +476,32 @@ private fun LocationsSearchLayer(
     val searchQuery = searchFieldState.text.toString()
     val isSearchActive = searchQuery.trim().length >= 2
     var results by remember { mutableStateOf<SearchResults?>(null) }
+    val voiceSearchLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val spoken = result.data
+                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                ?.firstOrNull()
+                ?.trim()
+                .orEmpty()
+            if (spoken.isNotEmpty()) {
+                searchFieldState.setTextAndPlaceCursorAtEnd(spoken)
+            }
+        }
+    }
+    val launchVoiceSearch: () -> Unit = {
+        runCatching {
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(
+                    RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                    RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+                )
+                putExtra(RecognizerIntent.EXTRA_PROMPT, "Search for a city or airport")
+            }
+            voiceSearchLauncher.launch(intent)
+        }
+    }
 
     LaunchedEffect(searchQuery) {
         val q = searchQuery.trim()
@@ -605,13 +649,29 @@ private fun LocationsSearchLayer(
                             .clickable {
                                 searchFieldState.clearText()
                                 results = null
-                            },
+                            }
+                            .semantics { contentDescription = "Clear search" },
                         contentAlignment = Alignment.Center
                     ) {
                         PixelTinyIcon(
                             type = "close",
                             tint = PixelWeatherPalette.TextMuted,
                             modifier = Modifier.size(14.dp)
+                        )
+                    }
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .clickable(onClick = launchVoiceSearch)
+                            .semantics { contentDescription = "Voice search" },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        PixelTinyIcon(
+                            type = "mic",
+                            tint = PixelWeatherPalette.TextMuted,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }

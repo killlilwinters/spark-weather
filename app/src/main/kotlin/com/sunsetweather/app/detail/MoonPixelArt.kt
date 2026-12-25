@@ -100,15 +100,20 @@ internal fun returnArrowShape(cells: Int, px: Float, pointsLeft: Boolean): Pixel
     val centre = (cells - 1) / 2f
     val outer = cells / 2f
     val stroke = max(1f, cells / 16f)
+    val half = stroke * 0.5f
     val shaft = (cells * 0.24f).roundToInt()
+    val flapLength = shaft * 0.95f * 1.4142135f
     return pixelShape(cells, px) { x, y ->
         val dx = (x - centre) * if (pointsLeft) 1f else -1f
         val dy = abs(y - centre)
         val distance = sqrt(dx * dx + dy * dy)
         val ring = distance <= outer && distance > outer - stroke
-        val line = dy < stroke * 0.55f + 0.25f && abs(dx) <= shaft
+        // Match stem and diagonal arrowhead perpendicular widths to the ring stroke
+        val line = dy <= half && dx >= -shaft && dx <= shaft
         val along = dx + shaft
-        val head = along >= 0f && along <= shaft * 0.95f && abs(along - dy) < stroke * 0.8f
+        val perp = abs(along - dy) * 0.70710677f
+        val proj = (along + dy) * 0.70710677f
+        val head = along >= -half && proj >= 0f && proj <= flapLength && perp <= half
         ring || line || head
     }
 }

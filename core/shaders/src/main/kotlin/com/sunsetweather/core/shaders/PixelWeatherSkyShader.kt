@@ -449,8 +449,11 @@ half4 main(float2 fragCoord) {
 internal const val NEAREST_UPSCALE_AGSL = """
 uniform shader uLowRes;
 uniform float uPixelSize;
+uniform float2 uGridSize;
 half4 main(float2 fragCoord) {
-    return uLowRes.eval(floor(fragCoord / max(uPixelSize, 1.0)) + 0.5);
+    float2 cell = floor(fragCoord / max(uPixelSize, 1.0)) + 0.5;
+    float2 maxCoord = max(uGridSize - float2(0.5), float2(0.5));
+    return uLowRes.eval(clamp(cell, float2(0.5), maxCoord));
 }
 """
 

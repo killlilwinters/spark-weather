@@ -102,7 +102,11 @@ class LiquidGlassBackdropState(
 val LocalGlassBackdrop = staticCompositionLocalOf<LiquidGlassBackdropState?> { null }
 
 /** Live root-space bounds of one card. Mutated in place during layout; never observed by Compose. */
-class CardWeatherBounds(var rectInRoot: Rect, var cornerRadiusPx: Float)
+class CardWeatherBounds(
+    var rectInRoot: Rect,
+    var cornerRadiusPx: Float,
+    var collidesWithWeather: Boolean = false
+)
 
 /**
  * Cards that rain and snow can land on. Deliberately plain, main-thread-only state: scrolling
@@ -172,11 +176,7 @@ fun HoistedBackdropHost(
         )
     }
 
-    val upscaleEffect = remember(safePx) {
-        skyHolder.upscaleShader.setFloatUniform("uPixelSize", safePx)
-        RenderEffect.createRuntimeShaderEffect(skyHolder.upscaleShader, "uLowRes")
-            .asComposeRenderEffect()
-    }
+    val upscaleCache = remember { UpscaleEffectCache() }
 
     val timeSecondsState = remember { mutableStateOf(0f) }
     val skyRevisionState = remember { mutableLongStateOf(0L) }
@@ -224,7 +224,14 @@ fun HoistedBackdropHost(
                     modifier = Modifier
                         .fillMaxSize()
                         .graphicsLayer {
-                            renderEffect = upscaleEffect
+                            val gridW = ceil(size.width / safePx).coerceAtLeast(1f)
+                            val gridH = ceil(size.height / safePx).coerceAtLeast(1f)
+                            renderEffect = upscaleCache.getOrCreate(
+                                shader = skyHolder.upscaleShader,
+                                pixelSizePx = safePx,
+                                gridW = gridW,
+                                gridH = gridH
+                            )
                             clip = true
                         }
                         .drawBehind {
@@ -305,17 +312,77 @@ fun PixelQuantizedBox(
     val backdrop = LocalGlassBackdrop.current
     val pixelSizePx = backdrop?.pixelSizePx ?: 2f
     val shader = remember { createPixelTextQuantizeShader() }
-    val quantizeEffect = remember(pixelSizePx) {
-        shader.setFloatUniform("uPixelSize", pixelSizePx)
-        RenderEffect.createRuntimeShaderEffect(shader, "uContent").asComposeRenderEffect()
-    }
+    val effectCache = remember { QuantizeEffectCache() }
     Box(
         modifier = modifier.graphicsLayer {
-            renderEffect = quantizeEffect
-            clip = false
+            renderEffect = if (size.width > 0.5f && size.height > 0.5f) {
+                effectCache.getOrCreate(
+                    shader = shader,
+                    width = size.width,
+                    height = size.height,
+                    pixelSizePx = pixelSizePx
+                )
+            } else {
+                null
+            }
+            clip = true
         },
         content = content
     )
+}
+
+private class UpscaleEffectCache {
+    private var lastPx = -1f
+    private var lastGridW = -1f
+    private var lastGridH = -1f
+    private var cached: androidx.compose.ui.graphics.RenderEffect? = null
+
+    fun getOrCreate(
+        shader: android.graphics.RuntimeShader,
+        pixelSizePx: Float,
+        gridW: Float,
+        gridH: Float
+    ): androidx.compose.ui.graphics.RenderEffect {
+        val current = cached
+        if (current != null && lastPx == pixelSizePx && lastGridW == gridW && lastGridH == gridH) {
+            return current
+        }
+        lastPx = pixelSizePx
+        lastGridW = gridW
+        lastGridH = gridH
+        shader.setFloatUniform("uPixelSize", pixelSizePx)
+        shader.setFloatUniform("uGridSize", gridW, gridH)
+        return RenderEffect.createRuntimeShaderEffect(shader, "uLowRes")
+            .asComposeRenderEffect()
+            .also { cached = it }
+    }
+}
+
+private class QuantizeEffectCache {
+    private var lastW = -1f
+    private var lastH = -1f
+    private var lastPx = -1f
+    private var cached: androidx.compose.ui.graphics.RenderEffect? = null
+
+    fun getOrCreate(
+        shader: android.graphics.RuntimeShader,
+        width: Float,
+        height: Float,
+        pixelSizePx: Float
+    ): androidx.compose.ui.graphics.RenderEffect {
+        val current = cached
+        if (current != null && lastW == width && lastH == height && lastPx == pixelSizePx) {
+            return current
+        }
+        lastW = width
+        lastH = height
+        lastPx = pixelSizePx
+        shader.setFloatUniform("uSize", width, height)
+        shader.setFloatUniform("uPixelSize", pixelSizePx)
+        return RenderEffect.createRuntimeShaderEffect(shader, "uContent")
+            .asComposeRenderEffect()
+            .also { cached = it }
+    }
 }
 
 /**
@@ -426,7 +493,7 @@ fun PixelLiquidGlassSurface(
                     .matchParentSize()
                     .graphicsLayer {
                         renderEffect = cachedEffect
-                        clip = false
+                        clip = true
                     }
                     .drawBehind {
                         if (customBackdropLayer == null) {
@@ -473,8 +540,9 @@ fun PixelLiquidGlassSurface(
  * (pixelated rounded silhouette + opposing +45°/-135° specular rims + dark inner flank contour)
  * with ZERO RenderEffect FBO allocations!
  *
- * While [participatesInWeatherPhysics] is true the card collects rain splashes, snow and glass
- * droplets. [weatherPhysicsKey] optionally identifies it in the [WeatherCardBoundsRegistry].
+ * All cards register their bounds so precipitation falls cleanly behind them. Only cards with
+ * [participatesInWeatherPhysics] set to true collect rain splashes and snow caps.
+ * [weatherPhysicsKey] optionally identifies the card in [WeatherCardBoundsRegistry].
  */
 @Composable
 fun PixelLiquidGlassCard(
@@ -483,7 +551,7 @@ fun PixelLiquidGlassCard(
     customTint: Color = Color(0x281B2936),
     specularBoost: Float = 1.0f,
     weatherPhysicsKey: Any? = null,
-    participatesInWeatherPhysics: Boolean = true,
+    participatesInWeatherPhysics: Boolean = false,
     content: @Composable BoxScope.() -> Unit
 ) {
     val backdrop = LocalGlassBackdrop.current
@@ -497,10 +565,13 @@ fun PixelLiquidGlassCard(
     val weatherRegistry = LocalWeatherCardRegistry.current
     val autoPhysicsKey = remember { Any() }
     val physicsKey = weatherPhysicsKey ?: autoPhysicsKey
-    val weatherBounds = remember { CardWeatherBounds(Rect.Zero, cornerRadiusPx) }
+    val weatherBounds = remember {
+        CardWeatherBounds(Rect.Zero, cornerRadiusPx, collidesWithWeather = participatesInWeatherPhysics)
+    }
     DisposableEffect(weatherRegistry, physicsKey, participatesInWeatherPhysics, cornerRadiusPx) {
         weatherBounds.cornerRadiusPx = cornerRadiusPx
-        if (participatesInWeatherPhysics) weatherRegistry?.register(physicsKey, weatherBounds)
+        weatherBounds.collidesWithWeather = participatesInWeatherPhysics
+        weatherRegistry?.register(physicsKey, weatherBounds)
         onDispose { weatherRegistry?.unregister(physicsKey, weatherBounds) }
     }
 
@@ -910,21 +981,21 @@ fun PixelLiquidGlassSegmentedPill(
     val lensFraction = animateFloatAsState(
         targetValue = if (isDragging) dragFraction else selectedIndex.toFloat(),
         animationSpec = if (isDragging) {
-            spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessHigh)
+            spring(dampingRatio = 0.88f, stiffness = 900f)
         } else {
-            spring(dampingRatio = 0.64f, stiffness = Spring.StiffnessMedium)
+            spring(dampingRatio = 0.82f, stiffness = 240f, visibilityThreshold = 0.001f)
         },
         label = "lensFraction"
     )
     // Stays lifted while it travels to another tab, so a tap refracts the icons it passes over
     val isLifted by remember {
         derivedStateOf {
-            isPressed || isDragging || abs(lensFraction.value - currentSelected) > 0.2f
+            isPressed || isDragging || abs(lensFraction.value - currentSelected) > 0.14f
         }
     }
     val lensLift = animateFloatAsState(
         targetValue = if (isLifted) 1f else 0f,
-        animationSpec = spring(dampingRatio = 0.60f, stiffness = Spring.StiffnessMedium),
+        animationSpec = spring(dampingRatio = 0.78f, stiffness = 280f, visibilityThreshold = 0.001f),
         label = "lensLift"
     )
     val activeDisplayIdx by remember(maxIdx) {
@@ -1062,6 +1133,7 @@ fun PixelLiquidGlassSegmentedPill(
                     // RenderEffect snapshots the uniforms, so a new one is needed per lens move
                     renderEffect = RenderEffect.createRuntimeShaderEffect(lensShader, "uIcons")
                         .asComposeRenderEffect()
+                    clip = true
                 }
                 .padding(with(LocalDensity.current) { overhangPx.toDp() })
                 .padding(horizontal = LENS_TRACK_INSET),
