@@ -1,125 +1,194 @@
-# Spark Weather (Android)
+<p align="center">
+  <img src="docs/icon.png" width="112" height="112" alt="Spark Weather app icon" />
+</p>
 
-A high-DPI **pixelated, Bayer-dithered** Android Weather app inspired by Apple's iOS 27 Weather design, rendered natively with **Kotlin**, **Jetpack Compose**, and **AGSL `RuntimeShader`** (`minSdk = 33`, zero blur fallbacks).
+<h1 align="center">Spark Weather</h1>
 
-Every atmospheric gradient, cloud layer, star, glass refraction bevel, rain splash, snow drift, and water bead is locked to a crisp virtual pixel grid (`2px` default on `1080p` → `540×1080` virtual canvas).
+<p align="center">
+  A pixel-art recreation of the iOS 27 Weather app for Android, with real Liquid Glass.
+</p>
 
----
+<p align="center">
+  <a href="https://github.com/killlilwinters/spark-weather/releases"><img src="https://img.shields.io/badge/Android-13%2B-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 13+" /></a>
+  <img src="https://img.shields.io/badge/Kotlin-Compose%20%2B%20AGSL-7F52FF?style=flat-square&logo=kotlin&logoColor=white" alt="Kotlin, Jetpack Compose, and AGSL" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-5B8DEF?style=flat-square" alt="MIT License" /></a>
+</p>
 
-## Live Device Screenshots
+<p align="center">
+  <img src="docs/screenshots/pixel-2_5x.png" width="265" alt="Sunny daytime sky over Tokyo with frosted Liquid Glass cards and dock buttons" />
+  <img src="docs/screenshots/hero-storm.png" width="265" alt="Thunderstorm sky with a stepped-leader lightning bolt illuminating the clouds" />
+  <img src="docs/screenshots/hero-moon.png" width="265" alt="Real-geography 3D pixelated Moon detail sheet with interactive haptic dial" />
+</p>
 
-From an early build; newer ones will follow. Captured wirelessly on a real **Xiaomi Mi MIX 2S** (`1080×2160`, `2.75×` density, Snapdragon 845 / Adreno 630, Android 13 / API 33):
-
-<table>
-  <tr>
-    <td align="center"><img src="docs/screenshots/bento-scrolled.png" width="210" alt="Scrolled cards and dock refraction"/><br/><b>Scrolled &amp; Dock</b><br/><sub>Full-scene foreground refraction &amp; square Bento tiles</sub></td>
-    <td align="center"><img src="docs/screenshots/bento-grid.png" width="210" alt="Full squared Bento weather grid"/><br/><b>Squared Bento Grid</b><br/><sub>UV, Solar Arc, Wind Compass, Pressure &amp; more</sub></td>
-    <td align="center"><img src="docs/screenshots/moon-card.png" width="210" alt="Real-geography 3D pixelated Moon card"/><br/><b>3D Pixelated Moon</b><br/><sub>Real near-side maria, Tycho rays &amp; Bayer dithering</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/city-tokyo.png" width="210" alt="Tokyo live weather via HorizontalPager"/><br/><b>Multi-City Pager (Tokyo)</b><br/><sub>Daylight overcast drizzle &amp; page-dot capsule</sub></td>
-    <td align="center"><img src="docs/screenshots/city-search.png" width="210" alt="Live Open-Meteo city search"/><br/><b>Live Geocoding Search</b><br/><sub>Debounced Open-Meteo search over frosted scrim</sub></td>
-  </tr>
-</table>
-
----
-
-## Visual & Physics Highlights
-
-- **Native 6-Stop Bayer Volumetric Sky Shader (`PixelWeatherSkyShader.kt`):**
-  - Evaluated directly on the virtual pixel grid (`540×1080` at `2px`) with a 2-step volumetric light march toward the sun/moon: Beer-Lambert optical depth, multi-scatter powder effect, and Henyey-Greenstein forward scattering (`g = 0.68`) silver linings.
-  - Quantized strictly through recursive `8×8` ordered Bayer dithering into curated 6-stop ramps across 8 weather states (`Heavy Rain`, `Cloudy Night`, `Clear Day`, `Sunset`, `Thunderstorm`, `Snow`, `Fog`, `Clear Night`) with Bayer-dissolve transitions.
-  - Luminous `fbm3` cratered Moon, sparse 3-tier pixel-art `+` cross stars with calm twinkle, lightning bolts, and fast far-field atmospheric rain mist.
-- **Native AGSL Liquid Glass Optics (`PixelLiquidGlassShader.kt`, `PixelLiquidGlassComponents.kt`):**
-  - **Zero-FBO frosted cards:** Shared compact `180×360` hardware-blurred sky layer paired with `CARD_GLASS_OVERLAY_AGSL` (pixelated rounded corners, opposing `+45°/-135°` specular rims, dark flank contour).
-  - **Full-scene refractive dock buttons:** Circular `60.dp` buttons sample `sceneLayer` so scrolled cards, text, icons, and range bars bend, magnify, and chromatically split inside the glass rim, with damped elastic drag-stretch.
-  - **Crystal lifted-lens segmented pill:** Local `pillTrackLayer` eliminates background bleed-through while the held lens magnifies and refracts the icons underneath during relative drag.
-- **60 Hz Zero-Allocation Precipitation & Card Physics (`PixelPrecipitationOverlay.kt`):**
-  - Batched into a single `Canvas.drawVertices` call on an independent sibling `RenderNode` above `sceneLayer` and below `overlayChrome` — keeping the sky/card layer cool at 24 Hz (`delay(38L)`).
-  - **Rain:** Desynchronized terminal-velocity streaks (`0.45–0.85s` viewport transit), wind slant, and real parabolic micro-splashes (`2–4` per hit, `g = 1500 px/s²`) off registered card top edges.
-  - **Snow:** 3-tier fluttering flakes that accumulate into per-card 1D heightfields (`2 × pixelSizePx` bins, neighbor smoothing, rounded-corner taper, 3-tone shading, ~3.5s melt decay).
-  - **Window-glass droplets:** Card-local beads that condense, grow under surface-tension pinning, break away at critical mass, steer within a `52 × ±28 px` attraction cone to absorb smaller droplets, and shed tiny pin-beads down the glass.
-- **Real-Geography 3D Pixelated Moon (`PixelMoon3DShader.kt`):**
-  - Analytic single-pass ray-sphere intersection evaluated at virtual pixel resolution (`0 ms` GPU at rest, zero polygon meshes) — 12 near-side maria lobes, bright Montes Apenninus/Alpes highland rim, **Tycho** & **Copernicus** ejecta rays, **Kepler** & **Aristarchus** bright spots, 2-scale crater relief along the terminator, Lommel-Seeliger regolith shading with opposition surge, cool Earthshine, and `8×8` Bayer quantization into a 10-stop lunar ramp.
-  - Matching lightweight 5-lobe phase-lit moon disc integrated directly into `PixelWeatherSkyShader.kt`.
-- **Multi-City Pager, Liquid Glass Locations & 60 fps Pinch-to-Close (`WeatherLocationsScreen.kt`, `WeatherMorphContainer.kt`):**
-  - Shared `HoistedBackdropHost` driving a multi-city `HorizontalPager` with warm-mounted saved Locations & live Open-Meteo Geocoding search.
-  - Cached `164×52` `8×8` Bayer-dithered pixel sky bitmaps (1 GPU blit per card), zero-recomposition draw-time shared-element morph & 2-finger scale/translate/twist pinch-to-close spring physics.
-  - Spec-tuned `PixelLiquidGlassCircleButton` (`48.dp` `...` button, `60.dp` dock) and `PixelLiquidGlassCapsule` search bar with capsule-spine refraction, zero resting rainbow, SDR luma contrast ceiling, and Bayer-stepped traveling finger light-up.
-- **Custom Pixel Icons & Selectable Typography (`PixelWeatherIcons.kt`, `PixelWeatherTheme.kt`):**
-  - High-DPI `20×18` weather icons and optically centered `20×20` UI/dock icons.
-  - Live switch between **Crisp Pixel Sans** (`DotGothic16`) and **Hybrid Pixel + Sans** (`Inter`), with quantized tall hero typography (`PixelQuantizedBox`).
+<p align="center"><sub>Sunny sky, thunderstorm bolt (both previewed via Display Lab), and the 3D pixelated Moon sheet.</sub></p>
 
 ---
 
-## Real-Device Performance
+Spark Weather draws everything on one virtual pixel grid—clouds, rain, snow, lightning, the 3D Moon, maps, and refractive glass—with stepped edges and 8×8 Bayer dithering instead of smooth gradients. No accounts, no tracking, and no API keys.
 
-Measured on **Xiaomi Mi MIX 2S** (Snapdragon 845 / Adreno 630, Android 13 / API 33, `1080×2160`) via `adb shell dumpsys gfxinfo com.sparkweather.app` over a 4s steady-state window:
+## What's Inside
 
-| Build | Rendered (4s) | Janky | GPU 50th / 90th / 99th | Saturated (`4950ms`) | Scratch RenderTargets |
-|---|---|---|---|---|---|
-| Phase 1 Heavy Rain (v3.3) | 246 (~60 fps) | 1 (0.41%) | **13 / 15 / 16 ms** | **0** | 18 (53.08 MB) |
-| Phase 2 Live + 12 Bento Cards | 142 | 0 missed vsync | **12 / 17 / 17 ms** | **0** | 18 (51.08 MB) |
-| Phase 3 Steady-State (Pager + 3D Moon) | 146 | 0 missed vsync | **11 / 13 / 16 ms** | **0** | — |
-| Phase 3 Shared-Element Morph (Open/Close) | 191 | 2 missed vsync | **10 / 12 / 20 ms** | **0** | — |
+### Liquid Glass
 
-AGSL / runtime errors: **0** on all builds.
+Cards frost a shared blurred copy of the sky while keeping their titles pinned as they scroll under the header. Floating buttons, menus, capsules, switches, and the hourly selector bubble refract the real scene behind them on the pixel grid, bending text and icons at their rims and lighting up towards your finger.
+
+<p align="center">
+  <img src="docs/screenshots/glass-selector.gif" width="480" alt="Animation of dragging the Liquid Glass selector bubble across the hourly forecast icons" />
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/glass-cards.png" width="280" alt="Scrolled forecast cards over Tokyo with Liquid Glass dock buttons refracting the cards behind them" />
+</p>
+
+### Bayer-Dithered Sky & Pixel Size
+
+Every sky uses an 8×8 ordered Bayer matrix over curated colour ramps. In **Settings → Pixel Size**, you can pick how fine or chunky the virtual pixel grid is—from **1×** (2 px) to **4×** (8 px), with **2.5×** (5 px) as the default. Speeds, sway, and spacing stay consistent on screen at every scale.
+
+<p align="center">
+  <img src="docs/screenshots/pixel-1x.png" width="265" alt="Tokyo weather screen rendered at 1x pixel size (2 screen pixels per cell)" />
+  <img src="docs/screenshots/pixel-2_5x.png" width="265" alt="Tokyo weather screen rendered at the default 2.5x pixel size (5 screen pixels per cell)" />
+  <img src="docs/screenshots/pixel-4x.png" width="265" alt="Tokyo weather screen rendered at 4x pixel size (8 screen pixels per cell)" />
+</p>
+
+<p align="center"><sub>Same screen at <b>1×</b> (2 px), <b>2.5×</b> (5 px, default), and <b>4×</b> (8 px).</sub></p>
+
+### Weather That Moves Between Cities
+
+Swipe across your saved cities and the sky transforms in stages with your finger: precipitation clears, the sun or moon and ambient light shift, clouds gather or thin out, and the next city's rain or snow begins. When a city's weather changes in place, it transitions through the same stages.
+
+<p align="center">
+  <img src="docs/screenshots/pixel-2_5x.png" width="265" alt="Clear daytime sky with sunlit clouds" />
+  <img src="docs/screenshots/city-sunset.png" width="265" alt="Warm sunset sky with low sun and dithered cloud bands" />
+  <img src="docs/screenshots/city-night.png" width="265" alt="Clear night sky with dithered stars and moon" />
+</p>
+
+<p align="center"><sub>Day, sunset, and clear night skies rendered on the same shader (weather states previewed via Display Lab).</sub></p>
+
+### Storms & Cloud-Scattered Lightning
+
+Thunderstorms mostly flash inside the clouds, with roughly one in five strikes breaking out as a bolt. Each bolt grows downward as a branching stepped leader before the bright return stroke races back up the channel, lighting surrounding cloud layers and nearby glass along with a brief thunder haptic.
+
+<p align="center">
+  <img src="docs/screenshots/storm-lightning.gif" width="280" alt="Animation of a branching lightning strike lighting up storm clouds on the pixel grid" />
+</p>
+
+<p align="center"><sub>Lightning strike triggered via Display Lab.</sub></p>
+
+### Tilt, Water on the Glass & Frozen Buttons
+
+- **Gravity Effects:** Rain and snow fall along the sideways tilt of your phone. Hold the phone above you with the screen facing down and drops land on the inside of the glass—splashing, pinning until they grow heavy enough to slide, refracting the scene behind them, and tapping lightly through haptics. Snowflakes melt from their tips into small droplets.
+- **Frozen Glass:** When a city is below 0 °C, the glass buttons in its dock ice over. Pull a button firmly past a normal tap to crack the frost for the rest of the session.
+
+<p align="center">
+  <img src="docs/screenshots/snow-tilt.png" width="280" alt="Snow falling at an angle with tilted phone pose and accumulating along card tops" />
+  <img src="docs/screenshots/rain-glass.png" width="280" alt="Raindrops beading and sliding on the inside of the glass when the phone faces downward" />
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/frozen-dock.png" width="360" alt="Close-up of frosted Liquid Glass dock buttons iced over below 0 degrees Celsius" />
+</p>
+
+<p align="center"><sub>Tilted snow, water beading on the inside of the glass, and frozen dock buttons (poses and freezing temperature previewed via Display Lab).</sub></p>
+
+### Pixelated Weather Map
+
+Tap the map card to morph into a full-screen interactive map rendered from OpenFreeMap vector tiles and Open-Meteo forecast grids. Switch between **Precipitation** (hourly, plus 15-minute resolution where supported), **Temperature**, **Wind** (animated streaks), and **Air Quality**, scrub the timeline, and watch snow twinkle or storm cells flash inside precipitation.
+
+<p align="center">
+  <img src="docs/screenshots/weather-map.png" width="280" alt="Full-screen pixelated weather map over Tokyo with Liquid Glass controls and timeline" />
+</p>
+
+### 3D Moon & Detail Sheets
+
+- **Moon:** An analytic ray-sphere Moon with real near-side maria, craters, Tycho and Copernicus ejecta rays, and Earthshine, tilted for your location. Spin the haptic dial or pick any date in the calendar to inspect phases, illumination, and rise/set times across the year.
+- **Detail sheets:** Tap any metric card—Air Quality, Feels Like / Conditions, Wind, Sun Path, UV Index, Averages (compared against 1970–present ERA5 climate normals), Precipitation, Visibility, Humidity, or Pressure—for hourly charts, day strips, and comparisons.
+
+<p align="center">
+  <img src="docs/screenshots/hero-moon.png" width="265" alt="3D pixelated Moon detail sheet with phase dial and lunar data" />
+  <img src="docs/screenshots/detail-sheet.png" width="265" alt="Averages detail sheet showing pixelated normal temperature band and monthly summary" />
+  <img src="docs/screenshots/detail-sun.png" width="265" alt="Sunrise detail sheet showing pixelated solar elevation curve and daylight times" />
+</p>
+
+### Home-Screen Widgets
+
+Three resizable pixel-art home-screen widgets—**Weather · Small**, **Weather · Hourly**, and **Weather · Forecast**—rendered cleanly to bitmaps from your cached forecasts and refreshed in the background.
+
+### Settings & Accessibility
+
+Open **Settings** from the city list's `•••` menu to adjust **Easier-to-Read Text** (switches smaller labels from DotGothic16 to Inter while keeping pixelated headings), **Glass Opacity** (from clear to frosted), **Pixel Size** (1×–4×), **Vibrations**, **Frozen Glass**, **Gravity Effects**, and **HDR (Experimental)**.
+
+Spark Weather follows Android's **Remove animations** setting (replacing morphs, stretches, lightning flashes, tilt/water-on-glass, and animated map overlays with calm fades) and includes TalkBack descriptions, roles, state announcements, and 48 dp touch targets across controls and widgets.
+
+<p align="center">
+  <img src="docs/screenshots/settings-accessibility.png" width="280" alt="Spark Weather Settings sheet with readability, HDR, vibrations, immersive effects, glass opacity, and pixel size controls" />
+</p>
 
 ---
 
-## Architecture
+## How It Works
 
-```text
-ios-weather-pixelated/
-├── app/                   # MainActivity, multi-city pager, Liquid Glass locations/search, 60 fps morph, Bento grid & Lab
-├── core/model/            # Serializable domain models, units, saved locations & fallback data
-├── core/data/             # Open-Meteo Forecast/AQI/Geocoding, SunCalc, WAL SQLite cache, DataStore, GPS
-├── core/designsystem/     # Theme, bundled SIL OFL fonts, 20x18 / 20x20 pixel icons
-└── core/shaders/          # Bayer sky & 3D Moon AGSL, Liquid Glass optics, 60 Hz precip physics
+- **One virtual pixel grid:** All shaders are written in Android's AGSL (`RuntimeShader`), evaluated at virtual resolution (one fragment per virtual pixel), and enlarged with nearest-neighbour scaling. Plain UI shapes step their corners in whole cells.
+- **8×8 Bayer dithering:** Sky gradients, clouds, the 3D Moon, map overlays, and glass lighting are quantised through an 8×8 ordered Bayer matrix into stepped tonal ramps instead of smooth blends.
+- **Real-scene Liquid Glass:** Cards sample a compact, shared hardware-blurred copy of the sky so scrolling stays cheap. Floating buttons, menus, capsules, and the lifted selector lens refract the live rendered scene underneath them, with subtle chromatic separation only on lifted lenses.
+- **Cloud light scattering:** Sunlight, moonlight, and lightning scatter through clouds using Beer-Lambert optical depth attenuation, Henyey-Greenstein forward scattering, and multi-scattering octaves. For lightning, the scattered light field is computed once per strike on a background thread into a coarse map that the sky shader multiplies by cloud density.
+- **Stepped-leader lightning:** Bolts grow procedurally from a seed as branching stepped leaders; each raster cell records leader and return-stroke arrival times so animation only compares against the clock.
+- **Drop physics & optics:** Water on the glass runs a fixed-timestep (1/120 s) simulation with contact-line pinning and mass conservation. Refraction, total internal reflection, and Fresnel highlights are solved per virtual cell on the CPU and looked up by a lightweight AGSL pass.
+- **HDR (Experimental):** Off by default and available only on phones running Android 15 or newer that offer HDR headroom and wide colour gamut to apps. When enabled, only light sources (sun, moon, stars, lightning), their light in glass and clouds, touched glass, and map storm flashes rise above SDR white; SDR output remains identical.
+
+---
+
+## Install
+
+### Download APK
+
+Prebuilt APKs for **Android 13 (API 33) or newer** are published on the [GitHub Releases](https://github.com/killlilwinters/spark-weather/releases) page.
+
+### Build from Source
+
+Requires **JDK 21** and the **Android SDK** (`compileSdk` 37.1, `minSdk` 33).
+
+```bash
+git clone https://github.com/killlilwinters/spark-weather.git
+cd spark-weather
+
+# Build a debug APK and run unit tests
+./gradlew --parallel :app:assembleDebug testDebugUnitTest
+
+# Or build an optimised release APK with Display Lab (signed with your debug key)
+./gradlew :app:assembleRelease -PdisplayLab=true
+adb install -r app/build/outputs/apk/release/app-release.apk
+adb shell cmd package compile -m speed -f com.sparkweather.app
 ```
 
 ---
 
-## Building & Running
+## Privacy, Data & Credits
 
-- **Requirements:** JDK 21, Android SDK with `compileSdk = 37.1` (`minSdk = 33`), Gradle wrapper included.
-- **Build debug APK:**
-  ```bash
-  ./gradlew :app:assembleDebug --no-daemon
-  ```
-- **Install on an Android 13+ device:**
-  ```bash
-  adb install -r app/build/outputs/apk/debug/app-debug.apk
-  adb shell am start -n com.sparkweather.app/.MainActivity
-  ```
-- **For everyday use, a fast build** (debug builds stutter for seconds after every start):
-  ```bash
-  ./gradlew :app:assembleRelease -PdisplayLab=true
-  adb install -r app/build/outputs/apk/release/app-release.apk
-  adb shell cmd package compile -m speed -f com.sparkweather.app
-  ```
+### Privacy
 
----
+Spark Weather has **no accounts, no analytics, no ads, and no API keys**.
 
-## Roadmap
+- **Location:** Optional coarse location (`ACCESS_COARSE_LOCATION`) is used only if you enable **My Location**. City names are resolved using Android's on-device Geocoder.
+- **Open-Meteo:** Requests send only the coordinates of your saved cities (and map lattice points when you open the map) to `api.open-meteo.com`, `air-quality-api.open-meteo.com`, and `archive-api.open-meteo.com` (when viewing climate Averages), plus search text to `geocoding-api.open-meteo.com` when searching for a city. Forecasts, detail data, climate history, and map grids are cached locally to keep traffic low.
+- **OpenFreeMap:** Viewing the map fetches vector tiles by tile coordinates from `tiles.openfreemap.org`, cached locally on disk.
+- **On-device:** Sun and moon astronomy is calculated locally; airport search uses a bundled offline table. **Open in Maps** hands coordinates to your maps app only when you tap it.
 
-- [x] **Phase 1:** High-DPI Bayer volumetric sky, native AGSL Liquid Glass optics, 60 Hz precipitation / splash / snow-cap / glass-droplet physics, live Shader & Font Lab.
-- [x] **Phase 2:** Live Open-Meteo Forecast/AQI/Geocoding API, `commons-suncalc` astronomy, WAL SQLite offline cache, DataStore preferences, GPS `LocationManager`, full squared Bento grid (AQI, UV, Solar Arc, Wind Compass, Precipitation, Feels Like, Humidity, Visibility, Pressure, Moon Phase).
-- [x] **Phase 3:** Horizontal pager, saved Locations list & live Open-Meteo search, Liquid Glass `...` button & search capsule, 60 fps shared-element morph & 2-finger scale/translate/twist pinch-to-close physics, and real-geography 3D pixelated Moon.
-- [x] **Phase 4:** Interactive detail sheets for every metric, and the 3D pixelated Moon with a haptic dial and calendar.
-- [x] **Phase 5:** Full-screen map with wind, precipitation, temperature and air quality, drawn from OpenFreeMap tiles and Open-Meteo data.
-- [ ] **Phase 6:** Accessibility settings and home-screen widgets are in; release polish remains.
+### Credits
 
-## Contributing
-
-Read [`AGENTS.md`](AGENTS.md) first. It covers the visual style, the Liquid Glass components and the checks to run, for people and coding agents alike.
+- **[Open-Meteo](https://open-meteo.com/)** — Weather forecasts, air quality (CAMS), ERA5 historical archive, and geocoding (data licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); free API for non-commercial use).
+- **[OpenFreeMap](https://openfreemap.org/)** — Vector map tiles ([MIT](https://github.com/hyperknot/openfreemap/blob/main/LICENSE.md)), using the **[OpenMapTiles](https://www.openmaptiles.org/)** schema (© OpenMapTiles, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) and **[OpenStreetMap](https://www.openstreetmap.org/copyright)** data (© OpenStreetMap contributors, [ODbL](https://opendatacommons.org/licenses/odbl/)).
+- **[commons-suncalc](https://github.com/shred/commons-suncalc)** — On-device sun and moon astronomy ([Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)).
+- **[OurAirports](https://ourairports.com/data/)** — Bundled airport search dataset (Public Domain).
+- **Fonts** (all licensed under the [SIL Open Font License 1.1](https://openfontlicense.org/)): **[DotGothic16](https://github.com/fontworks-fonts/DotGothic16)**, **[Inter](https://rsms.me/inter/)**, **[Silkscreen](https://github.com/googlefonts/silkscreen)**, and bundled **[Pixelify Sans](https://github.com/eifetx/Pixelify-Sans)**.
 
 ---
 
-## Data
+Developed by Opus 5.6, Gemini 4 Neon, and Fable 5.2.
 
-Airport search uses a bundled extract of [OurAirports](https://ourairports.com/data/) (public domain), rebuilt with [`tools/build_airports.py`](tools/build_airports.py).
+## Contributing & License
 
-## License
+If you'd like to contribute, read [AGENTS.md](AGENTS.md) first—it explains the pixel-grid rules, Liquid Glass components, and verification checks used across the project.
 
 Released under the [MIT License](LICENSE).
+
+Spark Weather is an independent open-source project and is not affiliated with or endorsed by Apple.
