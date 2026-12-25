@@ -42,8 +42,9 @@ internal class DropTickGate {
 }
 
 /**
- * The light tap of a drop on the glass. A scaled composition primitive where the motor has them,
- * the lightest predefined effect where it has those, and the view's own feedback otherwise.
+ * The light tap of a drop on the glass. A scaled composition primitive where the motor has them; a
+ * pulse of a few milliseconds where it can at least be told how strong; the lightest predefined
+ * effect where it has those, and the view's own feedback otherwise.
  *
  * All of it is sent as touch feedback, which the system drops when the user has turned touch
  * vibration off. The effects are made once: nothing is allocated when it rains.
@@ -55,12 +56,14 @@ internal class GlassDropHaptics(context: Context, private val view: View) {
 
     private val hasTick = vibrator?.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_TICK) == true
     private val hasLowTick = vibrator?.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_LOW_TICK) == true
-    private val hasPredefined = vibrator != null && !hasTick &&
+    private val hasStrengths = vibrator != null && !hasTick && vibrator.hasAmplitudeControl()
+    private val hasPredefined = vibrator != null && !hasTick && !hasStrengths &&
         vibrator.areAllEffectsSupported(VibrationEffect.EFFECT_TICK) == Vibrator.VIBRATION_EFFECT_SUPPORT_YES
 
     /** From the lightest drop to the heaviest. All of them are far below a tap on a button. */
     private val rain: Array<VibrationEffect>? = when {
         hasTick -> Array(LEVELS) { primitive(VibrationEffect.Composition.PRIMITIVE_TICK, RAIN_LIGHTEST + (RAIN_HEAVIEST - RAIN_LIGHTEST) * it / (LEVELS - 1)) }
+        hasStrengths -> Array(LEVELS) { pulse(RAIN_PULSE_MS, RAIN_PULSE_LIGHTEST + (RAIN_PULSE_HEAVIEST - RAIN_PULSE_LIGHTEST) * it / (LEVELS - 1)) }
         hasPredefined -> arrayOf(VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK))
         else -> null
     }
@@ -69,6 +72,7 @@ internal class GlassDropHaptics(context: Context, private val view: View) {
     private val snow: Array<VibrationEffect>? = when {
         hasLowTick -> Array(LEVELS) { primitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, SNOW_LIGHTEST + (SNOW_HEAVIEST - SNOW_LIGHTEST) * it / (LEVELS - 1)) }
         hasTick -> Array(LEVELS) { primitive(VibrationEffect.Composition.PRIMITIVE_TICK, (SNOW_LIGHTEST + (SNOW_HEAVIEST - SNOW_LIGHTEST) * it / (LEVELS - 1)) * 0.6f) }
+        hasStrengths -> Array(LEVELS) { pulse(SNOW_PULSE_MS, SNOW_PULSE_LIGHTEST + (SNOW_PULSE_HEAVIEST - SNOW_PULSE_LIGHTEST) * it / (LEVELS - 1)) }
         else -> null
     }
 
@@ -87,11 +91,23 @@ internal class GlassDropHaptics(context: Context, private val view: View) {
     private fun primitive(kind: Int, scale: Float): VibrationEffect =
         VibrationEffect.startComposition().addPrimitive(kind, scale).compose()
 
+    /** [strength] of the motor's most, for a moment too short for it to get going. */
+    private fun pulse(ms: Long, strength: Float): VibrationEffect =
+        VibrationEffect.createOneShot(ms, (strength * 255f).toInt().coerceIn(1, 255))
+
     private companion object {
         const val LEVELS = 4
         const val RAIN_LIGHTEST = 0.12f
         const val RAIN_HEAVIEST = 0.42f
         const val SNOW_LIGHTEST = 0.10f
         const val SNOW_HEAVIEST = 0.30f
+
+        /** Without primitives: a short sharp pulse for a drop, a longer and much weaker one for a flake. */
+        const val RAIN_PULSE_MS = 6L
+        const val RAIN_PULSE_LIGHTEST = 0.12f
+        const val RAIN_PULSE_HEAVIEST = 0.40f
+        const val SNOW_PULSE_MS = 10L
+        const val SNOW_PULSE_LIGHTEST = 0.06f
+        const val SNOW_PULSE_HEAVIEST = 0.16f
     }
 }
