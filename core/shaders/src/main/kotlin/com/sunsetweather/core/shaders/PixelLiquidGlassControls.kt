@@ -12,19 +12,24 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -48,10 +53,12 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.exp
 import kotlin.math.hypot
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.roundToInt
@@ -78,7 +85,9 @@ fun RecordedBackdropProvider(
             isDark = true
         )
     }
-    CompositionLocalProvider(LocalGlassBackdrop provides state, content = content)
+    CompositionLocalProvider(LocalGlassBackdrop provides state) {
+        if (LocalAccessibilityStyle.current.reduceTransparency) content() else SharedFrost(state, content)
+    }
 }
 
 /**
@@ -100,6 +109,44 @@ fun Modifier.recordBackdropOnce(layer: GraphicsLayer): Modifier = this
         }
     }
     .graphicsLayer { }
+
+/**
+ * The backdrop behind a group of small controls, blurred once for all of them. On its own each
+ * control blurs the backdrop again, and it is the number of blurs that costs the time, not their size.
+ */
+internal class FrostedBackdrop(
+    val backdrop: SoftBackdrop,
+    val frostPx: Float,
+    /** Where the controls are, in root coordinates. Outlives a change of the frost. */
+    val controls: SnapshotStateMap<Any, Rect>
+)
+
+/** What has to be blurred for [controls], with [room] for the blur to see past the edges. */
+internal fun frostedArea(controls: Collection<Rect>, room: Float): Rect? = controls
+    .reduceOrNull { a, b -> Rect(min(a.left, b.left), min(a.top, b.top), max(a.right, b.right), max(a.bottom, b.bottom)) }
+    ?.inflate(room)
+
+internal val LocalFrostedBackdrop = staticCompositionLocalOf<FrostedBackdrop?> { null }
+
+@Composable
+private fun SharedFrost(source: LiquidGlassBackdropState, content: @Composable () -> Unit) {
+    // Full resolution and the radius the controls would use, so sharing it does not show
+    val frostPx = with(LocalDensity.current) {
+        (GlassControlStyle.Frost * GlassControlStyle.frost(source.tintAmount)).toPx()
+    }
+    val soft = rememberSoftBackdrop(shrink = 1f, blur = frostPx)
+    val controls = remember { mutableStateMapOf<Any, Rect>() }
+    val shared = remember(soft, frostPx) { FrostedBackdrop(soft, frostPx, controls) }
+    Box(
+        propagateMinConstraints = true,
+        modifier = Modifier.drawBehind {
+            val area = frostedArea(controls.values, room = 2f * frostPx + 2f) ?: return@drawBehind
+            with(soft) { record(source.sceneLayer, source.rootOrigin, area) }
+        }
+    ) {
+        CompositionLocalProvider(LocalFrostedBackdrop provides shared, content = content)
+    }
+}
 
 /** The finger on a glass control. Its hit area may be larger than the glass, or elsewhere. */
 @Stable
@@ -172,7 +219,7 @@ fun PixelLiquidGlassControl(
     cornerRadius: Dp = 50.dp,
     customTint: Color = Color(0x2E9FB6CC),
     maxLumaSdr: Float = 0.5f,
-    frostRadius: Dp = 5.dp,
+    frostRadius: Dp = GlassControlStyle.Frost,
     specularBoost: Float = 1.0f,
     pressGrowth: Float = 0.07f,
     maxPull: Dp = 9.dp,
@@ -196,16 +243,26 @@ fun PixelLiquidGlassControl(
     )
     val glow by glowOf(touch)
     var origin by remember { mutableStateOf(Offset.Zero) }
+    val frost = frostRadius * GlassControlStyle.frost(tint)
+    val frostPx = with(LocalDensity.current) { frost.toPx() }
+    val shared = LocalFrostedBackdrop.current?.takeIf { customBackdropLayer == null && it.frostPx == frostPx }
+
+    if (shared != null) {
+        DisposableEffect(shared.controls, touch) { onDispose { shared.controls.remove(touch) } }
+    }
 
     Box(
         contentAlignment = Alignment.Center,
-        modifier = modifier.onGloballyPositioned { origin = it.positionInRoot() }
+        modifier = modifier.onGloballyPositioned {
+            origin = it.positionInRoot()
+            shared?.controls?.set(touch, Rect(origin, it.size.toSize()))
+        }
     ) {
         PixelLiquidGlassSurface(
             cornerRadius = cornerRadius,
             sampleFullScene = true,
-            customBackdropLayer = customBackdropLayer,
-            customBackdropRootOrigin = customBackdropRootOrigin,
+            customBackdropLayer = shared?.backdrop?.layer ?: customBackdropLayer,
+            customBackdropRootOrigin = if (shared != null) Offset.Zero else customBackdropRootOrigin,
             pixelSizePxOverride = pixelSizePxOverride,
             tintAmountOverride = tint,
             maxLumaSdrOverride = maxLumaSdr,
@@ -217,7 +274,8 @@ fun PixelLiquidGlassControl(
             touchPos = if (glow > 0f) touch.position - origin else Offset.Zero,
             customTint = customTint.copy(alpha = GlassControlStyle.tintAlpha(customTint.alpha, tint)),
             specularBoost = specularBoost + 0.45f * glow,
-            frostRadius = frostRadius * GlassControlStyle.frost(tint),
+            frostRadius = frost,
+            isBackdropFrosted = shared != null,
             modifier = Modifier
                 .matchParentSize()
                 .graphicsLayer {
@@ -321,6 +379,8 @@ object GlassClearStyle {
 
 /** How the transparency setting moves small controls. Their given values are what 0.5 shows. */
 object GlassControlStyle {
+    val Frost = 5.dp
+
     fun frost(tintAmount: Float) = 0.5f + tintAmount
 
     /** Pale tints change a lot; the strong ones that carry meaning, such as red, hardly do. */
