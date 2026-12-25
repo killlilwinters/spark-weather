@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -64,9 +65,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.pixelweather.core.data.PreferencesRepository
 import com.pixelweather.core.data.WeatherRepository
@@ -694,12 +697,14 @@ private fun HourlyForecastCard(
                             style = typo.caption.copy(color = PixelWeatherPalette.TextPrimary),
                             maxLines = 1
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
+                        // Uneven on purpose: the pixel font leaves more room above the text below
+                        // than under the time, so this puts the icon midway between the two.
+                        Spacer(modifier = Modifier.height(9.dp))
                         PixelWeatherIcon(
                             kind = item.icon,
                             modifier = Modifier.size(30.dp)
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(7.dp))
                         when (selectedTab) {
                             ForecastTab.CONDITIONS -> {
                                 Text(
@@ -749,6 +754,9 @@ private fun TenDayForecastCard(
     val maxHigh = (items.maxOfOrNull { it.highC } ?: 1).coerceAtLeast(minLow + 1)
     val maxWind = (items.maxOfOrNull { it.windMaxMs } ?: 12).coerceAtLeast(10)
 
+    // DotGothic16 draws its glyphs 0.056em below the middle of the line box; Inter is centred.
+    val textLiftEm = if (typo.metricValue.fontFamily == typo.kicker.fontFamily) 0f else -0.056f
+
     PixelLiquidGlassCard(
         cornerRadius = 30.dp,
         modifier = Modifier.fillMaxWidth()
@@ -786,13 +794,19 @@ private fun TenDayForecastCard(
                     Text(
                         text = day.day,
                         style = typo.metricValueLarge,
-                        modifier = Modifier.width(66.dp),
+                        modifier = Modifier
+                            .shiftByEm(typo.metricValueLarge, textLiftEm)
+                            .width(66.dp),
                         maxLines = 1
                     )
 
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.width(44.dp)
+                        // The percentage has more empty space under it than the icon has above,
+                        // so the pair moves down to sit on the row's centre line.
+                        modifier = Modifier
+                            .shiftByEm(typo.precipAccent, 0.1f)
+                            .width(44.dp)
                     ) {
                         PixelTinyIcon(
                             type = if (day.isSnow) "snow" else "drop_blue",
@@ -818,7 +832,7 @@ private fun TenDayForecastCard(
                             Text(
                                 text = formatTemp(day.lowC, useFahrenheit),
                                 style = typo.metricValue.copy(color = PixelWeatherPalette.TextMuted),
-                                modifier = Modifier.width(36.dp),
+                                modifier = Modifier.shiftByEm(typo.metricValue, textLiftEm).width(36.dp),
                                 textAlign = TextAlign.End
                             )
                             Spacer(modifier = Modifier.width(8.dp))
@@ -837,7 +851,7 @@ private fun TenDayForecastCard(
                             Text(
                                 text = formatTemp(day.highC, useFahrenheit),
                                 style = typo.metricValue,
-                                modifier = Modifier.width(36.dp),
+                                modifier = Modifier.shiftByEm(typo.metricValue, textLiftEm).width(36.dp),
                                 textAlign = TextAlign.End
                             )
                         }
@@ -845,7 +859,7 @@ private fun TenDayForecastCard(
                             Text(
                                 text = "${day.precipMm} mm",
                                 style = typo.metricValue.copy(color = PixelWeatherPalette.RainBlue),
-                                modifier = Modifier.width(62.dp),
+                                modifier = Modifier.shiftByEm(typo.metricValue, textLiftEm).width(62.dp),
                                 textAlign = TextAlign.End
                             )
                             Spacer(modifier = Modifier.width(10.dp))
@@ -875,7 +889,7 @@ private fun TenDayForecastCard(
                             Text(
                                 text = "${windUnit.formatSpeedValue(day.windMinMs.toFloat())}–${windUnit.formatSpeedValue(day.windMaxMs.toFloat())} ${windUnit.label}",
                                 style = typo.caption.copy(color = PixelWeatherPalette.TextPrimary),
-                                modifier = Modifier.width(74.dp),
+                                modifier = Modifier.shiftByEm(typo.caption, textLiftEm).width(74.dp),
                                 textAlign = TextAlign.End,
                                 maxLines = 1
                             )
@@ -886,6 +900,10 @@ private fun TenDayForecastCard(
         }
     }
 }
+
+/** Moves an element vertically by a fraction of [style]'s font size, without affecting layout. */
+private fun Modifier.shiftByEm(style: TextStyle, em: Float): Modifier =
+    offset { IntOffset(0, (style.fontSize.toPx() * em).roundToInt()) }
 
 @Composable
 private fun PixelRangeBar(
