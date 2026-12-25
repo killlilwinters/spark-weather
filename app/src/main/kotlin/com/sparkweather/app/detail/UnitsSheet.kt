@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -30,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -37,6 +39,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sparkweather.core.data.PreferencesRepository
 import com.sparkweather.core.data.RegionalUnits
@@ -50,6 +53,7 @@ import kotlinx.coroutines.launch
 
 private val UnitsMargin = 12.dp
 private val RowHeight = 52.dp
+private val CheckBlue = Color(0xFF0091FF)
 
 /** Every unit preference in one place, opened from the city list's menu. */
 @Composable
@@ -105,9 +109,13 @@ private fun UnitsContent(prefs: AppPreferences, prefsRepository: PreferencesRepo
                 .padding(bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 28.dp)
         ) {
             Box(Modifier.fillMaxWidth().height(DetailHeaderHeight), contentAlignment = Alignment.Center) {
-                Text(text = "Units", style = PixelTheme.typography.heading)
+                Text(
+                    text = "Units",
+                    style = PixelTheme.typography.heading,
+                    modifier = Modifier.offset(y = HeaderCentre - DetailHeaderHeight / 2)
+                )
             }
-            GroupLabel("Temperature")
+            GroupLabel("Temperature", top = 10.dp)
             ChoiceCard(pickers.temperature())
             GroupLabel("Other Units")
             OptionsSection(
@@ -134,7 +142,7 @@ private fun UnitsContent(prefs: AppPreferences, prefsRepository: PreferencesRepo
             customTint = glassButtonTint(prefs.tintAmount),
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .padding(top = 10.dp, end = 14.dp)
+                .padding(top = HeaderCentre - 22.dp, end = SheetMargin)
                 .semantics { contentDescription = "Done" }
         ) {
             PixelTinyIcon(type = "check", modifier = Modifier.align(Alignment.Center).size(24.dp))
@@ -147,11 +155,11 @@ private fun AppPreferences.hasDefaultUnits(): Boolean =
     usesSystemTemperature && RegionalUnits(windUnit, precipUnit, pressureUnit, distanceUnit) == RegionalUnits.current()
 
 @Composable
-private fun GroupLabel(text: String) {
+private fun GroupLabel(text: String, top: Dp = 22.dp) {
     Text(
         text = text,
         style = SheetText.subtitle,
-        modifier = Modifier.padding(start = UnitsMargin + 16.dp, top = 22.dp, bottom = 9.dp)
+        modifier = Modifier.padding(start = UnitsMargin + 16.dp, top = top, bottom = 9.dp)
     )
 }
 
@@ -177,7 +185,7 @@ private fun ChoiceCard(option: UnitOption) {
             ) {
                 Text(text = choice, style = SheetText.row, modifier = Modifier.weight(1f))
                 if (isSelected) {
-                    PixelTinyIcon(type = "check", tint = DetailColors.Accent, modifier = Modifier.size(22.dp))
+                    PixelTinyIcon(type = "check", tint = CheckBlue, modifier = Modifier.size(22.dp))
                 }
             }
         }
