@@ -283,8 +283,8 @@ half4 main(float2 fragCoord) {
     half a = half(floor(g * uAmount * 32.0 + bayer8(cell)) / 32.0);
     half4 o = half4(half3(0.90, 0.96, 1.0) * a, a);
     if (uShinePeak > 1.0) {
-        float light = shineLight(at - uTouch, uAmount, uDensity, bayer8(cell)).x;
-        o = touchShineOver(o, light, shineEdge(depth, 0.35 * r, 0.6 * rim));
+        float light = shineLight(at - uTouch, 56.0 * uDensity, uAmount, bayer8(cell));
+        o = touchShineOver(o, light, lensEdge(depth, r, rim, 0.0));
     }
     return o;
 }

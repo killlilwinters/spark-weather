@@ -42,6 +42,14 @@ class GlassMenuMorphTest {
     }
 
     @Test
+    fun `takes over the light of the pressed button without a dark frame`() {
+        val morph = GlassMenuMorph()
+        assertEquals("drawn before it opens", 1f, morph.frame().flush, 0f)
+        morph.open()
+        assertEquals(1f, morph.frame().flush, 0f)
+    }
+
+    @Test
     fun `path does not depend on the frame rate`() {
         val slow = GlassMenuMorph().apply { open(); run(0.1f, 0.02f) }
         val fast = GlassMenuMorph().apply { open(); run(0.1f, 0.005f) }
