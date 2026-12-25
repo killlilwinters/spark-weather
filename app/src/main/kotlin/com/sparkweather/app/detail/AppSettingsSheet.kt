@@ -53,6 +53,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -60,6 +61,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.sparkweather.app.R
 import com.sparkweather.app.isHdrLightSupported
 import com.sparkweather.core.data.PreferencesRepository
 import com.sparkweather.core.designsystem.PixelTheme
@@ -263,6 +265,7 @@ private fun AppSettingsContent(
     val easierText = prefs.typographyMode == TypographyMode.HYBRID_PIXEL_SANS
     val percent = (tint * 100).roundToInt()
     val pixelSize = PixelScale.atPosition(pixels)
+    val closeCd = stringResource(R.string.action_close)
 
     Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot() }) {
         Column(
@@ -280,25 +283,23 @@ private fun AppSettingsContent(
                 .padding(bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 28.dp)
         ) {
             Box(Modifier.fillMaxWidth().height(DetailHeaderHeight), contentAlignment = Alignment.Center) {
-                Text(text = "Settings", style = typo.heading)
+                Text(text = stringResource(R.string.settings_title), style = typo.heading)
             }
 
             DetailCard(padding = 0.dp, margin = 12.dp) {
                 SwitchRow(
-                    title = "Easier-to-Read Text",
-                    caption = "Uses a regular font for small text. Headings stay pixelated.",
+                    title = stringResource(R.string.settings_easier_text_title),
+                    caption = stringResource(R.string.settings_easier_text_summary),
                     checked = easierText,
                     onCheckedChange = onEasierText,
                     pixelSizePx = prefs.pixelSizePx,
                     tint = tint
                 )
                 SwitchRow(
-                    title = "HDR (Experimental)",
-                    caption = if (isHdrSupported) {
-                        "The sun, moon, stars and touched glass shine brighter than white."
-                    } else {
-                        "Not available: this phone does not offer HDR brightness to apps."
-                    },
+                    title = stringResource(R.string.settings_hdr_title),
+                    caption = stringResource(
+                        if (isHdrSupported) R.string.settings_hdr_summary else R.string.settings_hdr_unavailable
+                    ),
                     checked = isHdrSupported && prefs.hdrEnabled,
                     onCheckedChange = onHdr,
                     pixelSizePx = prefs.pixelSizePx,
@@ -306,8 +307,8 @@ private fun AppSettingsContent(
                     enabled = isHdrSupported
                 )
                 SwitchRow(
-                    title = "Vibrations",
-                    caption = "Everything in the app that you can feel.",
+                    title = stringResource(R.string.settings_vibrations_title),
+                    caption = stringResource(R.string.settings_vibrations_summary),
                     checked = prefs.vibrations,
                     onCheckedChange = { on -> onStore { setVibrations(on) } },
                     pixelSizePx = prefs.pixelSizePx,
@@ -316,42 +317,45 @@ private fun AppSettingsContent(
             }
 
             Text(
-                text = "Immersive Effects",
+                text = stringResource(R.string.settings_section_immersive),
                 style = typo.heading,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 9.dp)
             )
             ImmersiveEffects(prefs, tint, onStore)
 
             Text(
-                text = "Appearance",
+                text = stringResource(R.string.settings_section_appearance),
                 style = typo.heading,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 9.dp)
             )
             DetailCard(margin = 12.dp) {
                 GlassPreview(scene, pixelSize, tint)
                 LabelledSlider(
-                    title = "Glass Opacity",
+                    title = stringResource(R.string.settings_glass_opacity),
                     value = tint,
                     shown = "$percent%",
-                    spoken = "$percent percent",
-                    ends = "Clear" to "Frosted",
+                    spoken = stringResource(R.string.settings_percent_spoken, percent),
+                    ends = stringResource(R.string.settings_opacity_clear) to stringResource(R.string.settings_opacity_frosted),
                     pixelSizePx = prefs.pixelSizePx,
                     onChange = onTintChange,
                     onCommit = onCommit
                 )
                 if (LocalAccessibilityStyle.current.reduceTransparency) {
                     Text(
-                        text = "Reduce Transparency is on, so glass stays solid.",
+                        text = stringResource(R.string.settings_reduce_transparency_note),
                         style = typo.caption,
                         modifier = Modifier.padding(top = 8.dp)
                     )
                 }
                 LabelledSlider(
-                    title = "Pixel Size",
+                    title = stringResource(R.string.settings_pixel_size),
                     value = pixels,
                     shown = PixelScale.label(pixelSize),
-                    spoken = PixelScale.label(pixelSize).replace("x", " times"),
-                    ends = "Fine" to "Bold",
+                    spoken = stringResource(
+                        R.string.settings_pixel_scale_spoken,
+                        PixelScale.label(pixelSize).removeSuffix("x")
+                    ),
+                    ends = stringResource(R.string.settings_pixel_fine) to stringResource(R.string.settings_pixel_bold),
                     pixelSizePx = prefs.pixelSizePx,
                     onChange = onPixelsChange,
                     onCommit = onCommit
@@ -368,7 +372,10 @@ private fun AppSettingsContent(
                         .padding(horizontal = 16.dp, vertical = 10.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(text = "Reset to Defaults", style = typo.metricValue.copy(color = DetailColors.Accent))
+                    Text(
+                        text = stringResource(R.string.settings_reset),
+                        style = typo.metricValue.copy(color = DetailColors.Accent)
+                    )
                 }
             }
         }
@@ -382,7 +389,7 @@ private fun AppSettingsContent(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(top = 8.dp, end = 12.dp)
-                .semantics { contentDescription = "Close" }
+                .semantics { contentDescription = closeCd }
         ) {
             PixelTinyIcon(type = "close", modifier = Modifier.align(Alignment.Center).size(20.dp))
         }
@@ -401,16 +408,16 @@ private fun ImmersiveEffects(
 ) {
     DetailCard(padding = 0.dp, margin = 12.dp) {
         SwitchRow(
-            title = "Frozen Glass",
-            caption = "Buttons ice over in the cold. Pull one hard to break the ice.",
+            title = stringResource(R.string.settings_frozen_glass_title),
+            caption = stringResource(R.string.settings_frozen_glass_summary),
             checked = prefs.frozenGlass,
             onCheckedChange = { on -> onStore { setFrozenGlass(on) } },
             pixelSizePx = prefs.pixelSizePx,
             tint = tint
         )
         SwitchRow(
-            title = "Gravity Effects",
-            caption = "Rain and snow fall the way you tilt the phone. Hold it above you and they land on the screen.",
+            title = stringResource(R.string.settings_gravity_title),
+            caption = stringResource(R.string.settings_gravity_summary),
             checked = prefs.gravityEffects,
             onCheckedChange = { on -> onStore { setGravityEffects(on) } },
             pixelSizePx = prefs.pixelSizePx,
@@ -498,11 +505,13 @@ private fun GlassPreview(scene: WeatherSceneState, pixelSizePx: Float, tintAmoun
         }
     }
 
+    val previewCd = stringResource(R.string.settings_preview_cd)
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .onGloballyPositioned { origin = it.positionInRoot() }
-            .clearAndSetSemantics { contentDescription = "Glass preview" }
+            .clearAndSetSemantics { contentDescription = previewCd }
     ) {
         Spacer(
             modifier = Modifier
@@ -550,8 +559,8 @@ private fun GlassPreview(scene: WeatherSceneState, pixelSizePx: Float, tintAmoun
             ) {
                 PixelLiquidGlassCard(cornerRadius = 22.dp, modifier = Modifier.weight(1f)) {
                     Column(Modifier.padding(horizontal = 14.dp, vertical = 16.dp)) {
-                        Text(text = "Preview", style = PixelTheme.typography.metricValue)
-                        Text(text = "Glass over the sky", style = PixelTheme.typography.caption)
+                        Text(text = stringResource(R.string.settings_preview_title), style = PixelTheme.typography.metricValue)
+                        Text(text = stringResource(R.string.settings_preview_caption), style = PixelTheme.typography.caption)
                     }
                 }
                 Spacer(Modifier.width(12.dp))

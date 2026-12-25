@@ -114,6 +114,12 @@ class MoonAstronomy(
 class MoonPhaseTable(private val events: List<MoonPhaseEvent>, private val zone: ZoneId) {
     private val eventDays = events.map { localEpochDay(it.epochSec) }
 
+    fun phaseAt(epochSec: Long): com.sparkweather.core.model.MoonPhase? {
+        val today = eventDays.indexOf(localEpochDay(epochSec))
+        if (today >= 0) return events[today].kind.phase
+        return events.lastOrNull { it.epochSec <= epochSec }?.kind?.phaseUntilNext
+    }
+
     fun nameAt(epochSec: Long): String? {
         val today = eventDays.indexOf(localEpochDay(epochSec))
         if (today >= 0) return events[today].kind.label

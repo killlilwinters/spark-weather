@@ -63,10 +63,12 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
+import com.sparkweather.app.R
 import com.sparkweather.app.detail.GlassMenus
 import com.sparkweather.app.detail.MenuHost
 import com.sparkweather.app.detail.MenuItem
@@ -75,6 +77,8 @@ import com.sparkweather.app.detail.SheetGlass
 import com.sparkweather.app.detail.opensMenu
 import com.sparkweather.app.detail.rememberMenuTrigger
 import com.sparkweather.app.detail.turnsIntoMenu
+import com.sparkweather.app.rememberAppStrings
+import com.sparkweather.app.titleRes
 import com.sparkweather.core.designsystem.PixelTinyIcon
 import com.sparkweather.core.model.AppPreferences
 import com.sparkweather.core.model.SavedLocation
@@ -298,8 +302,9 @@ private fun WeatherMapScreen(
             }
         )
 
+        val strings = rememberAppStrings()
         Column(Modifier.padding(start = 14.dp, top = statusBar + 8.dp)) {
-            Box(buttonsFade) { GlassButton(glass, "close", "Close map", onDismiss) }
+            Box(buttonsFade) { GlassButton(glass, "close", stringResource(R.string.map_close_cd), onDismiss) }
             Spacer(Modifier.height(12.dp))
             MapLegend(state.layer, prefs, cellPx, showsSnow = state.field?.hasSnow == true, modifier = panelsFade)
             MapDataLink(cellPx, onClick = { panel = MapPanel.SOURCES }, modifier = panelsFade)
@@ -309,7 +314,7 @@ private fun WeatherMapScreen(
             // The whole capsule turns into the menu, as on the iPhone, though only one half opens it
             val layers = rememberMenuTrigger(menus, glass.iconPillAtRest, { CapsuleIcons() }) {
                 MenuSpec(
-                    items = WeatherMapLayer.entries.map { MenuItem(it.title, icon = it.icon) },
+                    items = WeatherMapLayer.entries.map { MenuItem(strings.get(it.titleRes()), icon = it.icon) },
                     selected = state.layer.ordinal,
                     onSelect = {
                         val layer = WeatherMapLayer.entries[it]
@@ -330,15 +335,22 @@ private fun WeatherMapScreen(
             ) {
                 Column {
                     MapIconTarget(
-                        "layers", "Choose layer, now ${state.layer.title}", layers::open,
+                        "layers",
+                        stringResource(R.string.map_choose_layer_cd, stringResource(state.layer.titleRes())),
+                        layers::open,
                         Modifier.size(48.dp, 49.dp).opensMenu(layers)
                     )
-                    MapIconTarget("nav", "Centre on ${selected.mapName}", { motion.flyTo(selected) }, Modifier.size(48.dp, 49.dp))
+                    MapIconTarget(
+                        "nav",
+                        stringResource(R.string.map_centre_on_cd, selected.mapName(strings)),
+                        { motion.flyTo(selected) },
+                        Modifier.size(48.dp, 49.dp)
+                    )
                 }
             }
             Spacer(Modifier.height(12.dp))
             GlassButton(
-                glass, "list", "Your locations", { panel = MapPanel.LOCATIONS },
+                glass, "list", stringResource(R.string.map_your_locations_cd), { panel = MapPanel.LOCATIONS },
                 Modifier.onGloballyPositioned { listOrigin = it.positionInRoot() }.drawWithContent {
                     listPicture.record { this@drawWithContent.drawContent() }
                     drawLayer(listPicture)

@@ -43,16 +43,20 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.zIndex
+import com.sparkweather.app.R
+import com.sparkweather.app.rememberAppStrings
+import com.sparkweather.app.titleRes
 import com.sparkweather.core.designsystem.PixelTheme
 import com.sparkweather.core.designsystem.PixelWeatherIcon
 import com.sparkweather.core.model.AppPreferences
@@ -326,11 +330,14 @@ private fun BoxScope.MapPin(
     morph: MapMorph,
     onClick: () -> Unit
 ) {
-    val reading by remember(state, location, snapshot, prefs) {
+    val strings = rememberAppStrings()
+    val mapName = location.mapName(strings)
+    val reading by remember(state, location, snapshot, prefs, strings) {
         derivedStateOf {
-            pinReadingFor(state.layer, state.places[location.id], snapshot, state.hourOffset, state.timeSec, prefs)
+            pinReadingFor(state.layer, state.places[location.id], snapshot, state.hourOffset, state.timeSec, prefs, strings)
         }
     }
+    val pinCd = stringResource(R.string.map_pin_cd, mapName, stringResource(state.layer.titleRes()), reading.description)
     val worldX = remember(location.longitude) { WebMercator.x(location.longitude) }
     val worldY = remember(location.latitude) { WebMercator.y(location.latitude) }
     val bubble = if (isSelected) 60.dp else 42.dp
@@ -363,7 +370,7 @@ private fun BoxScope.MapPin(
             }
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
             .clearAndSetSemantics {
-                contentDescription = "${location.mapName}, ${state.layer.title}: ${reading.description}"
+                contentDescription = pinCd
                 selected = isSelected
                 onClick {
                     onClick()
@@ -373,7 +380,7 @@ private fun BoxScope.MapPin(
     ) {
         PinBubble(state.layer, reading, isSelected, bubble, state.cellPx)
         Spacer(Modifier.height(2.dp))
-        Text(text = location.mapName, style = PixelTheme.typography.caption.copy(color = LabelInk, shadow = PinShadow))
+        Text(text = mapName, style = PixelTheme.typography.caption.copy(color = LabelInk, shadow = PinShadow))
     }
 }
 

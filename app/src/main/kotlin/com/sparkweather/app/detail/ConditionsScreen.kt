@@ -1,7 +1,9 @@
 package com.sparkweather.app.detail
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.sparkweather.app.R
 import com.sparkweather.core.model.DetailDay
 import kotlin.math.roundToInt
 
@@ -32,8 +34,12 @@ internal fun SheetContext.conditionsPage(day: DetailDay, feelsLike: Boolean): Ho
         listOf(ChartLine(actual, color, fill = fill))
     }
     val markers = listOfNotNull(
-        indexOfMin(shown, count)?.let { ChartMarker(it.toFloat(), shown[it], "L", color = color(shown[it])) },
-        indexOfMax(shown, count)?.let { ChartMarker(it.toFloat(), shown[it], "H", color = color(shown[it])) }
+        indexOfMin(shown, count)?.let {
+            ChartMarker(it.toFloat(), shown[it], strings.get(R.string.chart_marker_low), color = color(shown[it]))
+        },
+        indexOfMax(shown, count)?.let {
+            ChartMarker(it.toFloat(), shown[it], strings.get(R.string.chart_marker_high), color = color(shown[it]))
+        }
     )
 
     fun temp(value: Float?) = value?.let { "${it.roundToInt()}°" } ?: NO_VALUE
@@ -46,14 +52,18 @@ internal fun SheetContext.conditionsPage(day: DetailDay, feelsLike: Boolean): Ho
     val headline = if (current != null) {
         Headline(
             value = units.temp(currentValue),
-            caption = if (feelsLike) "Actual: ${units.temp(current.tempC)}" else "H:${temp(high)} L:${temp(low)}",
+            caption = if (feelsLike) {
+                strings.get(R.string.conditions_actual_caption, units.temp(current.tempC))
+            } else {
+                strings.get(R.string.conditions_high_low_caption, temp(high), temp(low))
+            },
             icon = current.icon
         )
     } else {
         Headline(
             value = temp(high),
             secondary = temp(low),
-            caption = if (feelsLike) "Feels Like" else units.tempName,
+            caption = if (feelsLike) strings.get(R.string.conditions_feels_like_caption) else units.tempName,
             icon = day.hours.getOrNull(count / 2)?.icon
         )
     }
@@ -63,7 +73,11 @@ internal fun SheetContext.conditionsPage(day: DetailDay, feelsLike: Boolean): Ho
         scrubbed = { at ->
             Headline(
                 value = temp(curveAt(shown, at).takeIf { !it.isNaN() }),
-                caption = if (feelsLike) "Actual: ${temp(curveAt(actual, at).takeIf { !it.isNaN() })}" else "",
+                caption = if (feelsLike) {
+                    strings.get(R.string.conditions_actual_caption, temp(curveAt(actual, at).takeIf { !it.isNaN() }))
+                } else {
+                    ""
+                },
                 time = timeAt(day, at)
             )
         },
@@ -79,7 +93,7 @@ internal fun SheetContext.conditionsPage(day: DetailDay, feelsLike: Boolean): Ho
             axisWidth = 34.dp,
             now = day.nowPosition(nowSec)
         ),
-        emptyMessage = "No temperature data for this day".takeIf { shownRange == null }
+        emptyMessage = strings.get(R.string.conditions_empty).takeIf { shownRange == null }
     )
 }
 
@@ -88,13 +102,13 @@ internal fun ConditionsSections(ctx: SheetContext, day: DetailDay, slide: DaySli
     ChanceOfPrecipitationSection(ctx, day, slide)
     PrecipitationTotalsSection(ctx, day)
     TextSection(
-        if (day.dayOffset == 0) "Forecast" else "Daily Summary",
+        stringResource(if (day.dayOffset == 0) R.string.detail_section_forecast else R.string.detail_section_daily_summary),
         ctx.summaries.temperature(day, ctx.current(day), ctx.data.next24h(ctx.nowSec).take(12))
     )
     if (day.dayOffset == 0) {
         val yesterday = ctx.yesterday
         RangeComparisonSection(
-            sentence = ctx.summaries.comparison("The high temperature", day.high(), yesterday?.high(), 1.5f),
+            sentence = ctx.summaries.comparison(ComparisonMetric.TEMPERATURE, day.high(), yesterday?.high(), 1.5f),
             today = day.tempRange(),
             yesterday = yesterday?.tempRange(),
             units = ctx.units,
@@ -102,9 +116,8 @@ internal fun ConditionsSections(ctx: SheetContext, day: DetailDay, slide: DaySli
         )
     }
     TextSection(
-        "About Feels Like Temperature",
-        "Feels Like is an estimate of how warm or cold the air is on your skin. Wind carries heat away " +
-            "and makes it colder; humidity slows sweat from drying and direct sun adds warmth."
+        stringResource(R.string.about_feels_like_title),
+        stringResource(R.string.about_feels_like_body)
     )
     OptionsSection(ctx.menus, ctx.pickers.temperature(), ctx.pickers.precipitation())
 }

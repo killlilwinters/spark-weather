@@ -1,18 +1,22 @@
 package com.sparkweather.app.detail
 
-import com.sparkweather.core.model.PressureUnit
-import com.sparkweather.core.model.HourPoint
-import com.sparkweather.core.designsystem.PixelWeatherPalette
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.Modifier
-import androidx.compose.material3.Text
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.sparkweather.app.R
+import com.sparkweather.app.labelRes
+import com.sparkweather.app.uvCategoryRes
+import com.sparkweather.app.visibilityTitleRes
+import com.sparkweather.core.designsystem.PixelWeatherPalette
 import com.sparkweather.core.model.DetailDay
-import java.util.Locale
+import com.sparkweather.core.model.HourPoint
+import com.sparkweather.core.model.PressureUnit
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
@@ -49,14 +53,14 @@ internal fun SheetContext.uvPage(day: DetailDay): HourlyPage {
 
     fun headline(value: Float?, caption: String, time: String? = null) = Headline(
         value = value?.roundToInt()?.toString() ?: NO_VALUE,
-        secondary = value?.let { uvCategory(it.roundToInt()) },
+        secondary = value?.let { strings.get(uvCategoryRes(it.roundToInt())) },
         caption = caption,
         secondaryIsLevel = true,
         time = time
     )
 
     return HourlyPage(
-        headline = headline(shown, "World Health Organization UVI"),
+        headline = headline(shown, strings.get(R.string.uv_who_caption)),
         scrubbed = { at -> headline(curveAt(values, at).takeIf { !it.isNaN() }, "", timeAt(day, at)) },
         chart = ChartSpec(
             slots = day.hours.size.coerceAtLeast(1),
@@ -72,8 +76,11 @@ internal fun SheetContext.uvPage(day: DetailDay): HourlyPage {
             ),
             yTicks = (0..top.toInt()).map { ChartTick(it.toFloat(), "$it") },
             levels = listOf(
-                ChartTick(11f, "Extreme"), ChartTick(8f, "Very High"), ChartTick(6f, "High"),
-                ChartTick(3f, "Moderate"), ChartTick(1f, "Low")
+                ChartTick(11f, strings.get(R.string.uv_extreme)),
+                ChartTick(8f, strings.get(R.string.uv_very_high)),
+                ChartTick(6f, strings.get(R.string.uv_high)),
+                ChartTick(3f, strings.get(R.string.uv_moderate)),
+                ChartTick(1f, strings.get(R.string.uv_low))
             ),
             xTicks = xTicks(day),
             top = ChartTop.Labels(everySecond(day) { it.uvIndex?.roundToInt()?.toString() }),
@@ -86,26 +93,31 @@ internal fun SheetContext.uvPage(day: DetailDay): HourlyPage {
             axisWidth = 28.dp,
             now = day.nowPosition(nowSec)
         ),
-        emptyMessage = "No UV data for this day".takeIf { range == null }
+        emptyMessage = strings.get(R.string.uv_empty).takeIf { range == null }
     )
 }
 
 @Composable
 internal fun UvSections(ctx: SheetContext, day: DetailDay, scrub: ScrubState) {
+    val unitRules = rememberUnitTextRules()
+    val locale = ctx.strings.locale
     Column(Modifier.padding(horizontal = SheetMargin + 4.dp)) {
         val isToday = day.dayOffset == 0
+        val headingText = when {
+            scrub.isActive -> stringResource(
+                R.string.uv_scrub_at,
+                if (isToday) stringResource(R.string.today) else shortDate(day.date, locale),
+                ctx.timeAt(day, scrub.position)
+            )
+            isToday -> stringResource(R.string.uv_now_at, ctx.summaries.time(ctx.nowSec))
+            else -> shortDate(day.date, locale, withYear = true)
+        }
         Text(
-            withSmallPeriods(
-                when {
-                    scrub.isActive -> "${if (isToday) "Today" else shortDate(day.date)}, ${ctx.timeAt(day, scrub.position)}"
-                    isToday -> "Now, ${ctx.summaries.time(ctx.nowSec)}"
-                    else -> shortDate(day.date, withYear = true)
-                }
-            ),
+            unitRules.withSmallPeriods(headingText),
             style = SheetText.row,
             modifier = Modifier.padding(top = 10.dp, bottom = 8.dp)
         )
-        Text(withSmallPeriods(ctx.summaries.uv(day)), style = SheetText.body.copy(color = PixelWeatherPalette.TextPrimary))
+        Text(unitRules.withSmallPeriods(ctx.summaries.uv(day)), style = SheetText.body.copy(color = PixelWeatherPalette.TextPrimary))
         Spacer(Modifier.height(18.dp))
         PixelDivider()
     }
@@ -113,17 +125,15 @@ internal fun UvSections(ctx: SheetContext, day: DetailDay, scrub: ScrubState) {
         val today = day.hours.span { it.uvIndex }?.max?.value
         val yesterday = ctx.yesterday?.hours?.span { it.uvIndex }?.max?.value
         ComparisonSection(
-            sentence = ctx.summaries.comparison("The peak UV index", today, yesterday, 1f),
+            sentence = ctx.summaries.comparison(ComparisonMetric.UV, today, yesterday, 1f),
             today = today,
             yesterday = yesterday,
             format = { it?.roundToInt()?.toString() ?: NO_VALUE }
         )
     }
     TextSection(
-        "About the UV Index",
-        "The UV index rates how strong the sun's ultraviolet radiation is, on a scale set by the " +
-            "World Health Organization. The higher it is, the sooner unprotected skin burns. From 3 " +
-            "upwards, look for shade around midday and use sunscreen, a hat and covering clothes."
+        stringResource(R.string.about_uv_title),
+        stringResource(R.string.about_uv_body)
     )
 }
 
@@ -134,11 +144,14 @@ internal fun SheetContext.humidityPage(day: DetailDay): HourlyPage {
     val dew = series(day) { hour -> hour.dewPointC?.let(units::tempValue) }
 
     val headline = if (current?.humidityPct != null) {
-        Headline(value = "${current.humidityPct}%", caption = "Dew point: ${units.temp(current.dewPointC)}")
+        Headline(
+            value = "${current.humidityPct}%",
+            caption = strings.get(R.string.humidity_dew_point_caption, units.temp(current.dewPointC))
+        )
     } else {
         Headline(
             value = mean?.let { "${it.roundToInt()}%" } ?: NO_VALUE,
-            caption = "Average"
+            caption = strings.get(R.string.humidity_average_caption)
         )
     }
 
@@ -158,7 +171,10 @@ internal fun SheetContext.humidityPage(day: DetailDay): HourlyPage {
             val dewPoint = curveAt(dew, at)
             Headline(
                 value = if (value.isNaN()) NO_VALUE else "${value.roundToInt()}%",
-                caption = "Dew point: ${if (dewPoint.isNaN()) NO_VALUE else "${dewPoint.roundToInt()}°"}",
+                caption = strings.get(
+                    R.string.humidity_dew_point_caption,
+                    if (dewPoint.isNaN()) NO_VALUE else "${dewPoint.roundToInt()}°"
+                ),
                 time = timeAt(day, at)
             )
         },
@@ -177,33 +193,30 @@ internal fun SheetContext.humidityPage(day: DetailDay): HourlyPage {
             axisWidth = PercentAxisWidth,
             now = day.nowPosition(nowSec)
         ),
-        emptyMessage = "No humidity data for this day".takeIf { mean == null }
+        emptyMessage = strings.get(R.string.humidity_empty).takeIf { mean == null }
     )
 }
 
 @Composable
 internal fun HumiditySections(ctx: SheetContext, day: DetailDay) {
-    TextSection("Daily Summary", ctx.summaries.humidity(day))
+    TextSection(stringResource(R.string.detail_section_daily_summary), ctx.summaries.humidity(day))
     if (day.dayOffset == 0) {
         val today = day.hours.meanOf { it.humidityPct?.toFloat() }
         val yesterday = ctx.yesterday?.hours?.meanOf { it.humidityPct?.toFloat() }
         ComparisonSection(
-            sentence = ctx.summaries.comparison("The average humidity", today, yesterday, 3f),
+            sentence = ctx.summaries.comparison(ComparisonMetric.HUMIDITY, today, yesterday, 3f),
             today = today,
             yesterday = yesterday,
             format = { value -> value?.let { "${it.roundToInt()}%" } ?: NO_VALUE }
         )
     }
     TextSection(
-        "About Relative Humidity",
-        "Relative humidity is how much water vapour the air holds compared with the most it could " +
-            "hold at that temperature. Warm air can hold more. Near 100%, dew or fog is likely."
+        stringResource(R.string.about_humidity_title),
+        stringResource(R.string.about_humidity_body)
     )
     TextSection(
-        "About Dew Point",
-        "The dew point is the temperature the air would have to cool to before water condenses out " +
-            "of it. The higher it is, the muggier it feels; below about 10 degrees Celsius the air " +
-            "feels dry."
+        stringResource(R.string.about_dew_point_title),
+        stringResource(R.string.about_dew_point_body)
     )
 }
 
@@ -234,16 +247,24 @@ internal fun SheetContext.visibilityPage(day: DetailDay): HourlyPage {
     val headline = when {
         nowKm != null -> Headline(
             value = units.distanceText(nowKm),
-            caption = visibilityWord(nowKm).titled()
+            caption = strings.get(visibilityTitleRes(nowKm))
         )
-        span != null -> Headline(
-            value = "${units.distanceNumber(span.min.value)} to ${units.distanceText(span.max.value)}",
-            caption = if (visibilityWord(span.min.value) == visibilityWord(span.max.value)) {
-                visibilityWord(span.min.value).titled()
-            } else {
-                "${visibilityWord(span.min.value).titled()} to ${visibilityWord(span.max.value).titled()}"
-            }
-        )
+        span != null -> {
+            val minWord = strings.get(visibilityTitleRes(span.min.value))
+            val maxWord = strings.get(visibilityTitleRes(span.max.value))
+            Headline(
+                value = strings.get(
+                    R.string.visibility_range_value,
+                    units.distanceNumber(span.min.value),
+                    units.distanceText(span.max.value)
+                ),
+                caption = if (minWord == maxWord) {
+                    minWord
+                } else {
+                    strings.get(R.string.visibility_range_caption, minWord, maxWord)
+                }
+            )
+        }
         else -> Headline(value = NO_VALUE, caption = "")
     }
 
@@ -253,8 +274,8 @@ internal fun SheetContext.visibilityPage(day: DetailDay): HourlyPage {
             val shown = curveAt(values, at)
             val km = day.hours.getOrNull(at.toInt())?.visibilityKm
             Headline(
-                value = if (shown.isNaN()) NO_VALUE else "${shown.roundToInt()} ${units.distance.label}",
-                caption = km?.let { visibilityWord(it).titled() }.orEmpty(),
+                value = if (shown.isNaN()) NO_VALUE else "${shown.roundToInt()} ${units.distanceLabel}",
+                caption = km?.let { strings.get(visibilityTitleRes(it)) }.orEmpty(),
                 time = timeAt(day, at)
             )
         },
@@ -273,34 +294,32 @@ internal fun SheetContext.visibilityPage(day: DetailDay): HourlyPage {
                     )
                 )
             ),
-            yTicks = axis.ticks { if (it == 0f) "0 ${units.distance.label}" else "${it.roundToInt()}" },
+            yTicks = axis.ticks { if (it == 0f) "0 ${units.distanceLabel}" else "${it.roundToInt()}" },
             axisWidth = 44.dp,
             xTicks = xTicks(day),
             top = ChartTop.Labels(everySecond(day) { hour -> hour.visibilityKm?.let { units.distanceValue(it).roundToInt().toString() } }),
             now = day.nowPosition(nowSec)
         ),
-        emptyMessage = "No visibility data for this day".takeIf { range == null }
+        emptyMessage = strings.get(R.string.visibility_empty).takeIf { range == null }
     )
 }
 
 @Composable
 internal fun VisibilitySections(ctx: SheetContext, day: DetailDay) {
-    TextSection("Daily Summary", ctx.summaries.visibility(day))
+    TextSection(stringResource(R.string.detail_section_daily_summary), ctx.summaries.visibility(day))
     if (day.dayOffset == 0) {
         val today = day.hours.span { it.visibilityKm }?.max?.value
         val yesterday = ctx.yesterday?.hours?.span { it.visibilityKm }?.max?.value
         ComparisonSection(
-            sentence = ctx.summaries.comparison("Visibility", today, yesterday, 2f, more = "greater"),
+            sentence = ctx.summaries.comparison(ComparisonMetric.VISIBILITY, today, yesterday, 2f),
             today = today,
             yesterday = yesterday,
             format = ctx.units::distanceText
         )
     }
     TextSection(
-        "About Visibility",
-        "Visibility is how far away you can still make out a large object. It drops with fog, rain, " +
-            "snow, smoke and haze, and says nothing about how dark it is. Ten kilometres or more " +
-            "counts as a clear view."
+        stringResource(R.string.about_visibility_title),
+        stringResource(R.string.about_visibility_body)
     )
     OptionsSection(ctx.menus, ctx.pickers.distance())
 }
@@ -317,7 +336,7 @@ internal fun SheetContext.pressurePage(day: DetailDay): HourlyPage {
         minStep = units.pressureValue(1f)
     )
     val tickLabel: (Float) -> String = {
-        if (axis.step < 1f) String.format(Locale.US, "%.1f", it) else grouped(it.roundToInt())
+        if (axis.step < 1f) units.decimals(it, 1) else grouped(it.roundToInt())
     }
     val current = current(day)
     val currentIndex = day.hours.indexOfFirst { it.epochSec == current?.epochSec }
@@ -326,10 +345,10 @@ internal fun SheetContext.pressurePage(day: DetailDay): HourlyPage {
     val headline = if (current?.pressureHpa != null) {
         Headline(
             value = units.pressureText(current.pressureHpa),
-            caption = pressureTrend(day.hours, currentIndex)?.let { it.name.lowercase(Locale.US).capitalised() } ?: ""
+            caption = pressureTrend(day.hours, currentIndex)?.let { strings.get(it.labelRes()) } ?: ""
         )
     } else {
-        Headline(value = units.pressureText(mean), caption = "Average")
+        Headline(value = units.pressureText(mean), caption = strings.get(R.string.pressure_average_caption))
     }
 
     return HourlyPage(
@@ -339,8 +358,8 @@ internal fun SheetContext.pressurePage(day: DetailDay): HourlyPage {
             Headline(
                 value = when {
                     shown.isNaN() -> NO_VALUE
-                    units.pressure == PressureUnit.INHG -> "${UnitFormat.decimals(shown, 2)} ${units.pressure.label}"
-                    else -> "${grouped(shown.roundToInt())} ${units.pressure.label}"
+                    units.pressure == PressureUnit.INHG -> "${units.decimals(shown, 2)} ${units.pressureLabel}"
+                    else -> "${grouped(shown.roundToInt())} ${units.pressureLabel}"
                 },
                 caption = "",
                 time = timeAt(day, at)
@@ -363,26 +382,19 @@ internal fun SheetContext.pressurePage(day: DetailDay): HourlyPage {
             top = ChartTop.Trends(List(day.hours.size) { pressureTrend(day.hours, it) }),
             now = day.nowPosition(nowSec)
         ),
-        emptyMessage = "No pressure data for this day".takeIf { range == null }
+        emptyMessage = strings.get(R.string.pressure_empty).takeIf { range == null }
     )
 }
 
 @Composable
 internal fun PressureSections(ctx: SheetContext, day: DetailDay) {
-    TextSection("Daily Summary", ctx.summaries.pressure(day, ctx.current(day)))
+    TextSection(stringResource(R.string.detail_section_daily_summary), ctx.summaries.pressure(day, ctx.current(day)))
     TextSection(
-        "About Pressure",
-        "Air pressure is the weight of the atmosphere above you, reduced to sea level so places can " +
-            "be compared. A quick fall often comes before wind and rain; a steady rise usually " +
-            "means calmer, drier weather."
+        stringResource(R.string.about_pressure_title),
+        stringResource(R.string.about_pressure_body)
     )
     OptionsSection(ctx.menus, ctx.pickers.pressure())
 }
 
-private fun everySecond(day: DetailDay, label: (com.sparkweather.core.model.HourPoint) -> String?): List<String?> =
+private fun everySecond(day: DetailDay, label: (HourPoint) -> String?): List<String?> =
     List(day.hours.size) { if (it % 2 == 1) label(day.hours[it]) else null }
-
-/** "Fairly Clear". */
-private fun String.titled(): String = split(" ").joinToString(" ") { it.capitalised() }
-
-internal fun String.capitalised(): String = replaceFirstChar { it.uppercase(Locale.US) }

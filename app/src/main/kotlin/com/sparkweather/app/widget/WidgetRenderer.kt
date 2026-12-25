@@ -9,7 +9,9 @@ import android.graphics.Rect
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.withTranslation
+import com.sparkweather.app.ContextStrings
 import com.sparkweather.app.PixelSkyPainter
+import com.sparkweather.app.R
 import com.sparkweather.core.designsystem.PixelWeatherIconPalette
 import com.sparkweather.core.designsystem.PixelWeatherPalette
 import com.sparkweather.core.designsystem.pixelWeatherIconGrid
@@ -39,6 +41,9 @@ private const val IconW = 20
  * is sent as lossless WebP, which keeps the hard edges and is far smaller than the pixels.
  */
 internal class WidgetRenderer(context: Context) {
+    private val strings = ContextStrings(context)
+    private val noHourlyText = strings.get(R.string.widget_no_hourly)
+    private val todayLabel = strings.get(R.string.today)
     private val font = context.resources.getFont(DesignR.font.dotgothic16_regular)
     private val textPaint = Paint().apply {
         typeface = font
@@ -178,7 +183,7 @@ internal class WidgetRenderer(context: Context) {
         val count = (inner / 44).coerceIn(1, 6)
         val column = inner / count
         if (forecast.hours.isEmpty()) {
-            textCentered(canvas, "No hourly data", width / 2, top + Small + 2, inner, MutedColor)
+            textCentered(canvas, noHourlyText, width / 2, top + Small + 2, inner, MutedColor)
             return
         }
         forecast.hours.take(count).forEachIndexed { index, slot ->
@@ -198,7 +203,7 @@ internal class WidgetRenderer(context: Context) {
         val span = (shown.maxOf { it.highC } - min).coerceAtLeast(1)
         val spacing = minOf((bottom - top) / count, 26)
         val tempWidth = measure("-88°", Small)
-        val labelWidth = measure("Today", Small)
+        val labelWidth = maxOf(measure(todayLabel, Small), shown.maxOf { measure(it.label, Small) })
         val lowRight = Pad + labelWidth + 8 + IconW + 6 + tempWidth
         val barLeft = lowRight + 6
         val barWidth = width - Pad - tempWidth - 6 - barLeft
@@ -269,7 +274,7 @@ internal class WidgetRenderer(context: Context) {
     private fun temperature(tempC: Int?, useF: Boolean) = tempC?.let { formatTemp(it, useF) } ?: "--°"
 
     private fun highLow(forecast: WidgetForecast, useF: Boolean) =
-        "H:${temperature(forecast.highC, useF)} L:${temperature(forecast.lowC, useF)}"
+        strings.get(R.string.widget_high_low, temperature(forecast.highC, useF), temperature(forecast.lowC, useF))
 
     private fun measure(value: String, size: Int): Int {
         textPaint.textSize = size.toFloat()

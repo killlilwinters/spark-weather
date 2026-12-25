@@ -21,15 +21,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.sparkweather.app.R
 import com.sparkweather.core.designsystem.PixelTheme
 import com.sparkweather.core.designsystem.PixelWeatherPalette
 import com.sparkweather.core.shaders.LocalAccessibilityStyle
 
 /** Grey blocks where the day strip, figure and chart will appear, breathing while loading. */
 @Composable
-internal fun LoadingSkeleton(message: String = "Loading…") {
+internal fun LoadingSkeleton(message: String = stringResource(R.string.state_loading)) {
     val pulse = if (LocalAccessibilityStyle.current.reduceMotion) {
         null
     } else {
@@ -82,7 +84,7 @@ internal fun LoadFailed(message: String, reason: String, onRetry: () -> Unit) {
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(18.dp))
-        PillButton("Try Again", onRetry)
+        PillButton(stringResource(R.string.action_try_again), onRetry)
     }
 }
 
@@ -103,7 +105,7 @@ internal fun StaleBanner(message: String, busy: Boolean, onRetry: () -> Unit) {
             modifier = Modifier.weight(1f)
         )
         Spacer(Modifier.width(10.dp))
-        PillButton(if (busy) "Updating" else "Retry") { if (!busy) onRetry() }
+        PillButton(stringResource(if (busy) R.string.state_updating else R.string.action_retry)) { if (!busy) onRetry() }
     }
 }
 

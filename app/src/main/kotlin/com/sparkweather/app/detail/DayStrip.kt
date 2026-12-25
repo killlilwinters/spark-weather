@@ -23,11 +23,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sparkweather.app.formatFullDate
+import com.sparkweather.app.formatNarrowWeekday
+import com.sparkweather.app.formatShortDate
+import com.sparkweather.app.rememberAppStrings
 import com.sparkweather.core.designsystem.PixelWeatherPalette
 import com.sparkweather.core.model.DetailDay
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -63,6 +65,7 @@ internal fun DayStrip(days: List<DetailDay>, selected: Int, onSelect: (Int) -> U
 
 @Composable
 private fun DayCell(day: DetailDay, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val locale = rememberAppStrings().locale
     val date = runCatching { LocalDate.parse(day.date) }.getOrNull()
     val isToday = day.dayOffset == 0
     val past = day.dayOffset < 0
@@ -71,7 +74,7 @@ private fun DayCell(day: DetailDay, selected: Boolean, modifier: Modifier, onCli
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = date?.dayOfWeek?.getDisplayName(TextStyle.NARROW, Locale.US) ?: "",
+            text = date?.dayOfWeek?.let { formatNarrowWeekday(it, locale) } ?: "",
             style = SheetText.note.copy(color = PixelWeatherPalette.TextPrimary)
         )
         Spacer(Modifier.height(4.dp))
@@ -106,10 +109,10 @@ private fun DayCell(day: DetailDay, selected: Boolean, modifier: Modifier, onCli
 }
 
 /** "26 Dec", or "26 Dec 2026". */
-internal fun shortDate(isoDate: String, withYear: Boolean = false): String = runCatching {
-    LocalDate.parse(isoDate).format(DateTimeFormatter.ofPattern(if (withYear) "d MMM yyyy" else "d MMM", Locale.US))
+internal fun shortDate(isoDate: String, locale: Locale, withYear: Boolean = false): String = runCatching {
+    formatShortDate(LocalDate.parse(isoDate), locale, withYear)
 }.getOrDefault(isoDate)
 
-internal fun fullDate(isoDate: String): String = runCatching {
-    LocalDate.parse(isoDate).format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.US))
+internal fun fullDate(isoDate: String, locale: Locale): String = runCatching {
+    formatFullDate(LocalDate.parse(isoDate), locale)
 }.getOrDefault(isoDate)

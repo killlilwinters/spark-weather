@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -33,13 +34,14 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.sparkweather.app.R
+import com.sparkweather.app.formatShortWeekday
+import com.sparkweather.app.rememberAppStrings
 import com.sparkweather.core.designsystem.PixelTheme
 import com.sparkweather.core.designsystem.PixelWeatherPalette
 import com.sparkweather.core.model.MOON_TICKS_PER_DAY
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
-import java.time.format.TextStyle
-import java.util.Locale
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
@@ -64,17 +66,20 @@ internal fun MoonDial(
 ) {
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
+    val locale = rememberAppStrings().locale
     val measurer = rememberTextMeasurer(cacheSize = 0)
     val labelStyle = PixelTheme.typography.caption
-    val labels = remember(measurer, labelStyle) {
+    val todayText = stringResource(R.string.today).uppercase(locale)
+    val dialCd = stringResource(R.string.moon_dial_cd)
+    val labels = remember(measurer, labelStyle, locale, todayText) {
         DialLabels(
             weekdays = DayOfWeek.entries.map {
                 measurer.measure(
-                    it.getDisplayName(TextStyle.SHORT, Locale.ENGLISH).uppercase(Locale.ENGLISH),
+                    formatShortWeekday(it, locale).uppercase(locale),
                     labelStyle
                 )
             },
-            today = measurer.measure("TODAY", labelStyle)
+            today = measurer.measure(todayText, labelStyle)
         )
     }
     val spacingCells = with(density) { (TickSpacing.toPx() / px).roundToInt().coerceAtLeast(3) }
@@ -99,7 +104,7 @@ internal fun MoonDial(
             // Edge-to-edge strip: a drag from the rim must scrub, not go back
             .systemGestureExclusion()
             .semantics {
-                contentDescription = "Date and time"
+                contentDescription = dialCd
                 stateDescription = describeSelection()
                 progressBarRangeInfo = ProgressBarRangeInfo(
                     current = timeline.selectedPosition,

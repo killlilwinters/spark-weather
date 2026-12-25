@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -71,9 +72,9 @@ internal fun ReportIssueCard(modifier: Modifier = Modifier) {
             }
             Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = "Report an Issue", style = typo.metricValue)
+                Text(text = stringResource(R.string.footer_report_issue_title), style = typo.metricValue)
                 Text(
-                    text = "Having trouble with the app? You can open an issue on our GitHub to help improve Spark.",
+                    text = stringResource(R.string.footer_report_issue_body),
                     style = typo.body
                 )
             }
@@ -95,7 +96,7 @@ internal fun OpenInMapsRow(location: SavedLocation, modifier: Modifier = Modifie
                 .quietClickable { context.openInMaps(location.latitude, location.longitude, location.name) }
         ) {
             Text(
-                text = "Open in Maps",
+                text = stringResource(R.string.footer_open_in_maps),
                 style = PixelTheme.typography.body.copy(color = PixelWeatherPalette.TextPrimary),
                 modifier = Modifier.weight(1f)
             )
@@ -132,14 +133,16 @@ internal fun DataCredits(note: String? = null, modifier: Modifier = Modifier) {
         color = if (LocalAccessibilityStyle.current.increaseContrast) PixelWeatherPalette.TextMuted else Color(0x99DDE7F2),
         textAlign = TextAlign.Center
     )
-    val text = remember(context) {
+    val prefix = stringResource(R.string.footer_credits_prefix)
+    val middle = stringResource(R.string.footer_credits_middle)
+    val text = remember(context, prefix, middle) {
         val underlined = TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline))
         fun AnnotatedString.Builder.link(name: String, url: String) =
             withLink(LinkAnnotation.Url(url, underlined) { context.openLink(Uri.parse(url)) }) { append(name) }
         buildAnnotatedString {
-            append("Weather data by ")
+            append(prefix)
             link("Open-Meteo", "https://open-meteo.com/")
-            append(" · Astronomy by ")
+            append(middle)
             link("SunCalc", "https://github.com/shred/commons-suncalc")
         }
     }

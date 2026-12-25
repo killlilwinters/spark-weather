@@ -22,8 +22,12 @@ import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.sparkweather.app.R
 import com.sparkweather.core.designsystem.PixelTheme
 import com.sparkweather.core.designsystem.PixelTinyIcon
 import com.sparkweather.core.shaders.PixelLiquidGlassCircleButton
@@ -59,6 +63,7 @@ internal fun DetailHeader(
         lens.clip = true
     }
     val cell = LocalPixelCell.current
+    val closeCd = stringResource(R.string.action_close)
 
     Box(modifier = Modifier.fillMaxWidth().height(DetailHeaderHeight)) {
         Spacer(
@@ -114,7 +119,9 @@ internal fun DetailHeader(
             pixelSizePxOverride = glass.pixelSizePx,
             tintAmountOverride = glass.tintAmount,
             customTint = glassButtonTint(glass.tintAmount),
-            modifier = Modifier.padding(start = SheetMargin, top = HeaderCentre - 22.dp)
+            modifier = Modifier
+                .padding(start = SheetMargin, top = HeaderCentre - 22.dp)
+                .semantics { contentDescription = closeCd }
         ) {
             PixelTinyIcon(type = "close", modifier = Modifier.size(20.dp))
         }

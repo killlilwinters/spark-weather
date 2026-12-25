@@ -51,6 +51,7 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -62,6 +63,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import com.sparkweather.app.R
 import com.sparkweather.core.designsystem.PixelTheme
 import com.sparkweather.core.designsystem.PixelTinyIcon
 import com.sparkweather.core.designsystem.PixelWeatherPalette
@@ -160,6 +162,7 @@ internal fun GlassMenuOverlay(
         spec.onSelect(index)
     }
 
+    val closeMenuCd = stringResource(R.string.menu_close_cd)
     Layout(
         content = {
             MenuRows(
@@ -198,7 +201,7 @@ internal fun GlassMenuOverlay(
                     Modifier
                 } else {
                     Modifier
-                        .semantics { contentDescription = "Close menu" }
+                        .semantics { contentDescription = closeMenuCd }
                         .clickable(interactionSource = null, indication = null) { isClosing = true }
                         // Drags on or around the menu must not pull the sheet down underneath it
                         .nestedScroll(SwallowScroll)

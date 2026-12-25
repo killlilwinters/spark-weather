@@ -7,12 +7,16 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
 import android.os.Bundle
+import android.text.format.DateFormat
 import android.util.Log
 import android.util.SizeF
 import android.widget.RemoteViews
 import androidx.core.net.toUri
+import com.sparkweather.app.AppStrings
+import com.sparkweather.app.ContextStrings
 import com.sparkweather.app.MainActivity
 import com.sparkweather.app.R
+import com.sparkweather.app.displayLocationName
 import com.sparkweather.core.data.DeviceLocationProvider
 import com.sparkweather.core.data.PreferencesRepository
 import com.sparkweather.core.data.SunCalcService
@@ -80,11 +84,12 @@ internal object Widgets {
         locations: List<SavedLocation>,
         useFahrenheit: Boolean
     ) {
+        val strings = ContextStrings(context)
         val cityId = WidgetStore(context).locationId(id)
         val location = locations.firstOrNull { it.id == cityId }
-        val content = content(context, cityId, location)
+        val content = content(context, cityId, location, strings)
         val click = if (location == null) configureIntent(context, id) else openAppIntent(context, id, location.id)
-        val description = describe(content, useFahrenheit)
+        val description = describe(content, useFahrenheit, strings)
         val density = context.resources.displayMetrics.density
         val cellPx = density.roundToInt().coerceAtLeast(2)
 
@@ -114,19 +119,31 @@ internal object Widgets {
         return listOf(SizeF(if (width > 0) width.toFloat() else 160f, if (height > 0) height.toFloat() else 160f))
     }
 
-    private suspend fun content(context: Context, cityId: String?, location: SavedLocation?): WidgetContent {
-        if (cityId == null) return WidgetContent.Message("Spark", "Tap to choose a city")
-        if (location == null) return WidgetContent.Message("City removed", "Tap to choose another")
+    private suspend fun content(
+        context: Context,
+        cityId: String?,
+        location: SavedLocation?,
+        strings: AppStrings
+    ): WidgetContent {
+        if (cityId == null) {
+            return WidgetContent.Message(strings.get(R.string.widget_app_name), strings.get(R.string.widget_choose_city))
+        }
+        if (location == null) {
+            return WidgetContent.Message(strings.get(R.string.widget_city_removed), strings.get(R.string.widget_choose_another))
+        }
 
         val permitted = DeviceLocationProvider(context).hasLocationPermission()
         // Without permission the seeded entry was never located, so it is not where the user is.
         val neverLocated = location.latitude == DefaultLocations.losAngeles.latitude &&
             location.longitude == DefaultLocations.losAngeles.longitude
         if (location.isCurrentLocation && !permitted && neverLocated) {
-            return WidgetContent.Message("Location off", "Allow location in the app, or pick a city")
+            return WidgetContent.Message(
+                strings.get(R.string.widget_location_off),
+                strings.get(R.string.widget_location_off_detail)
+            )
         }
         val snapshot = WeatherCacheDatabase.get(context).getSnapshot(location.id)
-            ?: return WidgetContent.Message(location.name, "No data yet. It loads when online.")
+            ?: return WidgetContent.Message(strings.displayLocationName(location), strings.get(R.string.widget_no_data_detail))
 
         val now = System.currentTimeMillis()
         val sun = SunCalcService().compute(
@@ -135,32 +152,49 @@ internal object Widgets {
             snapshot.location.timezoneId
         )
         return WidgetContent.Weather(
-            city = snapshot.location.name,
+            city = strings.displayLocationName(snapshot.location),
             forecast = widgetForecast(
-                snapshot, now, sun.solarElevationDeg, ZoneId.systemDefault(), sun.solarAzimuthDeg
+                snapshot,
+                now,
+                sun.solarElevationDeg,
+                ZoneId.systemDefault(),
+                strings,
+                sun.solarAzimuthDeg,
+                is24Hour = DateFormat.is24HourFormat(context)
             ),
-            note = if (location.isCurrentLocation && !permitted) "Location off" else null
+            note = if (location.isCurrentLocation && !permitted) strings.get(R.string.widget_location_off) else null
         )
     }
 
-    private fun describe(content: WidgetContent, useF: Boolean): String = when (content) {
+    private fun describe(content: WidgetContent, useF: Boolean, strings: AppStrings): String = when (content) {
         is WidgetContent.Message -> "${content.title}. ${content.detail}"
         is WidgetContent.Weather -> buildString {
             val forecast = content.forecast
-            fun temp(value: Int?) = value?.let { formatTemp(it, useF) } ?: "unknown"
-            append("${content.city}, ${temp(forecast.tempC)}, ${forecast.conditionLabel}. ")
-            append("High ${temp(forecast.highC)}, low ${temp(forecast.lowC)}.")
+            val unknown = strings.get(R.string.unknown)
+            fun temp(value: Int?) = value?.let { formatTemp(it, useF) } ?: unknown
+            append(
+                strings.get(
+                    R.string.widget_cd_summary,
+                    content.city,
+                    temp(forecast.tempC),
+                    forecast.conditionLabel,
+                    temp(forecast.highC),
+                    temp(forecast.lowC)
+                )
+            )
             content.note?.let { append(" $it.") }
             forecast.updatedLabel?.let { append(" $it.") }
             if (forecast.hours.size > 1) {
-                append(" Next hours: ")
-                append(forecast.hours.drop(1).take(5).joinToString { "${it.label} ${temp(it.tempC)}" })
-                append(".")
+                val hoursList = forecast.hours.drop(1).take(5).joinToString { "${it.label} ${temp(it.tempC)}" }
+                append(" ")
+                append(strings.get(R.string.widget_cd_next_hours, hoursList))
             }
             if (forecast.days.size > 1) {
-                append(" Next days: ")
-                append(forecast.days.drop(1).take(5).joinToString { "${it.label} ${temp(it.lowC)} to ${temp(it.highC)}" })
-                append(".")
+                val daysList = forecast.days.drop(1).take(5).joinToString {
+                    strings.get(R.string.widget_cd_day_range, it.label, temp(it.lowC), temp(it.highC))
+                }
+                append(" ")
+                append(strings.get(R.string.widget_cd_next_days, daysList))
             }
         }
     }

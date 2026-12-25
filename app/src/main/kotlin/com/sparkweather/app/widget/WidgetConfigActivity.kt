@@ -23,11 +23,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import com.sparkweather.app.CityCardHeight
 import com.sparkweather.app.CityCardSummaryContent
+import com.sparkweather.app.R
 import com.sparkweather.app.rememberEpochMinute
 import com.sparkweather.core.data.PreferencesRepository
 import com.sparkweather.core.data.WeatherCacheDatabase
@@ -83,7 +85,7 @@ class WidgetConfigActivity : ComponentActivity() {
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         item {
-                            Text(text = "Widget city", style = PixelTheme.typography.metricValueLarge)
+                            Text(text = stringResource(R.string.widget_config_title), style = PixelTheme.typography.metricValueLarge)
                         }
                         items(rows, key = { it.first.id }) { (location, snapshot) ->
                             Box(

@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
@@ -156,12 +157,13 @@ private fun CardNote(text: String, modifier: Modifier = MetricCardStyle.Inset, m
 
 @Composable
 internal fun FeelsLikeBentoCard(metrics: CurrentWeatherMetrics, units: UnitFormat, modifier: Modifier = Modifier) {
+    val strings = rememberAppStrings()
     val feels = metrics.feelsLikeC?.toFloat()
     val actual = metrics.tempC?.toFloat()
-    MetricCard(icon = "thermo", title = "FEELS LIKE", modifier = modifier) {
+    MetricCard(icon = "thermo", title = stringResource(R.string.card_feels_like_title), modifier = modifier) {
         CardNumber(units.temp(feels))
         Text(
-            text = "Actual: ${units.temp(actual)}",
+            text = stringResource(R.string.card_feels_like_actual, units.temp(actual)),
             style = MetricText.second.copy(color = PixelWeatherPalette.TextMuted),
             maxLines = 1,
             modifier = MetricCardStyle.Inset.snug(MetricText.second)
@@ -171,7 +173,7 @@ internal fun FeelsLikeBentoCard(metrics: CurrentWeatherMetrics, units: UnitForma
             FeltDifference(units.tempDifference(feels, actual), feels - actual, MetricCardStyle.Inset)
         }
         Spacer(Modifier.weight(1f))
-        CardNote(MetricNotes.feelsLike(metrics))
+        CardNote(MetricNotes.feelsLike(metrics, strings))
     }
 }
 
@@ -240,15 +242,16 @@ private const val FeltWarmer = 0xFFD9702E.toInt()
 
 @Composable
 internal fun UvIndexBentoCard(metrics: CurrentWeatherMetrics, modifier: Modifier = Modifier) {
+    val strings = rememberAppStrings()
     val uv = metrics.uvIndex?.roundToInt()
-    MetricCard(icon = "uv", title = "UV INDEX", modifier = modifier) {
+    MetricCard(icon = "uv", title = stringResource(R.string.card_uv_title), modifier = modifier) {
         CardNumber(uv?.toString() ?: NO_VALUE)
-        val category = uv?.let { WmoCodeMapper.uvCategory(it.toFloat()) }.orEmpty()
+        val category = uv?.let { stringResource(uvCategoryRes(it)) }.orEmpty()
         Text(text = category, style = MetricText.second, maxLines = 1, modifier = MetricCardStyle.Inset.snug(MetricText.second))
         Spacer(Modifier.height(MetricCardStyle.gap(20.dp)))
         SpectrumBar(fraction = metrics.uvIndex?.let { it / 11f }, colors = UvGradientColors, modifier = MetricCardStyle.Inset)
         Spacer(Modifier.weight(1f))
-        CardNote(MetricNotes.uv(metrics.uvIndex, metrics.uvMaxToday))
+        CardNote(MetricNotes.uv(metrics.uvIndex, metrics.uvMaxToday, strings))
     }
 }
 
@@ -275,29 +278,32 @@ internal fun PrecipitationBentoCard(
     units: UnitFormat,
     modifier: Modifier = Modifier
 ) {
-    MetricCard(icon = "drop", title = "PRECIPITATION", modifier = modifier) {
+    val strings = rememberAppStrings()
+    MetricCard(icon = "drop", title = stringResource(R.string.card_precip_title), modifier = modifier) {
         CardNumber(units.precipAmount(todayMm))
-        Text(text = "Today", style = MetricText.second, maxLines = 1, modifier = MetricCardStyle.Inset.snug(MetricText.second))
+        Text(text = stringResource(R.string.today), style = MetricText.second, maxLines = 1, modifier = MetricCardStyle.Inset.snug(MetricText.second))
         Spacer(Modifier.weight(1f))
-        CardNote(MetricNotes.precipitation(tomorrowMm, units))
+        CardNote(MetricNotes.precipitation(tomorrowMm, units, strings))
     }
 }
 
 @Composable
 internal fun HumidityBentoCard(metrics: CurrentWeatherMetrics, units: UnitFormat, modifier: Modifier = Modifier) {
-    MetricCard(icon = "humidity", title = "HUMIDITY", modifier = modifier) {
+    val strings = rememberAppStrings()
+    MetricCard(icon = "humidity", title = stringResource(R.string.card_humidity_title), modifier = modifier) {
         CardNumber(metrics.humidityPct?.let { "$it%" } ?: NO_VALUE)
         Spacer(Modifier.weight(1f))
-        CardNote(MetricNotes.dewPoint(metrics.dewPointC, units))
+        CardNote(MetricNotes.dewPoint(metrics.dewPointC, units, strings))
     }
 }
 
 @Composable
 internal fun VisibilityBentoCard(metrics: CurrentWeatherMetrics, units: UnitFormat, modifier: Modifier = Modifier) {
-    MetricCard(icon = "visibility", title = "VISIBILITY", modifier = modifier) {
+    val strings = rememberAppStrings()
+    MetricCard(icon = "visibility", title = stringResource(R.string.card_visibility_title), modifier = modifier) {
         CardNumber(units.distanceText(metrics.visibilityKm))
         Spacer(Modifier.weight(1f))
-        CardNote(MetricNotes.visibility(metrics.visibilityKm), maxLines = 4)
+        CardNote(MetricNotes.visibility(metrics.visibilityKm, strings), maxLines = 4)
     }
 }
 
@@ -308,11 +314,12 @@ internal fun MoonPhaseBentoCard(
     isSouthernHemisphere: Boolean,
     modifier: Modifier = Modifier
 ) {
+    val strings = rememberAppStrings()
     val px = LocalGlassBackdrop.current?.pixelSizePx ?: 2f
     val is24Hour = rememberIs24Hour()
     MetricCard(
         icon = "moon",
-        title = astronomy.moonPhaseName.uppercase(Locale.ENGLISH),
+        title = strings.displayMoonPhase(astronomy.moonPhaseName).uppercase(strings.locale),
         modifier = modifier
     ) {
         PixelMoon3D(
@@ -324,7 +331,7 @@ internal fun MoonPhaseBentoCard(
             modifier = MetricCardStyle.Inset.fillMaxWidth().weight(1f)
         )
         Text(
-            text = withSmallPeriod(moonEventText(astronomy, zoneOf(timezoneId), is24Hour)),
+            text = withSmallPeriod(moonEventText(astronomy, zoneOf(timezoneId), is24Hour, strings)),
             style = MetricText.note,
             maxLines = 1,
             textAlign = TextAlign.Center,
@@ -334,9 +341,10 @@ internal fun MoonPhaseBentoCard(
 }
 
 /** The Moon's next rise or set: "Moonset: 9:01 AM". */
-internal fun moonEventText(astronomy: AstronomyInfo, zone: ZoneId, is24Hour: Boolean): String {
+internal fun moonEventText(astronomy: AstronomyInfo, zone: ZoneId, is24Hour: Boolean, strings: AppStrings): String {
     val at = astronomy.nextMoonEventEpochSec ?: return ""
-    return "${if (astronomy.nextMoonEventIsSet) "Moonset" else "Moonrise"}: ${clockLabel(at, zone, is24Hour)}"
+    val res = if (astronomy.nextMoonEventIsSet) R.string.card_moon_set_note else R.string.card_moon_rise_note
+    return strings.get(res, clockLabel(at, zone, is24Hour))
 }
 
 @Composable
@@ -346,14 +354,15 @@ internal fun SunPathBentoCard(
     timezoneId: String,
     modifier: Modifier = Modifier
 ) {
+    val strings = rememberAppStrings()
     val is24Hour = rememberIs24Hour()
     val epochMinute by rememberEpochMinute()
-    val card = remember(astronomy, events, timezoneId, epochMinute, is24Hour) {
-        SunCard.of(astronomy, events, zoneOf(timezoneId), epochMinute * 60, is24Hour)
+    val card = remember(astronomy, events, timezoneId, epochMinute, is24Hour, strings) {
+        SunCard.of(astronomy, events, zoneOf(timezoneId), epochMinute * 60, is24Hour, strings)
     }
     MetricCard(
         icon = if (card.isUp) "sunset" else "sunrise",
-        title = if (card.isUp) "SUNSET" else "SUNRISE",
+        title = stringResource(if (card.isUp) R.string.card_sunset_title else R.string.card_sunrise_title),
         modifier = modifier
     ) {
         CardNumber(withSmallPeriod(card.time))
@@ -389,7 +398,8 @@ internal data class SunCard(
             events: List<SunEvent>,
             zone: ZoneId,
             nowSec: Long,
-            is24Hour: Boolean
+            is24Hour: Boolean,
+            strings: AppStrings
         ): SunCard {
             val now = Instant.ofEpochSecond(nowSec).atZone(zone).toLocalTime().toSecondOfDay() / 86_400f
             val rise = minutesOf(astronomy.sunriseTime)
@@ -399,7 +409,7 @@ internal data class SunCard(
                 return SunCard(
                     isUp = isUp,
                     time = "--:--",
-                    note = if (isUp) "Up all day long" else "Down all day long",
+                    note = strings.get(if (isUp) R.string.card_sun_up_all_day else R.string.card_sun_down_all_day),
                     horizon = if (isUp) -0.9f else 0.9f,
                     noon = 0.5f,
                     now = now
@@ -422,9 +432,9 @@ internal data class SunCard(
                 isUp = isUp,
                 time = label(next, if (isUp) astronomy.sunsetTime else astronomy.sunriseTime),
                 note = if (isUp) {
-                    "Sunrise: ${label(other, astronomy.sunriseTime)}"
+                    strings.get(R.string.card_sun_sunrise_note, label(other, astronomy.sunriseTime))
                 } else {
-                    "Sunset: ${label(other, astronomy.sunsetTime)}"
+                    strings.get(R.string.card_sun_sunset_note, label(other, astronomy.sunsetTime))
                 },
                 horizon = cos(2f * PI.toFloat() * (riseShare - noon)),
                 noon = noon,
@@ -467,43 +477,47 @@ private const val SunFillDown = 0xFF1A2230.toInt()
 
 /** The sentences at the foot of the cards. */
 internal object MetricNotes {
-    /** For a figure the hourly forecast does not have, or does not reach any more. */
-    const val NOT_SAVED = "Not in the saved forecast."
+    fun feelsLike(metrics: CurrentWeatherMetrics, strings: AppStrings): String {
+        val felt = metrics.feelsLikeC ?: return strings.get(R.string.note_not_saved)
+        val difference = felt - (metrics.tempC ?: return strings.get(R.string.note_not_saved))
+        return strings.get(
+            when {
+                difference <= -2 && (metrics.windSpeedMs ?: 0f) >= 2f -> R.string.note_feels_wind_colder
+                difference <= -2 -> R.string.note_feels_colder
+                difference >= 2 && (metrics.humidityPct ?: 0) >= 60 -> R.string.note_feels_humidity_warmer
+                difference >= 2 -> R.string.note_feels_warmer
+                else -> R.string.note_feels_similar
+            }
+        )
+    }
 
-    fun feelsLike(metrics: CurrentWeatherMetrics): String {
-        val felt = metrics.feelsLikeC ?: return NOT_SAVED
-        val difference = felt - (metrics.tempC ?: return NOT_SAVED)
-        return when {
-            difference <= -2 && (metrics.windSpeedMs ?: 0f) >= 2f -> "Wind is making it feel colder."
-            difference <= -2 -> "It feels colder than it is."
-            difference >= 2 && (metrics.humidityPct ?: 0) >= 60 -> "Humidity is making it feel warmer."
-            difference >= 2 -> "It feels warmer than it is."
-            else -> "Close to the real temperature."
+    fun dewPoint(celsius: Int?, units: UnitFormat, strings: AppStrings): String =
+        celsius?.let { strings.get(R.string.note_dew_point, units.temp(it.toFloat())) }
+            ?: strings.get(R.string.note_not_saved)
+
+    fun uv(now: Float?, peak: Float?, strings: AppStrings): String {
+        if (now == null) return strings.get(R.string.note_not_saved)
+        val highest = max(now, peak ?: return "").roundToInt()
+        return if (highest <= 2) {
+            strings.get(R.string.note_uv_low_all_day)
+        } else {
+            strings.get(R.string.note_uv_peak_today, highest)
         }
     }
 
-    fun dewPoint(celsius: Int?, units: UnitFormat): String =
-        celsius?.let { "The dew point is ${units.temp(it.toFloat())} right now." } ?: NOT_SAVED
-
-    fun uv(now: Float?, peak: Float?): String {
-        if (now == null) return NOT_SAVED
-        val highest = max(now, peak ?: return "").roundToInt()
-        return if (WmoCodeMapper.uvCategory(highest.toFloat()) == "Low") "Low levels all day." else "Peak today: $highest"
-    }
-
-    fun precipitation(tomorrowMm: Float?, units: UnitFormat): String = when {
+    fun precipitation(tomorrowMm: Float?, units: UnitFormat, strings: AppStrings): String = when {
         tomorrowMm == null -> ""
-        tomorrowMm <= 0f -> "None expected tomorrow."
-        else -> "${units.precipAmount(tomorrowMm)} expected tomorrow."
+        tomorrowMm <= 0f -> strings.get(R.string.note_precip_none_tomorrow)
+        else -> strings.get(R.string.note_precip_expected_tomorrow, units.precipAmount(tomorrowMm))
     }
 
-    fun visibility(km: Float?): String = when {
-        km == null -> NOT_SAVED
-        km >= 20f -> "Perfectly clear view."
-        km >= 10f -> "Clear view."
-        km >= 4f -> "Light haze is affecting visibility."
-        km >= 1f -> "Haze or rain is affecting visibility."
-        else -> "Fog is affecting visibility."
+    fun visibility(km: Float?, strings: AppStrings): String = when {
+        km == null -> strings.get(R.string.note_not_saved)
+        km >= 20f -> strings.get(R.string.note_visibility_perfect)
+        km >= 10f -> strings.get(R.string.note_visibility_clear)
+        km >= 4f -> strings.get(R.string.note_visibility_light_haze)
+        km >= 1f -> strings.get(R.string.note_visibility_haze_rain)
+        else -> strings.get(R.string.note_visibility_fog)
     }
 }
 

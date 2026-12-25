@@ -1,5 +1,11 @@
 package com.sparkweather.app.widget
 
+import com.sparkweather.app.AppStrings
+import com.sparkweather.app.R
+import com.sparkweather.app.displayCondition
+import com.sparkweather.app.displayDayShort
+import com.sparkweather.app.displayHourLabel
+import com.sparkweather.app.formatShortWeekday
 import com.sparkweather.core.data.OUT_OF_DATE
 import com.sparkweather.core.data.SUNRISE_ELEVATION_DEG
 import com.sparkweather.core.data.forDaylight
@@ -11,7 +17,6 @@ import com.sparkweather.core.model.WeatherSnapshot
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.time.format.TextStyle
 import java.util.Locale
 
 internal data class HourSlot(val label: String, val tempC: Int, val icon: HourlyIconKind)
@@ -34,7 +39,8 @@ internal data class WidgetForecast(
 )
 
 private const val StaleAfterMs = 90 * 60_000L
-private val ClockFormat = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
+private val ClockFormat24 = DateTimeFormatter.ofPattern("HH:mm", Locale.US)
+private val ClockFormat12 = DateTimeFormatter.ofPattern("h:mm a", Locale.US)
 
 /** A cached snapshot read for [nowMs] as the app reads it, see [readAt]. */
 internal fun widgetForecast(
@@ -42,7 +48,9 @@ internal fun widgetForecast(
     nowMs: Long,
     solarElevationDeg: Float,
     deviceZone: ZoneId,
-    solarAzimuthDeg: Float = snapshot.astronomy.solarAzimuthDeg
+    strings: AppStrings,
+    solarAzimuthDeg: Float = snapshot.astronomy.solarAzimuthDeg,
+    is24Hour: Boolean = true
 ): WidgetForecast {
     val sun = snapshot.astronomy.copy(solarElevationDeg = solarElevationDeg, solarAzimuthDeg = solarAzimuthDeg)
     val shown = snapshot.readAt(nowMs, astronomy = sun)
@@ -58,19 +66,22 @@ internal fun widgetForecast(
     val tempC = shown.current.tempC
 
     val hours = shown.hourly.mapIndexed { offset, item ->
+        val label = strings.displayHourLabel(item.time)
         if (offset == 0) {
-            HourSlot(item.time, tempC ?: item.tempC, icon ?: item.icon)
+            HourSlot(label, tempC ?: item.tempC, icon ?: item.icon)
         } else {
-            HourSlot(item.time, item.tempC, item.icon)
+            HourSlot(label, item.tempC, item.icon)
         }
     }
-    val days = shown.daily.map { DaySlot(it.day, it.lowC, it.highC, it.icon) }
+    val days = shown.daily.map { DaySlot(strings.displayDayShort(it.day), it.lowC, it.highC, it.icon) }
+
+    val canonicalCondition = shown.current.conditionLabel.takeIf { current != null || hour != null }
+        ?: icon?.label ?: OUT_OF_DATE
 
     return WidgetForecast(
         tempC = tempC,
         // Past the stored hours the day still has its forecast, which its icon names
-        conditionLabel = shown.current.conditionLabel.takeIf { current != null || hour != null }
-            ?: icon?.label ?: OUT_OF_DATE,
+        conditionLabel = strings.displayCondition(canonicalCondition),
         icon = icon,
         highC = today?.highC,
         lowC = today?.lowC,
@@ -78,17 +89,21 @@ internal fun widgetForecast(
         isDaylight = isDaylight,
         hours = hours,
         days = days,
-        updatedLabel = if (ageMs >= StaleAfterMs) updatedLabel(snapshot.fetchedAtEpochMs, nowMs, deviceZone) else null
+        updatedLabel = if (ageMs >= StaleAfterMs) {
+            updatedLabel(snapshot.fetchedAtEpochMs, nowMs, deviceZone, strings, is24Hour)
+        } else {
+            null
+        }
     )
 }
 
-private fun updatedLabel(fetchedMs: Long, nowMs: Long, zone: ZoneId): String {
+private fun updatedLabel(fetchedMs: Long, nowMs: Long, zone: ZoneId, strings: AppStrings, is24Hour: Boolean): String {
     val fetched = Instant.ofEpochMilli(fetchedMs).atZone(zone)
-    val clock = fetched.format(ClockFormat)
+    val clock = fetched.format(if (is24Hour) ClockFormat24 else ClockFormat12)
     return if (fetched.toLocalDate() == Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()) {
-        "Updated $clock"
+        strings.get(R.string.widget_updated_today, clock)
     } else {
-        "Updated ${fetched.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.ENGLISH)} $clock"
+        strings.get(R.string.widget_updated_day, formatShortWeekday(fetched.dayOfWeek, strings.locale), clock)
     }
 }
 

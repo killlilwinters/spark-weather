@@ -29,8 +29,10 @@ class MetricCardsTest {
         moonPhaseName = "", nextFullMoonDays = 0, moonriseTime = "", moonsetTime = ""
     )
 
+    private val en = TestAppStrings.english()
+
     private fun card(now: Long, astronomy: AstronomyInfo = astronomy(), events: List<SunEvent> = this.events) =
-        SunCard.of(astronomy, events, ZoneOffset.UTC, now, is24Hour = false)
+        SunCard.of(astronomy, events, ZoneOffset.UTC, now, is24Hour = false, strings = en)
 
     @Test
     fun theSunCardNamesWhatComesNext() {
@@ -104,13 +106,13 @@ class MetricCardsTest {
 
     @Test
     fun theNotesFollowTheFigures() {
-        assertEquals("Low levels all day.", MetricNotes.uv(0.5f, 0.9f))
-        assertEquals("Peak today: 3", MetricNotes.uv(0.5f, 2.6f))
-        assertEquals("Peak today: 6", MetricNotes.uv(6.4f, 6f))
-        assertEquals("<1 mm expected tomorrow.", MetricNotes.precipitation(0.2f, UnitFormat()))
-        assertEquals("None expected tomorrow.", MetricNotes.precipitation(0f, UnitFormat()))
-        assertEquals("", MetricNotes.precipitation(null, UnitFormat()))
-        assertEquals("0.20 in expected tomorrow.", MetricNotes.precipitation(5f, UnitFormat(precip = PrecipUnit.INCH)))
+        assertEquals("Low levels all day.", MetricNotes.uv(0.5f, 0.9f, en))
+        assertEquals("Peak today: 3", MetricNotes.uv(0.5f, 2.6f, en))
+        assertEquals("Peak today: 6", MetricNotes.uv(6.4f, 6f, en))
+        assertEquals("<1 mm expected tomorrow.", MetricNotes.precipitation(0.2f, UnitFormat(en), en))
+        assertEquals("None expected tomorrow.", MetricNotes.precipitation(0f, UnitFormat(en), en))
+        assertEquals("", MetricNotes.precipitation(null, UnitFormat(en), en))
+        assertEquals("0.20 in expected tomorrow.", MetricNotes.precipitation(5f, UnitFormat(en, precip = PrecipUnit.INCH), en))
     }
 
     @Test
@@ -135,8 +137,8 @@ class MetricCardsTest {
         val zone = java.time.ZoneId.of("America/Los_Angeles")
         val astronomy = com.sparkweather.core.model.DefaultLocations.fallbackSnapshot().astronomy
             .copy(nextMoonEventEpochSec = 1_798_211_580L, nextMoonEventIsSet = false)
-        assertEquals("Moonrise: 7:13AM", moonEventText(astronomy, zone, is24Hour = false))
-        assertEquals("Moonset: 07:13", moonEventText(astronomy.copy(nextMoonEventIsSet = true), zone, is24Hour = true))
-        assertEquals("", moonEventText(astronomy.copy(nextMoonEventEpochSec = null), zone, is24Hour = true))
+        assertEquals("Moonrise: 7:13AM", moonEventText(astronomy, zone, is24Hour = false, strings = en))
+        assertEquals("Moonset: 07:13", moonEventText(astronomy.copy(nextMoonEventIsSet = true), zone, is24Hour = true, strings = en))
+        assertEquals("", moonEventText(astronomy.copy(nextMoonEventEpochSec = null), zone, is24Hour = true, strings = en))
     }
 }

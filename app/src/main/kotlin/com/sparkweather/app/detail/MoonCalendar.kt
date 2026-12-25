@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.drawText
@@ -43,7 +44,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.sparkweather.app.R
+import com.sparkweather.app.formatMonthYear
+import com.sparkweather.app.formatNarrowWeekday
 import com.sparkweather.app.quietClickable
+import com.sparkweather.app.rememberAppStrings
 import com.sparkweather.core.designsystem.PixelTheme
 import com.sparkweather.core.designsystem.PixelWeatherPalette
 import kotlinx.coroutines.Dispatchers
@@ -53,7 +58,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.DayOfWeek
 import java.time.YearMonth
-import java.time.format.DateTimeFormatter
 import java.time.temporal.WeekFields
 import java.util.Locale
 import kotlin.math.absoluteValue
@@ -65,8 +69,6 @@ private val DayNumberTop = 3.dp
 private val DayMoonTop = 20.dp
 private val DayMoonSize = 21.dp
 private const val MAX_WEEK_ROWS = 6
-
-private val MonthTitleFormatter = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.ENGLISH)
 
 /** Month layout plus its strip of Moons, rendered once per month and kept for the sheet's lifetime. */
 @Stable
@@ -108,12 +110,13 @@ internal fun MoonCalendar(
 ) {
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
-    val months = remember(timeline, px, isSouthernHemisphere, density) {
+    val locale = rememberAppStrings().locale
+    val months = remember(timeline, px, isSouthernHemisphere, density, locale) {
         MoonMonths(
             timeline = timeline,
             moonCells = with(density) { (DayMoonSize.toPx() / px).roundToInt() } / 2 * 2,
             isSouthernHemisphere = isSouthernHemisphere,
-            firstDayOfWeek = WeekFields.of(Locale.getDefault()).firstDayOfWeek
+            firstDayOfWeek = WeekFields.of(locale).firstDayOfWeek
         )
     }
     val pagerState = rememberPagerState(
@@ -135,7 +138,7 @@ internal fun MoonCalendar(
 
     Column(modifier = modifier.padding(vertical = 10.dp)) {
         MonthBar(
-            title = months.month(pagerState.currentPage).format(MonthTitleFormatter),
+            title = formatMonthYear(months.month(pagerState.currentPage), locale),
             px = px,
             onPrevious = if (pagerState.currentPage > 0) {
                 { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) } }
@@ -148,7 +151,7 @@ internal fun MoonCalendar(
                 null
             }
         )
-        WeekdayRow(months.firstDayOfWeek)
+        WeekdayRow(months.firstDayOfWeek, locale)
         MoonDivider(MoonColors.CardDivider, px, Modifier.padding(top = 6.dp, bottom = 4.dp))
         HorizontalPager(
             state = pagerState,
@@ -168,6 +171,7 @@ internal fun MoonCalendar(
                 index = page,
                 timeline = timeline,
                 px = px,
+                locale = locale,
                 onSelectDay = { epochDay -> scope.launch { timeline.showDay(epochDay) } }
             )
         }
@@ -185,14 +189,14 @@ private fun PagerState.weekRows(months: MoonMonths): Float {
 @Composable
 private fun MonthBar(title: String, px: Float, onPrevious: (() -> Unit)?, onNext: (() -> Unit)?) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        Chevron(pointsLeft = true, px = px, label = "Previous month", onClick = onPrevious)
+        Chevron(pointsLeft = true, px = px, label = stringResource(R.string.moon_prev_month_cd), onClick = onPrevious)
         Text(
             text = title,
             style = PixelTheme.typography.metricValue,
             textAlign = TextAlign.Center,
             modifier = Modifier.weight(1f)
         )
-        Chevron(pointsLeft = false, px = px, label = "Next month", onClick = onNext)
+        Chevron(pointsLeft = false, px = px, label = stringResource(R.string.moon_next_month_cd), onClick = onNext)
     }
 }
 
@@ -222,13 +226,13 @@ private fun Chevron(pointsLeft: Boolean, px: Float, label: String, onClick: (() 
 }
 
 @Composable
-private fun WeekdayRow(firstDayOfWeek: DayOfWeek) {
+private fun WeekdayRow(firstDayOfWeek: DayOfWeek, locale: Locale) {
     val style = PixelTheme.typography.caption
     Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp)) {
         for (i in 0L until 7L) {
             val day = firstDayOfWeek.plus(i)
             Text(
-                text = day.name.take(1),
+                text = formatNarrowWeekday(day, locale),
                 style = style,
                 color = if (day.isWeekend) MoonColors.Muted else PixelWeatherPalette.TextPrimary,
                 textAlign = TextAlign.Center,
@@ -247,6 +251,7 @@ private fun MonthPage(
     index: Int,
     timeline: MoonTimeline,
     px: Float,
+    locale: Locale,
     onSelectDay: (Long) -> Unit
 ) {
     val month = months.month(index)
@@ -256,14 +261,15 @@ private fun MonthPage(
     val currentOnSelectDay by rememberUpdatedState(onSelectDay)
     val measurer = rememberTextMeasurer(cacheSize = 0)
     val numberStyle = PixelTheme.typography.caption
-    val title = month.format(MonthTitleFormatter)
+    val title = formatMonthYear(month, locale)
+    val pageDescription = stringResource(R.string.moon_phases_in_month_cd, title)
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(WeekRowHeight * MAX_WEEK_ROWS)
             .padding(horizontal = 6.dp)
-            .semantics { contentDescription = "Moon phases in $title" }
+            .semantics { contentDescription = pageDescription }
             .pointerInput(months, index) {
                 detectTapGestures { tap ->
                     val column = (tap.x / (size.width / 7f)).toInt().coerceIn(0, 6)

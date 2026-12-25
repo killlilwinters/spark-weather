@@ -19,6 +19,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
+import java.util.Locale
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
@@ -35,12 +36,15 @@ internal class MapPlace(val x: Double, val y: Double, val name: String, val kind
 internal class BasemapTile(val key: TileKey, val extent: Float, val paths: Map<MapGround, Path>, val places: List<MapPlace>)
 
 private val TILE_LAYERS = setOf("water", "waterway", "boundary", "transportation", "landcover", "landuse", "place")
-private val TILE_TAGS = setOf(
+private val BASE_TILE_TAGS = setOf(
     "class", "admin_level", "maritime", "brunnel", "rank", "name:en", "name:latin", "name", "disputed"
 )
 private val URBAN = setOf("residential", "suburb", "neighbourhood", "quarter", "industrial", "commercial", "retail")
 
-private fun buildTile(key: TileKey, layers: List<TileLayer>): BasemapTile {
+private fun tileTags(language: String): Set<String> =
+    if (language.isBlank() || language == "en") BASE_TILE_TAGS else BASE_TILE_TAGS + "name:$language"
+
+private fun buildTile(key: TileKey, layers: List<TileLayer>, language: String): BasemapTile {
     val paths = HashMap<MapGround, Path>()
     val places = ArrayList<MapPlace>()
     val world = 1.0 / (1 shl key.z)
@@ -49,7 +53,7 @@ private fun buildTile(key: TileKey, layers: List<TileLayer>): BasemapTile {
         extent = layer.extent.toFloat()
         for (feature in layer.features) {
             if (layer.name == "place") {
-                feature.toPlace(key, world, layer.extent)?.let(places::add)
+                feature.toPlace(key, world, layer.extent, language)?.let(places::add)
                 continue
             }
             val ground = feature.ground(layer.name) ?: continue
@@ -86,7 +90,7 @@ private fun TileFeature.ground(layer: String): MapGround? {
     }
 }
 
-private fun TileFeature.toPlace(key: TileKey, world: Double, extent: Int): MapPlace? {
+private fun TileFeature.toPlace(key: TileKey, world: Double, extent: Int, language: String): MapPlace? {
     val point = parts.firstOrNull() ?: return null
     // Buffered copies belong to the neighbouring tile
     if (type != TileFeature.POINT || point[0] !in 0 until extent || point[1] !in 0 until extent) return null
@@ -98,7 +102,7 @@ private fun TileFeature.toPlace(key: TileKey, world: Double, extent: Int): MapPl
         "village" -> PlaceKind.VILLAGE
         else -> return null
     }
-    val name = string("name:en") ?: string("name:latin") ?: string("name") ?: return null
+    val name = string("name:$language") ?: string("name:en") ?: string("name:latin") ?: string("name") ?: return null
     return MapPlace(
         x = (key.x + point[0].toDouble() / extent) * world,
         y = (key.y + point[1].toDouble() / extent) * world,
@@ -113,17 +117,35 @@ private fun TileFeature.toPlace(key: TileKey, world: Double, extent: Int): MapPl
 internal class BasemapTiles(private val source: MapTileSource, private val scope: CoroutineScope) {
     private val tiles = LruCache<TileKey, BasemapTile>(28)
     private val loading = HashMap<TileKey, Deferred<BasemapTile?>>()
+    private var cachedLanguage = currentLanguage()
 
-    fun peek(key: TileKey): BasemapTile? = tiles.get(key)
+    private fun currentLanguage(): String = Locale.getDefault().language.ifBlank { "en" }
+
+    private fun syncLanguage(): String {
+        val language = currentLanguage()
+        if (language != cachedLanguage) {
+            cachedLanguage = language
+            tiles.evictAll()
+        }
+        return language
+    }
+
+    fun peek(key: TileKey): BasemapTile? {
+        syncLanguage()
+        return tiles.get(key)
+    }
 
     suspend fun load(key: TileKey): BasemapTile? {
+        val language = syncLanguage()
         tiles.get(key)?.let { return it }
         val job = synchronized(loading) {
             loading.getOrPut(key) {
                 scope.async(Dispatchers.Default) {
                     try {
                         source.load(key.z, key.x, key.y)?.let { bytes ->
-                            runCatching { buildTile(key, VectorTileDecoder.decode(bytes, TILE_LAYERS, TILE_TAGS)) }
+                            runCatching {
+                                buildTile(key, VectorTileDecoder.decode(bytes, TILE_LAYERS, tileTags(language)), language)
+                            }
                                 .getOrNull()
                                 ?.also { tiles.put(key, it) }
                         }
@@ -148,9 +170,13 @@ internal class LabelArt(val bitmap: Bitmap, val dot: Int)
 internal class LabelPainter(context: Context, density: Float) {
     private val regular: Typeface = checkNotNull(ResourcesCompat.getFont(context, DesignR.font.dotgothic16_regular))
     private val caps: Typeface = checkNotNull(ResourcesCompat.getFont(context, DesignR.font.silkscreen_regular))
+    private val capsProbe = Paint().apply { typeface = caps }
     /** Screen px per font pixel: DotGothic16 is drawn on 16 rows, Silkscreen on 8. */
     val dot = max(1, (density * 11.6f / 16f).roundToInt())
     private val cache = LruCache<String, LabelArt>(160)
+
+    private fun hasAllCapsGlyphs(text: String): Boolean =
+        text.all { ch -> ch.isWhitespace() || capsProbe.hasGlyph(ch.toString()) }
 
     fun art(place: MapPlace): LabelArt {
         val isBig = place.kind == PlaceKind.CITY && place.rank <= 5
@@ -160,17 +186,20 @@ internal class LabelPainter(context: Context, density: Float) {
 
     private fun paint(place: MapPlace, isBig: Boolean): LabelArt {
         val isArea = place.kind == PlaceKind.STATE || place.kind == PlaceKind.COUNTRY
+        val display = if (isArea) place.name.uppercase(Locale.getDefault()) else place.name
+        // Silkscreen has Latin only; fall back to DotGothic16 when a label uses characters it lacks
+        val useCaps = isArea && hasAllCapsGlyphs(display)
         val paint = Paint().apply {
             isAntiAlias = false
             isSubpixelText = false
             hinting = Paint.HINTING_OFF
-            typeface = if (isArea) caps else regular
-            textSize = (if (isArea) 8f else 16f) * dot
-            letterSpacing = if (place.kind == PlaceKind.COUNTRY) 0.18f else 0f
+            typeface = if (useCaps) caps else regular
+            textSize = (if (useCaps) 8f else 16f) * dot
+            letterSpacing = if (place.kind == PlaceKind.COUNTRY) (if (useCaps) 0.18f else 0.10f) else 0f
         }
-        val lines = if (isArea) wrap(place.name.uppercase()) else listOf(place.name)
+        val lines = if (isArea) wrap(display) else listOf(display)
         val metrics = paint.fontMetricsInt
-        val lineHeight = if (isArea) 9 * dot else metrics.descent - metrics.ascent
+        val lineHeight = if (useCaps) 9 * dot else metrics.descent - metrics.ascent
         val width = ceil(lines.maxOf { paint.measureText(it) }).toInt() + 3 * dot
         val height = lineHeight * lines.size + 2 * dot
         val bitmap = Bitmap.createBitmap(max(width, 1), max(height, 1), Bitmap.Config.ARGB_8888)
@@ -184,7 +213,7 @@ internal class LabelPainter(context: Context, density: Float) {
 
         fun draw(dx: Int, dy: Int) = lines.forEachIndexed { i, line ->
             val x = dot + dx + if (isArea) ((width - 2 * dot - paint.measureText(line)) / 2).toInt() else 0
-            val baseline = dot + dy + lineHeight * i + if (isArea) 7 * dot else -metrics.ascent
+            val baseline = dot + dy + lineHeight * i + if (useCaps) 7 * dot else -metrics.ascent
             canvas.drawText(line, x.toFloat(), baseline.toFloat(), paint)
         }
         paint.color = if (isArea) 0xB00A121B.toInt() else 0xFF0A121B.toInt()

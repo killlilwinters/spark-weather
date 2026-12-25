@@ -1,5 +1,6 @@
 package com.sparkweather.app.detail
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,7 +12,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.sparkweather.app.R
+import com.sparkweather.app.aqiCategoryRes
 import com.sparkweather.core.model.DetailDay
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -35,14 +39,17 @@ internal fun SheetContext.airQualityPage(day: DetailDay): HourlyPage {
 
     fun headline(value: Float?, caption: String, time: String? = null) = Headline(
         value = value?.roundToInt()?.toString() ?: NO_VALUE,
-        secondary = value?.let { aqiCategory(it.roundToInt()) },
+        secondary = value?.let { strings.get(aqiCategoryRes(it.roundToInt())) },
         caption = caption,
         secondaryIsLevel = true,
         time = time
     )
 
     return HourlyPage(
-        headline = headline(shown, if (current?.europeanAqi != null) "Now, European AQI" else "Peak, European AQI"),
+        headline = headline(
+            shown,
+            strings.get(if (current?.europeanAqi != null) R.string.aqi_now_caption else R.string.aqi_peak_caption)
+        ),
         scrubbed = { at -> headline(curveAt(values, at).takeIf { !it.isNaN() }, "", timeAt(day, at)) },
         chart = ChartSpec(
             slots = day.hours.size.coerceAtLeast(1),
@@ -60,61 +67,60 @@ internal fun SheetContext.airQualityPage(day: DetailDay): HourlyPage {
             xTicks = xTicks(day),
             now = day.nowPosition(nowSec)
         ),
-        emptyMessage = "No air quality forecast for this day".takeIf { range == null }
+        emptyMessage = strings.get(R.string.aqi_empty).takeIf { range == null }
     )
 }
 
 @Composable
 internal fun AirQualitySections(ctx: SheetContext, day: DetailDay) {
     val current = ctx.current(day)
-    TextSection("Daily Summary", ctx.summaries.airQuality(day, current))
+    TextSection(stringResource(R.string.detail_section_daily_summary), ctx.summaries.airQuality(day, current))
 
     val peak = day.hours.span { it.europeanAqi?.toFloat() }?.max?.value
     val level = current?.europeanAqi?.toFloat() ?: peak
     if (level != null) {
-        SectionTitle("Health Advice")
+        SectionTitle(stringResource(R.string.aqi_health_advice_title))
         DetailCard {
             SpectrumScale(level / 120f)
             Spacer(Modifier.height(10.dp))
-            Text(text = aqiAdvice(level.roundToInt()), style = SheetText.body)
+            Text(text = stringResource(aqiAdviceRes(level.roundToInt())), style = SheetText.body)
         }
     }
 
     // Pollutant readings are only measured for the present hour
     val pollutants = ctx.snapshot.airQuality.takeIf { day.dayOffset == 0 && ctx.snapshot.fetchedAtEpochMs > 0L }
     if (pollutants != null) {
-        SectionTitle("Pollutants Now")
+        SectionTitle(stringResource(R.string.aqi_pollutants_title))
         DetailCard {
-            fun amount(value: Float) = "${UnitFormat.decimals(value, 1)} µg/m³"
-            ValueRow("PM2.5 (fine particles)", amount(pollutants.pm25))
-            ValueRow("PM10 (coarse particles)", amount(pollutants.pm10))
-            ValueRow("Nitrogen dioxide", amount(pollutants.no2))
-            ValueRow("Ozone", amount(pollutants.o3))
+            fun amount(value: Float) = "${ctx.units.decimals(value, 1)} ${ctx.units.ugM3Label}"
+            ValueRow(stringResource(R.string.aqi_pm25), amount(pollutants.pm25))
+            ValueRow(stringResource(R.string.aqi_pm10), amount(pollutants.pm10))
+            ValueRow(stringResource(R.string.aqi_no2), amount(pollutants.no2))
+            ValueRow(stringResource(R.string.aqi_o3), amount(pollutants.o3))
         }
     }
 
     if (day.dayOffset == 0) {
         val yesterday = ctx.yesterday?.hours?.span { it.europeanAqi?.toFloat() }?.max?.value
         ComparisonSection(
-            sentence = ctx.summaries.comparison("The peak air quality index", peak, yesterday, 5f),
+            sentence = ctx.summaries.comparison(ComparisonMetric.AIR_QUALITY, peak, yesterday, 5f),
             today = peak,
             yesterday = yesterday,
             format = { it?.roundToInt()?.toString() ?: NO_VALUE }
         )
     }
     TextSection(
-        "About Air Quality",
-        "The European Air Quality Index combines particles, nitrogen dioxide, ozone and sulphur " +
-            "dioxide into one number, taking the worst of them. Lower is cleaner: up to 20 is good, " +
-            "and above 60 the air is poor."
+        stringResource(R.string.about_aqi_title),
+        stringResource(R.string.about_aqi_body)
     )
 }
 
-private fun aqiAdvice(aqi: Int): String = when {
-    aqi <= 40 -> "A fine day to be outdoors."
-    aqi <= 60 -> "Fine for most people. If you are sensitive, ease off on long, hard exercise outside."
-    aqi <= 80 -> "Consider shorter or gentler exercise outside, especially with asthma or heart trouble."
-    else -> "Limit time outdoors and keep windows closed where you can."
+@StringRes
+private fun aqiAdviceRes(aqi: Int): Int = when {
+    aqi <= 40 -> R.string.aqi_advice_good
+    aqi <= 60 -> R.string.aqi_advice_moderate
+    aqi <= 80 -> R.string.aqi_advice_poor
+    else -> R.string.aqi_advice_very_poor
 }
 
 /** The index as a ramp of blocks with the current level marked. */

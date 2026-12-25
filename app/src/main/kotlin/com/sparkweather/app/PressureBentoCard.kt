@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -79,7 +80,12 @@ internal fun PressureBentoCard(
     val hpa = metrics.pressureHpa?.toFloat()
     val white = PixelWeatherPalette.TextPrimary
     val trend = metrics.pressureTrend
-    val spoken = listOfNotNull("Pressure ${units.pressureText(hpa)}", trend?.lowercase(Locale.ENGLISH)).joinToString()
+    val trendLabel = pressureTrendInlineRes(trend)?.let { stringResource(it) }
+    val spoken = if (trendLabel != null) {
+        stringResource(R.string.card_pressure_trend_cd, units.pressureText(hpa), trendLabel)
+    } else {
+        stringResource(R.string.card_pressure_cd, units.pressureText(hpa))
+    }
 
     PixelLiquidGlassCard(
         cornerRadius = 28.dp,
@@ -88,7 +94,7 @@ internal fun PressureBentoCard(
             .semantics(mergeDescendants = true) { contentDescription = spoken }
     ) {
         PinnedCardColumn(
-            header = { BentoHeader(iconType = "pressure", title = "PRESSURE") },
+            header = { BentoHeader(iconType = "pressure", title = stringResource(R.string.card_pressure_title)) },
             modifier = Modifier
                 .fillMaxSize()
                 // The title at the height of the cards beside it; the gauge hangs from the lower edge
@@ -125,19 +131,19 @@ internal fun PressureBentoCard(
                     modifier = Modifier.centredAt(cx, cy - card * 0.022f)
                 )
                 Text(
-                    text = units.pressure.label,
+                    text = units.pressureLabel,
                     style = typo.caption.copy(color = white),
                     maxLines = 1,
                     modifier = Modifier.centredAt(cx, cy + card * 0.095f)
                 )
                 Text(
-                    text = "Low",
+                    text = stringResource(R.string.card_pressure_low),
                     style = typo.caption.copy(color = white),
                     maxLines = 1,
                     modifier = Modifier.centredAt(cx - card * 0.2f, cy + card * 0.297f)
                 )
                 Text(
-                    text = "High",
+                    text = stringResource(R.string.card_pressure_high),
                     style = typo.caption.copy(color = white),
                     maxLines = 1,
                     modifier = Modifier.centredAt(cx + card * 0.19f, cy + card * 0.297f)

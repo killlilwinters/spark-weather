@@ -97,22 +97,6 @@ internal fun List<HourPoint>.prevailingWindDeg(): Float? {
     return ((Math.toDegrees(atan2(y, x)) + 360.0) % 360.0).toFloat()
 }
 
-private val CompassShort = listOf(
-    "N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"
-)
-
-private val CompassLong = listOf(
-    "north", "north-northeast", "northeast", "east-northeast", "east", "east-southeast", "southeast",
-    "south-southeast", "south", "south-southwest", "southwest", "west-southwest", "west",
-    "west-northwest", "northwest", "north-northwest"
-)
-
-private fun compassIndex(deg: Float): Int = (((deg % 360f + 360f) % 360f + 11.25f) / 22.5f).toInt() % 16
-
-internal fun compassShort(deg: Float?): String = deg?.let { CompassShort[compassIndex(it)] } ?: ""
-
-internal fun compassLong(deg: Float?): String? = deg?.let { CompassLong[compassIndex(it)] }
-
 internal enum class Trend { RISING, STEADY, FALLING }
 
 /** Pressure change over the three hours up to [index]; under 1 hPa counts as steady. */
@@ -133,14 +117,11 @@ internal fun pressureTrend(hours: List<HourPoint>, index: Int): Trend? {
 }
 
 /** One row of the Beaufort scale; [fromMs] is its lowest wind speed. */
-internal data class BeaufortForce(val force: Int, val name: String, val fromMs: Float)
+internal data class BeaufortForce(val force: Int, val fromMs: Float)
 
 internal val BeaufortScale: List<BeaufortForce> = listOf(
-    "Calm" to 0f, "Light air" to 0.5f, "Light breeze" to 1.6f, "Gentle breeze" to 3.3f,
-    "Moderate breeze" to 5.5f, "Fresh breeze" to 8f, "Strong breeze" to 10.8f, "High wind" to 13.9f,
-    "Gale" to 17.2f, "Strong gale" to 20.8f, "Storm" to 24.5f, "Violent storm" to 28.5f,
-    "Hurricane-force" to 32.7f
-).mapIndexed { force, (name, from) -> BeaufortForce(force, name, from) }
+    0f, 0.5f, 1.6f, 3.3f, 5.5f, 8f, 10.8f, 13.9f, 17.2f, 20.8f, 24.5f, 28.5f, 32.7f
+).mapIndexed { force, from -> BeaufortForce(force, from) }
 
 /** Speeds are classed after rounding to a tenth, which is how the table states its limits. */
 internal fun beaufortOf(ms: Float): BeaufortForce {

@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
@@ -136,6 +137,11 @@ internal fun DragHandle(
 ) {
     val latest by rememberUpdatedState(locations)
     val commit by rememberUpdatedState(onCommit)
+    val strings = rememberAppStrings()
+    val displayName = strings.displayLocationName(location)
+    val reorderCd = stringResource(R.string.locations_reorder_cd, displayName)
+    val moveUpLabel = stringResource(R.string.locations_move_up)
+    val moveDownLabel = stringResource(R.string.locations_move_down)
     fun moveBy(step: Int): Boolean {
         val index = latest.indexOfFirst { it.id == location.id }
         commit(LocationList.move(latest, index, index + step))
@@ -146,10 +152,10 @@ internal fun DragHandle(
             .width(EditControlWidth)
             .fillMaxHeight()
             .semantics {
-                contentDescription = "Reorder ${location.name}"
+                contentDescription = reorderCd
                 customActions = listOf(
-                    CustomAccessibilityAction("Move up") { moveBy(-1) },
-                    CustomAccessibilityAction("Move down") { moveBy(1) }
+                    CustomAccessibilityAction(moveUpLabel) { moveBy(-1) },
+                    CustomAccessibilityAction(moveDownLabel) { moveBy(1) }
                 )
             }
             .pointerInput(location.id) {
@@ -175,13 +181,14 @@ internal class ListBackdrop(val layer: GraphicsLayer, val pixelSizePx: Float, va
 @Composable
 internal fun RemoveButton(name: String, backdrop: ListBackdrop, onClick: () -> Unit) {
     val touch = remember { GlassTouchState() }
+    val removeCd = stringResource(R.string.locations_remove_cd, name)
     Box(
         modifier = Modifier
             .width(EditControlWidth)
             .fillMaxHeight()
             .trackGlassTouch(touch)
             .clickable(interactionSource = null, indication = null, onClick = onClick)
-            .semantics { contentDescription = "Remove $name" },
+            .semantics { contentDescription = removeCd },
         contentAlignment = Alignment.CenterStart
     ) {
         DeleteGlass(touch, backdrop, Modifier.size(28.dp)) {
@@ -193,13 +200,14 @@ internal fun RemoveButton(name: String, backdrop: ListBackdrop, onClick: () -> U
 @Composable
 internal fun ConfirmDeleteButton(name: String, backdrop: ListBackdrop, onClick: () -> Unit) {
     val touch = remember { GlassTouchState() }
+    val deleteCd = stringResource(R.string.locations_delete_cd, name)
     Box(
         modifier = Modifier
             .width(EditControlWidth)
             .fillMaxHeight()
             .trackGlassTouch(touch)
             .clickable(interactionSource = null, indication = null, onClick = onClick)
-            .semantics { contentDescription = "Delete $name" },
+            .semantics { contentDescription = deleteCd },
         contentAlignment = Alignment.CenterEnd
     ) {
         DeleteGlass(touch, backdrop, Modifier.size(38.dp)) {

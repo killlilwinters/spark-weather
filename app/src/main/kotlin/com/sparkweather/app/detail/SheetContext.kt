@@ -2,8 +2,13 @@ package com.sparkweather.app.detail
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.sparkweather.app.AppStrings
+import com.sparkweather.app.R
+import com.sparkweather.app.choiceRes
+import com.sparkweather.app.labelRes
 import com.sparkweather.core.data.PreferencesRepository
 import com.sparkweather.core.data.systemUsesFahrenheit
 import com.sparkweather.core.model.CurrentWeatherMetrics
@@ -39,7 +44,8 @@ internal class SheetContext(
     val pickers: UnitPickers,
     val menus: MenuHost
 ) {
-    val summaries = DetailSummaries(units, zone, is24Hour)
+    val strings: AppStrings get() = units.strings
+    val summaries = DetailSummaries(units, zone, is24Hour, units.strings)
 
     /**
      * Lowest and highest temperature, actual or felt, over every loaded day, in the chosen unit. The
@@ -220,9 +226,6 @@ internal class UnitOption(
     val onSelect: (Int) -> Unit
 )
 
-/** Snow is measured in centimetres beside millimetres of rain. */
-private fun choiceName(unit: PrecipUnit): String = if (unit == PrecipUnit.MM) "mm, cm" else unit.label
-
 /** The unit settings, each written straight back to preferences. */
 internal class UnitPickers(
     private val units: UnitFormat,
@@ -230,31 +233,49 @@ internal class UnitPickers(
     private val repository: PreferencesRepository,
     private val scope: CoroutineScope
 ) {
+    private val strings: AppStrings get() = units.strings
+
     fun temperature() = UnitOption(
-        label = "Temperature",
+        label = strings.get(R.string.units_temperature),
         choices = listOf(
-            "Celsius (°C)",
-            "Fahrenheit (°F)",
-            "Use system setting (${if (systemUsesFahrenheit()) "°F" else "°C"})"
+            strings.get(R.string.unit_celsius_full),
+            strings.get(R.string.unit_fahrenheit_full),
+            strings.get(R.string.unit_system_setting, if (systemUsesFahrenheit()) "°F" else "°C")
         ),
         selected = if (usesSystemTemperature) 2 else if (units.useFahrenheit) 1 else 0
     ) {
         scope.launch { if (it == 2) repository.useSystemTemperature() else repository.setUseFahrenheit(it == 1) }
     }
 
-    fun wind() = UnitOption("Wind", WindUnit.entries.map { it.label }, units.wind.ordinal) {
+    fun wind() = UnitOption(
+        strings.get(R.string.units_wind),
+        WindUnit.entries.map { strings.get(it.labelRes()) },
+        units.wind.ordinal
+    ) {
         scope.launch { repository.setWindUnit(WindUnit.entries[it]) }
     }
 
-    fun precipitation() = UnitOption("Precipitation", PrecipUnit.entries.map(::choiceName), units.precip.ordinal) {
+    fun precipitation() = UnitOption(
+        strings.get(R.string.units_precipitation),
+        PrecipUnit.entries.map { strings.get(it.choiceRes()) },
+        units.precip.ordinal
+    ) {
         scope.launch { repository.setPrecipUnit(PrecipUnit.entries[it]) }
     }
 
-    fun pressure() = UnitOption("Pressure", PressureUnit.entries.map { it.label }, units.pressure.ordinal) {
+    fun pressure() = UnitOption(
+        strings.get(R.string.units_pressure),
+        PressureUnit.entries.map { strings.get(it.labelRes()) },
+        units.pressure.ordinal
+    ) {
         scope.launch { repository.setPressureUnit(PressureUnit.entries[it]) }
     }
 
-    fun distance() = UnitOption("Distance", DistanceUnit.entries.map { it.label }, units.distance.ordinal) {
+    fun distance() = UnitOption(
+        strings.get(R.string.units_distance),
+        DistanceUnit.entries.map { strings.get(it.labelRes()) },
+        units.distance.ordinal
+    ) {
         scope.launch { repository.setDistanceUnit(DistanceUnit.entries[it]) }
     }
 }
@@ -263,15 +284,16 @@ internal class UnitPickers(
 internal fun OptionsSection(
     menus: MenuHost,
     vararg options: UnitOption,
-    title: String? = "Options",
+    title: String? = stringResource(R.string.units_options_title),
     margin: Dp = SheetMargin
 ) {
     if (title != null) SectionTitle(title)
+    val singleLabel = stringResource(R.string.units_single_label)
     DetailCard(padding = 0.dp, margin = margin) {
         options.forEachIndexed { index, option ->
             if (index > 0) RowRule()
             // The only choice on a sheet needs no name of its own
-            OptionRow(menus, if (options.size == 1) "Unit" else option.label, option.choices[option.selected]) {
+            OptionRow(menus, if (options.size == 1) singleLabel else option.label, option.choices[option.selected]) {
                 MenuSpec(option.choices.map { MenuItem(it) }, option.selected, option.onSelect)
             }
         }

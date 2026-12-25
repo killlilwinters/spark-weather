@@ -33,7 +33,13 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.sparkweather.app.AppStrings
+import com.sparkweather.app.R
+import com.sparkweather.app.formatShortDate
+import com.sparkweather.app.rememberAppStrings
+import com.sparkweather.app.titleRes
 import com.sparkweather.core.data.PreferencesRepository
 import com.sparkweather.core.data.SunDetailsCalculator
 import com.sparkweather.core.model.AppPreferences
@@ -64,10 +70,11 @@ internal fun MetricDetailSheet(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val strings = rememberAppStrings()
     val scope = rememberCoroutineScope()
     val location = snapshot.location
     var metric by remember { mutableStateOf(request.metric) }
-    val units = remember(prefs) { prefs.unitFormat() }
+    val units = remember(prefs, strings) { prefs.unitFormat(strings) }
     val is24Hour = remember { DateFormat.is24HourFormat(context) }
     val zone = remember(location.timezoneId) {
         runCatching { ZoneId.of(location.timezoneId) }.getOrDefault(ZoneId.systemDefault())
@@ -146,7 +153,7 @@ internal fun MetricDetailSheet(
                         normals != null -> {
                             if (climate.failed) {
                                 StaleBanner(
-                                    "Couldn't update the history. ${loadErrorText(climate.error)}",
+                                    stringResource(R.string.detail_climate_stale, stringResource(loadErrorRes(climate.error))),
                                     climate.isLoading,
                                     retry
                                 )
@@ -168,11 +175,11 @@ internal fun MetricDetailSheet(
                             )
                         }
                         climate.failed -> LoadFailed(
-                            "Couldn't load climate history",
-                            loadErrorText(climate.error),
+                            stringResource(R.string.detail_climate_failed_title),
+                            stringResource(loadErrorRes(climate.error)),
                             retry
                         )
-                        else -> LoadingSkeleton("Reading decades of history. The first time can take a minute…")
+                        else -> LoadingSkeleton(stringResource(R.string.detail_climate_loading))
                     }
                 }
 
@@ -182,7 +189,7 @@ internal fun MetricDetailSheet(
                         val old = nowSec * 1000 - data.fetchedAtEpochMs > STALE_AFTER_MS
                         if (forecast.failed || (old && !forecast.isLoading)) {
                             StaleBanner(
-                                staleMessage(data.fetchedAtEpochMs, forecast.failed, zone, is24Hour),
+                                staleMessage(data.fetchedAtEpochMs, forecast.failed, zone, is24Hour, strings),
                                 forecast.isLoading,
                                 retry
                             )
@@ -205,8 +212,8 @@ internal fun MetricDetailSheet(
                     }
                     // Not having started yet counts as loading
                     forecast.failed || (!forecast.isLoading && forecast.value != null) -> LoadFailed(
-                        "Couldn't load the forecast",
-                        loadErrorText(forecast.error),
+                        stringResource(R.string.detail_forecast_failed_title),
+                        stringResource(loadErrorRes(forecast.error)),
                         retry
                     )
                     else -> LoadingSkeleton()
@@ -216,7 +223,7 @@ internal fun MetricDetailSheet(
         }
         DetailHeader(
             icon = if (isSunUp) "sunset" else metric.icon,
-            title = if (isSunUp) "Sunset" else metric.title,
+            title = stringResource(if (isSunUp) R.string.detail_metric_sunset else metric.titleRes()),
             glass = glass,
             scrolled = { scroll.value },
             onClose = onDismiss
@@ -225,11 +232,17 @@ internal fun MetricDetailSheet(
     }
 }
 
-private fun staleMessage(fetchedAtMs: Long, failed: Boolean, zone: ZoneId, is24Hour: Boolean): String {
+private fun staleMessage(
+    fetchedAtMs: Long,
+    failed: Boolean,
+    zone: ZoneId,
+    is24Hour: Boolean,
+    strings: AppStrings
+): String {
     val fetched = Instant.ofEpochMilli(fetchedAtMs).atZone(zone)
     val isToday = fetched.toLocalDate() == Instant.now().atZone(zone).toLocalDate()
-    val time = if (is24Hour) "HH:mm" else "h:mm a"
-    val saved = fetched.format(DateTimeFormatter.ofPattern(if (isToday) time else "d MMM, $time", Locale.US))
-    val lead = if (failed) "Couldn't update. " else ""
-    return "${lead}Showing the forecast saved at $saved."
+    val timePattern = if (is24Hour) "HH:mm" else "h:mm a"
+    val time = fetched.format(DateTimeFormatter.ofPattern(timePattern, Locale.US))
+    val saved = if (isToday) time else "${formatShortDate(fetched.toLocalDate(), strings.locale)}, $time"
+    return strings.get(if (failed) R.string.detail_stale_failed else R.string.detail_stale_saved, saved)
 }

@@ -1,5 +1,6 @@
 package com.sparkweather.app.widget
 
+import com.sparkweather.app.TestAppStrings
 import com.sparkweather.core.model.DailyForecastItem
 import com.sparkweather.core.model.DefaultLocations
 import com.sparkweather.core.model.HourlyForecastItem
@@ -31,11 +32,14 @@ class WidgetTimelineTest {
             )
         }
 
+    private val en = TestAppStrings.english()
+
     private fun at(minutesLater: Long, elevation: Float = -30f) = widgetForecast(
         snapshot,
         fetched.plusMinutes(minutesLater).toInstant().toEpochMilli(),
         elevation,
-        utc
+        utc,
+        en
     )
 
     @Test

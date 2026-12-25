@@ -70,6 +70,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -154,9 +155,6 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
 
-/** In place of a city's condition when there is neither a stored nor a new forecast. */
-private const val NO_WEATHER = "No weather data"
-
 @Composable
 internal fun Phase1ShowcaseScreen(
     start: StartState,
@@ -164,6 +162,7 @@ internal fun Phase1ShowcaseScreen(
     onLaunchCityShown: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val strings = rememberAppStrings()
     val scope = rememberCoroutineScope()
     val repository = remember(context) { WeatherRepository(context.applicationContext) }
     val prefsRepo = remember(context) { PreferencesRepository(context.applicationContext) }
@@ -198,7 +197,7 @@ internal fun Phase1ShowcaseScreen(
     val statusNotes = remember {
         mutableStateMapOf<String, String>().apply {
             snapshotsById.values.filter { it.isLive }.forEach {
-                put(it.location.id, "Cached · ${formatEpochTime(it.fetchedAtEpochMs)}")
+                put(it.location.id, context.getString(R.string.status_cached_at, formatEpochTime(it.fetchedAtEpochMs)))
             }
         }
     }
@@ -241,10 +240,17 @@ internal fun Phase1ShowcaseScreen(
                     savedLocations = savedLocations.map { if (it.id == place.id) it.copy(timezoneId = zone) else it }
                 }
                 forecasts[liveSnap.location.id] = liveSnap
-                statusNotes[liveSnap.location.id] = "Live · ${formatEpochTime(liveSnap.fetchedAtEpochMs)}"
+                statusNotes[liveSnap.location.id] = context.getString(
+                    R.string.status_live_at,
+                    formatEpochTime(liveSnap.fetchedAtEpochMs)
+                )
             }.onFailure {
                 val existing = snapshotsById[place.id]
-                statusNotes[place.id] = if (existing?.isLive == true) "Cached · Offline" else NO_WEATHER
+                statusNotes[place.id] = if (existing?.isLive == true) {
+                    context.getString(R.string.status_cached_offline)
+                } else {
+                    context.getString(R.string.no_weather_data)
+                }
             }
         } finally {
             gate.ended(place.id)
@@ -292,7 +298,7 @@ internal fun Phase1ShowcaseScreen(
                 fetch(place)
             } else if (!gate.isAsking(place.id) && forecasts.fetched(place.id)?.isLive != true) {
                 // Held back after a failure: nothing is on its way
-                statusNotes[place.id] = NO_WEATHER
+                statusNotes[place.id] = context.getString(R.string.no_weather_data)
             }
         }
         return savedLocations.minOfOrNull { millisUntilRefresh(it) } ?: REFRESH_AGE_MS
@@ -527,13 +533,21 @@ internal fun Phase1ShowcaseScreen(
                                 demoOverride = demoOverride,
                                 forecastTab = forecastTab,
                                 note = when {
-                                    demoOverride != null ->
-                                        "Demo Preview · ${demoOverride?.displayName}  ·  Tap Live in Lab"
-                                    !snap.isLive && snap.isOutdated && !isRefreshing -> NO_WEATHER
-                                    !snap.isLive -> statusNotes[loc.id].takeIf { !isRefreshing } ?: "Loading…"
-                                    isRefreshing -> "Updating from Open-Meteo…"
+                                    demoOverride != null -> stringResource(
+                                        R.string.status_demo_preview,
+                                        stringResource(demoOverride!!.stringRes())
+                                    )
+                                    !snap.isLive && snap.isOutdated && !isRefreshing ->
+                                        stringResource(R.string.no_weather_data)
+                                    !snap.isLive -> statusNotes[loc.id].takeIf { !isRefreshing }
+                                        ?: stringResource(R.string.state_loading)
+                                    isRefreshing -> stringResource(R.string.status_updating_open_meteo)
                                     snap.isOutdated -> savedNote(
-                                        snap.fetchedAtEpochMs, System.currentTimeMillis(), zoneOf(loc.timezoneId), is24Hour
+                                        snap.fetchedAtEpochMs,
+                                        System.currentTimeMillis(),
+                                        zoneOf(loc.timezoneId),
+                                        is24Hour,
+                                        strings
                                     )
                                     else -> null
                                 }
@@ -601,6 +615,14 @@ internal fun Phase1ShowcaseScreen(
                                     alpha = (1f - morphTProvider() * 2.5f).coerceIn(0f, 1f)
                                 }
                         ) {
+                            val weatherMapCd = stringResource(R.string.dock_weather_map_cd)
+                            val pagesCd = stringResource(
+                                R.string.dock_pages_cd,
+                                safePage + 1,
+                                savedLocations.size,
+                                strings.displayLocationName(activeLocation)
+                            )
+                            val yourCitiesCd = stringResource(R.string.dock_your_cities_cd)
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -616,7 +638,7 @@ internal fun Phase1ShowcaseScreen(
                                     },
                                     modifier = dockMapOrigin.follow(Modifier)
                                         .align(Alignment.CenterStart)
-                                        .semantics { contentDescription = "Weather map" }
+                                        .semantics { contentDescription = weatherMapCd }
                                 ) {
                                     PixelTinyIcon(type = "map", modifier = Modifier.size(24.dp))
                                 }
@@ -646,10 +668,7 @@ internal fun Phase1ShowcaseScreen(
                                     },
                                     modifier = Modifier
                                         .align(Alignment.Center)
-                                        .semantics {
-                                            contentDescription = "City ${safePage + 1} of ${savedLocations.size}, " +
-                                                "${activeLocation.name}. My location and refresh"
-                                        }
+                                        .semantics { contentDescription = pagesCd }
                                 ) {
                                     Dock.Pages(savedLocations, safePage)
                                 }
@@ -664,7 +683,7 @@ internal fun Phase1ShowcaseScreen(
                                     },
                                     modifier = Modifier
                                         .align(Alignment.CenterEnd)
-                                        .semantics { contentDescription = "Your cities" }
+                                        .semantics { contentDescription = yourCitiesCd }
                                 ) {
                                     PixelTinyIcon(type = "list", modifier = Modifier.size(24.dp))
                                 }
@@ -807,264 +826,6 @@ private fun WeatherBackHandler(
 ) {
     BackHandler(enabled = isDrawerOpen() || transitionState.isShowingLocations) {
         if (isDrawerOpen()) onCloseDrawer() else onOpenDetail()
-    }
-}
-
-@Composable
-private fun ShaderTuningSheet(
-    demoOverride: WeatherCondition?,
-    onSelectLive: () -> Unit,
-    onSelectCondition: (WeatherCondition) -> Unit,
-    labColdC: Float?,
-    onLabCold: (Float?) -> Unit,
-    onRefresh: () -> Unit,
-    prefs: AppPreferences,
-    onSelectTypography: (TypographyMode) -> Unit,
-    onToggleTempUnit: (Boolean) -> Unit,
-    onSelectWindUnit: (WindUnit) -> Unit,
-    onTintAmountChange: (Float) -> Unit,
-    onPixelSizeChange: (Float) -> Unit,
-    pose: ScreenGravity.Pose?,
-    onPoseChange: (ScreenGravity.Pose?) -> Unit,
-    onStrikeBolt: () -> Unit,
-    onFlashCloud: () -> Unit,
-    motionReducedBySystem: Boolean,
-    onReduceTransparency: (Boolean) -> Unit,
-    onReduceMotion: (Boolean) -> Unit,
-    onIncreaseContrast: (Boolean) -> Unit,
-    onClose: () -> Unit
-) {
-    val typo = PixelTheme.typography
-    val accessibility = LocalAccessibilityStyle.current
-    // Scrolls when the switches do not fit above the dock
-    val maxHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } * 0.74f
-
-    PixelLiquidGlassPanel(
-        cornerRadius = 32.dp,
-        // Its controls light up themselves
-        touchGlow = false,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(max = maxHeight)
-            // A touch between the controls must not reach the cards below
-            .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false).consume() } }
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "SHADER, UNITS & FONT LAB",
-                    style = typo.cardHeader,
-                    modifier = Modifier.semantics { heading() }
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    LabChip("Refresh", active = false, onClick = onRefresh)
-                    LabChip("Done", active = true, onClick = onClose)
-                }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(text = "Sky Mode (Live or a demo sky)", style = typo.caption)
-                // Lazy, so that chips scrolled out of sight cost nothing
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                    item(key = "live") {
-                        LabChip(label = "Live", active = demoOverride == null, onClick = onSelectLive)
-                    }
-                    items(WeatherCondition.entries, key = { it.name }) { item ->
-                        LabChip(
-                            label = item.displayName,
-                            active = demoOverride == item,
-                            onClick = { onSelectCondition(item) }
-                        )
-                    }
-                }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(text = "Lightning (under a thunderstorm sky)", style = typo.caption)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    LabChip("Bolt", active = false, onClick = onStrikeBolt)
-                    LabChip("Cloud flash", active = false, onClick = onFlashCloud)
-                }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(text = "Frozen Glass (test the ice of the last city seen)", style = typo.caption)
-                LabSwitch(
-                    labels = LabColds.map { cold -> cold?.let { "${it.toInt()}°C" } ?: "Weather" },
-                    selected = LabColds.indexOf(labColdC),
-                    onSelect = { onLabCold(LabColds[it]) },
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(text = "Typography (hero temp stays pixel display)", style = typo.caption)
-                LabSwitch(
-                    labels = TypographyMode.entries.map { it.label },
-                    selected = prefs.typographyMode.ordinal,
-                    onSelect = { onSelectTypography(TypographyMode.entries[it]) },
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                LabSwitch(
-                    labels = listOf("°C", "°F"),
-                    selected = if (prefs.useFahrenheit) 1 else 0,
-                    onSelect = { onToggleTempUnit(it == 1) },
-                    modifier = Modifier.width(104.dp)
-                )
-                LabSwitch(
-                    labels = WindUnit.entries.map { it.label },
-                    selected = prefs.windUnit.ordinal,
-                    onSelect = { onSelectWindUnit(WindUnit.entries[it]) },
-                    modifier = Modifier.width(186.dp)
-                )
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(text = "Glass Opacity", style = typo.caption)
-                    Text(text = "${(prefs.tintAmount * 100).roundToInt()}", style = typo.caption)
-                }
-                PixelLiquidGlassSlider(
-                    value = prefs.tintAmount,
-                    onValueChange = onTintAmountChange,
-                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Glass transparency" }
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(text = "Pixel Grid Size", style = typo.caption)
-                LabSwitch(
-                    labels = PixelSizes.map { "${it.toInt()}px" },
-                    selected = PixelSizes.indexOf(prefs.pixelSizePx).coerceAtLeast(0),
-                    onSelect = { onPixelSizeChange(PixelSizes[it]) },
-                    modifier = Modifier.width(156.dp)
-                )
-            }
-
-            // How the phone is held, without holding it so. Not stored: a new start follows the sensor
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = pose?.let { "Lean ${it.lean.roundToInt()}°, pitch ${it.pitch.roundToInt()}°" } ?: "Lean and pitch",
-                        style = typo.caption
-                    )
-                    LabChip("Follow phone", active = pose == null, onClick = { onPoseChange(null) })
-                }
-                val held = pose ?: ScreenGravity.Pose(0f, 0f)
-                LabAngle("Lean", held.lean) { onPoseChange(held.copy(lean = it)) }
-                // To the right the screen faces the ground, to the left the ceiling
-                LabAngle("Pitch", held.pitch) { onPoseChange(held.copy(pitch = it)) }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = "ACCESSIBILITY",
-                    style = typo.cardHeader,
-                    modifier = Modifier.semantics { heading() }
-                )
-                PixelSwitchRow("Reduce Transparency", prefs.reduceTransparency, onReduceTransparency)
-                PixelSwitchRow(
-                    label = "Reduce Motion",
-                    checked = prefs.reduceMotion || motionReducedBySystem,
-                    onCheckedChange = onReduceMotion,
-                    note = if (motionReducedBySystem) "On: the system has animations removed" else null
-                )
-                PixelSwitchRow("Increase Contrast", prefs.increaseContrast, onIncreaseContrast)
-            }
-        }
-    }
-}
-
-/** From -90 to 90 degrees, 0 in the middle. */
-@Composable
-private fun LabAngle(name: String, degrees: Float, onChange: (Float) -> Unit) {
-    PixelLiquidGlassSlider(
-        value = degrees / 180f + 0.5f,
-        onValueChange = { onChange(((it - 0.5f) * 180f).roundToInt().toFloat()) },
-        modifier = Modifier.fillMaxWidth().semantics { contentDescription = name }
-    )
-}
-
-private val PixelSizes = listOf(PixelScale.FINEST, PixelScale.DEFAULT, PixelScale.BOLDEST)
-
-/** Null leaves it to the weather. Then a hint of ice, half of it and all of it. */
-private val LabColds = listOf(null, -1f, -5f, -12f)
-
-/** The segmented lens with words in it. */
-@Composable
-private fun LabSwitch(labels: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
-    PixelLiquidGlassSegmentedPill(
-        selectedIndex = selected,
-        onSelect = onSelect,
-        itemCount = labels.size,
-        height = 34.dp,
-        modifier = modifier,
-        itemLabel = { labels[it] }
-    ) { index, isSelected ->
-        Text(
-            text = labels[index],
-            style = PixelTheme.typography.caption.copy(
-                color = if (isSelected) Color.White else PixelWeatherPalette.TextMuted,
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
-            ),
-            maxLines = 1
-        )
-    }
-}
-
-@Composable
-private fun LabChip(label: String, active: Boolean, onClick: () -> Unit) {
-    val touch = remember { GlassTouchState() }
-    PixelLiquidGlassControl(
-        touch = touch,
-        customTint = if (active) Color(0xD92F86C4) else Color(0x4DB4C8DC),
-        modifier = Modifier
-            .trackGlassTouch(touch)
-            .selectable(
-                selected = active,
-                interactionSource = null,
-                indication = null,
-                role = Role.Button,
-                onClick = onClick
-            )
-    ) {
-        Text(
-            text = label,
-            style = PixelTheme.typography.caption.copy(
-                color = Color.White,
-                fontWeight = if (active) FontWeight.Bold else FontWeight.Normal
-            ),
-            maxLines = 1,
-            modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp)
-        )
     }
 }
 

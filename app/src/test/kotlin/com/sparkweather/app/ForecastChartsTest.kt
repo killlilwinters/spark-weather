@@ -27,11 +27,12 @@ class ForecastChartsTest {
 
     @Test
     fun theLineUnderTheTemperatureSaysWhatMattersMore() {
-        assertEquals("Feels Like: -3°", HeaderText.second(0, -3, "Cloudy", useFahrenheit = false))
-        assertEquals("Feels Like: 33°", HeaderText.second(30, 33, "Clear", useFahrenheit = false))
-        assertEquals("Cloudy", HeaderText.second(0, -2, "Cloudy", useFahrenheit = false))
+        val en = TestAppStrings.english()
+        assertEquals("Feels Like: -3°", HeaderText.second(0, -3, "Cloudy", useFahrenheit = false, strings = en))
+        assertEquals("Feels Like: 33°", HeaderText.second(30, 33, "Clear", useFahrenheit = false, strings = en))
+        assertEquals("Cloudy", HeaderText.second(0, -2, "Cloudy", useFahrenheit = false, strings = en))
         // Three degrees Celsius, whatever unit is shown
-        assertEquals("Cloudy", HeaderText.second(0, -2, "Cloudy", useFahrenheit = true))
+        assertEquals("Cloudy", HeaderText.second(0, -2, "Cloudy", useFahrenheit = true, strings = en))
     }
 
     @Test

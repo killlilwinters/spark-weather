@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -51,6 +52,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sparkweather.app.R
+import com.sparkweather.app.rememberAppStrings
+import com.sparkweather.app.titleRes
 import com.sparkweather.core.designsystem.PixelTheme
 import com.sparkweather.core.designsystem.PixelTinyIcon
 import com.sparkweather.core.designsystem.PixelWeatherIcon
@@ -81,21 +85,6 @@ internal val SwitchableMetrics = listOf(
     DetailMetric.CONDITIONS, DetailMetric.UV, DetailMetric.WIND, DetailMetric.PRECIPITATION,
     DetailMetric.HUMIDITY, DetailMetric.VISIBILITY, DetailMetric.PRESSURE, DetailMetric.AIR_QUALITY
 )
-
-internal val DetailMetric.title: String
-    get() = when (this) {
-        DetailMetric.CONDITIONS -> "Conditions"
-        DetailMetric.UV -> "UV Index"
-        DetailMetric.WIND -> "Wind"
-        DetailMetric.PRECIPITATION -> "Precipitation"
-        DetailMetric.HUMIDITY -> "Humidity"
-        DetailMetric.VISIBILITY -> "Visibility"
-        DetailMetric.PRESSURE -> "Pressure"
-        DetailMetric.AIR_QUALITY -> "Air Quality"
-        DetailMetric.AVERAGES -> "Averages"
-        DetailMetric.SUN -> "Sunrise"
-        DetailMetric.MOON -> "Moon"
-    }
 
 internal val DetailMetric.icon: String
     get() = when (this) {
@@ -139,7 +128,7 @@ internal fun HourlyScreen(
     Spacer(Modifier.height(9.dp))
     DayStrip(days, pager.currentPage) { scope.launch { pager.animateScrollToPage(it) } }
     Text(
-        text = fullDate(days.getOrNull(pager.currentPage)?.date ?: ""),
+        text = fullDate(days.getOrNull(pager.currentPage)?.date ?: "", ctx.strings.locale),
         style = SheetText.date.copy(color = PixelWeatherPalette.TextPrimary),
         textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 9.dp)
@@ -197,10 +186,18 @@ internal fun HourlyScreen(
 
     if (metric == DetailMetric.CONDITIONS) {
         Spacer(Modifier.height(8.dp))
-        SegmentedToggle(listOf("Actual", "Feels Like"), if (feelsLike) 1 else 0, { feelsLike = it == 1 })
+        SegmentedToggle(
+            listOf(
+                stringResource(R.string.conditions_toggle_actual),
+                stringResource(R.string.conditions_toggle_feels_like)
+            ),
+            if (feelsLike) 1 else 0,
+            { feelsLike = it == 1 }
+        )
         Footnote(
-            if (feelsLike) "How the air feels, once humidity, sun and wind are counted."
-            else "The actual temperature."
+            stringResource(
+                if (feelsLike) R.string.conditions_footnote_feels_like else R.string.conditions_footnote_actual
+            )
         )
         Spacer(Modifier.height(24.dp))
     }
@@ -238,13 +235,13 @@ private fun rememberPage(ctx: SheetContext, metric: DetailMetric, day: DetailDay
 
 @Composable
 private fun DayChart(page: HourlyPage, metric: DetailMetric, scrub: ScrubState) {
+    val windDescription = stringResource(R.string.wind_chart_cd)
     Box(Modifier.fillMaxWidth().padding(horizontal = SheetMargin), contentAlignment = Alignment.Center) {
         PixelChart(
             spec = page.chart,
             scrub = scrub,
             plotHeight = plotHeight(metric),
-            description = "Wind speed line with gusts above it. Arrows point the way the wind blows."
-                .takeIf { metric == DetailMetric.WIND }
+            description = windDescription.takeIf { metric == DetailMetric.WIND }
         )
         if (page.emptyMessage != null) {
             Text(
@@ -307,11 +304,12 @@ private fun HeadlineBlock(page: HourlyPage, scrub: ScrubState, modifier: Modifie
 
 @Composable
 private fun RowScope.FigureText(figure: Headline, style: TextStyle, rolls: Boolean) {
+    val rules = rememberUnitTextRules()
     if (rolls) {
         val baseline = lineBaseline(style)
-        RollingText(withSmallUnit(figure.value), style, Modifier.alignBy { baseline })
+        RollingText(rules.withSmallUnit(figure.value), style, Modifier.alignBy { baseline })
     } else {
-        Text(withSmallUnit(figure.value), style = style, maxLines = 1, modifier = Modifier.alignByBaseline())
+        Text(rules.withSmallUnit(figure.value), style = style, maxLines = 1, modifier = Modifier.alignByBaseline())
     }
     if (figure.secondary.isNullOrEmpty()) return
     Spacer(Modifier.width(9.dp))
@@ -372,6 +370,7 @@ private fun MetricSwitcher(
     onMetric: (DetailMetric) -> Unit
 ) {
     val tintAmount = LocalGlassTint.current
+    val strings = rememberAppStrings()
     val style = remember(tintAmount) { switcherGlass(tintAmount) }
     val label: @Composable () -> Unit = {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -383,13 +382,14 @@ private fun MetricSwitcher(
     val trigger = rememberMenuTrigger(menus, TriggerGlass(18.dp, style.tint, tintAmount, style.maxLuma), { label() }) {
         val items = SwitchableMetrics.map {
             MenuItem(
-                label = it.title,
-                subtitle = "Actual · Feels Like".takeIf { _ -> it == DetailMetric.CONDITIONS },
+                label = strings.get(it.titleRes()),
+                subtitle = strings.get(R.string.detail_switcher_conditions_subtitle).takeIf { _ -> it == DetailMetric.CONDITIONS },
                 icon = it.icon
             )
         }
         MenuSpec(items, SwitchableMetrics.indexOf(metric)) { onMetric(SwitchableMetrics[it]) }
     }
+    val switcherCd = stringResource(R.string.detail_switcher_cd, stringResource(metric.titleRes()))
     PixelGlassControlPanel(
         cornerRadius = 18.dp,
         backdropLayer = backdrop,
@@ -403,7 +403,7 @@ private fun MetricSwitcher(
         Box(
             Modifier
                 .clickable(interactionSource = null, indication = null, role = Role.Button) { trigger.open() }
-                .semantics { contentDescription = "Showing ${metric.title}, choose another" }
+                .semantics { contentDescription = switcherCd }
         ) { label() }
     }
 }

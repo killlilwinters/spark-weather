@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -63,6 +64,7 @@ internal fun WeatherBentoGrid(
         if (airQuality != null && rows > 0) {
             AirQualityBentoCard(
                 aqi = airQuality,
+                units = units,
                 modifier = Modifier.opens(DetailMetric.AIR_QUALITY)
             )
         }
@@ -159,28 +161,31 @@ internal fun BentoHeader(iconType: String, title: String) {
 }
 
 @Composable
-private fun AirQualityBentoCard(aqi: AirQualityInfo, modifier: Modifier = Modifier) {
+private fun AirQualityBentoCard(aqi: AirQualityInfo, units: UnitFormat, modifier: Modifier = Modifier) {
     val typo = PixelTheme.typography
-    val detail = when {
-        aqi.europeanAqi <= 20 -> "Air quality is clean with low particulate levels."
-        aqi.europeanAqi <= 40 -> "Fair air quality suitable for outdoor activity."
-        aqi.europeanAqi <= 60 -> "Moderate particulate levels across the area."
-        else -> "Elevated particulates — consider limiting prolonged exertion."
-    }
+    val category = stringResource(aqiCategoryRes(aqi.europeanAqi, hazardousTop = true))
+    val detail = stringResource(
+        when {
+            aqi.europeanAqi <= 20 -> R.string.card_aqi_detail_good
+            aqi.europeanAqi <= 40 -> R.string.card_aqi_detail_fair
+            aqi.europeanAqi <= 60 -> R.string.card_aqi_detail_moderate
+            else -> R.string.card_aqi_detail_poor
+        }
+    )
 
     PixelLiquidGlassCard(
         cornerRadius = 30.dp,
         modifier = modifier.fillMaxWidth()
     ) {
         PinnedCardColumn(
-            header = { BentoHeader(iconType = "aqi", title = "AIR QUALITY") },
+            header = { BentoHeader(iconType = "aqi", title = stringResource(R.string.card_air_quality_title)) },
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 18.dp, vertical = 16.dp)
         ) {
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "${aqi.europeanAqi} · ${aqi.category}",
+                text = "${aqi.europeanAqi} · $category",
                 style = typo.metricValueLarge.copy(fontSize = 24.sp)
             )
             Spacer(modifier = Modifier.height(4.dp))
@@ -193,11 +198,16 @@ private fun AirQualityBentoCard(aqi: AirQualityInfo, modifier: Modifier = Modifi
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "PM2.5 ${String.format(Locale.US, "%.1f", aqi.pm25)} · PM10 ${String.format(Locale.US, "%.1f", aqi.pm10)} µg/m³",
+                    text = stringResource(
+                        R.string.card_aqi_particles,
+                        units.decimals(aqi.pm25, 1),
+                        units.decimals(aqi.pm10, 1),
+                        units.ugM3Label
+                    ),
                     style = typo.caption.copy(color = PixelWeatherPalette.TextSecondary)
                 )
                 Text(
-                    text = "US ${aqi.usAqi}",
+                    text = stringResource(R.string.card_aqi_us, aqi.usAqi),
                     style = typo.caption.copy(color = PixelWeatherPalette.TextMuted)
                 )
             }
