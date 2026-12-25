@@ -198,6 +198,8 @@ fun HoistedBackdropHost(
      * move, see [SkyAim]. Without it the sky is [scene]'s, and changes to a new one in its own time.
      */
     skyAim: ((SkyAim) -> Unit)? = null,
+    /** How the scrollable content stretches at its ends, so that rain and snow stay on its cards. */
+    stretch: SceneStretch? = null,
     scrollableContent: @Composable BoxScope.() -> Unit,
     overlayChrome: @Composable BoxScope.() -> Unit
 ) {
@@ -457,7 +459,7 @@ fun HoistedBackdropHost(
                     backdrop = state,
                     registry = weatherCardRegistry,
                     isPaused = isPaused,
-                    modifier = Modifier.matchParentSize()
+                    modifier = Modifier.matchParentSize().stretchesWithPages(stretch)
                 )
             }
 

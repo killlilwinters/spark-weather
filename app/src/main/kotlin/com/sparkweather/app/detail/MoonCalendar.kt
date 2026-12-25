@@ -153,7 +153,6 @@ internal fun MoonCalendar(
         HorizontalPager(
             state = pagerState,
             beyondViewportPageCount = 1,
-            overscrollEffect = null,
             modifier = Modifier
                 .fillMaxWidth()
                 .clipToBounds()

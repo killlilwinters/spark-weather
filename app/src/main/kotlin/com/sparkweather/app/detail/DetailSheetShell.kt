@@ -4,7 +4,6 @@ import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -227,10 +226,7 @@ internal fun DetailSheetShell(
                 )
                 .then(if (interactive) Modifier.pointerInput(Unit) {} else Modifier)
         ) {
-            CompositionLocalProvider(
-                LocalOverscrollFactory provides null,
-                LocalPixelCell provides cell
-            ) {
+            CompositionLocalProvider(LocalPixelCell provides cell) {
                 content()
             }
         }
