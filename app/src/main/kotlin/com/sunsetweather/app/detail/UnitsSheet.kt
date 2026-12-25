@@ -92,7 +92,7 @@ private fun UnitsContent(prefs: AppPreferences, prefsRepository: PreferencesRepo
                 .padding(bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 28.dp)
         ) {
             Box(Modifier.fillMaxWidth().height(DetailHeaderHeight), contentAlignment = Alignment.Center) {
-                Text(text = "Units", style = PixelTheme.typography.metricValueLarge)
+                Text(text = "Units", style = PixelTheme.typography.heading)
             }
             OptionsSection(
                 { menu = it },

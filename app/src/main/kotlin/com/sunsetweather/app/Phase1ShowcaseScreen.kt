@@ -76,6 +76,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.sunsetweather.app.detail.UnitFormat
 import com.sunsetweather.app.detail.DetailStore
 import com.sunsetweather.app.detail.WeatherDetailHost
@@ -803,7 +804,11 @@ private fun HourlyForecastCard(
                             } else {
                                 tab.title
                             },
-                            style = typo.sectionLabel,
+                            style = typo.heading.copy(
+                                fontSize = 14.sp,
+                                lineHeight = 18.sp,
+                                color = PixelWeatherPalette.TextSecondary
+                            ),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )

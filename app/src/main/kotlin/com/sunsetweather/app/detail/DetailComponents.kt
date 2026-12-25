@@ -47,7 +47,7 @@ import com.sunsetweather.core.shaders.PixelLiquidGlassToggle
 @Composable
 internal fun SectionTitle(text: String, subtitle: String? = null) {
     Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 9.dp)) {
-        Text(text = text, style = PixelTheme.typography.metricValueLarge)
+        Text(text = text, style = PixelTheme.typography.heading)
         if (subtitle != null) {
             Text(text = subtitle, style = PixelTheme.typography.caption.copy(color = DetailColors.Muted))
         }
