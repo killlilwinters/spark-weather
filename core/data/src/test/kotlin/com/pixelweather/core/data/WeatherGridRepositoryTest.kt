@@ -14,6 +14,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.IOException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 
 class WeatherGridRepositoryTest {
     @get:Rule
@@ -121,6 +123,23 @@ class WeatherGridRepositoryTest {
         assertEquals(1, http.urls.size)
         nowMs += 61_000L
         assertEquals(GridStatus.Complete, repository.refresh(GridSource.WEATHER, large.copy(level = 7), emptyList()))
+    }
+
+    @Test
+    fun attemptsThatNeverLeftThePhoneCostNoBudget() = runBlocking {
+        val http = FakeHttp { throw UnknownHostException("offline") }
+        val repository = repository(http)
+        val large = GridWindow(6, 400, 280, 20, 19)
+        repeat(4) { assertEquals(GridStatus.Offline, repository.refresh(GridSource.WEATHER, large, emptyList())) }
+        http.answer = { forecast(it) }
+        assertEquals(GridStatus.Complete, repository.refresh(GridSource.WEATHER, large, emptyList()))
+
+        // A timeout may have been counted by the server, so it stays counted here
+        http.answer = { throw SocketTimeoutException("timeout") }
+        nowMs += 61_000L
+        val other = large.copy(level = 7)
+        assertEquals(GridStatus.Offline, repository.refresh(GridSource.WEATHER, other, emptyList()))
+        assertTrue(repository.refresh(GridSource.WEATHER, other, emptyList()) is GridStatus.RateLimited)
     }
 
     @Test

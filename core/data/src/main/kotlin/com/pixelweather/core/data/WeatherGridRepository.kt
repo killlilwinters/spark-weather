@@ -24,6 +24,9 @@ import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.File
 import java.io.IOException
+import java.net.ConnectException
+import java.net.NoRouteToHostException
+import java.net.UnknownHostException
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
@@ -206,6 +209,10 @@ class WeatherGridRepository internal constructor(
             }
         } catch (e: IOException) {
             Log.w(TAG, "Grid request failed: ${e.message}")
+            // Never sent, so never counted by the server either. A timeout might have been.
+            if (e is UnknownHostException || e is ConnectException || e is NoRouteToHostException) {
+                release(nowMs, wanted.size)
+            }
             GridStatus.Offline
         } catch (e: IllegalArgumentException) {
             Log.w(TAG, "Unreadable grid response: ${e.message}")
@@ -237,6 +244,10 @@ class WeatherGridRepository internal constructor(
         }
         recentPoints.addLast(nowMs to count)
         null
+    }
+
+    private fun release(reservedAtMs: Long, count: Int) = synchronized(recentPoints) {
+        recentPoints.remove(reservedAtMs to count)
     }
 
     private fun retryTime(body: String, nowMs: Long): Long = when {

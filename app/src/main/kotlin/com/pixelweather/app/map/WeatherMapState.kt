@@ -18,6 +18,7 @@ import com.pixelweather.core.data.MapTileSource
 import com.pixelweather.core.data.WeatherGridRepository
 import com.pixelweather.core.model.PointSeries
 import com.pixelweather.core.model.SavedLocation
+import com.pixelweather.core.model.WeatherGrid
 import com.pixelweather.core.model.WeatherMapLayer
 import com.pixelweather.core.model.WebMercator
 import kotlinx.coroutines.CoroutineScope
@@ -231,7 +232,8 @@ internal class WeatherMapState(
                 val shown = field?.takeIf { it.layer == need.layer }
                 status = when (result) {
                     GridStatus.Complete -> if (shown?.isComplete == false) MapDataStatus.Partial else MapDataStatus.Ready
-                    GridStatus.Offline -> MapDataStatus.Offline(shown?.grid?.fetchedAtMs ?: 0L)
+                    GridStatus.Offline ->
+                        MapDataStatus.Offline(shown?.grid?.takeIf { it.touches(need.window) }?.fetchedAtMs ?: 0L)
                     is GridStatus.RateLimited -> MapDataStatus.RateLimited(result.retryAtMs)
                     is GridStatus.Failed -> MapDataStatus.Failed
                 }
@@ -255,7 +257,16 @@ internal class WeatherMapState(
         }
     }
 
-    private fun com.pixelweather.core.model.WeatherGrid.matches(window: GridWindow): Boolean =
+    /** Whether any of the saved forecast lies in [window]: the camera may have left it behind. */
+    private fun WeatherGrid.touches(window: GridWindow): Boolean {
+        val step = 1.0 / WeatherGrid.pointsPerWorld(window.level)
+        return firstColumn * spacing < (window.firstColumn + window.columns - 1) * step &&
+            (firstColumn + columns - 1) * spacing > window.firstColumn * step &&
+            firstRow * spacing < (window.firstRow + window.rows - 1) * step &&
+            (firstRow + rows - 1) * spacing > window.firstRow * step
+    }
+
+    private fun WeatherGrid.matches(window: GridWindow): Boolean =
         level == window.level && firstColumn == window.firstColumn && firstRow == window.firstRow &&
             columns == window.columns && rows == window.rows
 
