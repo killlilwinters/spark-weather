@@ -91,6 +91,7 @@ import com.sparkweather.app.detail.WeatherDetailHost
 import com.sparkweather.app.detail.unitFormat
 import com.sparkweather.app.detail.AppSettingsSheet
 import com.sparkweather.app.detail.UnitsSheet
+import com.sparkweather.app.detail.drawnAboveSheet
 import com.sparkweather.app.detail.visibleWhen
 import com.sparkweather.app.map.MapOrigin
 import com.sparkweather.app.map.PrecipitationMapCard
@@ -330,9 +331,13 @@ fun Phase1ShowcaseScreen(
         CompositionLocalProvider(LocalAccessibilityStyle provides accessibility, LocalHdrLight provides hdrLight) {
         Box(modifier = Modifier.fillMaxSize()) {
             WeatherMorphHost(
-                // Not drawn at all behind an open sheet or map, so the sky and rain cost no GPU time
+                // Not drawn at all behind an open map and only above an open sheet, where it stands
+                // still, so the sky and rain cost no GPU time
                 modifier = Modifier
-                    .visibleWhen { !detailCovering && !mapCovering }
+                    .visibleWhen { !mapCovering }
+                    .drawnAboveSheet(statusBarPad) { detailCovering }
+                    // A screen reader stays in the sheet
+                    .then(if (detailCovering) Modifier.clearAndSetSemantics {} else Modifier)
                     // Both screens at once, so the drawer's glass stays right while one turns into the other
                     .then(if (showTuningDrawer) Modifier.recordBackdropOnce(appLayer) else Modifier),
                 transitionState = transitionState,
