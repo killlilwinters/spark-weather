@@ -785,8 +785,14 @@ internal object PixelSkyPainter {
 
     private fun bayer(x: Int, y: Int): Float = (Bayer8[(y and 7) * 8 + (x and 7)] + 0.5f) / 64f
 
-    fun miniSky(condition: WeatherCondition, isDaylight: Boolean, citySeed: Int): IntArray {
-        val out = IntArray(SKY_W * SKY_H)
+    fun miniSky(
+        condition: WeatherCondition,
+        isDaylight: Boolean,
+        citySeed: Int,
+        width: Int = SKY_W,
+        height: Int = SKY_H
+    ): IntArray {
+        val out = IntArray(width * height)
         val ramp = miniSkyRamp(condition, isDaylight)
         val seedPhase = abs(citySeed % 1000) * 0.137f
         val sunX = (0.68f + abs(citySeed % 17) / 100f).coerceIn(0.62f, 0.84f)
@@ -794,11 +800,11 @@ internal object PixelSkyPainter {
             (condition == WeatherCondition.CLEAR_DAY || condition == WeatherCondition.SUNSET)
         val showMoon = !isDaylight && condition == WeatherCondition.CLEAR_NIGHT
 
-        for (y in 0 until SKY_H) {
-            val v = y / SKY_H.toFloat()
+        for (y in 0 until height) {
+            val v = y / height.toFloat()
             val warp = sin(v * 3.1f + seedPhase * 0.7f) * 0.8f
-            for (x in 0 until SKY_W) {
-                val u = x / SKY_W.toFloat()
+            for (x in 0 until width) {
+                val u = x / width.toFloat()
                 val puffA = (sin(u * 4.7f + seedPhase + warp) * 0.5f + 0.5f) * 0.26f
                 val puffB = (sin(u * 9.3f - v * 3.9f + seedPhase * 1.9f) * 0.5f + 0.5f) * 0.16f
                 val puffC = (sin(u * 15.1f + v * 7.2f - seedPhase * 1.3f) * 0.5f + 0.5f) * 0.08f
@@ -813,7 +819,7 @@ internal object PixelSkyPainter {
                         light += 0.36f * (edge * 0.7f + 0.3f)
                     }
                 }
-                out[y * SKY_W + x] = ramp.dither(light, x, y)
+                out[y * width + x] = ramp.dither(light, x, y)
             }
         }
 
@@ -822,15 +828,15 @@ internal object PixelSkyPainter {
             val snow = condition.isSnow
             val accent = if (snow) 0xCCF2F7FC.toInt() else 0x88CBE6FA.toInt()
             for (i in 0..16) {
-                val x = (scatter(i * 12.9898f + seedPhase, 43758.547f) * SKY_W).toInt()
-                val y = (scatter(i * 78.233f + seedPhase * 0.5f, 19283.123f) * SKY_H).toInt()
-                for (dy in 0 until if (snow) 1 else 3) out.blend(x, y + dy, accent)
+                val x = (scatter(i * 12.9898f + seedPhase, 43758.547f) * width).toInt()
+                val y = (scatter(i * 78.233f + seedPhase * 0.5f, 19283.123f) * height).toInt()
+                for (dy in 0 until if (snow) 1 else 3) out.blend(width, x, y + dy, accent)
             }
         } else if (!isDaylight) {
             for (i in 0..8) {
-                val x = (scatter(i * 31.7f + seedPhase, 1341.3f) * SKY_W).toInt()
-                val y = (scatter(i * 17.3f + seedPhase * 0.7f, 9182.7f) * SKY_H * 0.55f).toInt()
-                out.blend(x, y, 0xCCD9ECFF.toInt())
+                val x = (scatter(i * 31.7f + seedPhase, 1341.3f) * width).toInt()
+                val y = (scatter(i * 17.3f + seedPhase * 0.7f, 9182.7f) * height * 0.55f).toInt()
+                out.blend(width, x, y, 0xCCD9ECFF.toInt())
             }
         }
         return out
@@ -857,9 +863,9 @@ internal object PixelSkyPainter {
 
     private fun scatter(phase: Float, amplitude: Float): Float = abs(sin(phase) * amplitude % 1f)
 
-    private fun IntArray.blend(x: Int, y: Int, argb: Int) {
-        if (x !in 0 until SKY_W || y !in 0 until SKY_H) return
-        val i = y * SKY_W + x
+    private fun IntArray.blend(width: Int, x: Int, y: Int, argb: Int) {
+        if (x !in 0 until width || y !in 0 until size / width) return
+        val i = y * width + x
         val a = argb ushr 24
         val base = this[i]
         fun channel(shift: Int): Int =
