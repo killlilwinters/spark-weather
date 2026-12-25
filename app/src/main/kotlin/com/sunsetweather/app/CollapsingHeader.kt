@@ -36,13 +36,11 @@ import androidx.compose.ui.unit.sp
 import com.sunsetweather.core.designsystem.PixelTheme
 import com.sunsetweather.core.designsystem.PixelWeatherPalette
 import com.sunsetweather.core.model.WeatherCondition
-import com.sunsetweather.core.model.WeatherSceneState
 import com.sunsetweather.core.model.WeatherSnapshot
 import com.sunsetweather.core.model.formatTemp
 import com.sunsetweather.core.shaders.CardPinLine
 import com.sunsetweather.core.shaders.LocalGlassBackdrop
 import com.sunsetweather.core.shaders.PixelQuantizedBox
-import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
@@ -70,50 +68,23 @@ internal object HeaderCollapse {
 private val HeroPadding = 4.dp
 
 /**
- * Where the hero rests. The sky is given a little more than half of the window, as on the iPhone:
- * the city sits about a quarter of the way down and the first card starts just past the middle.
- * All lengths are in the same unit, measured from the top of the window.
+ * Where the hero rests: the sky is given a little more than half of the window, as on the iPhone,
+ * and the hero sits in the middle of it. All lengths are in the same unit, from the window's top.
  */
 internal object HeroGeometry {
     const val CardTop = 0.55f
-    const val TitleCenter = 0.24f
-
-    // The sun or moon the sky shader draws, as fractions of the window height
-    private const val DiscHigh = 0.185f
-    private const val DiscLow = 0.32f
-    private const val DiscRadius = 0.056f
 
     class Place(val heroTop: Float, val cardTop: Float)
 
     /**
-     * [titleCenter], [titleTop] (where the city's glyphs start) and [temperatureBottom] are offsets
-     * from the top of the hero. [minTop] is as high as the hero may go and [minGap] the least room
-     * above the first card. [clearance] is kept between text and the disc.
-     *
-     * The disc never moves; the text does. A high disc is passed under: the city starts below it. A
-     * low one, at sunrise and sunset, sits where the figures would, so the hero rises until the
-     * city and the temperature are above it.
+     * Centres the hero between [skyTop], the foot of the status bar, and the first card. [minTop]
+     * is as high as the hero may go and [minGap] the least room above the card.
      */
-    fun place(
-        window: Float,
-        heroHeight: Float,
-        titleCenter: Float,
-        titleTop: Float,
-        temperatureBottom: Float,
-        minTop: Float,
-        minGap: Float,
-        clearance: Float,
-        sunSitsLow: Boolean
-    ): Place {
-        val asOnIphone = window * TitleCenter - titleCenter
-        val clearOfDisc = if (sunSitsLow) {
-            minOf(asOnIphone, window * (DiscLow - DiscRadius) - clearance - temperatureBottom)
-        } else {
-            maxOf(asOnIphone, window * (DiscHigh + DiscRadius) + clearance - titleTop)
-        }
+    fun place(window: Float, heroHeight: Float, skyTop: Float, minTop: Float, minGap: Float): Place {
         val cardTop = window * CardTop
+        val centred = skyTop + (cardTop - skyTop - heroHeight) / 2
         // In a short window, or with large text, the hero moves up before the card moves down
-        val heroTop = maxOf(minTop, minOf(clearOfDisc, cardTop - minGap - heroHeight))
+        val heroTop = maxOf(minTop, centred)
         return Place(heroTop, maxOf(cardTop, heroTop + heroHeight + minGap))
     }
 
@@ -130,28 +101,6 @@ internal object HeroGeometry {
     private const val MinFontScale = 0.6f
 }
 
-/**
- * Whether the sky draws its sun or moon low, behind where the hero's figures go. Follows the disc's
- * position in the sky shader.
- */
-internal fun sunSitsLow(scene: WeatherSceneState): Boolean {
-    val condition = scene.condition
-    val storm = ((if (condition.isStorm) 0.95f else 0f) +
-        scene.precipIntensity * 0.72f * scene.cloudCover * (if (condition.isSnow) 0f else 1f)).coerceIn(0f, 1f)
-    val hidden = scene.cloudCover >= 0.62f || scene.precipIntensity >= 0.12f || storm >= 0.35f || condition.isSnow
-    if (hidden) return false
-    val sunset = (1f - smoothstep(10f, 26f, abs(scene.solarElevationDeg - 4f))) *
-        (1f - smoothstep(0.55f, 0.85f, scene.cloudCover))
-    // By day, away from the horizon, the disc stays high
-    val highByDay = scene.solarElevationDeg > 0f && !condition.isFog && sunset < 0.4f && storm < 0.5f
-    return !highByDay && sunset >= 0.4f
-}
-
-private fun smoothstep(edge0: Float, edge1: Float, x: Float): Float {
-    val t = ((x - edge0) / (edge1 - edge0)).coerceIn(0f, 1f)
-    return t * t * (3f - 2f * t)
-}
-
 /** What the hero needs to know about the screen it sits on. */
 internal class HeaderPlacement(
     val windowHeightPx: Int,
@@ -161,7 +110,8 @@ internal class HeaderPlacement(
     val pinnedTop: Dp,
     /** What the dock and the navigation bar cover at the foot of the window. */
     val bottomCover: Dp,
-    val sunSitsLow: Boolean
+    /** Foot of the status bar, where the open sky starts. */
+    val skyTop: Dp
 )
 
 /** Heights of the hero's parts. Written during layout, read while drawing. */
@@ -265,21 +215,12 @@ internal fun CollapsingWeatherHeader(
     // Takes all the room down to the first card, and sets the hero in it
     val placing = Modifier.fillMaxWidth().layout { measurable, constraints ->
         val hero = measurable.measure(constraints.copy(minHeight = 0))
-        val scaled = Density(density.density, fontScale)
-        fun TextStyle.line() = with(scaled) { lineHeight.toPx() }
-        val cityTop = typo.kicker.line() + 2.dp.toPx()
-        val cityLine = typo.cityTitle.line()
         val place = HeroGeometry.place(
             window = placement.windowHeightPx.toFloat(),
             heroHeight = hero.height.toFloat(),
-            titleCenter = cityTop + cityLine / 2,
-            // Capitals and ascenders start a little way into the line
-            titleTop = cityTop + cityLine * 0.18f,
-            temperatureBottom = cityTop + cityLine + typo.heroTemp.line(),
+            skyTop = placement.skyTop.toPx(),
             minTop = columnTopPx + HeroPadding.toPx(),
-            minGap = minGapPx,
-            clearance = 4.dp.toPx(),
-            sunSitsLow = placement.sunSitsLow
+            minGap = minGapPx
         )
         heights.restTop = place.heroTop.roundToInt()
         heights.cardTop = place.cardTop.roundToInt()
@@ -363,7 +304,7 @@ internal fun CollapsingWeatherHeader(
                         .clearAndSetSemantics { }
                 ) {
                     Text(
-                        text = "$temperature | $condLabel",
+                        text = "$temperature | Feels Like: ${formatTemp(feelsC, useFahrenheit)}",
                         style = typo.heroMeta.copy(
                             fontSize = 17.sp,
                             lineHeight = 22.sp,

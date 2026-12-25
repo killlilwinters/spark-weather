@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -24,6 +24,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -47,7 +48,6 @@ import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.floor
-import kotlin.math.roundToInt
 import kotlin.math.sin
 
 @Composable
@@ -68,7 +68,7 @@ internal fun WeatherBentoGrid(
 ) {
     fun Modifier.opens(metric: DetailMetric) = quietClickable { onOpenDetail(metric) }
 
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (airQuality != null) {
             AirQualityBentoCard(
                 aqi = airQuality,
@@ -76,67 +76,61 @@ internal fun WeatherBentoGrid(
             )
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            UvIndexBentoCard(metrics = metrics, modifier = Modifier.weight(1f).opens(DetailMetric.UV))
-            SunPathBentoCard(astronomy = astronomy, modifier = Modifier.weight(1f).opens(DetailMetric.SUN))
-        }
-
-        // Full width: a lone half card here would leave a hole in the two-column grid
-        AveragesBentoCard(
-            normals = normals,
-            todayHighC = todayHighC,
-            units = units,
-            loading = normalsLoading,
-            onShown = onAveragesShown,
-            refreshKey = averagesKey,
-            modifier = Modifier.opens(DetailMetric.AVERAGES)
-        )
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            WindCompassBentoCard(
-                metrics = metrics,
-                windUnit = windUnit,
-                modifier = Modifier.weight(1f).opens(DetailMetric.WIND)
-            )
-            Precipitation24hBentoCard(metrics = metrics, units = units, modifier = Modifier.weight(1f).opens(DetailMetric.PRECIPITATION))
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+        // Same order and shapes as iOS: everything below air quality is a square
+        BentoRow {
             FeelsLikeBentoCard(
                 metrics = metrics,
                 useFahrenheit = useFahrenheit,
                 modifier = Modifier.weight(1f).opens(DetailMetric.CONDITIONS)
             )
+            WindCompassBentoCard(
+                metrics = metrics,
+                windUnit = windUnit,
+                modifier = Modifier.weight(1f).opens(DetailMetric.WIND)
+            )
+        }
+        BentoRow {
+            MoonPhaseBentoCard(
+                astronomy = astronomy,
+                isSouthernHemisphere = isSouthernHemisphere,
+                modifier = Modifier.weight(1f).opens(DetailMetric.MOON)
+            )
+            SunPathBentoCard(astronomy = astronomy, modifier = Modifier.weight(1f).opens(DetailMetric.SUN))
+        }
+        BentoRow {
+            UvIndexBentoCard(metrics = metrics, modifier = Modifier.weight(1f).opens(DetailMetric.UV))
+            AveragesBentoCard(
+                normals = normals,
+                todayHighC = todayHighC,
+                units = units,
+                loading = normalsLoading,
+                onShown = onAveragesShown,
+                refreshKey = averagesKey,
+                modifier = Modifier.weight(1f).opens(DetailMetric.AVERAGES)
+            )
+        }
+        BentoRow {
+            Precipitation24hBentoCard(metrics = metrics, units = units, modifier = Modifier.weight(1f).opens(DetailMetric.PRECIPITATION))
+            VisibilityBentoCard(metrics = metrics, units = units, modifier = Modifier.weight(1f).opens(DetailMetric.VISIBILITY))
+        }
+        BentoRow {
             HumidityBentoCard(
                 metrics = metrics,
                 useFahrenheit = useFahrenheit,
                 modifier = Modifier.weight(1f).opens(DetailMetric.HUMIDITY)
             )
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            VisibilityBentoCard(metrics = metrics, units = units, modifier = Modifier.weight(1f).opens(DetailMetric.VISIBILITY))
             PressureBentoCard(metrics = metrics, units = units, modifier = Modifier.weight(1f).opens(DetailMetric.PRESSURE))
         }
-
-        MoonPhaseBentoCard(
-            astronomy = astronomy,
-            isSouthernHemisphere = isSouthernHemisphere,
-            modifier = Modifier.opens(DetailMetric.MOON)
-        )
     }
+}
+
+@Composable
+private fun BentoRow(content: @Composable RowScope.() -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        content = content
+    )
 }
 
 /** Clickable without a ripple, which would cut across the pixel-art glass. */
@@ -591,85 +585,6 @@ private fun VisibilityBentoCard(
 }
 
 @Composable
-private fun PressureBentoCard(
-    metrics: CurrentWeatherMetrics,
-    units: UnitFormat,
-    modifier: Modifier = Modifier
-) {
-    val typo = PixelTheme.typography
-    val px = LocalGlassBackdrop.current?.pixelSizePx ?: 2f
-    val frac = ((metrics.pressureHpa - 960f) / 90f).coerceIn(0f, 1f)
-
-    PixelLiquidGlassCard(
-        cornerRadius = 28.dp,
-        modifier = modifier.aspectRatio(1f)
-    ) {
-        PinnedCardColumn(
-            header = { BentoHeader(iconType = "pressure", title = "PRESSURE") },
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(16.dp),
-            fillBody = true
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                contentAlignment = Alignment.Center
-            ) {
-                Canvas(modifier = Modifier.fillMaxSize().padding(2.dp)) {
-                    val cell = px.coerceAtLeast(2f)
-                    val cx = size.width * 0.5f
-                    val cy = size.height * 0.56f
-                    val radius = minOf(size.width, size.height) * 0.44f
-                    val ticks = 28
-                    val startDeg = 150.0
-                    val sweepDeg = 240.0
-                    for (i in 0..ticks) {
-                        val t = i.toFloat() / ticks.toFloat()
-                        val rad = (startDeg + sweepDeg * t) * (PI / 180.0)
-                        val isActive = t <= frac
-                        val rx = floor((cx + cos(rad).toFloat() * radius) / cell) * cell
-                        val ry = floor((cy + sin(rad).toFloat() * radius) / cell) * cell
-                        val sz = if (i % 7 == 0) cell * 2f else cell * 1.25f
-                        drawRect(
-                            color = if (isActive) Color(0xFF7CD4FF) else Color(0x40FFFFFF),
-                            topLeft = Offset(rx - sz * 0.5f, ry - sz * 0.5f),
-                            size = Size(sz, sz)
-                        )
-                    }
-
-                    // Active needle marker on arc
-                    val needleRad = (startDeg + sweepDeg * frac) * (PI / 180.0)
-                    val nx = floor((cx + cos(needleRad).toFloat() * radius) / cell) * cell
-                    val ny = floor((cy + sin(needleRad).toFloat() * radius) / cell) * cell
-                    drawRect(
-                        color = Color.White,
-                        topLeft = Offset(nx - cell * 1.5f, ny - cell * 1.5f),
-                        size = Size(cell * 3f, cell * 3f)
-                    )
-                }
-
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.padding(top = 8.dp)
-                ) {
-                    Text(
-                        text = units.pressureNumber(metrics.pressureHpa.toFloat()),
-                        style = typo.metricValueLarge.copy(fontSize = 20.sp)
-                    )
-                    Text(
-                        text = units.pressure.label,
-                        style = typo.caption.copy(fontSize = 10.sp)
-                    )
-                }
-            }
-            Text(text = metrics.pressureTrend, style = typo.caption, maxLines = 1)
-        }
-    }
-}
-
-@Composable
 private fun MoonPhaseBentoCard(
     astronomy: AstronomyInfo,
     isSouthernHemisphere: Boolean,
@@ -679,56 +594,31 @@ private fun MoonPhaseBentoCard(
     val px = LocalGlassBackdrop.current?.pixelSizePx ?: 2f
 
     PixelLiquidGlassCard(
-        cornerRadius = 30.dp,
-        modifier = modifier.fillMaxWidth()
+        cornerRadius = 28.dp,
+        modifier = modifier.aspectRatio(1f)
     ) {
         PinnedCardColumn(
             header = { BentoHeader(iconType = "moon", title = astronomy.moonPhaseName.uppercase(Locale.ENGLISH)) },
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 16.dp)
+                .fillMaxSize()
+                .padding(16.dp),
+            fillBody = true
         ) {
-            Spacer(modifier = Modifier.height(10.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    MoonMetricRow("Illumination", "${astronomy.moonIlluminationPct}%")
-                    HorizontalDivider(color = PixelWeatherPalette.Divider, thickness = 1.dp)
-                    MoonMetricRow("Moonset", astronomy.moonsetTime)
-                    HorizontalDivider(color = PixelWeatherPalette.Divider, thickness = 1.dp)
-                    MoonMetricRow("Next Full Moon", "${astronomy.nextFullMoonDays}d")
-                }
-                Spacer(modifier = Modifier.width(18.dp))
-                PixelMoon3D(
-                    phase = astronomy.moonPhase,
-                    pixelSizePx = px,
-                    isSouthernHemisphere = isSouthernHemisphere,
-                    showAtmosphereGlow = true,
-                    modifier = Modifier.size(104.dp)
-                )
-            }
+            PixelMoon3D(
+                phase = astronomy.moonPhase,
+                pixelSizePx = px,
+                isSouthernHemisphere = isSouthernHemisphere,
+                showAtmosphereGlow = true,
+                modifier = Modifier.fillMaxWidth().weight(1f)
+            )
+            Text(
+                text = "Moonset: ${astronomy.moonsetTime}",
+                style = typo.caption,
+                maxLines = 1,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
-    }
-}
-
-@Composable
-private fun MoonMetricRow(label: String, value: String) {
-    val typo = PixelTheme.typography
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(text = label, style = typo.caption)
-        Text(
-            text = value,
-            style = typo.metricValue.copy(color = PixelWeatherPalette.TextPrimary)
-        )
     }
 }
 

@@ -1,12 +1,12 @@
 package com.sunsetweather.app
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -56,39 +56,35 @@ internal fun AveragesBentoCard(
         val bounds = it.boundsInWindow()
         if (!seen && bounds.width > 0f && bounds.height > 0f) seen = true
     }
-    PixelLiquidGlassCard(cornerRadius = 30.dp, modifier = visibility.fillMaxWidth()) {
+    PixelLiquidGlassCard(cornerRadius = 28.dp, modifier = visibility.aspectRatio(1f)) {
         PinnedCardColumn(
             header = { BentoHeader(iconType = "chart", title = "AVERAGES") },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp)
+            modifier = Modifier.fillMaxSize().padding(16.dp),
+            fillBody = true
         ) {
             Spacer(modifier = Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = when {
-                            delta == null -> NO_VALUE
-                            delta > 0 -> "+$delta°"
-                            delta < 0 -> "−${abs(delta)}°"
-                            else -> "0°"
-                        },
-                        style = typo.metricValueLarge.copy(fontSize = 30.sp)
-                    )
-                    Text(
-                        text = when {
-                            delta == null -> if (loading) "Reading past years…" else "No comparison yet"
-                            delta > 0 -> "above average daily high"
-                            delta < 0 -> "below average daily high"
-                            else -> "the average daily high"
-                        },
-                        style = typo.body.copy(color = PixelWeatherPalette.TextPrimary)
-                    )
-                }
-                Spacer(modifier = Modifier.width(16.dp))
-                Column {
-                    AverageRow("Today", units.temp(todayHighC))
-                    AverageRow("Average", units.temp(normals?.avgHighC))
-                }
-            }
+            Text(
+                text = when {
+                    delta == null -> NO_VALUE
+                    delta > 0 -> "+$delta°"
+                    delta < 0 -> "−${abs(delta)}°"
+                    else -> "0°"
+                },
+                style = typo.metricValueLarge.copy(fontSize = 28.sp)
+            )
+            Text(
+                text = when {
+                    delta == null -> if (loading) "Reading past years…" else "No comparison yet"
+                    delta > 0 -> "above average daily high"
+                    delta < 0 -> "below average daily high"
+                    else -> "the average daily high"
+                },
+                style = typo.caption.copy(color = PixelWeatherPalette.TextPrimary),
+                maxLines = 2
+            )
+            Spacer(modifier = Modifier.weight(1f))
+            AverageRow("Today", units.temp(todayHighC))
+            AverageRow("Average", units.temp(normals?.avgHighC))
         }
     }
 }
@@ -96,8 +92,8 @@ internal fun AveragesBentoCard(
 @Composable
 private fun AverageRow(label: String, high: String) {
     val typo = PixelTheme.typography
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(text = label, style = typo.caption, maxLines = 1, modifier = Modifier.width(66.dp))
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(text = label, style = typo.caption, maxLines = 1, modifier = Modifier.weight(1f))
         Text(text = "H:$high", style = typo.metricValue, maxLines = 1)
     }
 }
