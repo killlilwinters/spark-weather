@@ -3,11 +3,28 @@ package com.sparkweather.core.model
 /** The dial and every sampled day use one tick per two hours, like the iPhone's Moon dial. */
 const val MOON_TICKS_PER_DAY = 12
 
-enum class MoonPhaseKind(val label: String, val labelUntilNext: String) {
-    NEW("New Moon", "Waxing Crescent"),
-    FIRST_QUARTER("First Quarter", "Waxing Gibbous"),
-    FULL("Full Moon", "Waning Gibbous"),
-    LAST_QUARTER("Last Quarter", "Waning Crescent")
+/** The eight named phases of a lunar cycle. */
+enum class MoonPhase {
+    NEW,
+    WAXING_CRESCENT,
+    FIRST_QUARTER,
+    WAXING_GIBBOUS,
+    FULL,
+    WANING_GIBBOUS,
+    LAST_QUARTER,
+    WANING_CRESCENT
+}
+
+enum class MoonPhaseKind(
+    val label: String,
+    val labelUntilNext: String,
+    val phase: MoonPhase,
+    val phaseUntilNext: MoonPhase
+) {
+    NEW("New Moon", "Waxing Crescent", MoonPhase.NEW, MoonPhase.WAXING_CRESCENT),
+    FIRST_QUARTER("First Quarter", "Waxing Gibbous", MoonPhase.FIRST_QUARTER, MoonPhase.WAXING_GIBBOUS),
+    FULL("Full Moon", "Waning Gibbous", MoonPhase.FULL, MoonPhase.WANING_GIBBOUS),
+    LAST_QUARTER("Last Quarter", "Waning Crescent", MoonPhase.LAST_QUARTER, MoonPhase.WANING_CRESCENT)
 }
 
 data class MoonPhaseEvent(val kind: MoonPhaseKind, val epochSec: Long)

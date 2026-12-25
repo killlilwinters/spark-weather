@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="widget_small_name">Weather · Small</string>
-    <string name="widget_small_description">Temperature, condition and high/low for one city</string>
-    <string name="widget_medium_name">Weather · Hourly</string>
-    <string name="widget_medium_description">Current weather and the next hours</string>
-    <string name="widget_large_name">Weather · Forecast</string>
-    <string name="widget_large_description">Current weather, the next hours and the coming days</string>
-</resources>
