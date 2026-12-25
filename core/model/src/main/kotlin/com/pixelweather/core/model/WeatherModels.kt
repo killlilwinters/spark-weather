@@ -1,5 +1,8 @@
 package com.pixelweather.core.model
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 enum class WeatherCondition(
     val displayName: String,
     val defaultTempC: Int,
@@ -136,12 +139,14 @@ enum class WeatherCondition(
         )
 }
 
+@Serializable
 enum class ForecastTab(val title: String) {
     CONDITIONS("Conditions / °C"),
     PRECIPITATION("Precipitation"),
     WIND("Wind · Gusts")
 }
 
+@Serializable
 enum class TypographyMode(val label: String, val subtitle: String) {
     CRISP_PIXEL_SANS(
         label = "Crisp Pixel-Sans",
@@ -153,6 +158,7 @@ enum class TypographyMode(val label: String, val subtitle: String) {
     )
 }
 
+@Serializable
 data class WeatherSceneState(
     val condition: WeatherCondition,
     val solarElevationDeg: Float,
@@ -163,6 +169,7 @@ data class WeatherSceneState(
     val moonPhase: Float = 0.72f
 )
 
+@Serializable
 enum class HourlyIconKind {
     SUN,
     PARTLY_CLOUDY_NIGHT,
@@ -176,6 +183,7 @@ enum class HourlyIconKind {
     CLEAR_NIGHT
 }
 
+@Serializable
 data class HourlyForecastItem(
     val time: String,
     val tempC: Int,
@@ -187,6 +195,7 @@ data class HourlyForecastItem(
     val icon: HourlyIconKind
 )
 
+@Serializable
 data class DailyForecastItem(
     val day: String,
     val precipChancePct: Int,

@@ -1,5 +1,8 @@
 package com.pixelweather.app
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -20,7 +23,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -36,10 +38,11 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,59 +55,127 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.pixelweather.core.data.PreferencesRepository
+import com.pixelweather.core.data.WeatherRepository
 import com.pixelweather.core.designsystem.PixelTheme
 import com.pixelweather.core.designsystem.PixelTinyIcon
 import com.pixelweather.core.designsystem.PixelWeatherIcon
 import com.pixelweather.core.designsystem.PixelWeatherPalette
 import com.pixelweather.core.designsystem.PixelWeatherTheme
+import com.pixelweather.core.model.AppPreferences
 import com.pixelweather.core.model.DailyForecastItem
+import com.pixelweather.core.model.DefaultLocations
 import com.pixelweather.core.model.ForecastTab
 import com.pixelweather.core.model.HourlyForecastItem
 import com.pixelweather.core.model.SampleWeatherData
+import com.pixelweather.core.model.SavedLocation
 import com.pixelweather.core.model.TypographyMode
 import com.pixelweather.core.model.WeatherCondition
+import com.pixelweather.core.model.WeatherSnapshot
+import com.pixelweather.core.model.WindUnit
+import com.pixelweather.core.model.formatTemp
 import com.pixelweather.core.shaders.HoistedBackdropHost
 import com.pixelweather.core.shaders.PixelLiquidGlassCard
 import com.pixelweather.core.shaders.PixelLiquidGlassCircleButton
 import com.pixelweather.core.shaders.PixelLiquidGlassSegmentedPill
 import com.pixelweather.core.shaders.PixelQuantizedBox
+import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
 
 @Composable
 fun Phase1ShowcaseScreen() {
-    var condition by remember { mutableStateOf(WeatherCondition.HEAVY_RAIN) }
-    var forecastTab by remember { mutableStateOf(ForecastTab.PRECIPITATION) }
-    var typographyMode by remember { mutableStateOf(TypographyMode.CRISP_PIXEL_SANS) }
-    var tintAmount by remember { mutableFloatStateOf(0.50f) }
-    // High-DPI default: 2px cells on 1080p = crisp 540x1080 virtual pixel grid
-    var pixelSizePx by remember { mutableFloatStateOf(2f) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val repository = remember(context) { WeatherRepository(context.applicationContext) }
+    val prefsRepo = remember(context) { PreferencesRepository(context.applicationContext) }
+    val prefs by prefsRepo.preferences.collectAsState(initial = AppPreferences())
+
+    var activeLocation by remember { mutableStateOf(DefaultLocations.losAngeles) }
+    var snapshot by remember { mutableStateOf(DefaultLocations.fallbackSnapshot(DefaultLocations.losAngeles)) }
+    var demoOverride by remember { mutableStateOf<WeatherCondition?>(null) }
+    var forecastTab by remember { mutableStateOf(ForecastTab.CONDITIONS) }
     var showTuningDrawer by remember { mutableStateOf(false) }
+    var isRefreshing by remember { mutableStateOf(false) }
+    var statusNote by remember { mutableStateOf("Cached") }
+
+    suspend fun performRefresh(targetLocation: SavedLocation, checkGpsIfPermitted: Boolean) {
+        isRefreshing = true
+        val resolved = if (checkGpsIfPermitted && repository.locationProvider.hasLocationPermission()) {
+            repository.refreshCurrentGpsLocation() ?: targetLocation
+        } else {
+            targetLocation
+        }
+        activeLocation = resolved
+        val result = repository.refresh(resolved)
+        result.onSuccess { liveSnap ->
+            snapshot = liveSnap
+            statusNote = "Live · ${formatEpochTime(liveSnap.fetchedAtEpochMs)}"
+        }.onFailure {
+            statusNote = if (snapshot.isLive) "Cached · Offline" else "Offline Fallback"
+        }
+        isRefreshing = false
+    }
+
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        scope.launch {
+            performRefresh(activeLocation, checkGpsIfPermitted = granted)
+        }
+    }
+
+    // Hydrate from SQLite cache immediately, then fetch live Open-Meteo + SunCalc data
+    LaunchedEffect(Unit) {
+        val saved = repository.getSavedLocations()
+        val initialLoc = saved.firstOrNull { it.id == DefaultLocations.MY_LOCATION_ID }
+            ?: saved.firstOrNull()
+            ?: DefaultLocations.losAngeles
+        activeLocation = initialLoc
+        val cached = repository.loadCachedOrFallback(initialLoc)
+        snapshot = cached
+        if (cached.isLive) {
+            statusNote = "Cached · ${formatEpochTime(cached.fetchedAtEpochMs)}"
+        }
+        performRefresh(initialLoc, checkGpsIfPermitted = true)
+    }
+
+    val activeCondition = demoOverride ?: snapshot.current.condition
+    val scene = remember(demoOverride, snapshot) {
+        demoOverride?.toSceneState(moonPhase = snapshot.astronomy.moonPhase)
+            ?: snapshot.toSceneState()
+    }
+    val hourlyItems = remember(demoOverride, snapshot) {
+        if (demoOverride != null) SampleWeatherData.hourlyFor(demoOverride!!) else snapshot.hourly
+    }
+    val dailyItems = remember(demoOverride, snapshot) {
+        if (demoOverride != null) SampleWeatherData.dailyFor(demoOverride!!) else snapshot.daily
+    }
 
     val transition = remember { Animatable(1f) }
-    LaunchedEffect(condition) {
+    LaunchedEffect(activeCondition) {
         transition.snapTo(0f)
         transition.animateTo(1f, animationSpec = tween(durationMillis = 520))
     }
 
-    val scene = remember(condition) { condition.toSceneState() }
-    val hourlyItems = remember(condition) { SampleWeatherData.hourlyFor(condition) }
-    val dailyItems = remember(condition) { SampleWeatherData.dailyFor(condition) }
     val scrollState = rememberScrollState()
     val statusBarPad = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBarPad = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-    PixelWeatherTheme(typographyMode = typographyMode) {
+    PixelWeatherTheme(typographyMode = prefs.typographyMode) {
         HoistedBackdropHost(
             scene = scene,
-            pixelSizePx = pixelSizePx,
+            pixelSizePx = prefs.pixelSizePx,
             transitionProgress = transition.value,
-            tintAmount = tintAmount,
+            tintAmount = prefs.tintAmount,
             isDark = true,
             modifier = Modifier.fillMaxSize(),
             scrollableContent = {
@@ -120,45 +191,70 @@ fun Phase1ShowcaseScreen() {
                         ),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    HeroWeatherHeader(condition = condition)
+                    HeroWeatherHeader(
+                        snapshot = snapshot,
+                        demoOverride = demoOverride,
+                        useFahrenheit = prefs.useFahrenheit
+                    )
 
                     Spacer(modifier = Modifier.height(18.dp))
 
                     HourlyForecastCard(
                         selectedTab = forecastTab,
                         onSelectTab = { forecastTab = it },
-                        items = hourlyItems
+                        items = hourlyItems,
+                        useFahrenheit = prefs.useFahrenheit,
+                        windUnit = prefs.windUnit
                     )
 
                     Spacer(modifier = Modifier.height(14.dp))
 
                     TenDayForecastCard(
                         selectedTab = forecastTab,
-                        items = dailyItems
+                        items = dailyItems,
+                        useFahrenheit = prefs.useFahrenheit,
+                        windUnit = prefs.windUnit
                     )
 
                     Spacer(modifier = Modifier.height(14.dp))
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        MiniBentoCard(
-                            title = "FEELS LIKE",
-                            value = "${condition.feelsLikeC}°",
-                            subtitle = "Wind makes it feel cooler",
-                            modifier = Modifier.weight(1f)
-                        )
-                        MiniBentoCard(
-                            title = "WIND",
-                            value = "${hourlyItems.first().windMs} m/s",
-                            subtitle = "Gusts up to ${hourlyItems.first().gustMs} m/s",
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
+                    WeatherBentoGrid(
+                        metrics = snapshot.current,
+                        astronomy = snapshot.astronomy,
+                        airQuality = snapshot.airQuality,
+                        useFahrenheit = prefs.useFahrenheit,
+                        windUnit = prefs.windUnit
+                    )
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    Text(
+                        text = if (demoOverride != null) {
+                            "Demo Preview · ${demoOverride!!.displayName}  ·  Tap Live in Lab"
+                        } else if (isRefreshing) {
+                            "Updating from Open-Meteo…"
+                        } else {
+                            "Open-Meteo · SunCalc · $statusNote"
+                        },
+                        style = PixelTheme.typography.caption.copy(color = Color(0x99DDE7F2)),
+                        textAlign = TextAlign.Center
+                    )
                 }
             },
             overlayChrome = {
+                // Subtle top status-bar gradient scrim so scrolled cards never clash with system icons
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .height(statusBarPad + 22.dp)
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(Color(0x7A09111A), Color.Transparent)
+                            )
+                        )
+                )
+
                 // Very subtle bottom vignette so scrolled rows stay vivid behind the glass dock
                 Box(
                     modifier = Modifier
@@ -188,8 +284,12 @@ fun Phase1ShowcaseScreen() {
                     PixelLiquidGlassCircleButton(
                         size = 60.dp,
                         onClick = {
-                            val next = (condition.ordinal + 1) % WeatherCondition.entries.size
-                            condition = WeatherCondition.entries[next]
+                            val entries = WeatherCondition.entries
+                            demoOverride = when (val cur = demoOverride) {
+                                null -> entries.first()
+                                entries.last() -> null
+                                else -> entries[cur.ordinal + 1]
+                            }
                         }
                     ) {
                         PixelTinyIcon(type = "map", modifier = Modifier.size(24.dp))
@@ -198,10 +298,12 @@ fun Phase1ShowcaseScreen() {
                     PixelLiquidGlassCircleButton(
                         size = 60.dp,
                         onClick = {
-                            forecastTab = when (forecastTab) {
-                                ForecastTab.CONDITIONS -> ForecastTab.PRECIPITATION
-                                ForecastTab.PRECIPITATION -> ForecastTab.WIND
-                                ForecastTab.WIND -> ForecastTab.CONDITIONS
+                            scope.launch { scrollState.animateScrollTo(0) }
+                            demoOverride = null
+                            if (repository.locationProvider.hasLocationPermission()) {
+                                scope.launch { performRefresh(activeLocation, checkGpsIfPermitted = true) }
+                            } else {
+                                locationPermissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
                             }
                         }
                     ) {
@@ -216,7 +318,7 @@ fun Phase1ShowcaseScreen() {
                     }
                 }
 
-                // Compact Shader & Font Lab drawer (zero-FBO card)
+                // Compact Shader, Units & Font Lab drawer (excluded from rain/snow card physics)
                 AnimatedVisibility(
                     visible = showTuningDrawer,
                     enter = fadeIn(tween(180)) + slideInVertically { it / 2 },
@@ -226,14 +328,32 @@ fun Phase1ShowcaseScreen() {
                         .padding(start = 14.dp, end = 14.dp, bottom = navBarPad + 86.dp)
                 ) {
                     ShaderTuningSheet(
-                        condition = condition,
-                        onSelectCondition = { condition = it },
-                        typographyMode = typographyMode,
-                        onSelectTypography = { typographyMode = it },
-                        tintAmount = tintAmount,
-                        onTintAmountChange = { tintAmount = it },
-                        pixelSizePx = pixelSizePx,
-                        onPixelSizeChange = { pixelSizePx = it },
+                        demoOverride = demoOverride,
+                        onSelectLive = {
+                            demoOverride = null
+                            scope.launch { performRefresh(activeLocation, checkGpsIfPermitted = true) }
+                        },
+                        onSelectCondition = { demoOverride = it },
+                        onRefresh = {
+                            demoOverride = null
+                            scope.launch { performRefresh(activeLocation, checkGpsIfPermitted = true) }
+                        },
+                        prefs = prefs,
+                        onSelectTypography = { mode ->
+                            scope.launch { prefsRepo.setTypographyMode(mode) }
+                        },
+                        onToggleTempUnit = { useF ->
+                            scope.launch { prefsRepo.setUseFahrenheit(useF) }
+                        },
+                        onSelectWindUnit = { unit ->
+                            scope.launch { prefsRepo.setWindUnit(unit) }
+                        },
+                        onTintAmountChange = { v ->
+                            scope.launch { prefsRepo.setTintAmount(v) }
+                        },
+                        onPixelSizeChange = { px ->
+                            scope.launch { prefsRepo.setPixelSizePx(px) }
+                        },
                         onClose = { showTuningDrawer = false }
                     )
                 }
@@ -243,14 +363,23 @@ fun Phase1ShowcaseScreen() {
 }
 
 @Composable
-private fun HeroWeatherHeader(condition: WeatherCondition) {
+private fun HeroWeatherHeader(
+    snapshot: WeatherSnapshot,
+    demoOverride: WeatherCondition?,
+    useFahrenheit: Boolean
+) {
     val typo = PixelTheme.typography
     val shadow = Shadow(
         color = PixelWeatherPalette.TextShadow,
         offset = Offset(0f, 3f),
         blurRadius = 2f
     )
-    // Wrapped in 1-tap high-DPI PixelQuantizedBox with slight vertical compression (matches iPhone & 32352.png)
+    val tempC = demoOverride?.defaultTempC ?: snapshot.current.tempC
+    val feelsC = demoOverride?.feelsLikeC ?: snapshot.current.feelsLikeC
+    val highC = demoOverride?.highC ?: snapshot.current.highC
+    val lowC = demoOverride?.lowC ?: snapshot.current.lowC
+    val condLabel = demoOverride?.displayName ?: snapshot.current.conditionLabel
+
     PixelQuantizedBox(
         modifier = Modifier
             .fillMaxWidth()
@@ -261,30 +390,30 @@ private fun HeroWeatherHeader(condition: WeatherCondition) {
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(
-                text = "MY LOCATION",
+                text = if (snapshot.location.isCurrentLocation) "MY LOCATION" else snapshot.location.country.uppercase(),
                 style = typo.kicker.copy(shadow = shadow)
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
-                text = "Los Angeles",
+                text = snapshot.location.name,
                 style = typo.cityTitle.copy(shadow = shadow)
             )
             Text(
-                text = "${condition.defaultTempC}°",
+                text = formatTemp(tempC, useFahrenheit),
                 style = typo.heroTemp.copy(shadow = shadow),
                 modifier = Modifier.padding(start = 18.dp)
             )
             Text(
-                text = condition.displayName,
+                text = condLabel,
                 style = typo.heroCondition.copy(shadow = shadow)
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
-                text = "Feels Like: ${condition.feelsLikeC}°",
+                text = "Feels Like: ${formatTemp(feelsC, useFahrenheit)}",
                 style = typo.heroMeta.copy(shadow = shadow)
             )
             Text(
-                text = "H:${condition.highC}°  L:${condition.lowC}°",
+                text = "H:${formatTemp(highC, useFahrenheit)}  L:${formatTemp(lowC, useFahrenheit)}",
                 style = typo.heroMeta.copy(shadow = shadow)
             )
         }
@@ -295,7 +424,9 @@ private fun HeroWeatherHeader(condition: WeatherCondition) {
 private fun HourlyForecastCard(
     selectedTab: ForecastTab,
     onSelectTab: (ForecastTab) -> Unit,
-    items: List<HourlyForecastItem>
+    items: List<HourlyForecastItem>,
+    useFahrenheit: Boolean,
+    windUnit: WindUnit
 ) {
     val typo = PixelTheme.typography
     val headerIcon = when (selectedTab) {
@@ -360,13 +491,15 @@ private fun HourlyForecastCard(
             Spacer(modifier = Modifier.height(12.dp))
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 items.forEach { item ->
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.width(56.dp)
                     ) {
                         Text(
                             text = item.time,
@@ -382,7 +515,7 @@ private fun HourlyForecastCard(
                         when (selectedTab) {
                             ForecastTab.CONDITIONS -> {
                                 Text(
-                                    text = "${item.tempC}°",
+                                    text = formatTemp(item.tempC, useFahrenheit),
                                     style = typo.metricValue
                                 )
                             }
@@ -399,12 +532,12 @@ private fun HourlyForecastCard(
                             }
                             ForecastTab.WIND -> {
                                 Text(
-                                    text = "${item.windMs} m/s",
+                                    text = windUnit.formatSpeedValue(item.windMs.toFloat()),
                                     style = typo.caption.copy(color = PixelWeatherPalette.TextPrimary),
                                     maxLines = 1
                                 )
                                 Text(
-                                    text = "G:${item.gustMs}",
+                                    text = "G:${windUnit.formatSpeedValue(item.gustMs.toFloat())}",
                                     style = typo.caption.copy(color = PixelWeatherPalette.WindBarEnd)
                                 )
                             }
@@ -419,11 +552,14 @@ private fun HourlyForecastCard(
 @Composable
 private fun TenDayForecastCard(
     selectedTab: ForecastTab,
-    items: List<DailyForecastItem>
+    items: List<DailyForecastItem>,
+    useFahrenheit: Boolean,
+    windUnit: WindUnit
 ) {
     val typo = PixelTheme.typography
-    val minLow = items.minOf { it.lowC }
-    val maxHigh = items.maxOf { it.highC }.coerceAtLeast(minLow + 1)
+    val minLow = items.minOfOrNull { it.lowC } ?: 0
+    val maxHigh = (items.maxOfOrNull { it.highC } ?: 1).coerceAtLeast(minLow + 1)
+    val maxWind = (items.maxOfOrNull { it.windMaxMs } ?: 12).coerceAtLeast(10)
 
     PixelLiquidGlassCard(
         cornerRadius = 30.dp,
@@ -462,7 +598,8 @@ private fun TenDayForecastCard(
                     Text(
                         text = day.day,
                         style = typo.metricValueLarge,
-                        modifier = Modifier.width(66.dp)
+                        modifier = Modifier.width(66.dp),
+                        maxLines = 1
                     )
 
                     Column(
@@ -491,9 +628,9 @@ private fun TenDayForecastCard(
                     when (selectedTab) {
                         ForecastTab.CONDITIONS -> {
                             Text(
-                                text = "${day.lowC}°",
+                                text = formatTemp(day.lowC, useFahrenheit),
                                 style = typo.metricValue.copy(color = PixelWeatherPalette.TextMuted),
-                                modifier = Modifier.width(32.dp),
+                                modifier = Modifier.width(36.dp),
                                 textAlign = TextAlign.End
                             )
                             Spacer(modifier = Modifier.width(8.dp))
@@ -510,9 +647,9 @@ private fun TenDayForecastCard(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "${day.highC}°",
+                                text = formatTemp(day.highC, useFahrenheit),
                                 style = typo.metricValue,
-                                modifier = Modifier.width(32.dp),
+                                modifier = Modifier.width(36.dp),
                                 textAlign = TextAlign.End
                             )
                         }
@@ -525,8 +662,8 @@ private fun TenDayForecastCard(
                             )
                             Spacer(modifier = Modifier.width(10.dp))
                             PixelRangeBar(
-                                startFraction = 0.08f,
-                                endFraction = (0.12f + day.intensityFraction * 0.85f).coerceIn(0.18f, 1f),
+                                startFraction = 0.04f,
+                                endFraction = (0.08f + day.intensityFraction * 0.90f).coerceIn(0.10f, 1f),
                                 startColor = PixelWeatherPalette.TempBarStart,
                                 endColor = PixelWeatherPalette.TempBarEnd,
                                 modifier = Modifier
@@ -535,8 +672,8 @@ private fun TenDayForecastCard(
                             )
                         }
                         ForecastTab.WIND -> {
-                            val startFrac = (day.windMinMs / 12f).coerceIn(0f, 0.85f)
-                            val endFrac = (day.windMaxMs / 12f).coerceIn(startFrac + 0.12f, 1f)
+                            val startFrac = (day.windMinMs.toFloat() / maxWind).coerceIn(0f, 0.85f)
+                            val endFrac = (day.windMaxMs.toFloat() / maxWind).coerceIn(startFrac + 0.12f, 1f)
                             PixelRangeBar(
                                 startFraction = startFrac,
                                 endFraction = endFrac,
@@ -548,10 +685,11 @@ private fun TenDayForecastCard(
                             )
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
-                                text = "${day.windMinMs}–${day.windMaxMs} m/s",
+                                text = "${windUnit.formatSpeedValue(day.windMinMs.toFloat())}–${windUnit.formatSpeedValue(day.windMaxMs.toFloat())} ${windUnit.label}",
                                 style = typo.caption.copy(color = PixelWeatherPalette.TextPrimary),
-                                modifier = Modifier.width(66.dp),
-                                textAlign = TextAlign.End
+                                modifier = Modifier.width(74.dp),
+                                textAlign = TextAlign.End,
+                                maxLines = 1
                             )
                         }
                     }
@@ -593,40 +731,16 @@ private fun PixelRangeBar(
 }
 
 @Composable
-private fun MiniBentoCard(
-    title: String,
-    value: String,
-    subtitle: String,
-    modifier: Modifier = Modifier
-) {
-    val typo = PixelTheme.typography
-    PixelLiquidGlassCard(
-        cornerRadius = 28.dp,
-        modifier = modifier.aspectRatio(1f)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(16.dp)
-        ) {
-            Text(text = title, style = typo.cardHeader)
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(text = value, style = typo.metricValueLarge.copy(fontSize = 28.sp))
-            Spacer(modifier = Modifier.weight(1f))
-            Text(text = subtitle, style = typo.caption, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
-    }
-}
-
-@Composable
 private fun ShaderTuningSheet(
-    condition: WeatherCondition,
+    demoOverride: WeatherCondition?,
+    onSelectLive: () -> Unit,
     onSelectCondition: (WeatherCondition) -> Unit,
-    typographyMode: TypographyMode,
+    onRefresh: () -> Unit,
+    prefs: AppPreferences,
     onSelectTypography: (TypographyMode) -> Unit,
-    tintAmount: Float,
+    onToggleTempUnit: (Boolean) -> Unit,
+    onSelectWindUnit: (WindUnit) -> Unit,
     onTintAmountChange: (Float) -> Unit,
-    pixelSizePx: Float,
     onPixelSizeChange: (Float) -> Unit,
     onClose: () -> Unit
 ) {
@@ -650,41 +764,40 @@ private fun ShaderTuningSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(text = "SHADER & FONT LAB", style = typo.cardHeader)
-                Text(
-                    text = "DONE",
-                    style = typo.cardHeader.copy(color = PixelWeatherPalette.RainBlue),
-                    modifier = Modifier.clickable(onClick = onClose).padding(4.dp)
-                )
+                Text(text = "SHADER, UNITS & FONT LAB", style = typo.cardHeader)
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        text = "REFRESH",
+                        style = typo.cardHeader.copy(color = PixelWeatherPalette.TextSecondary),
+                        modifier = Modifier.clickable(onClick = onRefresh).padding(4.dp)
+                    )
+                    Text(
+                        text = "DONE",
+                        style = typo.cardHeader.copy(color = PixelWeatherPalette.RainBlue),
+                        modifier = Modifier.clickable(onClick = onClose).padding(4.dp)
+                    )
+                }
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(text = "Condition (Bayer dissolve transition)", style = typo.caption)
+                Text(text = "Sky Mode (Live or Bayer dissolve preview)", style = typo.caption)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
+                    LabChip(
+                        label = "Live",
+                        active = demoOverride == null,
+                        onClick = onSelectLive
+                    )
                     WeatherCondition.entries.forEach { item ->
-                        val active = item == condition
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .background(
-                                    if (active) Color(0xFF4CA8E0) else Color(0x40FFFFFF)
-                                )
-                                .clickable { onSelectCondition(item) }
-                                .padding(horizontal = 13.dp, vertical = 7.dp)
-                        ) {
-                            Text(
-                                text = item.displayName,
-                                style = typo.caption.copy(
-                                    color = Color.White,
-                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Normal
-                                )
-                            )
-                        }
+                        LabChip(
+                            label = item.displayName,
+                            active = demoOverride == item,
+                            onClick = { onSelectCondition(item) }
+                        )
                     }
                 }
             }
@@ -696,14 +809,12 @@ private fun ShaderTuningSheet(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     TypographyMode.entries.forEach { mode ->
-                        val active = mode == typographyMode
+                        val active = mode == prefs.typographyMode
                         Box(
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(50))
-                                .background(
-                                    if (active) Color(0xFF4CA8E0) else Color(0x36FFFFFF)
-                                )
+                                .background(if (active) Color(0xFF4CA8E0) else Color(0x36FFFFFF))
                                 .clickable { onSelectTypography(mode) }
                                 .padding(vertical = 8.dp, horizontal = 8.dp),
                             contentAlignment = Alignment.Center
@@ -722,16 +833,32 @@ private fun ShaderTuningSheet(
                 }
             }
 
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    LabChip("°C", !prefs.useFahrenheit) { onToggleTempUnit(false) }
+                    LabChip("°F", prefs.useFahrenheit) { onToggleTempUnit(true) }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    WindUnit.entries.forEach { unit ->
+                        LabChip(unit.label, prefs.windUnit == unit) { onSelectWindUnit(unit) }
+                    }
+                }
+            }
+
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(text = "iOS 27 Glass Transparency", style = typo.caption)
-                    Text(text = "${(tintAmount * 100).roundToInt()}", style = typo.caption)
+                    Text(text = "${(prefs.tintAmount * 100).roundToInt()}", style = typo.caption)
                 }
                 PixelTransparencySlider(
-                    value = tintAmount,
+                    value = prefs.tintAmount,
                     onValueChange = onTintAmountChange,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -747,23 +874,34 @@ private fun ShaderTuningSheet(
                 Text(text = "Pixel Grid Size", style = typo.caption)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(2f, 3f, 4f).forEach { px ->
-                        val active = pixelSizePx == px
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .background(if (active) Color(0xFF4CA8E0) else Color(0x36FFFFFF))
-                                .clickable { onPixelSizeChange(px) }
-                                .padding(horizontal = 13.dp, vertical = 6.dp)
-                        ) {
-                            Text(
-                                text = "${px.toInt()}px",
-                                style = typo.caption.copy(color = Color.White)
-                            )
+                        LabChip("${px.toInt()}px", prefs.pixelSizePx == px) {
+                            onPixelSizeChange(px)
                         }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun LabChip(label: String, active: Boolean, onClick: () -> Unit) {
+    val typo = PixelTheme.typography
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(if (active) Color(0xFF4CA8E0) else Color(0x36FFFFFF))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+    ) {
+        Text(
+            text = label,
+            style = typo.caption.copy(
+                color = Color.White,
+                fontWeight = if (active) FontWeight.Bold else FontWeight.Normal
+            ),
+            maxLines = 1
+        )
     }
 }
 
@@ -840,3 +978,9 @@ private fun PixelTransparencySlider(
         )
     }
 }
+
+private val UpdatedTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+
+private fun formatEpochTime(epochMs: Long): String = runCatching {
+    Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()).format(UpdatedTimeFormatter)
+}.getOrDefault("--:--")

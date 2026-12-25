@@ -1,0 +1,71 @@
+package com.pixelweather.core.data
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.pixelweather.core.model.AppPreferences
+import com.pixelweather.core.model.DefaultLocations
+import com.pixelweather.core.model.TypographyMode
+import com.pixelweather.core.model.WindUnit
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+private val Context.weatherPrefsStore: DataStore<Preferences> by preferencesDataStore(
+    name = "pixel_weather_prefs"
+)
+
+class PreferencesRepository(private val context: Context) {
+    private val keyTypography = stringPreferencesKey("typography_mode")
+    private val keyTintAmount = floatPreferencesKey("tint_amount")
+    private val keyPixelSize = floatPreferencesKey("pixel_size_px")
+    private val keyUseFahrenheit = booleanPreferencesKey("use_fahrenheit")
+    private val keyWindUnit = stringPreferencesKey("wind_unit")
+    private val keySelectedLoc = stringPreferencesKey("selected_location_id")
+
+    val preferences: Flow<AppPreferences> = context.applicationContext.weatherPrefsStore.data.map { p ->
+        val typo = p[keyTypography]
+            ?.let { runCatching { TypographyMode.valueOf(it) }.getOrNull() }
+            ?: TypographyMode.CRISP_PIXEL_SANS
+        val wind = p[keyWindUnit]
+            ?.let { runCatching { WindUnit.valueOf(it) }.getOrNull() }
+            ?: WindUnit.MS
+
+        AppPreferences(
+            typographyMode = typo,
+            tintAmount = (p[keyTintAmount] ?: 0.50f).coerceIn(0f, 1f),
+            pixelSizePx = (p[keyPixelSize] ?: 2f).coerceIn(2f, 4f),
+            useFahrenheit = p[keyUseFahrenheit] ?: false,
+            windUnit = wind,
+            selectedLocationId = p[keySelectedLoc] ?: DefaultLocations.MY_LOCATION_ID
+        )
+    }
+
+    suspend fun setTypographyMode(mode: TypographyMode) {
+        context.applicationContext.weatherPrefsStore.edit { it[keyTypography] = mode.name }
+    }
+
+    suspend fun setTintAmount(value: Float) {
+        context.applicationContext.weatherPrefsStore.edit { it[keyTintAmount] = value.coerceIn(0f, 1f) }
+    }
+
+    suspend fun setPixelSizePx(px: Float) {
+        context.applicationContext.weatherPrefsStore.edit { it[keyPixelSize] = px.coerceIn(2f, 4f) }
+    }
+
+    suspend fun setUseFahrenheit(useFahrenheit: Boolean) {
+        context.applicationContext.weatherPrefsStore.edit { it[keyUseFahrenheit] = useFahrenheit }
+    }
+
+    suspend fun setWindUnit(unit: WindUnit) {
+        context.applicationContext.weatherPrefsStore.edit { it[keyWindUnit] = unit.name }
+    }
+
+    suspend fun setSelectedLocationId(id: String) {
+        context.applicationContext.weatherPrefsStore.edit { it[keySelectedLoc] = id }
+    }
+}

@@ -19,7 +19,12 @@ Captured wirelessly on a real **Xiaomi Mi MIX 2S** (`1080×2160`, `2.75×` densi
   <tr>
     <td align="center"><img src="docs/screenshots/bento-scrolled.png" width="210" alt="Scrolled cards and dock refraction"/><br/><b>Scrolled &amp; Dock</b><br/><sub>Full-scene foreground refraction &amp; square Bento tiles</sub></td>
     <td align="center"><img src="docs/screenshots/pill-refraction.png" width="210" alt="Segmented pill lifted lens drag"/><br/><b>Lifted Glass Lens</b><br/><sub>Crystal pill droplet actively dragging across tabs</sub></td>
-    <td align="center"><sub><i>More screens coming in Phases 2–5: live Open-Meteo data, City Picker with 2-finger pinch-to-close physics, 3D pixelated Moon, and radar map.</i></sub></td>
+    <td align="center"><img src="docs/screenshots/live-weather.png" width="210" alt="Live Open-Meteo weather in Los Angeles"/><br/><b>Live Data (Open-Meteo)</b><br/><sub>Real-time forecast, 24h hourly &amp; 10-day outlook</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/bento-grid.png" width="210" alt="Full squared Bento weather grid"/><br/><b>Squared Bento Grid</b><br/><sub>UV, Solar Arc, Wind Compass, Pressure &amp; more</sub></td>
+    <td align="center"><img src="docs/screenshots/moon-card.png" width="210" alt="Moon phase card and live footer"/><br/><b>SunCalc Moon Card</b><br/><sub>Live illumination, moonset &amp; next full moon</sub></td>
+    <td align="center"><sub><i>Coming in Phases 3–5: horizontal city pager with 2-finger pinch-to-close physics, 3D pixelated Moon with watch-crown haptics, and radar map.</i></sub></td>
   </tr>
 </table>
 
@@ -48,17 +53,14 @@ Captured wirelessly on a real **Xiaomi Mi MIX 2S** (`1080×2160`, `2.75×` densi
 
 ## Real-Device Performance
 
-Measured on **Xiaomi Mi MIX 2S** (Snapdragon 845 / Adreno 630, Android 13 / API 33, `1080×2160`) via `adb shell dumpsys gfxinfo com.pixelweather.app` over a 4s steady-state Heavy Rain window (v3.3, pid `2534`):
+Measured on **Xiaomi Mi MIX 2S** (Snapdragon 845 / Adreno 630, Android 13 / API 33, `1080×2160`) via `adb shell dumpsys gfxinfo com.pixelweather.app` over a 4s steady-state window:
 
-| Metric | Value |
-|---|---|
-| Rendered frames (4s) | **246 frames (~60 fps)** |
-| Janky frames | **1 (0.41%)** |
-| Missed Vsync / Slow UI thread | **0 / 0** |
-| GPU 50th / 90th / 95th / 99th | **13 ms / 15 ms / 16 ms / 16 ms** |
-| Saturated frames (`4950 ms`) | **0** |
-| Scratch RenderTargets | **18 entries (53.08 MB)** |
-| AGSL / runtime errors | **0** |
+| Build | Rendered (4s) | Janky | GPU 50th / 90th / 99th | Saturated (`4950ms`) | Scratch RenderTargets |
+|---|---|---|---|---|---|
+| Phase 1 Heavy Rain (v3.3) | 246 (~60 fps) | 1 (0.41%) | **13 / 15 / 16 ms** | **0** | 18 (53.08 MB) |
+| Phase 2 Live + 12 Bento Cards | 142 | 0 missed vsync | **12 / 17 / 17 ms** | **0** | 18 (51.08 MB) |
+
+AGSL / runtime errors: **0** on both builds.
 
 ---
 
@@ -66,8 +68,9 @@ Measured on **Xiaomi Mi MIX 2S** (Snapdragon 845 / Adreno 630, Android 13 / API 
 
 ```text
 ios-weather-pixelated/
-├── app/                   # MainActivity & Phase 1 showcase screen + live tuning lab
-├── core/model/            # Weather conditions, tabs, typography mode, sample data
+├── app/                   # MainActivity, live weather screen, full squared Bento grid & tuning lab
+├── core/model/            # Serializable domain models, units, saved locations & fallback data
+├── core/data/             # Open-Meteo Forecast/AQI/Geocoding, SunCalc, WAL SQLite cache, DataStore, GPS
 ├── core/designsystem/     # Theme, bundled SIL OFL fonts, 20x18 / 20x20 pixel icons
 └── core/shaders/          # Bayer sky shader, Liquid Glass AGSL, 60 Hz precip physics
 ```
@@ -92,7 +95,7 @@ ios-weather-pixelated/
 ## Roadmap
 
 - [x] **Phase 1:** High-DPI Bayer volumetric sky, native AGSL Liquid Glass optics, 60 Hz precipitation / splash / snow-cap / glass-droplet physics, live Shader & Font Lab.
-- [ ] **Phase 2:** Live Open-Meteo Forecast/AQI/Geocoding/Archive API, `commons-suncalc`, Room offline cache, DataStore preferences, GPS `LocationManager`, full squared Bento grid.
+- [x] **Phase 2:** Live Open-Meteo Forecast/AQI/Geocoding API, `commons-suncalc` astronomy, WAL SQLite offline cache, DataStore preferences, GPS `LocationManager`, full squared Bento grid (AQI, UV, Solar Arc, Wind Compass, Precipitation, Feels Like, Humidity, Visibility, Pressure, Moon Phase).
 - [ ] **Phase 3:** Horizontal pager, saved Locations list & search, shared-element morph, and 2-finger scale + translate + twist-rotation pinch-to-close spring physics.
 - [ ] **Phase 4:** All 9 interactive detail modal sheets, **3D pixelated Moon** with watch-crown haptic scrubbing.
 - [ ] **Phase 5:** MapLibre Compose + OpenFreeMap + RainViewer radar overlay.

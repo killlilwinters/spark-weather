@@ -23,5 +23,6 @@ dependencyResolutionManagement {
 rootProject.name = "PixelWeather"
 include(":app")
 include(":core:model")
+include(":core:data")
 include(":core:designsystem")
 include(":core:shaders")
