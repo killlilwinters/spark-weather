@@ -22,7 +22,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sparkweather.app.detail.NO_VALUE
 import com.sparkweather.app.detail.UnitFormat
-import com.sparkweather.core.designsystem.PixelTheme
 import com.sparkweather.core.designsystem.PixelWeatherPalette
 import com.sparkweather.core.model.ClimateNormals
 import com.sparkweather.core.shaders.PinnedCardColumn
@@ -48,7 +47,6 @@ internal fun AveragesBentoCard(
     var seen by remember { mutableStateOf(false) }
     if (seen) LaunchedEffect(refreshKey) { onShown() }
 
-    val typo = PixelTheme.typography
     val delta = if (normals != null && todayHighC != null) units.tempDifference(todayHighC, normals.avgHighC) else null
 
     val visibility = modifier.onGloballyPositioned {
@@ -56,44 +54,42 @@ internal fun AveragesBentoCard(
         val bounds = it.boundsInWindow()
         if (!seen && bounds.width > 0f && bounds.height > 0f) seen = true
     }
-    PixelLiquidGlassCard(cornerRadius = 28.dp, modifier = visibility.aspectRatio(1f)) {
-        PinnedCardColumn(
-            header = { BentoHeader(iconType = "chart", title = "AVERAGES") },
-            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 14.dp),
-            fillBody = true
-        ) {
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = when {
-                    delta == null -> NO_VALUE
-                    delta > 0 -> "+$delta°"
-                    delta < 0 -> "−${abs(delta)}°"
-                    else -> "0°"
-                },
-                style = typo.metricValueLarge.copy(fontSize = 28.sp)
-            )
-            Text(
-                text = when {
-                    delta == null -> if (loading) "Reading past years…" else "No comparison yet"
-                    delta > 0 -> "above average daily high"
-                    delta < 0 -> "below average daily high"
-                    else -> "the average daily high"
-                },
-                style = typo.caption.copy(color = PixelWeatherPalette.TextPrimary),
-                maxLines = 2
-            )
-            Spacer(modifier = Modifier.weight(1f))
-            AverageRow("Today", units.temp(todayHighC))
-            AverageRow("Average", units.temp(normals?.avgHighC))
-        }
+    val sentence = MetricText.note.copy(lineHeight = 20.sp)
+    MetricCard(icon = "chart", title = "AVERAGES", modifier = visibility) {
+        CardNumber(
+            when {
+                delta == null -> NO_VALUE
+                delta > 0 -> "+$delta°"
+                delta < 0 -> "−${abs(delta)}°"
+                else -> "0°"
+            }
+        )
+        Text(
+            text = when {
+                delta == null -> if (loading) "Reading past years…" else "No comparison yet"
+                delta > 0 -> "above average daily high"
+                delta < 0 -> "below average daily high"
+                else -> "the average daily high"
+            },
+            style = sentence,
+            maxLines = 2,
+            modifier = MetricCardStyle.Inset.snug(sentence)
+        )
+        Spacer(modifier = Modifier.weight(1f))
+        AverageRow("Today", units.temp(todayHighC))
+        AverageRow("Average", units.temp(normals?.avgHighC))
     }
 }
 
 @Composable
 private fun AverageRow(label: String, high: String) {
-    val typo = PixelTheme.typography
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(text = label, style = typo.caption, maxLines = 1, modifier = Modifier.weight(1f))
-        Text(text = "H:$high", style = typo.metricValue, maxLines = 1)
+    Row(modifier = MetricCardStyle.Inset.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = label,
+            style = MetricText.note.copy(color = PixelWeatherPalette.TextMuted),
+            maxLines = 1,
+            modifier = Modifier.weight(1f).snug(MetricText.note)
+        )
+        Text(text = "H:$high", style = MetricText.note, maxLines = 1, modifier = Modifier.snug(MetricText.note))
     }
 }

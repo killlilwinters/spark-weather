@@ -146,6 +146,8 @@ import com.sparkweather.core.shaders.PixelLiquidGlassCard
 import com.sparkweather.core.shaders.PixelLiquidGlassCircleButton
 import com.sparkweather.core.shaders.PixelLiquidGlassSegmentedPill
 import kotlinx.coroutines.coroutineScope
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
@@ -306,6 +308,12 @@ fun Phase1ShowcaseScreen(
     val navBarPad = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     val accessibility = accessibilityStyle(prefs, rememberAnimatorDurationScale())
+    // Offered after the list has opened a city, until the page is touched, as on the iPhone
+    var isBackShown by remember { mutableStateOf(false) }
+    LaunchedEffect(transitionState) {
+        snapshotFlow { transitionState.isShowingLocations }.drop(1).collect { isBackShown = !it }
+    }
+
     SideEffect { transitionState.reduceMotion = accessibility.reduceMotion }
     val hdrLight = rememberHdrLight(
         isEnabled = prefs.hdrEnabled,
@@ -410,13 +418,12 @@ fun Phase1ShowcaseScreen(
                         CompositionLocalProvider(LocalOverscrollFactory provides null) {
                             HorizontalPager(
                                 state = pagerState,
-                                modifier = Modifier.fillMaxSize()
+                                modifier = Modifier.fillMaxSize().onTouch { isBackShown = false }
                             ) { pageIdx ->
                                 val loc = savedLocations.getOrNull(pageIdx) ?: activeLocation
                                 val snap = snapshotsById[loc.id] ?: DefaultLocations.fallbackSnapshot(loc)
                                 val hourlyItems = demoOverride?.let { SampleWeatherData.hourlyFor(it) } ?: snap.hourly
                                 val dailyItems = demoOverride?.let { SampleWeatherData.dailyFor(it) } ?: snap.daily
-                                val note = statusNotes[loc.id] ?: if (snap.isLive) "Live" else "Cached"
                                 val pageScrollState = rememberScrollState()
                                 val pinLine = remember(pageScrollState) { CardPinLine { pageScrollState.value } }
 
@@ -458,7 +465,7 @@ fun Phase1ShowcaseScreen(
                                     selectedTab = forecastTab,
                                     onSelectTab = { forecastTab = it },
                                     onOpenDetail = { openDetail = DetailRequest(forecastTab.detailMetric) },
-                                    items = hourlyItems,
+                                    hours = hourlyItems,
                                     sunEvents = if (demoOverride == null) snap.sunEvents else emptyList(),
                                     timezoneId = snap.location.timezoneId,
                                     useFahrenheit = prefs.useFahrenheit,
@@ -499,7 +506,9 @@ fun Phase1ShowcaseScreen(
                                     metrics = snap.current,
                                     astronomy = snap.astronomy,
                                     airQuality = snap.airQuality,
-                                    useFahrenheit = prefs.useFahrenheit,
+                                    daily = snap.daily,
+                                    sunEvents = snap.sunEvents,
+                                    timezoneId = snap.location.timezoneId,
                                     windUnit = prefs.windUnit,
                                     units = prefs.unitFormat(),
                                     normals = detailStore.todaysNormals(snap.location),
@@ -507,9 +516,6 @@ fun Phase1ShowcaseScreen(
                                     onAveragesShown = { detailStore.requestClimate(snap.location) },
                                     averagesKey = snap.location to snap.fetchedAtEpochMs,
                                     todayHighC = snap.current.highC.toFloat().takeIf { snap.fetchedAtEpochMs > 0L },
-                                    zone = remember(snap.location.timezoneId) {
-                                        runCatching { ZoneId.of(snap.location.timezoneId) }.getOrDefault(ZoneId.systemDefault())
-                                    },
                                     isSouthernHemisphere = loc.latitude < 0.0,
                                     onOpenDetail = { openDetail = DetailRequest(it) }
                                 )
@@ -520,22 +526,14 @@ fun Phase1ShowcaseScreen(
                                 OpenInMapsRow(loc)
                                 Spacer(modifier = Modifier.height(20.dp))
 
-                                    Text(
-                                        text = if (demoOverride != null) {
-                                            "Demo Preview · ${demoOverride?.displayName}  ·  Tap Live in Lab"
-                                        } else if (isRefreshing) {
-                                            "Updating from Open-Meteo…"
-                                        } else {
-                                            "Open-Meteo · SunCalc · $note"
-                                        },
-                                        style = PixelTheme.typography.caption.copy(
-                                            color = if (accessibility.increaseContrast) {
-                                                PixelWeatherPalette.TextMuted
-                                            } else {
-                                                Color(0x99DDE7F2)
-                                            }
-                                        ),
-                                        textAlign = TextAlign.Center
+                                    DataCredits(
+                                        note = when {
+                                            demoOverride != null ->
+                                                "Demo Preview · ${demoOverride?.displayName}  ·  Tap Live in Lab"
+                                            isRefreshing -> "Updating from Open-Meteo…"
+                                            snap.isLive -> null
+                                            else -> statusNotes[loc.id] ?: "Cached"
+                                        }
                                     )
                                 }
                                 }
@@ -569,6 +567,16 @@ fun Phase1ShowcaseScreen(
                                     )
                                 )
                         )
+
+                        if (isBackShown) {
+                            BackToCitiesButton(
+                                onClick = { scope.launch { transitionState.closeToLocations(activeLocation.id) } },
+                                modifier = Modifier
+                                    .align(Alignment.TopStart)
+                                    .padding(start = BackButton.Side, top = statusBarPad + BackButton.Top)
+                                    .graphicsLayer { alpha = (1f - morphTProvider() * 2.5f).coerceIn(0f, 1f) }
+                            )
+                        }
 
                         // Three pieces of glass in a row; the middle one shows the pages, as on the iPhone
                         Box(
@@ -604,6 +612,7 @@ fun Phase1ShowcaseScreen(
                                     width = Dock.pagesWidth(savedLocations, safePage),
                                     onClick = {
                                         demoOverride = null
+                                        isBackShown = false
                                         scope.launch {
                                             if (accessibility.reduceMotion) {
                                                 pagerState.scrollToPage(0)

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -100,8 +101,10 @@ internal fun WindBentoCard(
             header = { BentoHeader(iconType = "wind", title = "WIND") },
             modifier = Modifier
                 .fillMaxSize()
-                .padding(CardPadding),
-            fillBody = true
+                // The title at the height of the cards beside it; the compass hangs from the lower edge
+                .padding(start = CardPadding, top = MetricCardStyle.Top, end = CardPadding, bottom = CardPadding),
+            fillBody = true,
+            headerPadding = MetricCardStyle.FoldedPadding
         ) {
             BoxWithConstraints(modifier = Modifier.fillMaxWidth().weight(1f)) {
                 val card = maxWidth + CardPadding * 2
@@ -153,10 +156,14 @@ internal fun WindBentoCard(
                 )
                 Text(
                     text = "Gusts: $gusts ${compassShort(from)}",
-                    style = typo.caption.copy(color = white),
+                    style = MetricText.note,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.align(Alignment.BottomStart)
+                    // Level with the last line of the cards beside it
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .offset(y = CardPadding - MetricCardStyle.Bottom)
+                        .snug(MetricText.note)
                 )
             }
         }
