@@ -1,5 +1,6 @@
 package com.sunsetweather.app.map
 
+import android.graphics.Paint
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -47,10 +48,12 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.zIndex
 import com.sunsetweather.core.designsystem.PixelTheme
+import com.sunsetweather.core.designsystem.PixelWeatherIcon
 import com.sunsetweather.core.model.AppPreferences
 import com.sunsetweather.core.model.MapRamps
 import com.sunsetweather.core.model.SavedLocation
@@ -77,6 +80,7 @@ internal fun WeatherMapSurface(
     locations: List<SavedLocation>,
     snapshots: Map<String, WeatherSnapshot>,
     prefs: AppPreferences,
+    morph: MapMorph,
     onSelect: (SavedLocation) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -84,7 +88,9 @@ internal fun WeatherMapSurface(
     val shader = remember { WeatherMapShader() }
     val streaks = remember { WindStreaks() }
     var streakFrame by remember { mutableLongStateOf(0L) }
-    val isWindShown by remember { derivedStateOf { state.layer == WeatherMapLayer.WIND && state.field?.layer == WeatherMapLayer.WIND } }
+    val isWindShown by remember { derivedStateOf {
+        state.layer == WeatherMapLayer.WIND && state.field?.layer == WeatherMapLayer.WIND && state.weatherStrength > 0.5f
+    } }
 
     // Streaks exist only by moving, so Reduce Motion leaves the colour field and the figures
     if (isWindShown && !LocalAccessibilityStyle.current.reduceMotion) {
@@ -114,7 +120,9 @@ internal fun WeatherMapSurface(
                     }
                 }
                 .drawBehind {
-                    drawGround(state.frame(), state.plate, state.field, state.layer, state.timeSec, shader)
+                    drawGround(
+                        state.frame(), state.plate, state.field, state.layer, state.timeSec, shader, state.weatherStrength
+                    )
                 }
         )
         if (isWindShown) {
@@ -131,11 +139,23 @@ internal fun WeatherMapSurface(
                     }
             )
         }
-        Spacer(Modifier.fillMaxSize().drawBehind { drawLabels(state.frame(), state.plate, statusBar.toPx()) })
+        // What the card and the full map both name stays put; the rest goes out before the rest comes in
+        Spacer(
+            Modifier.fillMaxSize().graphicsLayer {}.drawBehind {
+                val frame = state.frame()
+                val blend = state.labelBlend ?: return@drawBehind
+                val t = morph.labels.value
+                // The clock and status icons stay clear of names once the map lies under them
+                val reserved = statusBar.toPx() * morph.box.value
+                drawLabels(frame, blend.shared, reserved)
+                drawLabels(frame, blend.onlyCard, reserved, 1f - 2f * t)
+                drawLabels(frame, blend.onlyMap, reserved, 2f * t - 1f)
+            }
+        )
         for (location in locations) {
             key(location.id) {
                 val isSelected = state.selectedId == location.id
-                MapPin(state, location, snapshots[location.id], prefs, isSelected, onClick = { onSelect(location) })
+                MapPin(state, location, snapshots[location.id], prefs, isSelected, morph, onClick = { onSelect(location) })
             }
         }
     }
@@ -181,25 +201,28 @@ internal fun DrawScope.drawGround(
     field: MapField?,
     layer: WeatherMapLayer,
     timeSec: Double,
-    shader: WeatherMapShader
+    shader: WeatherMapShader,
+    strength: Float
 ) {
-    val slice = if (frame != null && field?.layer == layer) field.slice(timeSec, frame.plate) else null
+    val slice = if (frame != null) field.sliceToDraw(layer, timeSec, frame.plate, strength) else null
     with(shader) {
         drawMap(
             plate = plate?.bitmap,
             origin = Offset(frame?.originX ?: 0f, frame?.originY ?: 0f),
             cellPx = frame?.cellPx ?: 1f,
             field = slice,
-            palette = paletteOf(layer)
+            palette = paletteOf(layer, strength)
         )
     }
 }
 
 /** Labels never enter the top [reserved] px, where the clock and status icons are. */
-internal fun DrawScope.drawLabels(frame: MapFrame?, plate: MapPlate?, reserved: Float = 0f) {
-    if (frame == null || plate == null) return
+internal fun DrawScope.drawLabels(frame: MapFrame?, labels: List<PlacedLabel>, reserved: Float = 0f, alpha: Float = 1f) {
+    if (frame == null || alpha <= 0f) return
+    val paint = if (alpha >= 1f) null else Paint().apply { this.alpha = (alpha * 255f).roundToInt() }
+    val shown = alpha.coerceAtMost(1f)
     drawIntoCanvas { canvas ->
-        for (label in plate.labels) {
+        for (label in labels) {
             val x = floor(frame.x(label.x))
             val y = floor(frame.y(label.place.y))
             val bitmap = label.art.bitmap
@@ -209,11 +232,11 @@ internal fun DrawScope.drawLabels(frame: MapFrame?, plate: MapPlate?, reserved: 
             if (label.place.kind != PlaceKind.COUNTRY && label.place.kind != PlaceKind.STATE) {
                 val dot = label.art.dot.toFloat()
                 val corner = Offset(x - 1.5f * dot, y - 1.5f * dot)
-                drawRect(LabelOutline, corner - Offset(dot, dot), Size(5 * dot, 5 * dot))
-                drawRect(LabelInk, corner, Size(3 * dot, 3 * dot))
-                if (label.place.rank <= 10) drawRect(LabelOutline, corner + Offset(dot, dot), Size(dot, dot))
+                drawRect(LabelOutline, corner - Offset(dot, dot), Size(5 * dot, 5 * dot), shown)
+                drawRect(LabelInk, corner, Size(3 * dot, 3 * dot), shown)
+                if (label.place.rank <= 10) drawRect(LabelOutline, corner + Offset(dot, dot), Size(dot, dot), shown)
             }
-            canvas.nativeCanvas.drawBitmap(bitmap, left, top, null)
+            canvas.nativeCanvas.drawBitmap(bitmap, left, top, paint)
         }
     }
 }
@@ -228,16 +251,17 @@ private fun BoxScope.MapPin(
     snapshot: WeatherSnapshot?,
     prefs: AppPreferences,
     isSelected: Boolean,
+    morph: MapMorph,
     onClick: () -> Unit
 ) {
     val reading by remember(state, location, snapshot, prefs) {
         derivedStateOf {
-            readingFor(state.layer, state.places[location.id], snapshot, state.hourOffset, state.timeSec, prefs)
+            pinReadingFor(state.layer, state.places[location.id], snapshot, state.hourOffset, state.timeSec, prefs)
         }
     }
     val worldX = remember(location.longitude) { WebMercator.x(location.longitude) }
     val worldY = remember(location.latitude) { WebMercator.y(location.latitude) }
-    val bubble = if (isSelected) 70.dp else 42.dp
+    val bubble = if (isSelected) 60.dp else 42.dp
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -256,8 +280,8 @@ private fun BoxScope.MapPin(
                         // In its own render node, which moves without being recorded again
                         placeable.placeWithLayer(
                             x.roundToInt() - placeable.width / 2,
-                            (y - pinPoint((bubble + PIN_STEM).toPx(), state.cellPx)).roundToInt()
-                        )
+                            (y - pinPoint((bubble + pinStem(isSelected)).toPx(), state.cellPx)).roundToInt()
+                        ) { alpha = morph.pin.value }
                     }
                 }
             }
@@ -277,11 +301,11 @@ private fun BoxScope.MapPin(
     }
 }
 
-private val PIN_STEM = 14.dp
+private fun pinStem(isSelected: Boolean): Dp = if (isSelected) 20.dp else 14.dp
 /** Distance from the top of a pin to the spot it marks. */
 private fun pinPoint(height: Float, cellPx: Int): Float = (floor(height / cellPx) - 3f) * cellPx
 
-private val PinShadow = Shadow(color = LabelOutline, offset = Offset(0f, 3f), blurRadius = 3f)
+internal val PinShadow = Shadow(color = LabelOutline, offset = Offset(0f, 3f), blurRadius = 3f)
 
 /** Round bubble with a tail and a dot marking the exact spot, all on map cells. */
 @Composable
@@ -291,49 +315,49 @@ internal fun PinBubble(layer: WeatherMapLayer, reading: PlaceReading, isSelected
     Box(
         contentAlignment = Alignment.TopCenter,
         modifier = Modifier
-            .size(width = diameter, height = diameter + PIN_STEM)
-            .drawBehind { drawBubble(fill, isSelected, diameter.toPx(), cellPx.toFloat()) }
+            .size(width = diameter, height = diameter + pinStem(isSelected))
+            .drawBehind { drawBubble(fill, if (layer == WeatherMapLayer.PRECIPITATION) LabelOutline else LabelInk, isSelected, diameter.toPx(), cellPx.toFloat()) }
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+            // The pixel font keeps its full height whatever the line height says, so lines overlap instead
+            verticalArrangement = Arrangement.spacedBy(if (reading.icon == null) (-6).dp else 0.dp, Alignment.CenterVertically),
             modifier = Modifier.size(diameter)
         ) {
             val small = typography.caption.copy(
                 color = LabelInk.copy(alpha = 0.78f),
-                fontSize = typography.caption.fontSize * 0.82f,
-                lineHeight = typography.caption.lineHeight * 0.75f
+                fontSize = typography.caption.fontSize * 0.74f,
+                lineHeight = typography.caption.lineHeight * 0.6f
             )
             if (isSelected && reading.above.isNotEmpty()) Text(reading.above, style = small, maxLines = 1)
             Text(
                 text = reading.value,
                 style = (if (isSelected) typography.metricValueLarge else typography.metricValue).let {
-                    it.copy(color = LabelInk, lineHeight = it.lineHeight * 0.86f)
+                    it.copy(color = LabelInk, fontWeight = FontWeight.Bold, lineHeight = it.lineHeight * 0.8f)
                 },
                 maxLines = 1,
                 softWrap = false
             )
+            if (isSelected && reading.icon != null) PixelWeatherIcon(reading.icon, Modifier.size(24.dp))
             if (isSelected && reading.unit.isNotEmpty()) Text(reading.unit, style = small, maxLines = 1, softWrap = false)
         }
     }
 }
 
+/** The colour the map has for the value, held dark enough for white figures. */
 private fun bubbleColor(layer: WeatherMapLayer, number: Float): Color {
-    val neutral = Color(0xFF1C2B39)
-    if (number.isNaN() || (layer == WeatherMapLayer.PRECIPITATION && number < 0.05f)) return neutral
-    val steps = MapRamps.of(layer).steps(64)
-    val at = steps[(MapRamps.of(layer).position(number) * 63).roundToInt()]
-    // Kept dark enough for white figures
-    fun mix(c: Float, n: Float) = c * 0.62f + n * 0.38f * 0.6f
-    val c = Color(at)
-    return Color(mix(c.red, neutral.red), mix(c.green, neutral.green), mix(c.blue, neutral.blue))
+    if (layer == WeatherMapLayer.PRECIPITATION) return PlaceFill
+    if (number.isNaN()) return Color(0xFF1C2B39)
+    val c = Color(MapRamps.of(layer).steps(64)[(MapRamps.of(layer).position(number) * 63).roundToInt()])
+    val dim = minOf(1f, 0.44f / (0.30f * c.red + 0.59f * c.green + 0.11f * c.blue))
+    return Color(c.red * dim, c.green * dim, c.blue * dim)
 }
 
-private fun DrawScope.drawBubble(fill: Color, isSelected: Boolean, diameter: Float, cell: Float) {
+private fun DrawScope.drawBubble(fill: Color, ring: Color, isSelected: Boolean, diameter: Float, cell: Float) {
     val cells = (diameter / cell).roundToInt()
     val radius = cells / 2f
     val left = floor((size.width - cells * cell) / 2)
-    val ring = if (isSelected) LabelInk else LabelInk.copy(alpha = 0.72f)
+    val middle = left + radius * cell
 
     fun row(y: Int, r: Float): Int {
         val dy = y + 0.5f - radius
@@ -343,19 +367,46 @@ private fun DrawScope.drawBubble(fill: Color, isSelected: Boolean, diameter: Flo
         val half = row(y, radius)
         if (half > 0) drawRect(ring, Offset(left + (radius - half) * cell, y * cell), Size(2 * half * cell, cell))
     }
+    // The tail widens into the ring
+    val tail = if (isSelected) TAIL else SMALL_TAIL
+    tail.forEachIndexed { k, half ->
+        drawRect(ring, Offset(middle - half * cell, (cells + k - 1) * cell), Size(2 * half * cell, cell))
+    }
     val ringCells = if (isSelected) 2f else 1f
     for (y in 0 until cells) {
         val dy = abs(y + 0.5f - radius)
         val half = if (dy < radius - ringCells) row(y, radius - ringCells) else 0
         if (half > 0) drawRect(fill, Offset(left + (radius - half) * cell, y * cell), Size(2 * half * cell, cell))
     }
-    val middle = left + radius * cell
-    val tail = if (isSelected) 3 else 2
-    for (k in 0 until tail) {
-        val half = tail - k
-        drawRect(ring, Offset(middle - half * cell, (cells + k) * cell - cell), Size(2 * half * cell, cell))
-    }
+    // A round dot on the spot itself
     val dot = pinPoint(size.height, cell.toInt())
-    drawRect(LabelOutline, Offset(middle - 3 * cell, dot - 2 * cell), Size(6 * cell, 4 * cell))
-    drawRect(LabelInk, Offset(middle - 2 * cell, dot - 2 * cell), Size(4 * cell, 4 * cell))
+    val r = if (isSelected) 3 else 2
+    fun round(color: Color, r: Int) {
+        drawRect(color, Offset(middle - (r - 1) * cell, dot - r * cell), Size(2 * (r - 1) * cell, 2 * r * cell))
+        drawRect(color, Offset(middle - r * cell, dot - (r - 1) * cell), Size(2 * r * cell, 2 * (r - 1) * cell))
+    }
+    round(if (ring == LabelInk) LabelOutline.copy(alpha = 0.45f) else LabelInk.copy(alpha = 0.45f), r + 1)
+    round(ring, r)
+}
+
+/** Half widths of the tail's rows, in cells. */
+private val TAIL = intArrayOf(6, 4, 2, 1)
+private val SMALL_TAIL = intArrayOf(3, 2, 1)
+
+/** Colour of a disc that shows how warm it is now rather than a value of the layer. */
+private val PlaceFill = Color(0xFF5F7A93)
+
+/** The filled disc of [PlaceDot], on whole cells and with a dark rim. */
+internal fun DrawScope.drawPlaceDisc(cell: Float) {
+    val cells = (size.width / cell).roundToInt()
+    fun disc(color: Color, inset: Int) {
+        val radius = cells / 2f - inset
+        for (y in inset until cells - inset) {
+            val dy = y + 0.5f - cells / 2f
+            val half = sqrt((radius * radius - dy * dy).coerceAtLeast(0f)).roundToInt()
+            if (half > 0) drawRect(color, Offset((cells / 2f - half) * cell, y * cell), Size(2 * half * cell, cell))
+        }
+    }
+    disc(LabelOutline, 0)
+    disc(PlaceFill, 1)
 }

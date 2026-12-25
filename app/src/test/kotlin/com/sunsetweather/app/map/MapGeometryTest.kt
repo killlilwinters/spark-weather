@@ -74,4 +74,32 @@ class MapGeometryTest {
         assertEquals("ESE", compass(112.5f))
         assertEquals("NNW", compass(337f))
     }
+
+    @Test
+    fun theCardsPointsAreAmongThoseOfTheFullMap() {
+        // Or opening the map would download the middle again
+        val card = gridWindow(losAngeles, 876f, 876f, density)
+        val full = gridWindow(losAngeles, 1080f, 2160f, density)
+        assertEquals(full.level, card.level)
+        assertTrue(card.firstColumn >= full.firstColumn && card.firstRow >= full.firstRow)
+        assertTrue(card.firstColumn + card.columns <= full.firstColumn + full.columns)
+        assertTrue(card.firstRow + card.rows <= full.firstRow + full.rows)
+        assertTrue(full.columns * full.rows <= 330)
+    }
+
+    @Test
+    fun withoutSparePointsTheWindowStillHoldsTheScreen() {
+        val exact = gridWindow(losAngeles, 1080f, 2160f, density, spare = 0)
+        val wide = gridWindow(losAngeles, 1080f, 2160f, density)
+        assertEquals(wide.columns - 2, exact.columns)
+        assertTrue(exact.stillServes(exact, spare = 0))
+        assertTrue(wide.stillServes(exact, spare = 0))
+        assertFalse(exact.stillServes(exact.copy(firstColumn = exact.firstColumn + 1), spare = 0))
+    }
+
+    @Test
+    fun ditherHoldsEveryThresholdOnce() {
+        val all = (0 until 64).map { mapBayer(it % 8, it / 8) }.sorted()
+        all.forEachIndexed { i, value -> assertEquals(i / 64f, value, 1e-5f) }
+    }
 }

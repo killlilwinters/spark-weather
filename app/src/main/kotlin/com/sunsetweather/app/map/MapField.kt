@@ -5,7 +5,6 @@ import androidx.compose.ui.geometry.Offset
 import com.sunsetweather.core.model.GridVariable
 import com.sunsetweather.core.model.MapRamp
 import com.sunsetweather.core.model.MapRamps
-import com.sunsetweather.core.model.TimeSample
 import com.sunsetweather.core.model.WeatherGrid
 import com.sunsetweather.core.model.WeatherMapLayer
 import com.sunsetweather.core.model.bilinear
@@ -16,11 +15,15 @@ import com.sunsetweather.core.shaders.MapFieldSlice
 import com.sunsetweather.core.shaders.MapPalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 
 private const val REFINE = 4
 
-/** Two dithered steps between neighbouring legend stops. */
-private const val STEPS_PER_STOP = 2
+/** The colours a scale is drawn with, on the map and in the legend: a few dithered steps from stop to stop. */
+internal fun MapRamp.mapSteps(): IntArray = steps((values.size - 1) * stepsPerStop + 1)
+
+/** Two, or more where a scale has few stops far apart. */
+internal val MapRamp.stepsPerStop: Int get() = if (values.size < 6) 4 else 2
 
 internal val WeatherMapLayer.mainVariable: GridVariable
     get() = when (this) {
@@ -34,19 +37,56 @@ private val palettes = HashMap<WeatherMapLayer, MapPalette>()
 
 internal fun paletteOf(layer: WeatherMapLayer): MapPalette = synchronized(palettes) {
     palettes.getOrPut(layer) {
-        fun MapRamp.row() = steps((values.size - 1) * STEPS_PER_STOP + 1)
-        val main = MapRamps.of(layer).row()
-        val rows = if (layer == WeatherMapLayer.PRECIPITATION) main + MapRamps.snowMm.row() else main
+        val main = MapRamps.of(layer).mapSteps()
+        val rows = if (layer == WeatherMapLayer.PRECIPITATION) main + MapRamps.snowMm.mapSteps() else main
         MapPalette(Bitmap.createBitmap(rows, main.size, rows.size / main.size, Bitmap.Config.ARGB_8888))
     }
 }
 
-/** Every hour of one layer as small textures: ramp position, snow share, data present. */
+private val fadedPalettes = HashMap<Pair<WeatherMapLayer, Int>, MapPalette>()
+
+/** The palette with all its colours let through less, for weather that is only fading in. */
+internal fun paletteOf(layer: WeatherMapLayer, strength: Float): MapPalette {
+    val step = (strength * FADE_STEPS).roundToInt()
+    if (step >= FADE_STEPS) return paletteOf(layer)
+    val full = paletteOf(layer).bitmap
+    return synchronized(fadedPalettes) {
+        fadedPalettes.getOrPut(layer to step) {
+            val colors = IntArray(full.width * full.height)
+            full.getPixels(colors, 0, full.width, 0, 0, full.width, full.height)
+            for (i in colors.indices) {
+                val alpha = (colors[i] ushr 24) * step / FADE_STEPS
+                colors[i] = (alpha shl 24) or (colors[i] and 0xFFFFFF)
+            }
+            MapPalette(Bitmap.createBitmap(colors, full.width, full.height, Bitmap.Config.ARGB_8888))
+        }
+    }
+}
+
+private const val FADE_STEPS = 8
+
+/** A forecast that says nothing, to draw the ground alone. */
+private val NoWeather: MapFieldSlice by lazy {
+    val empty = Bitmap.createBitmap(intArrayOf(0xFF0000FF.toInt()), 1, 1, Bitmap.Config.ARGB_8888)
+    MapFieldSlice(empty, empty, 0f, Offset(0.5f, 0.5f), 0f)
+}
+
+/** What to give the shader. Null draws the hatching that means no data. */
+internal fun MapField?.sliceToDraw(layer: WeatherMapLayer, timeSec: Double, plate: PlateGeometry, strength: Float): MapFieldSlice? =
+    if (strength <= 0f) NoWeather else this?.takeIf { it.layer == layer }?.slice(timeSec, plate)
+
+/** Every step of one layer as small textures: ramp position, snow share, data present. */
 internal class MapField(val layer: WeatherMapLayer, val grid: WeatherGrid, private val hours: List<Bitmap>) {
-    val isComplete: Boolean = (0..25).none { grid.hasGaps(layer.mainVariable, it) }
+    /** Whether any of it falls as snow, which has colours of its own. */
+    val hasSnow: Boolean = layer == WeatherMapLayer.PRECIPITATION && (0 until grid.steps).any { step ->
+        val mm = grid.slice(GridVariable.PRECIPITATION_MM, step)
+        val share = grid.slice(GridVariable.SNOW_FRACTION, step)
+        mm != null && share != null && mm.indices.any { mm[it] >= 0.05f && share[it] > 0.05f }
+    }
+    val isComplete: Boolean = (0 until grid.steps).none { grid.hasGaps(layer.mainVariable, it) }
 
     fun slice(epochSec: Double, plate: PlateGeometry): MapFieldSlice? {
-        val time = TimeSample.at(grid.startHour, grid.hours, layer.sampleTime(epochSec)) ?: return null
+        val time = grid.timeAt(layer.sampleTime(epochSec, grid.stepSec)) ?: return null
         val texelsPerWorld = REFINE / grid.spacing
         val texelsPerCell = texelsPerWorld / plate.cellsPerWorld
         return MapFieldSlice(
@@ -63,7 +103,7 @@ internal class MapField(val layer: WeatherMapLayer, val grid: WeatherGrid, priva
 
     companion object {
         suspend fun build(layer: WeatherMapLayer, grid: WeatherGrid): MapField = withContext(Dispatchers.Default) {
-            MapField(layer, grid, List(grid.hours) { texture(layer, grid, it) })
+            MapField(layer, grid, List(grid.steps) { texture(layer, grid, it) })
         }
 
         private fun texture(layer: WeatherMapLayer, grid: WeatherGrid, hour: Int): Bitmap {
@@ -109,7 +149,7 @@ internal class WindMoment(private val grid: WeatherGrid) {
 
     fun moveTo(epochSec: Double): Boolean {
         if (epochSec == time) return true
-        val sample = TimeSample.at(grid.startHour, grid.hours, epochSec) ?: return false
+        val sample = grid.timeAt(epochSec) ?: return false
         if (sample.index != hour) {
             u0 = grid.slice(GridVariable.WIND_U, sample.index) ?: return false
             u1 = grid.slice(GridVariable.WIND_U, sample.next) ?: return false

@@ -82,7 +82,7 @@ half4 main(float2 fragCoord) {
 """
 
 /** What the basemap plate stores for a cell. Later entries are drawn over earlier ones. */
-enum class MapGround(internal val color: Long, internal val shade: Float, internal val lift: Float, internal val dither: Float) {
+enum class MapGround(val color: Long, val shade: Float, val lift: Float, val dither: Float) {
     LAND(0xFF17232F, 1f, 0f, 0f),
     WOOD(0xFF16272D, 0.96f, 0f, 0f),
     URBAN(0xFF1A2733, 1f, 0.01f, 0.05f),

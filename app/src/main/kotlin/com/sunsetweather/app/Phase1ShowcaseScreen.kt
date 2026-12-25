@@ -92,8 +92,11 @@ import com.sunsetweather.app.detail.unitFormat
 import com.sunsetweather.app.detail.AppSettingsSheet
 import com.sunsetweather.app.detail.UnitsSheet
 import com.sunsetweather.app.detail.visibleWhen
-import com.sunsetweather.app.map.WeatherMapCard
+import com.sunsetweather.app.map.MapOrigin
+import com.sunsetweather.app.map.PrecipitationMapCard
 import com.sunsetweather.app.map.WeatherMapHost
+import com.sunsetweather.app.map.fadesBehindMap
+import com.sunsetweather.app.map.rememberMapMorph
 import com.sunsetweather.app.widget.WidgetSync
 import com.sunsetweather.core.data.PreferencesRepository
 import com.sunsetweather.core.data.WeatherRepository
@@ -142,7 +145,6 @@ import com.sunsetweather.core.shaders.PinnedCardColumn
 import com.sunsetweather.core.shaders.PixelLiquidGlassCard
 import com.sunsetweather.core.shaders.PixelLiquidGlassCircleButton
 import com.sunsetweather.core.shaders.PixelLiquidGlassSegmentedPill
-import com.sunsetweather.core.shaders.cutUnderPinnedHeader
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -176,6 +178,8 @@ fun Phase1ShowcaseScreen(
     var showSettings by remember { mutableStateOf(false) }
     var openDetail by remember { mutableStateOf<DetailRequest?>(null) }
     var showMap by remember { mutableStateOf(false) }
+    val mapMorph = rememberMapMorph()
+    val dockMapOrigin = remember { MapOrigin(30.dp) }
     var detailCovering by remember { mutableStateOf(false) }
     val detailStore = remember(context) { DetailStore.get(context) }
     var mapLayer by remember { mutableStateOf<WeatherMapLayer?>(null) }
@@ -445,6 +449,11 @@ fun Phase1ShowcaseScreen(
                                     )
                                 )
 
+                                // All but the header makes way for the map
+                                Column(
+                                    modifier = Modifier.fadesBehindMap(mapMorph),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
                                 HourlyForecastCard(
                                     selectedTab = forecastTab,
                                     onSelectTab = { forecastTab = it },
@@ -471,16 +480,17 @@ fun Phase1ShowcaseScreen(
 
                                 Spacer(modifier = Modifier.height(CardGap))
 
-                                WeatherMapCard(
+                                PrecipitationMapCard(
                                     location = loc,
-                                    layer = WeatherMapLayer.PRECIPITATION,
+                                    locations = savedLocations,
                                     prefs = prefs,
                                     snapshot = snap,
-                                    onClick = {
+                                    morph = mapMorph,
+                                    onOpen = {
+                                        mapMorph.from(it)
                                         mapLayer = WeatherMapLayer.PRECIPITATION
                                         showMap = true
-                                    },
-                                    modifier = Modifier.fillMaxWidth().height(200.dp).cutUnderPinnedHeader(16.dp)
+                                    }
                                 )
 
                                 Spacer(modifier = Modifier.height(CardGap))
@@ -524,6 +534,7 @@ fun Phase1ShowcaseScreen(
                                         ),
                                         textAlign = TextAlign.Center
                                     )
+                                }
                                 }
                                 }
                             }
@@ -574,10 +585,11 @@ fun Phase1ShowcaseScreen(
                                 PixelLiquidGlassCircleButton(
                                     size = Dock.Height,
                                     onClick = {
+                                        mapMorph.from(dockMapOrigin)
                                         mapLayer = null
                                         showMap = true
                                     },
-                                    modifier = Modifier
+                                    modifier = dockMapOrigin.follow(Modifier)
                                         .align(Alignment.CenterStart)
                                         .semantics { contentDescription = "Weather map" }
                                 ) {
@@ -648,6 +660,7 @@ fun Phase1ShowcaseScreen(
                 prefs = prefs,
                 prefsRepository = prefsRepo,
                 onOpenWindMap = {
+                    mapMorph.from(it)
                     mapLayer = WeatherMapLayer.WIND
                     showMap = true
                 },
@@ -658,12 +671,14 @@ fun Phase1ShowcaseScreen(
             // Above the sheets: the wind sheet opens it too
             WeatherMapHost(
                 visible = showMap,
+                morph = mapMorph,
                 activeLocation = activeLocation,
                 locations = savedLocations,
                 snapshots = snapshotsById,
                 prefs = prefs,
                 initialLayer = mapLayer,
                 onDismiss = { showMap = false },
+                onReopen = { showMap = true },
                 onCoveringChange = { mapCovering = it }
             )
 

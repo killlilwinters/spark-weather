@@ -1,6 +1,7 @@
 package com.sunsetweather.app.detail
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import com.sunsetweather.app.map.MapOrigin
 import com.sunsetweather.core.model.WeatherMapLayer
 import com.sunsetweather.app.map.WeatherMapCard
 import android.text.format.DateFormat
@@ -59,7 +60,7 @@ internal fun MetricDetailSheet(
     store: DetailStore,
     prefs: AppPreferences,
     prefsRepository: PreferencesRepository,
-    onOpenWindMap: () -> Unit,
+    onOpenWindMap: (MapOrigin) -> Unit,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current

@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
+import com.sunsetweather.app.map.MapOrigin
 import com.sunsetweather.core.data.PreferencesRepository
 import com.sunsetweather.core.model.AppPreferences
 import com.sunsetweather.core.model.DetailMetric
@@ -31,7 +32,7 @@ internal fun WeatherDetailHost(
     store: DetailStore,
     prefs: AppPreferences,
     prefsRepository: PreferencesRepository,
-    onOpenWindMap: () -> Unit,
+    onOpenWindMap: (MapOrigin) -> Unit,
     onDismiss: () -> Unit,
     onCoveringChange: (Boolean) -> Unit = {}
 ) {

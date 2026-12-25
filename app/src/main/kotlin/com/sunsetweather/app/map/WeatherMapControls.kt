@@ -3,6 +3,17 @@ package com.sunsetweather.app.map
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.keyframes
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
+import com.sunsetweather.core.shaders.PixelLiquidGlassSegmentedPill
+import kotlin.math.abs
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -51,6 +62,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -76,8 +88,6 @@ import kotlin.math.floor
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
-
-internal const val TIMELINE_HOURS = 24f
 
 /** What every glass control over the map needs to refract it. */
 internal class MapGlass(
@@ -161,32 +171,52 @@ private fun ControlPanelScope.PanelCloseButton(label: String, onClose: () -> Uni
     }
 }
 
-/** Colour scale with units. Not glass: it must read the same over any weather. */
+private val RAIN_NAMES = listOf("Extreme" to 0.06f, "Heavy" to 0.36f, "Moderate" to 0.66f, "Light" to 0.95f)
+
+/** Colour scale. Not glass: it must read the same over any weather. */
 @Composable
-internal fun MapLegend(layer: WeatherMapLayer, prefs: AppPreferences, cellPx: Int, modifier: Modifier = Modifier) {
+internal fun MapLegend(
+    layer: WeatherMapLayer,
+    prefs: AppPreferences,
+    cellPx: Int,
+    showsSnow: Boolean,
+    modifier: Modifier = Modifier
+) {
     val typography = PixelTheme.typography
     val isPrecipitation = layer == WeatherMapLayer.PRECIPITATION
     val ramp = MapRamps.of(layer)
     // Dry has no colour of its own, so the precipitation scale starts with the first visible step
     val hidden = if (isPrecipitation) 1 else 0
-    val every = if (ramp.values.size > 8) 2 else 1
-    val labels = remember(layer, prefs.useFahrenheit, prefs.windUnit, prefs.precipUnit) {
-        val stops = ramp.values.drop(hidden)
-        stops.mapIndexedNotNull { i, value ->
-            if (i % every == 0) legendLabel(layer, value, prefs) to 1f - i.toFloat() / stops.lastIndex else null
+    val labels = remember(layer, prefs.useFahrenheit, prefs.windUnit) {
+        if (isPrecipitation) return@remember RAIN_NAMES
+        val every = if (ramp.values.size > 8) 2 else 1
+        ramp.values.mapIndexedNotNull { i, value ->
+            if (i % every == 0) legendLabel(layer, value, prefs) to 1f - i.toFloat() / ramp.values.lastIndex else null
         }
     }
-    val barHeight = 18.dp * (labels.size - 1)
+    val barHeight = when {
+        isPrecipitation -> 120.dp
+        labels.size <= 4 -> 36.dp * (labels.size - 1)
+        else -> 18.dp * (labels.size - 1)
+    }
     val legendFill = if (LocalAccessibilityStyle.current.reduceTransparency) Color(0xFF0E1924) else Color(0xD60E1924)
     Column(
         modifier = modifier
+            .width(IntrinsicSize.Max)
             .drawBehind { drawSteppedPanel(legendFill, 12.dp.toPx(), cellPx.toFloat()) }
             .padding(horizontal = 10.dp, vertical = 9.dp)
             .semantics(mergeDescendants = true) {}
     ) {
-        Text(legendTitle(layer, prefs), style = typography.caption.copy(color = PixelWeatherPalette.TextPrimary))
-        Spacer(Modifier.height(7.dp))
-        if (isPrecipitation) {
+        Text(
+            legendTitle(layer, prefs),
+            style = typography.caption.copy(color = PixelWeatherPalette.TextPrimary),
+            maxLines = 1,
+            softWrap = false
+        )
+        Spacer(
+            Modifier.padding(vertical = 7.dp).fillMaxWidth().height(1.dp).background(PixelWeatherPalette.Divider)
+        )
+        if (showsSnow && isPrecipitation) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 PixelTinyIcon(type = "drop_blue", modifier = Modifier.size(14.dp).semantics { contentDescription = "Rain" })
                 PixelTinyIcon(type = "snow", modifier = Modifier.size(14.dp).semantics { contentDescription = "Snow" })
@@ -194,31 +224,43 @@ internal fun MapLegend(layer: WeatherMapLayer, prefs: AppPreferences, cellPx: In
             Spacer(Modifier.height(4.dp))
         }
         Row(Modifier.padding(vertical = 5.dp)) {
-            LegendBar(ramp, hidden, barHeight, cellPx, Modifier.width(if (isPrecipitation) 14.dp else 8.dp))
-            if (isPrecipitation) {
+            LegendBar(ramp, hidden, barHeight, cellPx, Modifier.width(if (showsSnow && isPrecipitation) 14.dp else 8.dp))
+            if (showsSnow && isPrecipitation) {
                 Spacer(Modifier.width(4.dp))
                 LegendBar(MapRamps.snowMm, hidden, barHeight, cellPx, Modifier.width(14.dp))
             }
             Spacer(Modifier.width(8.dp))
             Layout(
-                content = { labels.forEach { Text(it.first, style = typography.caption.copy(color = PixelWeatherPalette.TextMuted)) } },
-                modifier = Modifier.height(barHeight)
-            ) { measurables, constraints ->
-                // Each figure sits level with its own colour
-                val placeables = measurables.map { it.measure(Constraints()) }
-                layout(placeables.maxOfOrNull { it.width } ?: 0, constraints.maxHeight) {
-                    placeables.forEachIndexed { i, it ->
-                        it.place(0, (labels[i].second * constraints.maxHeight).roundToInt() - it.height / 2)
+                content = {
+                    labels.forEach {
+                        Text(it.first, style = typography.caption.copy(color = PixelWeatherPalette.TextMuted), maxLines = 1)
                     }
-                }
-            }
+                },
+                measurePolicy = remember(labels) { ScaleLabels(labels.map { it.second }) },
+                modifier = Modifier.height(barHeight)
+            )
         }
     }
 }
 
+/** Each name sits level with its own colour. */
+private class ScaleLabels(private val fractions: List<Float>) : MeasurePolicy {
+    override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
+        val placeables = measurables.map { it.measure(Constraints()) }
+        return layout(placeables.maxOfOrNull { it.width } ?: 0, constraints.maxHeight) {
+            placeables.forEachIndexed { i, it ->
+                it.place(0, (fractions[i] * constraints.maxHeight).roundToInt() - it.height / 2)
+            }
+        }
+    }
+
+    override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int =
+        measurables.maxOfOrNull { it.maxIntrinsicWidth(Constraints.Infinity) } ?: 0
+}
+
 @Composable
 private fun LegendBar(ramp: MapRamp, hiddenStops: Int, height: Dp, cellPx: Int, modifier: Modifier) {
-    val steps = remember(ramp) { ramp.steps((ramp.values.size - 1) * 2 + 1).drop(hiddenStops * 2) }
+    val steps = remember(ramp) { ramp.mapSteps().drop(hiddenStops * ramp.stepsPerStop) }
     Box(
         modifier
             .height(height)
@@ -256,7 +298,36 @@ internal fun DrawScope.drawSteppedPanel(color: Color, radius: Float, cell: Float
     }
 }
 
-/** OpenFreeMap leaves attribution to the app, so it is always on screen and leads to the sources. */
+/** Under the legend at all times: leads to everyone whose data the map shows. */
+@Composable
+internal fun MapDataLink(cellPx: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val plate = if (LocalAccessibilityStyle.current.reduceTransparency) Color(0xFF0E1924) else Color(0x9E0E1924)
+    Text(
+        text = "Map Data",
+        style = PixelTheme.typography.caption.copy(
+            color = Color(0xC8DDE7F2),
+            fontSize = PixelTheme.typography.caption.fontSize * 0.9f,
+            textDecoration = TextDecoration.Underline,
+            shadow = Shadow(Color(0xFF0A121B), Offset(0f, 2f), 3f)
+        ),
+        maxLines = 1,
+        modifier = modifier
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClickLabel = "Show data sources",
+                onClick = onClick
+            )
+            .padding(top = 5.dp, bottom = 5.dp)
+            .drawBehind { drawSteppedPanel(plate, 6.dp.toPx(), cellPx.toFloat()) }
+            .padding(horizontal = 8.dp, vertical = 2.dp)
+    )
+}
+
+/**
+ * The credit the map's licences ask for, in full. The OpenStreetMap guidelines let it go after five
+ * seconds as long as [MapDataLink] stays.
+ */
 @Composable
 internal fun MapAttribution(cellPx: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val plate = if (LocalAccessibilityStyle.current.reduceTransparency) Color(0xFF0E1924) else Color(0x9E0E1924)
@@ -311,21 +382,27 @@ internal fun LayerMenu(selected: WeatherMapLayer, onSelect: (WeatherMapLayer) ->
     }
 }
 
-/** Play button, date and scrubber. The scrubber covers now to 24 hours ahead. */
+/**
+ * Play button, date, the choice of span where [hasSpans], and the bar. Without that choice its
+ * place tells the time that is shown.
+ */
 @Composable
 internal fun ControlPanelScope.MapTimeline(
     state: WeatherMapState,
     zone: ZoneId,
     isPlaying: Boolean,
+    hasSpans: Boolean,
     onPlayingChange: (Boolean) -> Unit,
+    onSpanChange: (MapSpan) -> Unit,
+    onScrub: (Float) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val typography = PixelTheme.typography
     val moment by remember(state, zone) {
-        derivedStateOf { if (state.hourOffset < 0.01f) "Now" else scrubLabel(localTime(state.timeSec, zone)) }
+        derivedStateOf { if (abs(state.hourOffset) < 0.01f) "Now" else scrubLabel(localTime(state.timeSec, zone)) }
     }
     val date by remember(state, zone) { derivedStateOf { dateLabel(localTime(state.timeSec, zone)) } }
-    Column(modifier.padding(start = 14.dp, end = 16.dp, top = 12.dp, bottom = 10.dp)) {
+    Column(modifier.padding(start = 12.dp, end = 16.dp, top = 12.dp, bottom = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             ControlPanelButton(
                 onClick = { onPlayingChange(!isPlaying) },
@@ -339,13 +416,28 @@ internal fun ControlPanelScope.MapTimeline(
                 Text(state.layer.timelineTitle(), style = typography.body.copy(color = PixelWeatherPalette.TextPrimary), maxLines = 1)
                 TimelineSubtitle(state.status, state.isBasemapMissing, date, zone)
             }
-            Text(moment, style = typography.sectionLabel.copy(color = PixelWeatherPalette.TextPrimary), maxLines = 1)
+            Spacer(Modifier.width(8.dp))
+            if (hasSpans) {
+                PixelLiquidGlassSegmentedPill(
+                    selectedIndex = state.span.ordinal,
+                    onSelect = { onSpanChange(MapSpan.entries[it]) },
+                    itemCount = MapSpan.entries.size,
+                    height = 32.dp,
+                    modifier = Modifier.width(100.dp),
+                    itemLabel = { if (it == 0) "Next hour" else "Next 12 hours" }
+                ) { index, isSelected ->
+                    Text(
+                        MapSpan.entries[index].title,
+                        style = typography.caption.copy(color = if (isSelected) Color.White else PixelWeatherPalette.TextMuted),
+                        maxLines = 1
+                    )
+                }
+            } else {
+                Text(moment, style = typography.sectionLabel.copy(color = PixelWeatherPalette.TextPrimary), maxLines = 1)
+            }
         }
         Spacer(Modifier.height(8.dp))
-        Scrubber(state, zone, moment, onScrub = {
-            onPlayingChange(false)
-            state.hourOffset = it
-        })
+        TimelineBar(state, zone, moment, onScrub)
     }
 }
 
@@ -368,7 +460,7 @@ private fun TimelineSubtitle(status: MapDataStatus, isBasemapMissing: Boolean, d
             (if (status.savedAtMs > 0) "Offline · saved ${clockLabel(status.savedAtMs, zone)}" else "Offline · no saved forecast") to true
         is MapDataStatus.RateLimited -> {
             val seconds = ((status.retryAtMs - now) / 1000).coerceAtLeast(0)
-            "Data limit · retry in ${if (seconds < 120) "$seconds s" else "${seconds / 60} min"}" to true
+            "Data limit · ${if (seconds < 120) "$seconds s" else "${seconds / 60} min"} left" to true
         }
         MapDataStatus.Failed -> "Forecast unavailable" to true
     }
@@ -381,80 +473,91 @@ private fun TimelineSubtitle(status: MapDataStatus, isBasemapMissing: Boolean, d
 }
 
 @Composable
-private fun Scrubber(state: WeatherMapState, zone: ZoneId, label: String, onScrub: (Float) -> Unit) {
+private fun TimelineBar(state: WeatherMapState, zone: ZoneId, label: String, onScrub: (Float) -> Unit) {
     val typography = PixelTheme.typography
-    // First whole hour after now, then every fourth, each at its true place on the track
-    val ticks = remember(zone, floor(state.nowSec / 60).toLong()) {
-        val now = localTime(state.nowSec, zone)
-        val toNextHour = 1f - (now.minute * 60 + now.second) / 3600f
-        (0..23).map { toNextHour + it }.filter { it <= TIMELINE_HOURS }.map { it to localTime(state.nowSec + it * 3600.0 + 1, zone) }
-    }
+    val span = state.span
+    val ticks = remember(zone, span, floor(state.nowSec / 60).toLong()) { timelineTicks(state.nowSec, zone, span) }
+    val currentScrub by rememberUpdatedState(onScrub)
+    val hours = -span.pastHours..span.aheadHours
     Column(
         Modifier
             .fillMaxWidth()
             .semantics {
                 contentDescription = "Forecast time"
                 stateDescription = label
-                progressBarRangeInfo = ProgressBarRangeInfo(state.hourOffset, 0f..TIMELINE_HOURS, 23)
+                progressBarRangeInfo = ProgressBarRangeInfo(state.hourOffset, hours, ticks.size)
                 setProgress {
-                    onScrub(it.coerceIn(0f, TIMELINE_HOURS))
+                    onScrub(it.coerceIn(hours))
                     true
                 }
             }
-            .pointerInput(Unit) {
+            .pointerInput(span) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     down.consume()
-                    fun at(x: Float) = (x / size.width).coerceIn(0f, 1f) * TIMELINE_HOURS
-                    onScrub(at(down.position.x))
+                    currentScrub(span.hourAt(down.position.x / size.width))
                     while (true) {
                         val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
                         if (!change.pressed) break
                         change.consume()
-                        onScrub(at(change.position.x))
+                        currentScrub(span.hourAt(change.position.x / size.width))
                     }
                 }
             }
     ) {
-        Box(
+        Spacer(
             Modifier
                 .fillMaxWidth()
-                .height(22.dp)
+                .height(20.dp)
+                // Own render node: it moves on with every frame of the playback
+                .graphicsLayer {}
                 .drawBehind {
                     val cell = state.cellPx.toFloat()
-                    val top = floor(size.height / 2 / cell) * cell
-                    val bar = 3 * cell
                     fun snap(x: Float) = (x / cell).roundToInt() * cell
-                    drawRect(Color(0x52FFFFFF), Offset(0f, top - cell), Size(snap(size.width), bar))
-                    ticks.forEach { (hour, _) ->
-                        drawRect(Color(0x66FFFFFF), Offset(snap(size.width * hour / TIMELINE_HOURS), top + 3 * cell), Size(cell, cell))
+                    val bar = snap(6.dp.toPx())
+                    val top = snap((size.height - bar) / 2)
+                    val end = snap(size.width)
+                    val shown = snap(size.width * span.fraction(state.hourOffset))
+                    // Its ends step in by one cell, like every other round shape on the map
+                    fun fill(color: Color, from: Float, to: Float) {
+                        val left = maxOf(from, cell)
+                        val right = minOf(to, end - cell)
+                        if (right > left) drawRect(color, Offset(left, top), Size(right - left, bar))
+                        if (from <= 0f && to > 0f) drawRect(color, Offset(0f, top + cell), Size(cell, bar - 2 * cell))
+                        if (to >= end) drawRect(color, Offset(end - cell, top + cell), Size(cell, bar - 2 * cell))
                     }
-                    val x = snap((size.width - 3 * cell) * state.hourOffset / TIMELINE_HOURS)
-                    drawRect(Color(0xFFF6FAFF), Offset(0f, top - cell), Size(x, bar))
-                    drawRect(Color(0xFFF6FAFF), Offset(x, top - 3 * cell), Size(3 * cell, 7 * cell))
+                    fill(Color(0x52FFFFFF), shown, end)
+                    fill(Color(0xFFF6FAFF), 0f, shown)
+                    ticks.forEach { tick ->
+                        val x = snap(size.width * span.fraction(tick.offset))
+                        if (x > 2 * cell && x < end - 2 * cell) {
+                            drawRect(if (x < shown) Color(0x59203040) else Color(0x73FFFFFF), Offset(x, top), Size(cell, bar))
+                        }
+                    }
                 }
         )
         Box(Modifier.fillMaxWidth().height(16.dp)) {
-            Text("Now", style = typography.caption.copy(color = PixelWeatherPalette.TextPrimary))
-            ticks.filterIndexed { i, _ -> i % 4 == 3 }.forEach { (hour, time) ->
-                if (hour < TIMELINE_HOURS - 0.6f) TickLabel(hourLabel(time), hour / TIMELINE_HOURS)
+            TickLabel("Now", span.fraction(0f), PixelWeatherPalette.TextPrimary)
+            ticks.forEach { tick ->
+                if (tick.label != null) TickLabel(tick.label, span.fraction(tick.offset), typography.caption.color)
             }
         }
     }
 }
 
-/** Hour label centred on its place along the track. */
+/** Name that begins at its place along the bar. Left out where the bar ends too soon for it. */
 @Composable
-private fun TickLabel(text: String, fraction: Float) {
+private fun TickLabel(text: String, fraction: Float, color: Color) {
     Text(
         text,
-        style = PixelTheme.typography.caption,
+        style = PixelTheme.typography.caption.copy(color = color),
         maxLines = 1,
         softWrap = false,
         modifier = Modifier.layout { measurable, constraints ->
             val placeable = measurable.measure(Constraints())
             layout(constraints.maxWidth, placeable.height) {
-                placeable.place((constraints.maxWidth * fraction).roundToInt() - placeable.width / 2, 0)
+                val x = (constraints.maxWidth * fraction).roundToInt()
+                if (x + placeable.width <= constraints.maxWidth + 2.dp.roundToPx()) placeable.place(x, 0)
             }
         }
     )
@@ -537,7 +640,7 @@ internal fun ControlPanelScope.MapSourcesSheet(onClose: () -> Unit, modifier: Mo
             PanelCloseButton("Close map data", onClose)
         }
         Text(
-            "Weather layers are an hourly model forecast, not radar. Colours between forecast points are interpolated. " +
+            "Weather layers are a model forecast, not radar: hourly, or every 15 minutes where 1h is offered. Colours between forecast points are interpolated. " +
                 "Hatched areas have no data.",
             style = typography.caption
         )
