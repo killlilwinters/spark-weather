@@ -297,7 +297,8 @@ internal fun DrawScope.drawSteppedPanel(color: Color, radius: Float, cell: Float
 
 /** Under the legend at all times: leads to everyone whose data the map shows. */
 @Composable
-internal fun MapDataLink(onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun MapDataLink(cellPx: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val plate = if (LocalAccessibilityStyle.current.reduceTransparency) Color(0xFF0E1924) else Color(0x9E0E1924)
     Text(
         text = "Map Data",
         style = PixelTheme.typography.caption.copy(
@@ -314,7 +315,9 @@ internal fun MapDataLink(onClick: () -> Unit, modifier: Modifier = Modifier) {
                 onClickLabel = "Show data sources",
                 onClick = onClick
             )
-            .padding(horizontal = 8.dp, vertical = 6.dp)
+            .padding(top = 5.dp, bottom = 5.dp)
+            .drawBehind { drawSteppedPanel(plate, 6.dp.toPx(), cellPx.toFloat()) }
+            .padding(horizontal = 8.dp, vertical = 2.dp)
     )
 }
 
@@ -454,7 +457,7 @@ private fun TimelineSubtitle(status: MapDataStatus, isBasemapMissing: Boolean, d
             (if (status.savedAtMs > 0) "Offline · saved ${clockLabel(status.savedAtMs, zone)}" else "Offline · no saved forecast") to true
         is MapDataStatus.RateLimited -> {
             val seconds = ((status.retryAtMs - now) / 1000).coerceAtLeast(0)
-            "Data limit · retry in ${if (seconds < 120) "$seconds s" else "${seconds / 60} min"}" to true
+            "Data limit · ${if (seconds < 120) "$seconds s" else "${seconds / 60} min"} left" to true
         }
         MapDataStatus.Failed -> "Forecast unavailable" to true
     }

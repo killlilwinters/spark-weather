@@ -282,7 +282,7 @@ private fun WeatherMapScreen(
             Box(buttonsFade) { GlassButton(glass, "close", "Close map", onDismiss) }
             Spacer(Modifier.height(12.dp))
             MapLegend(state.layer, prefs, cellPx, showsSnow = state.field?.hasSnow == true, modifier = panelsFade)
-            MapDataLink(onClick = { panel = MapPanel.SOURCES }, modifier = panelsFade)
+            MapDataLink(cellPx, onClick = { panel = MapPanel.SOURCES }, modifier = panelsFade)
         }
 
         Column(buttonsFade.align(Alignment.TopEnd).padding(end = 14.dp, top = statusBar + 8.dp)) {

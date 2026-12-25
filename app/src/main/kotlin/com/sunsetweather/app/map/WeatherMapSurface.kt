@@ -320,7 +320,8 @@ internal fun PinBubble(layer: WeatherMapLayer, reading: PlaceReading, isSelected
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+            // The pixel font keeps its full height whatever the line height says, so lines overlap instead
+            verticalArrangement = Arrangement.spacedBy(if (reading.icon == null) (-6).dp else 0.dp, Alignment.CenterVertically),
             modifier = Modifier.size(diameter)
         ) {
             val small = typography.caption.copy(
