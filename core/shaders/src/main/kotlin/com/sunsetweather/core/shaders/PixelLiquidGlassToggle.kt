@@ -110,7 +110,7 @@ fun PixelLiquidGlassToggle(
         animationSpec = tween(durationMillis = if (isPressed) 70 else 220),
         label = "toggleGlow"
     )
-    val glowShader = remember { RuntimeShader(TOGGLE_GLOW_AGSL) }
+    val glowShader = remember { hdrAwareShader(TOGGLE_GLOW_AGSL) }
     val glowBrush = remember(glowShader) { ShaderBrush(glowShader) }
 
     // A whole number of cells, so the overhang does not move the pixel grid

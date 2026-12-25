@@ -414,7 +414,7 @@ half4 main(float2 fragCoord) {
 }
 """
 
-internal fun createCardGlassOverlayShader(): RuntimeShader = RuntimeShader(CARD_GLASS_OVERLAY_AGSL)
+internal fun createCardGlassOverlayShader(): RuntimeShader = hdrAwareShader(CARD_GLASS_OVERLAY_AGSL)
 internal fun createPixelTextQuantizeShader(): RuntimeShader = RuntimeShader(PIXEL_TEXT_QUANTIZE_AGSL)
-internal fun createPixelLiquidGlassShader(): RuntimeShader = RuntimeShader(PIXEL_LIQUID_GLASS_AGSL)
-internal fun createPixelSegmentedLensShader(): RuntimeShader = RuntimeShader(PIXEL_SEGMENTED_LENS_AGSL)
+internal fun createPixelLiquidGlassShader(): RuntimeShader = hdrAwareShader(PIXEL_LIQUID_GLASS_AGSL)
+internal fun createPixelSegmentedLensShader(): RuntimeShader = hdrAwareShader(PIXEL_SEGMENTED_LENS_AGSL)

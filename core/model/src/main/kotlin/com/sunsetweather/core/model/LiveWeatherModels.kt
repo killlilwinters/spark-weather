@@ -152,7 +152,9 @@ data class AppPreferences(
     val selectedLocationId: String = DefaultLocations.MY_LOCATION_ID,
     val reduceTransparency: Boolean = false,
     val reduceMotion: Boolean = false,
-    val increaseContrast: Boolean = false
+    val increaseContrast: Boolean = false,
+    /** Light brighter than white, on displays that can show it. */
+    val hdrEnabled: Boolean = true
 )
 
 object DefaultLocations {

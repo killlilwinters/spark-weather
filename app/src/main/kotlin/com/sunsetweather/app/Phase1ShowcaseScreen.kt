@@ -130,6 +130,7 @@ import com.sunsetweather.core.shaders.CardPinLine
 import com.sunsetweather.core.shaders.HoistedBackdropHost
 import com.sunsetweather.core.shaders.LocalAccessibilityStyle
 import com.sunsetweather.core.shaders.LocalCardPinLine
+import com.sunsetweather.core.shaders.LocalHdrLight
 import com.sunsetweather.core.shaders.PinnedCardColumn
 import com.sunsetweather.core.shaders.PixelLiquidGlassCard
 import com.sunsetweather.core.shaders.PixelLiquidGlassCircleButton
@@ -295,9 +296,14 @@ fun Phase1ShowcaseScreen(
 
     val accessibility = accessibilityStyle(prefs, rememberAnimatorDurationScale())
     SideEffect { transitionState.reduceMotion = accessibility.reduceMotion }
+    val hdrLight = rememberHdrLight(
+        isEnabled = prefs.hdrEnabled,
+        scene = scene,
+        isCovered = detailCovering || mapCovering || !transitionState.showDetailLayer
+    )
 
     PixelWeatherTheme(typographyMode = prefs.typographyMode, increaseContrast = accessibility.increaseContrast) {
-        CompositionLocalProvider(LocalAccessibilityStyle provides accessibility) {
+        CompositionLocalProvider(LocalAccessibilityStyle provides accessibility, LocalHdrLight provides hdrLight) {
         Box(modifier = Modifier.fillMaxSize()) {
             WeatherMorphHost(
                 // Not drawn at all behind an open sheet or map, so the sky and rain cost no GPU time

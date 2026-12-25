@@ -18,6 +18,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,16 +52,17 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
-import com.sunsetweather.core.model.DefaultLocations
 import com.sunsetweather.core.data.SearchResults
+import com.sunsetweather.core.model.DefaultLocations
 import com.sunsetweather.core.model.GeocodingResult
 import com.sunsetweather.core.model.SavedLocation
 import com.sunsetweather.core.model.WeatherSnapshot
-import kotlinx.coroutines.flow.Flow
+import com.sunsetweather.core.shaders.LocalHdrLight
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.PI
@@ -344,7 +346,8 @@ internal fun WeatherMorphHost(
     val density = LocalDensity.current
     val listState = rememberLazyListState()
     val epochMinute = rememberEpochMinute()
-    val detailLayer = rememberGraphicsLayer()
+    // Carries the sky's light while it flies
+    val detailLayer = key(LocalHdrLight.current.layerEpoch) { rememberGraphicsLayer() }
     val cardLayer = rememberGraphicsLayer()
     val geometry = remember { FlightGeometry() }
     val currentActiveId = rememberUpdatedState(activeLocation.id)

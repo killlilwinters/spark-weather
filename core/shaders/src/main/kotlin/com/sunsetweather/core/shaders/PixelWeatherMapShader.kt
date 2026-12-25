@@ -114,7 +114,7 @@ class MapPalette(val bitmap: Bitmap) {
 }
 
 class WeatherMapShader {
-    private val shader = RuntimeShader(WEATHER_MAP_AGSL)
+    private val shader = hdrAwareShader(WEATHER_MAP_AGSL)
     private val brush = ShaderBrush(shader)
     private val bound = HashMap<String, Bitmap>()
     private val empty = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)

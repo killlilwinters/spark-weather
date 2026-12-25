@@ -35,6 +35,7 @@ class PreferencesRepository(private val context: Context) {
     private val keyReduceTransparency = booleanPreferencesKey("reduce_transparency")
     private val keyReduceMotion = booleanPreferencesKey("reduce_motion")
     private val keyIncreaseContrast = booleanPreferencesKey("increase_contrast")
+    private val keyHdrEnabled = booleanPreferencesKey("hdr_enabled")
 
     val preferences: Flow<AppPreferences> = context.applicationContext.weatherPrefsStore.data.map { p ->
         val typo = p[keyTypography]
@@ -56,7 +57,8 @@ class PreferencesRepository(private val context: Context) {
             selectedLocationId = p[keySelectedLoc] ?: DefaultLocations.MY_LOCATION_ID,
             reduceTransparency = p[keyReduceTransparency] ?: false,
             reduceMotion = p[keyReduceMotion] ?: false,
-            increaseContrast = p[keyIncreaseContrast] ?: false
+            increaseContrast = p[keyIncreaseContrast] ?: false,
+            hdrEnabled = p[keyHdrEnabled] ?: true
         )
     }
 
@@ -102,6 +104,10 @@ class PreferencesRepository(private val context: Context) {
 
     suspend fun setIncreaseContrast(enabled: Boolean) {
         context.applicationContext.weatherPrefsStore.edit { it[keyIncreaseContrast] = enabled }
+    }
+
+    suspend fun setHdrEnabled(enabled: Boolean) {
+        context.applicationContext.weatherPrefsStore.edit { it[keyHdrEnabled] = enabled }
     }
 
     suspend fun setSelectedLocationId(id: String) {

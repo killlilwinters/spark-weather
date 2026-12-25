@@ -45,6 +45,15 @@ uniform float3 uFlareA;       // cell x, cell y, light
 uniform float3 uFlareB;
 uniform float4 uFallingStar;  // head cell x, y, unit direction x, y
 uniform float2 uFallingTail;  // tail length in cells, light
+uniform float4 uEmission;     // how far above white, linear: sun or moon, stars, flares, lightning
+
+// Turns up light without changing its hue. 1 leaves the colour exactly as it is
+float3 emit(float3 c, float gain) {
+    if (gain <= 1.0001) return c;
+    float3 l = mix(c / 12.92, pow((max(c, float3(0.04045)) + 0.055) / 1.055, float3(2.4)), step(float3(0.04045), c));
+    l *= gain;
+    return mix(12.92 * l, 1.055 * pow(max(l, float3(0.0031308)), float3(1.0 / 2.4)) - 0.055, step(float3(0.0031308), l));
+}
 
 float hash21(float2 p) {
     p = fract(p * float2(123.34, 456.21));
@@ -310,10 +319,13 @@ half4 main(float2 fragCoord) {
 
     // 4. Crisp 6-stop curated palette with 8x8 ordered Bayer dithering!
     float3 col = applyWeatherPalette(skyLum, cell, 0.0);
+    col = emit(col, 1.0 + (uEmission.w - 1.0) * 0.30 * skyFlash);
 
     // 5. Crisp sun, or moon disc with real phase and near-side maria (hidden on heavy overcast storm/snow)
     float showDisc = (1.0 - step(0.62, uCloudCover)) * (1.0 - step(0.12, uPrecip)) * (1.0 - step(0.35, stormFactor)) * (1.0 - step(0.6, uIsSnow));
     if (showDisc > 0.5) {
+        // Air and cloud right beside the disc scatter some of its light
+        col = emit(col, 1.0 + (uEmission.x - 1.0) * 0.35 * discLight * exp(-max(distCel - 0.05, 0.0) * 13.0));
         float discMask = discLight * smoothstep(0.056, 0.048, distCel);
         if (discMask > 0.01) {
             float discLum = 0.98;
@@ -335,6 +347,8 @@ half4 main(float2 fragCoord) {
             }
             float3 discCol = applyWeatherPalette(discLum, cell, lit * step(0.001, clear));
             col = mix(col, discCol, discMask * (1.0 - dens * 0.25));
+            // Haze in front dims it, and the unlit side stays dark
+            col = emit(col, mix(1.0, uEmission.x, discMask * lit * (1.0 - dens)));
         }
     }
 
@@ -357,18 +371,20 @@ half4 main(float2 fragCoord) {
             float3 starCol = mix(float3(0.86, 0.94, 1.0), float3(1.0, 0.96, 0.86), step(0.65, tint));
             starCol = mix(starCol, float3(0.72, 0.82, 1.0), step(tint, 0.18));
             starCol = mix(starCol, float3(1.0, 0.86, 0.72), step(0.93, tint));
-            col = mix(col, starCol, clamp(starAlpha * tw * starVis * starHigh, 0.0, 0.96));
+            float seen = clamp(starAlpha * tw * starVis * starHigh, 0.0, 0.96);
+            col = emit(mix(col, starCol, seen), mix(1.0, uEmission.y, smoothstep(0.0, 0.35, seen)));
         }
         if (uFlareA.z + uFlareB.z + uFallingTail.y > 0.0) {
             float flare = max(starFlare(cell, uFlareA), starFlare(cell, uFlareB)) * starHigh;
-            float shine = max(flare, fallingStar(cell)) * starVis * clear;
-            if (shine > 0.01) col = mix(col, float3(0.94, 0.97, 1.0), clamp(shine, 0.0, 1.0));
+            float shine = clamp(max(flare, fallingStar(cell)) * starVis * clear, 0.0, 1.0);
+            if (shine > 0.01) col = emit(mix(col, float3(0.94, 0.97, 1.0), shine), mix(1.0, uEmission.z, shine));
         }
     }
 
     // 7. Lightning bolt core on top of dithered clouds
     float bolt = lightningBolt(uv, aspect, uTime);
     col = mix(col, float3(0.97, 0.99, 1.0), clamp(bolt, 0.0, 1.0));
+    col = emit(col, mix(1.0, uEmission.w, clamp(bolt, 0.0, 1.0)));
 
     // 8. Fast, sparse far-distance rain mist (foreground rain is PixelPrecipitationOverlay)
     if (uPrecip > 0.04 && uIsSnow < 0.5) {
@@ -426,10 +442,13 @@ half4 main(float2 fragCoord) {
 """
 
 class WeatherSkyShaderHolder {
-    val shader = RuntimeShader(WEATHER_SKY_AGSL)
+    val shader = hdrAwareShader(WEATHER_SKY_AGSL, rawInputs = setOf("uStars"))
     val brush = ShaderBrush(shader)
     val upscaleShader = RuntimeShader(NEAREST_UPSCALE_AGSL)
     private val events = NightSkyEvents()
+
+    /** The brightest things in the sky, for the glass in front of it. */
+    val lights = SkyLights()
     private var stars: StarField? = null
     private var rampOf: WeatherCondition? = null
     private var rampClarity = 0f
@@ -452,13 +471,22 @@ class WeatherSkyShaderHolder {
         scene: WeatherSceneState,
         timeSeconds: Float,
         transitionProgress: Float,
-        isStill: Boolean = false
+        isStill: Boolean = false,
+        headroom: Float = 1f
     ) {
         val field = starField(gridW.toInt(), gridH.toInt())
         events.advance(timeSeconds, field, isStill)
         val (flareA, flareB) = events.flares
         val fall = events.fallingStar
         val disc = SkyDisc.of(scene)
+        lights.update(scene, disc, fall, gridW, gridH, timeSeconds, headroom)
+        shader.setFloatUniform(
+            "uEmission",
+            LightLevel.shown(if (disc.isSun) LightLevel.SUN else LightLevel.MOON, headroom),
+            LightLevel.shown(LightLevel.STAR, headroom),
+            LightLevel.shown(LightLevel.FLARE, headroom),
+            LightLevel.shown(LightLevel.LIGHTNING, headroom)
+        )
         shader.setFloatUniform("uDisc", disc.x, disc.y, disc.light, if (disc.isSun) 1f else 0f)
         shader.setFloatUniform("uClarity", nightClarity(scene))
         shader.setFloatUniform("uFlareA", flareA.x, flareA.y, flareA.light)
