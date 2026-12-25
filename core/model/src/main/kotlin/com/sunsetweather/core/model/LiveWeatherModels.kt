@@ -156,7 +156,7 @@ data class AppPreferences(
     val reduceMotion: Boolean = false,
     val increaseContrast: Boolean = false,
     /** Light brighter than white, on displays that can show it. */
-    val hdrEnabled: Boolean = true
+    val hdrEnabled: Boolean = false
 )
 
 object DefaultLocations {

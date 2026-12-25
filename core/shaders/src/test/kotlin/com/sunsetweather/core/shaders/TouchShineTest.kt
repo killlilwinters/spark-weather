@@ -9,7 +9,6 @@ class TouchShineTest {
     private val touched = mapOf(
         "buttons, capsules and panels" to PIXEL_LIQUID_GLASS_AGSL,
         "segmented pill and slider" to PIXEL_SEGMENTED_LENS_AGSL,
-        "toggle" to TOGGLE_GLOW_AGSL,
         "switch" to GLASS_SWITCH_AGSL,
         "menu and droplet" to GLASS_MENU_AGSL
     )
@@ -26,13 +25,26 @@ class TouchShineTest {
     @Test
     fun onlyBodiesLightUpWithoutHdr() {
         // A lens hardly lights up on the iPhone, so what it does there sits behind this test
-        for (name in listOf("segmented pill and slider", "toggle", "switch")) {
+        for (name in listOf("segmented pill and slider", "switch")) {
             val body = touched.getValue(name).replace(TOUCH_SHINE_AGSL, "")
             val uses = Regex("""= touch(ShineOver|Boost|Fill)""").findAll(body).count()
             assertEquals(name, uses, Regex("""if \(uShinePeak > 1\.0\)""").findAll(body).count())
         }
         assertTrue("= touchFill(" in PIXEL_LIQUID_GLASS_AGSL.replace(TOUCH_SHINE_AGSL, ""))
         assertEquals(1f, HdrLight().touchHeadroom, 0f)
+    }
+
+    @Test
+    fun theTracksRimNeverShowsInsideTheLens() {
+        val lens = PIXEL_SEGMENTED_LENS_AGSL.replace(TOUCH_SHINE_AGSL, "")
+        // Seen through the lifted lens, the track loses its rim and the finger's glow
+        assertTrue("uLift * tu * tu), 1.0 - uLift)" in lens)
+        val track = lens.substringAfter("half4 track(").substringBefore("half4 main(")
+        assertTrue("uTrackHalf.y, edge)" in track)
+        assertTrue("float g = edge * " in track)
+        // and no touch draws a border on it, which would run on across the lens
+        assertTrue("touchShineOver(" !in track)
+        assertTrue("rim" !in TOGGLE_GLOW_AGSL)
     }
 
     @Test

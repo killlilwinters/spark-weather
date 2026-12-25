@@ -179,10 +179,8 @@ fun PixelLiquidGlassToggle(
                 if (glow.value <= 0f) return@drawWithContent
                 glowShader.setFloatUniform("uSize", size.width, size.height)
                 glowShader.setFloatUniform("uPixelSize", pixelSizePx)
-                glowShader.setFloatUniform("uDensity", density)
                 glowShader.setFloatUniform("uTouch", finger.x, finger.y)
                 glowShader.setFloatUniform("uAmount", glow.value)
-                glowShader.setShinePeak(hdr, isLit = true)
                 drawRect(glowBrush)
             }
     ) {
@@ -251,11 +249,10 @@ fun PixelLiquidGlassToggle(
     }
 }
 
-/** Light under the finger, in the track's stepped capsule and on its rim; Bayer-stepped like all glass. */
+/** Light under the finger, in the track's stepped capsule; Bayer-stepped like all glass. */
 internal const val TOGGLE_GLOW_AGSL = """
 uniform float2 uSize;
 uniform float uPixelSize;
-uniform float uDensity;
 uniform float2 uTouch;
 uniform float uAmount;
 
@@ -268,7 +265,6 @@ float bayer8(float2 p) {
     return bayer2(p) + 0.25 * bayer2(0.5 * p) + 0.0625 * bayer2(0.25 * p);
 }
 
-$TOUCH_SHINE_AGSL
 half4 main(float2 fragCoord) {
     float px = max(uPixelSize, 1.0);
     float2 cell = floor(fragCoord / px);
@@ -278,15 +274,9 @@ half4 main(float2 fragCoord) {
     if (depth < 0.0) return half4(0.0);
     float2 d = (at - uTouch) / (1.5 * r);
     float d2 = dot(d, d);
-    float rim = step(depth, max(px * 1.35, uDensity * 0.9));
-    float g = 0.07 * exp(-0.5 * d2) + 0.05 * exp(-2.5 * d2) + 0.36 * rim * exp(-0.9 * d2);
+    float g = 0.07 * exp(-0.5 * d2) + 0.05 * exp(-2.5 * d2);
     half a = half(floor(g * uAmount * 32.0 + bayer8(cell)) / 32.0);
-    half4 o = half4(half3(0.90, 0.96, 1.0) * a, a);
-    if (uShinePeak > 1.0) {
-        float light = shineLight(at - uTouch, 56.0 * uDensity, uAmount, bayer8(cell));
-        o = touchShineOver(o, light, lensEdge(depth, r, rim, 0.0));
-    }
-    return o;
+    return half4(half3(0.90, 0.96, 1.0) * a, a);
 }
 """
 

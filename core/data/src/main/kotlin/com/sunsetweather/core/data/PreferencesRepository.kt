@@ -58,7 +58,7 @@ class PreferencesRepository(private val context: Context) {
             reduceTransparency = p[keyReduceTransparency] ?: false,
             reduceMotion = p[keyReduceMotion] ?: false,
             increaseContrast = p[keyIncreaseContrast] ?: false,
-            hdrEnabled = p[keyHdrEnabled] ?: true
+            hdrEnabled = p[keyHdrEnabled] ?: false
         )
     }
 
