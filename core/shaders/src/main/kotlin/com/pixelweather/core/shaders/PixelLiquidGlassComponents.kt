@@ -8,16 +8,13 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -27,6 +24,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -56,6 +54,7 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
@@ -63,8 +62,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.pixelweather.core.model.WeatherSceneState
@@ -313,7 +312,7 @@ fun PixelQuantizedBox(
 
 /**
  * Full refractive pixelated iOS 27 Liquid Glass surface (used for the floating dock
- * circular buttons with sampleFullScene = true, and the 3-tab capsule + lifted lens).
+ * circular buttons with sampleFullScene = true, and the search capsule).
  */
 @Composable
 fun PixelLiquidGlassSurface(
@@ -321,14 +320,12 @@ fun PixelLiquidGlassSurface(
     modifier: Modifier = Modifier,
     sampleFullScene: Boolean = false,
     customBackdropLayer: GraphicsLayer? = null,
-    customBackdropOffset: Offset? = null,
     customBackdropRootOrigin: Offset? = null,
     pixelSizePxOverride: Float? = null,
     tintAmountOverride: Float? = null,
     maxLumaSdrOverride: Float? = null,
     backdropRevision: Long = 0L,
     isClear: Boolean = true,
-    isLiftedLens: Boolean = false,
     foldStrength: Float = 0.50f,
     dispersion: Float = 0.028f,
     pressProgress: Float = 0f,
@@ -357,7 +354,7 @@ fun PixelLiquidGlassSurface(
 
     val cachedEffect = remember(
         w, h, density, pixelSizePx, cornerRadiusPx,
-        isClear, isLiftedLens, foldStrength, dispersion, isDark, maxLuma,
+        isClear, foldStrength, dispersion, isDark, maxLuma,
         tintAmount, pressProgress, touchPos, tintArgb, specularBoost, blurScale, isCompactPill
     ) {
         if (w <= 2f || h <= 2f) {
@@ -369,8 +366,8 @@ fun PixelLiquidGlassSurface(
             val radiusPx = cornerRadiusPx.coerceIn(0f, maxRadiusPx)
             val gradRadiusPx = min(radiusPx * (5f / 3f), maxRadiusPx)
             val ovalization = if (heightDp > 66f && !isCompactPill) 0.5f else 0f
-            val rawBevelPx = if (isLiftedLens) radiusPx * 0.48f else radiusPx * 0.6f
-            val bevelPx = if (heightDp < 44f || isLiftedLens) {
+            val rawBevelPx = radiusPx * 0.6f
+            val bevelPx = if (heightDp < 44f) {
                 min(rawBevelPx, minSideDp * 0.24f * density)
             } else {
                 rawBevelPx
@@ -390,7 +387,6 @@ fun PixelLiquidGlassSurface(
             shader.setFloatUniform("uOvalization", ovalization)
             shader.setFloatUniform("uBevelPx", bevelPx.coerceAtLeast(1f))
             shader.setFloatUniform("uFoldStrength", foldStrength)
-            shader.setFloatUniform("uIsLiftedLens", if (isLiftedLens) 1f else 0f)
             shader.setFloatUniform("uDispersion", dispersion)
             shader.setFloatUniform("uIsDark", if (isDark) 1f else 0f)
             shader.setFloatUniform("uIsClear", if (isClear) 1f else 0f)
@@ -432,17 +428,11 @@ fun PixelLiquidGlassSurface(
                         @Suppress("UNUSED_EXPRESSION")
                         backdropRevision
                         if (customBackdropLayer != null) {
-                            if (customBackdropOffset != null) {
-                                translate(left = -customBackdropOffset.x, top = -customBackdropOffset.y) {
-                                    drawLayer(customBackdropLayer)
-                                }
-                            } else {
-                                val rootRef = customBackdropRootOrigin ?: Offset.Zero
-                                val dx = -(originInRoot.x + visualOffset.x - rootRef.x)
-                                val dy = -(originInRoot.y + visualOffset.y - rootRef.y)
-                                translate(left = dx, top = dy) {
-                                    drawLayer(customBackdropLayer)
-                                }
+                            val rootRef = customBackdropRootOrigin ?: Offset.Zero
+                            val dx = -(originInRoot.x + visualOffset.x - rootRef.x)
+                            val dy = -(originInRoot.y + visualOffset.y - rootRef.y)
+                            translate(left = dx, top = dy) {
+                                drawLayer(customBackdropLayer)
                             }
                         } else if (backdrop != null) {
                             val dx = -(originInRoot.x + visualOffset.x - backdrop.rootOrigin.x)
@@ -880,11 +870,12 @@ fun PixelLiquidGlassCapsule(
 }
 
 /**
- * 3-tab pixelated Liquid Glass capsule pill matching iOS 27 _UILiquidLensView:
- *  - Recessed dark frosted pill track (0-FBO CARD_GLASS_OVERLAY_AGSL) + 3 icons are recorded
- *    into a tiny local [pillTrackLayer] — ZERO hole cut through the Hourly card to the moon!
- *  - The floating lifted glass lens thumb sits above [pillTrackLayer] and refracts/magnifies
- *    the pill well and icons cleanly underneath while sliding or dragging!
+ * 3-tab pixelated Liquid Glass capsule pill matching iOS 27 _UILiquidLensView.
+ *
+ * Only the icons are recorded, into one layer that overhangs the pill by [LENS_OVERHANG] so the
+ * lifted lens has room to grow past the track. [PIXEL_SEGMENTED_LENS_AGSL] then draws the track,
+ * the icons and the lens over that layer. Lens motion only updates the layer's RenderEffect: it
+ * neither recomposes nor re-records anything.
  */
 @Composable
 fun PixelLiquidGlassSegmentedPill(
@@ -895,227 +886,195 @@ fun PixelLiquidGlassSegmentedPill(
     height: Dp = 38.dp,
     content: @Composable (index: Int, isSelected: Boolean) -> Unit
 ) {
-    val density = LocalDensity.current
     val backdrop = LocalGlassBackdrop.current
-    val pillTrackLayer = rememberGraphicsLayer()
-    val wellShader = remember { createCardGlassOverlayShader() }
-    val wellBrush = remember(wellShader) { ShaderBrush(wellShader) }
-    val wellTintArgb = Color(0x660D1620).toArgb()
-    var lastTrackKey by remember { mutableStateOf("") }
+    val pixelSizePx = backdrop?.pixelSizePx ?: 2f
+    val tintAmount = backdrop?.tintAmount ?: 0.5f
+    val lensShader = remember { createPixelSegmentedLensShader() }
 
     val currentSelected by rememberUpdatedState(selectedIndex)
     val currentOnSelect by rememberUpdatedState(onSelect)
+    val maxIdx = (itemCount - 1).coerceAtLeast(1)
 
     var isPressed by remember { mutableStateOf(false) }
     var isDragging by remember { mutableStateOf(false) }
     var dragFraction by remember { mutableFloatStateOf(selectedIndex.toFloat()) }
-    var touchLocalPos by remember { mutableStateOf(Offset.Zero) }
 
-    val targetFraction = if (isDragging) dragFraction else selectedIndex.toFloat()
-    val animFraction by animateFloatAsState(
-        targetValue = targetFraction,
+    val lensFraction = animateFloatAsState(
+        targetValue = if (isDragging) dragFraction else selectedIndex.toFloat(),
         animationSpec = if (isDragging) {
             spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessHigh)
         } else {
             spring(dampingRatio = 0.64f, stiffness = Spring.StiffnessMedium)
         },
-        label = "lensThumbFraction"
+        label = "lensFraction"
     )
-    val lensLift by animateFloatAsState(
-        targetValue = if (isPressed || isDragging) 1f else 0f,
+    // Stays lifted while it travels to another tab, so a tap refracts the icons it passes over
+    val isLifted by remember {
+        derivedStateOf {
+            isPressed || isDragging || abs(lensFraction.value - currentSelected) > 0.2f
+        }
+    }
+    val lensLift = animateFloatAsState(
+        targetValue = if (isLifted) 1f else 0f,
         animationSpec = spring(dampingRatio = 0.60f, stiffness = Spring.StiffnessMedium),
         label = "lensLift"
     )
-    val lensMotion = maxOf(
-        abs(animFraction - selectedIndex.toFloat()).coerceIn(0f, 1f),
-        lensLift
-    )
+    val activeDisplayIdx by remember(maxIdx) {
+        derivedStateOf { lensFraction.value.roundToInt().coerceIn(0, maxIdx) }
+    }
 
-    BoxWithConstraints(modifier = modifier.height(height)) {
-        val totalW = maxWidth
-        val pad = 3.dp
-        val innerW = totalW - pad * 2
-        val segW = innerW / itemCount
-        val thumbHeight = height - pad * 2
-        val padPx = with(density) { pad.toPx() }
-        val innerWPx = with(density) { innerW.toPx() }
-        val totalWPx = with(density) { totalW.toPx() }
-        val segWPx = with(density) { segW.toPx() }
-        val heightPx = with(density) { height.toPx() }
-        val thumbHeightPx = with(density) { thumbHeight.toPx() }
-        val dragSlopPx = with(density) { 4.dp.toPx() }
-        val maxIdx = (itemCount - 1).coerceAtLeast(1)
+    // A whole number of cells, so the overhang does not move the pixel grid
+    val overhangPx = with(LocalDensity.current) {
+        (ceil(LENS_OVERHANG.toPx() / pixelSizePx) * pixelSizePx).roundToInt()
+    }
 
-        fun rawFractionFromX(xPx: Float): Float {
-            return ((xPx - padPx) / innerWPx.coerceAtLeast(1f)) * itemCount - 0.5f
-        }
+    Box(
+        modifier = modifier
+            .height(height)
+            .pointerInput(itemCount) {
+                val padPx = LENS_TRACK_INSET.toPx()
+                val dragSlopPx = 4.dp.toPx()
 
-        fun dampOvershoot(raw: Float): Float {
-            val edgeMargin = padPx / segWPx.coerceAtLeast(1f)
-            return when {
-                raw < 0f -> (-edgeMargin * (1f - exp(raw * 1.6f))).coerceAtLeast(-edgeMargin)
-                raw > maxIdx.toFloat() -> (maxIdx + edgeMargin * (1f - exp(-(raw - maxIdx) * 1.6f))).coerceAtMost(maxIdx + edgeMargin)
-                else -> raw
-            }
-        }
+                fun segWidth(): Float = ((size.width - 2f * padPx) / itemCount).coerceAtLeast(1f)
 
-        val activeDisplayIdx = animFraction.roundToInt().coerceIn(0, maxIdx)
+                fun rawFractionFromX(xPx: Float): Float = (xPx - padPx) / segWidth() - 0.5f
 
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .pointerInput(itemCount) {
-                    awaitEachGesture {
-                        val down = awaitFirstDown(requireUnconsumed = false)
-                        val downPos = down.position
-                        val pointerId = down.id
-                        isPressed = true
-                        touchLocalPos = downPos
-                        var hasDragged = false
+                fun dampOvershoot(raw: Float): Float {
+                    val edgeMargin = padPx / segWidth()
+                    return when {
+                        raw < 0f -> -edgeMargin * (1f - exp(raw * 1.6f))
+                        raw > maxIdx -> maxIdx + edgeMargin * (1f - exp(-(raw - maxIdx) * 1.6f))
+                        else -> raw
+                    }
+                }
 
-                        val startRaw = rawFractionFromX(downPos.x).coerceIn(0f, maxIdx.toFloat())
-                        val anchorFrac = currentSelected.toFloat()
-                        val touchedActiveThumb = abs(startRaw - anchorFrac) < 0.65f
-                        if (touchedActiveThumb) {
-                            dragFraction = anchorFrac
-                            isDragging = true
-                        } else {
-                            dragFraction = startRaw
-                        }
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val downPos = down.position
+                    val pointerId = down.id
+                    isPressed = true
+                    var hasDragged = false
 
-                        var lastPos = downPos
-                        var cancelled = false
-                        try {
-                            while (true) {
-                                val event = awaitPointerEvent()
-                                val change = event.changes.firstOrNull { it.id == pointerId } ?: break
-                                if (!change.pressed) {
-                                    lastPos = change.position
-                                    break
-                                }
-                                if (change.isConsumed) {
-                                    cancelled = true
-                                    break
-                                }
+                    val startRaw = rawFractionFromX(downPos.x).coerceIn(0f, maxIdx.toFloat())
+                    val anchorFrac = currentSelected.toFloat()
+                    val touchedActiveThumb = abs(startRaw - anchorFrac) < 0.65f
+                    if (touchedActiveThumb) {
+                        dragFraction = anchorFrac
+                        isDragging = true
+                    } else {
+                        dragFraction = startRaw
+                    }
+
+                    var lastPos = downPos
+                    var cancelled = false
+                    try {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == pointerId } ?: break
+                            if (!change.pressed) {
                                 lastPos = change.position
-                                touchLocalPos = lastPos
-                                val dx = lastPos.x - downPos.x
-                                if (!hasDragged && abs(dx) > dragSlopPx) {
-                                    hasDragged = true
-                                    isDragging = true
-                                }
-                                if (isDragging) {
-                                    change.consume()
-                                    val raw = if (touchedActiveThumb) {
-                                        anchorFrac + (lastPos.x - downPos.x) / segWPx.coerceAtLeast(1f)
-                                    } else {
-                                        rawFractionFromX(lastPos.x)
-                                    }
-                                    dragFraction = dampOvershoot(raw)
-                                }
+                                break
                             }
-
-                            if (!cancelled) {
-                                val finalIdx = if (hasDragged || isDragging) {
-                                    dragFraction.roundToInt().coerceIn(0, maxIdx)
+                            if (change.isConsumed) {
+                                cancelled = true
+                                break
+                            }
+                            lastPos = change.position
+                            val dx = lastPos.x - downPos.x
+                            if (!hasDragged && abs(dx) > dragSlopPx) {
+                                hasDragged = true
+                                isDragging = true
+                            }
+                            if (isDragging) {
+                                change.consume()
+                                val raw = if (touchedActiveThumb) {
+                                    anchorFrac + (lastPos.x - downPos.x) / segWidth()
                                 } else {
-                                    (((lastPos.x - padPx) / innerWPx.coerceAtLeast(1f)) * itemCount)
-                                        .toInt()
-                                        .coerceIn(0, maxIdx)
+                                    rawFractionFromX(lastPos.x)
                                 }
-                                currentOnSelect(finalIdx)
+                                dragFraction = dampOvershoot(raw)
                             }
-                        } finally {
-                            isPressed = false
-                            isDragging = false
                         }
+
+                        if (!cancelled) {
+                            val finalIdx = if (hasDragged || isDragging) {
+                                dragFraction.roundToInt().coerceIn(0, maxIdx)
+                            } else {
+                                ((lastPos.x - padPx) / segWidth())
+                                    .toInt()
+                                    .coerceIn(0, maxIdx)
+                            }
+                            currentOnSelect(finalIdx)
+                        }
+                    } finally {
+                        isPressed = false
+                        isDragging = false
                     }
                 }
+            }
+    ) {
+        Row(
+            modifier = Modifier
+                .layout { measurable, constraints ->
+                    val w = constraints.maxWidth
+                    val h = constraints.maxHeight
+                    val placeable = measurable.measure(
+                        Constraints.fixed(w + 2 * overhangPx, h + 2 * overhangPx)
+                    )
+                    layout(w, h) { placeable.place(-overhangPx, -overhangPx) }
+                }
+                .graphicsLayer {
+                    val trackW = size.width - 2f * overhangPx
+                    val trackH = size.height - 2f * overhangPx
+                    if (trackW <= 0f || trackH <= 0f) return@graphicsLayer
+                    val padPx = LENS_TRACK_INSET.toPx()
+                    val segW = (trackW - 2f * padPx) / itemCount
+                    val lift = lensLift.value
+                    val lensX = (padPx + segW * lensFraction.value).coerceIn(0f, trackW - segW)
+
+                    lensShader.setFloatUniform("uTrackCenter", size.width * 0.5f, size.height * 0.5f)
+                    lensShader.setFloatUniform("uTrackHalf", trackW * 0.5f, trackH * 0.5f)
+                    lensShader.setFloatUniform(
+                        "uLensCenter",
+                        overhangPx + lensX + segW * 0.5f,
+                        size.height * 0.5f
+                    )
+                    lensShader.setFloatUniform(
+                        "uLensHalf",
+                        segW * 0.5f + LENS_LIFT_GROW_X.toPx() * lift,
+                        trackH * 0.5f - padPx + LENS_LIFT_GROW_Y.toPx() * lift
+                    )
+                    lensShader.setFloatUniform("uLift", lift.coerceIn(0f, 1f))
+                    lensShader.setFloatUniform("uDensity", density)
+                    lensShader.setFloatUniform("uPixelSize", pixelSizePx)
+                    lensShader.setFloatUniform("uIsDark", 1f)
+                    lensShader.setFloatUniform("uTintAmount", tintAmount)
+                    lensShader.setFloatUniform("uSpecularBoost", 0.30f)
+                    lensShader.setColorUniform("uCustomTint", SEGMENTED_TRACK_TINT)
+                    // RenderEffect snapshots the uniforms, so a new one is needed per lens move
+                    renderEffect = RenderEffect.createRuntimeShaderEffect(lensShader, "uIcons")
+                        .asComposeRenderEffect()
+                }
+                .padding(with(LocalDensity.current) { overhangPx.toDp() })
+                .padding(horizontal = LENS_TRACK_INSET),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            // 1. Recessed frosted pill track + icons recorded into tiny local pillTrackLayer
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(RoundedCornerShape(height / 2))
-                    .drawWithContent {
-                        val pxSize = backdrop?.pixelSizePx ?: 2f
-                        val tintAmt = backdrop?.tintAmount ?: 0.5f
-                        val trackKey = "$activeDisplayIdx|$pxSize|$tintAmt|${size.width}|${size.height}"
-                        if (trackKey != lastTrackKey) {
-                            lastTrackKey = trackKey
-                            pillTrackLayer.record {
-                                wellShader.setFloatUniform("uSize", size.width, size.height)
-                                wellShader.setFloatUniform("uDensity", density.density)
-                                wellShader.setFloatUniform("uPixelSize", pxSize)
-                                wellShader.setFloatUniform("uRadiusPx", heightPx * 0.5f)
-                                wellShader.setFloatUniform("uIsDark", 1f)
-                                wellShader.setFloatUniform("uTintAmount", tintAmt)
-                                wellShader.setFloatUniform("uSpecularBoost", 0.30f)
-                                wellShader.setColorUniform("uCustomTint", wellTintArgb)
-                                drawRect(brush = wellBrush)
-                                this@drawWithContent.drawContent()
-                            }
-                        }
-                        drawLayer(pillTrackLayer)
-                    }
-            ) {
-                Row(
+            for (i in 0 until itemCount) {
+                Box(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = pad),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceEvenly
+                        .weight(1f)
+                        .fillMaxHeight(),
+                    contentAlignment = Alignment.Center
                 ) {
-                    for (i in 0 until itemCount) {
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            content(i, i == activeDisplayIdx)
-                        }
-                    }
+                    content(i, i == activeDisplayIdx)
                 }
             }
-
-            // 2. Floating lifted Liquid Glass lens thumb refracting ONLY pillTrackLayer (no moon hole!)
-            val thumbXPx = (padPx + segWPx * animFraction).coerceIn(0f, (totalWPx - segWPx).coerceAtLeast(0f))
-            val thumbScaleX = 1f + 0.14f * lensLift
-            val thumbScaleY = 1f + 0.24f * lensLift
-            val thumbTouchPos = if (isPressed || isDragging) {
-                Offset(
-                    (touchLocalPos.x - thumbXPx).coerceIn(0f, segWPx),
-                    (touchLocalPos.y - padPx).coerceIn(0f, thumbHeightPx)
-                )
-            } else {
-                Offset.Zero
-            }
-
-            PixelLiquidGlassSurface(
-                cornerRadius = thumbHeight / 2,
-                customBackdropLayer = pillTrackLayer,
-                customBackdropOffset = Offset(thumbXPx, padPx),
-                maxLumaSdrOverride = 0.95f,
-                isClear = true,
-                isLiftedLens = true,
-                isCompactPill = true,
-                foldStrength = 0.14f + 0.30f * lensMotion,
-                dispersion = 0.030f * lensMotion,
-                pressProgress = lensMotion,
-                touchPos = thumbTouchPos,
-                specularBoost = 1.0f + 0.35f * lensLift,
-                blurScale = 0.12f,
-                customTint = Color(0xFF8EB4D8).copy(alpha = (0.22f - 0.12f * lensLift).coerceIn(0.08f, 0.24f)),
-                modifier = Modifier
-                    .offset { IntOffset(thumbXPx.roundToInt(), padPx.roundToInt()) }
-                    .width(segW)
-                    .height(thumbHeight)
-                    .graphicsLayer {
-                        scaleX = thumbScaleX
-                        scaleY = thumbScaleY
-                    }
-            )
         }
     }
 }
+
+private val LENS_TRACK_INSET = 3.dp
+private val LENS_LIFT_GROW_X = 10.dp
+private val LENS_LIFT_GROW_Y = 8.dp
+private val LENS_OVERHANG = 12.dp
+private val SEGMENTED_TRACK_TINT = Color(0x660D1620).toArgb()
