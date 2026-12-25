@@ -71,7 +71,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.pixelweather.app.detail.UnitFormat
+import com.pixelweather.app.detail.DetailStore
 import com.pixelweather.app.detail.WeatherDetailHost
+import com.pixelweather.app.detail.unitFormat
+import com.pixelweather.app.detail.visibleWhen
+import com.pixelweather.app.map.WeatherMapCard
 import com.pixelweather.app.map.WeatherMapHost
 import com.pixelweather.app.widget.WidgetSync
 import com.pixelweather.core.data.PreferencesRepository
@@ -86,13 +91,13 @@ import com.pixelweather.core.model.DailyForecastItem
 import com.pixelweather.core.model.DefaultLocations
 import com.pixelweather.core.model.DetailMetric
 import com.pixelweather.core.model.DetailRequest
-import com.pixelweather.core.model.DevelopmentDetailSource
 import com.pixelweather.core.model.ForecastTab
 import com.pixelweather.core.model.HourlyForecastItem
 import com.pixelweather.core.model.SampleWeatherData
 import com.pixelweather.core.model.SavedLocation
 import com.pixelweather.core.model.TypographyMode
 import com.pixelweather.core.model.WeatherCondition
+import com.pixelweather.core.model.WeatherMapLayer
 import com.pixelweather.core.model.WeatherSnapshot
 import com.pixelweather.core.model.WindUnit
 import com.pixelweather.core.model.formatTemp
@@ -132,6 +137,9 @@ fun Phase1ShowcaseScreen(
     var showTuningDrawer by remember { mutableStateOf(false) }
     var openDetail by remember { mutableStateOf<DetailRequest?>(null) }
     var showMap by remember { mutableStateOf(false) }
+    var detailCovering by remember { mutableStateOf(false) }
+    val detailStore = remember(context) { DetailStore.get(context) }
+    var mapLayer by remember { mutableStateOf<WeatherMapLayer?>(null) }
     var mapCovering by remember { mutableStateOf(false) }
     var isRefreshing by remember { mutableStateOf(false) }
     var locationsLoaded by remember { mutableStateOf(false) }
@@ -250,6 +258,8 @@ fun Phase1ShowcaseScreen(
     PixelWeatherTheme(typographyMode = prefs.typographyMode) {
         Box(modifier = Modifier.fillMaxSize()) {
             WeatherMorphHost(
+                // Not drawn at all behind an open sheet or map, so the sky and rain cost no GPU time
+                modifier = Modifier.visibleWhen { !detailCovering && !mapCovering },
                 transitionState = transitionState,
                 locations = savedLocations,
                 snapshots = snapshotsById,
@@ -321,7 +331,7 @@ fun Phase1ShowcaseScreen(
                     tintAmount = prefs.tintAmount,
                     isDark = true,
                     modifier = Modifier.fillMaxSize(),
-                    isPaused = mapCovering,
+                    isPaused = detailCovering || mapCovering,
                     scrollableContent = {
                         CompositionLocalProvider(LocalOverscrollFactory provides null) {
                             HorizontalPager(
@@ -371,7 +381,22 @@ fun Phase1ShowcaseScreen(
                                     onOpenDay = { openDetail = DetailRequest(forecastTab.detailMetric, it) },
                                     items = dailyItems,
                                     useFahrenheit = prefs.useFahrenheit,
-                                    windUnit = prefs.windUnit
+                                    windUnit = prefs.windUnit,
+                                    units = prefs.unitFormat()
+                                )
+
+                                Spacer(modifier = Modifier.height(14.dp))
+
+                                WeatherMapCard(
+                                    location = loc,
+                                    layer = WeatherMapLayer.PRECIPITATION,
+                                    prefs = prefs,
+                                    snapshot = snap,
+                                    onClick = {
+                                        mapLayer = WeatherMapLayer.PRECIPITATION
+                                        showMap = true
+                                    },
+                                    modifier = Modifier.fillMaxWidth().height(200.dp)
                                 )
 
                                 Spacer(modifier = Modifier.height(14.dp))
@@ -382,6 +407,12 @@ fun Phase1ShowcaseScreen(
                                     airQuality = snap.airQuality,
                                     useFahrenheit = prefs.useFahrenheit,
                                     windUnit = prefs.windUnit,
+                                    units = prefs.unitFormat(),
+                                    normals = detailStore.todaysNormals(snap.location),
+                                    normalsLoading = detailStore.isLoadingClimate(snap.location),
+                                    onAveragesShown = { detailStore.requestClimate(snap.location) },
+                                    averagesKey = snap.location to snap.fetchedAtEpochMs,
+                                    todayHighC = snap.current.highC.toFloat().takeIf { snap.fetchedAtEpochMs > 0L },
                                     isSouthernHemisphere = loc.latitude < 0.0,
                                     onOpenDetail = { openDetail = DetailRequest(it) }
                                 )
@@ -482,6 +513,7 @@ fun Phase1ShowcaseScreen(
                                 PixelLiquidGlassCircleButton(
                                     size = 60.dp,
                                     onClick = {
+                                        mapLayer = null
                                         showMap = true
                                     },
                                     modifier = Modifier.align(Alignment.CenterStart)
@@ -526,23 +558,35 @@ fun Phase1ShowcaseScreen(
                 )
             }
 
+            // Taps pass through the drawer to the cards under it, and it draws above the sheets
+            LaunchedEffect(openDetail) {
+                if (openDetail != null) showTuningDrawer = false
+            }
+
+            WeatherDetailHost(
+                request = openDetail,
+                snapshot = activeSnapshot,
+                store = detailStore,
+                prefs = prefs,
+                prefsRepository = prefsRepo,
+                onOpenWindMap = {
+                    mapLayer = WeatherMapLayer.WIND
+                    showMap = true
+                },
+                onDismiss = { openDetail = null },
+                onCoveringChange = { detailCovering = it }
+            )
+
+            // Above the sheets: the wind sheet opens it too
             WeatherMapHost(
                 visible = showMap,
                 activeLocation = activeLocation,
                 locations = savedLocations,
                 snapshots = snapshotsById,
                 prefs = prefs,
+                initialLayer = mapLayer,
                 onDismiss = { showMap = false },
                 onCoveringChange = { mapCovering = it }
-            )
-
-            WeatherDetailHost(
-                request = openDetail,
-                snapshot = activeSnapshot,
-                source = DevelopmentDetailSource,
-                prefs = prefs,
-                prefsRepository = prefsRepo,
-                onDismiss = { openDetail = null }
             )
 
             // Shader, Units & Font Lab drawer rendered ABOVE both detail & locations screens
@@ -707,7 +751,11 @@ private fun HourlyForecastCard(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = selectedTab.title,
+                        text = if (selectedTab == ForecastTab.CONDITIONS) {
+                            "${selectedTab.title} / °${if (useFahrenheit) "F" else "C"}"
+                        } else {
+                            selectedTab.title
+                        },
                         style = typo.sectionLabel,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -805,7 +853,8 @@ private fun TenDayForecastCard(
     onOpenDay: (dayOffset: Int) -> Unit,
     items: List<DailyForecastItem>,
     useFahrenheit: Boolean,
-    windUnit: WindUnit
+    windUnit: WindUnit,
+    units: UnitFormat
 ) {
     val typo = PixelTheme.typography
     val minLow = items.minOfOrNull { it.lowC } ?: 0
@@ -916,7 +965,7 @@ private fun TenDayForecastCard(
                         }
                         ForecastTab.PRECIPITATION -> {
                             Text(
-                                text = "${day.precipMm} mm",
+                                text = units.precipAmount(day.precipMm.toFloat()),
                                 style = typo.metricValue.copy(color = PixelWeatherPalette.RainBlue),
                                 modifier = Modifier.shiftByEm(typo.metricValue, textLiftEm).width(62.dp),
                                 textAlign = TextAlign.End

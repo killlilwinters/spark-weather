@@ -141,7 +141,7 @@ enum class WeatherCondition(
 
 @Serializable
 enum class ForecastTab(val title: String) {
-    CONDITIONS("Conditions / °C"),
+    CONDITIONS("Conditions"),
     PRECIPITATION("Precipitation"),
     WIND("Wind · Gusts")
 }

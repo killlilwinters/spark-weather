@@ -285,6 +285,7 @@ internal fun WeatherMorphHost(
     useFahrenheit: Boolean,
     pixelSizePx: Float,
     tintAmount: Float = 0.5f,
+    modifier: Modifier = Modifier,
     onSelectLocation: (Int, String) -> Unit,
     onDeleteLocation: (String) -> Unit,
     onSearchCities: suspend (String) -> List<GeocodingResult>,
@@ -322,7 +323,7 @@ internal fun WeatherMorphHost(
     KeepActiveCardOnScreen(transitionState, listState, activeLocation.id, locations)
 
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .onSizeChanged { px ->
                 val width = px.width.toFloat()

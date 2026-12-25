@@ -136,6 +136,9 @@ data class AppPreferences(
     val pixelSizePx: Float = 2f,
     val useFahrenheit: Boolean = false,
     val windUnit: WindUnit = WindUnit.MS,
+    val precipUnit: PrecipUnit = PrecipUnit.MM,
+    val pressureUnit: PressureUnit = PressureUnit.HPA,
+    val distanceUnit: DistanceUnit = DistanceUnit.KM,
     val selectedLocationId: String = DefaultLocations.MY_LOCATION_ID
 )
 

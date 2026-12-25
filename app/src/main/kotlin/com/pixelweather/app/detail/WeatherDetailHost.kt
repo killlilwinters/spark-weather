@@ -1,65 +1,92 @@
 package com.pixelweather.app.detail
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import com.pixelweather.core.data.PreferencesRepository
 import com.pixelweather.core.model.AppPreferences
 import com.pixelweather.core.model.DetailMetric
 import com.pixelweather.core.model.DetailRequest
-import com.pixelweather.core.model.WeatherDetailSource
 import com.pixelweather.core.model.WeatherSnapshot
 
-/** Presents the detail sheet for [request] above the whole app; null hides it. */
+/**
+ * Presents the detail sheet for [request] above the whole app; null hides it.
+ *
+ * [onCoveringChange] reports when the sheet is fully open, so the caller can stop drawing what is
+ * behind it.
+ */
 @Composable
 internal fun WeatherDetailHost(
     request: DetailRequest?,
     snapshot: WeatherSnapshot,
-    source: WeatherDetailSource,
+    store: DetailStore,
     prefs: AppPreferences,
     prefsRepository: PreferencesRepository,
-    onDismiss: () -> Unit
+    onOpenWindMap: () -> Unit,
+    onDismiss: () -> Unit,
+    onCoveringChange: (Boolean) -> Unit = {}
 ) {
     BackHandler(enabled = request != null, onBack = onDismiss)
-    var shown by remember { mutableStateOf(request) }
-    if (request != null) shown = request
 
-    AnimatedVisibility(
-        visible = request != null,
-        enter = slideInVertically { it },
-        exit = slideOutVertically { it }
+    val sheet = rememberDetailSheetState(onDismiss)
+    // What is on screen, kept while it animates away
+    var shown by remember { mutableStateOf<Shown?>(null) }
+    var openings by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(request) {
+        if (request != null) {
+            if (shown?.request != request) shown = Shown(request, snapshot, ++openings)
+            // Compose and lay out off screen first, so that cost is not paid mid-slide
+            withFrameNanos { }
+            withFrameNanos { }
+            sheet.animateTo(0f)
+        } else if (shown != null) {
+            sheet.animateTo(1f) { shown = null }
+        }
+    }
+    LaunchedEffect(sheet) {
+        snapshotFlow { sheet.isCovering }.collect { onCoveringChange(it) }
+    }
+
+    val current = shown ?: return
+    // The live snapshot while open; the one it was opened with if the city changes during the close
+    val live = if (request != null && snapshot.location.id == current.snapshot.location.id) {
+        snapshot
+    } else {
+        current.snapshot
+    }
+
+    DetailSheetShell(
+        state = sheet,
+        interactive = request != null,
+        pixelSizePx = prefs.pixelSizePx,
+        // The Moon sheet is darker than the others, and the shell shows under the navigation bar
+        surface = if (current.request.metric == DetailMetric.MOON) MoonColors.Sheet else DetailColors.Sheet
     ) {
-        val current = shown ?: return@AnimatedVisibility
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color(0xFF0E141B))
-                .pointerInput(Unit) {}
-        ) {
-            if (current.metric == DetailMetric.MOON) {
-                MoonDetailSheet(snapshot = snapshot, onDismiss = onDismiss)
+        key(current.opening) {
+            if (current.request.metric == DetailMetric.MOON) {
+                MoonDetailSheet(snapshot = live, onDismiss = onDismiss)
             } else {
                 MetricDetailSheet(
-                    request = current,
-                    snapshot = snapshot,
-                    source = source,
+                    request = current.request,
+                    snapshot = live,
+                    store = store,
                     prefs = prefs,
                     prefsRepository = prefsRepository,
+                    onOpenWindMap = onOpenWindMap,
                     onDismiss = onDismiss
                 )
             }
         }
     }
 }
+
+private class Shown(val request: DetailRequest, val snapshot: WeatherSnapshot, val opening: Int)

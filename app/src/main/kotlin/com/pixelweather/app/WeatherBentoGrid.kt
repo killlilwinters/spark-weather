@@ -25,13 +25,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pixelweather.app.detail.UnitFormat
 import com.pixelweather.core.designsystem.PixelTheme
 import com.pixelweather.core.designsystem.PixelTinyIcon
 import com.pixelweather.core.designsystem.PixelWeatherPalette
 import com.pixelweather.core.model.AirQualityInfo
 import com.pixelweather.core.model.AstronomyInfo
+import com.pixelweather.core.model.ClimateNormals
 import com.pixelweather.core.model.CurrentWeatherMetrics
 import com.pixelweather.core.model.DetailMetric
+import com.pixelweather.core.model.PrecipUnit
 import com.pixelweather.core.model.WindUnit
 import com.pixelweather.core.model.formatTemp
 import com.pixelweather.core.shaders.LocalGlassBackdrop
@@ -51,6 +54,12 @@ internal fun WeatherBentoGrid(
     airQuality: AirQualityInfo?,
     useFahrenheit: Boolean,
     windUnit: WindUnit,
+    units: UnitFormat,
+    normals: ClimateNormals?,
+    todayHighC: Float?,
+    normalsLoading: Boolean,
+    onAveragesShown: () -> Unit,
+    averagesKey: Any,
     isSouthernHemisphere: Boolean = false,
     onOpenDetail: (DetailMetric) -> Unit = {}
 ) {
@@ -72,6 +81,17 @@ internal fun WeatherBentoGrid(
             SunPathBentoCard(astronomy = astronomy, modifier = Modifier.weight(1f).opens(DetailMetric.SUN))
         }
 
+        // Full width: a lone half card here would leave a hole in the two-column grid
+        AveragesBentoCard(
+            normals = normals,
+            todayHighC = todayHighC,
+            units = units,
+            loading = normalsLoading,
+            onShown = onAveragesShown,
+            refreshKey = averagesKey,
+            modifier = Modifier.opens(DetailMetric.AVERAGES)
+        )
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -81,7 +101,7 @@ internal fun WeatherBentoGrid(
                 windUnit = windUnit,
                 modifier = Modifier.weight(1f).opens(DetailMetric.WIND)
             )
-            Precipitation24hBentoCard(metrics = metrics, modifier = Modifier.weight(1f).opens(DetailMetric.PRECIPITATION))
+            Precipitation24hBentoCard(metrics = metrics, units = units, modifier = Modifier.weight(1f).opens(DetailMetric.PRECIPITATION))
         }
 
         Row(
@@ -104,8 +124,8 @@ internal fun WeatherBentoGrid(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            VisibilityBentoCard(metrics = metrics, modifier = Modifier.weight(1f).opens(DetailMetric.VISIBILITY))
-            PressureBentoCard(metrics = metrics, modifier = Modifier.weight(1f).opens(DetailMetric.PRESSURE))
+            VisibilityBentoCard(metrics = metrics, units = units, modifier = Modifier.weight(1f).opens(DetailMetric.VISIBILITY))
+            PressureBentoCard(metrics = metrics, units = units, modifier = Modifier.weight(1f).opens(DetailMetric.PRESSURE))
         }
 
         MoonPhaseBentoCard(
@@ -121,7 +141,7 @@ internal fun Modifier.quietClickable(onClick: () -> Unit): Modifier =
     clickable(interactionSource = null, indication = null, onClick = onClick)
 
 @Composable
-private fun BentoHeader(iconType: String, title: String) {
+internal fun BentoHeader(iconType: String, title: String) {
     val typo = PixelTheme.typography
     Row(verticalAlignment = Alignment.CenterVertically) {
         PixelTinyIcon(
@@ -421,16 +441,16 @@ private fun WindCompassBentoCard(
 @Composable
 private fun Precipitation24hBentoCard(
     metrics: CurrentWeatherMetrics,
+    units: UnitFormat,
     modifier: Modifier = Modifier
 ) {
     val typo = PixelTheme.typography
-    val formatted = if (metrics.precip24hMm >= 10f) {
-        "${metrics.precip24hMm.roundToInt()} mm"
-    } else {
-        "${String.format(Locale.US, "%.1f", metrics.precip24hMm)} mm"
-    }
+    val formatted = units.precipAmount(metrics.precip24hMm)
     val note = when {
-        metrics.precipMmHr >= 0.5f -> "${String.format(Locale.US, "%.1f", metrics.precipMmHr)} mm/h falling now"
+        metrics.precipMmHr >= 0.5f -> {
+            val places = if (units.precip == PrecipUnit.INCH) 2 else 1
+            "${UnitFormat.decimals(units.precipValue(metrics.precipMmHr), places)} ${units.precip.label}/h falling now"
+        }
         metrics.precip24hMm >= 0.2f -> "Measured over the past 24h"
         else -> "Dry conditions in the last 24h"
     }
@@ -530,14 +550,11 @@ private fun HumidityBentoCard(
 @Composable
 private fun VisibilityBentoCard(
     metrics: CurrentWeatherMetrics,
+    units: UnitFormat,
     modifier: Modifier = Modifier
 ) {
     val typo = PixelTheme.typography
-    val valueStr = if (metrics.visibilityKm >= 10f) {
-        "${metrics.visibilityKm.roundToInt()} km"
-    } else {
-        "${String.format(Locale.US, "%.1f", metrics.visibilityKm)} km"
-    }
+    val valueStr = units.distanceText(metrics.visibilityKm)
     val note = when {
         metrics.visibilityKm >= 10f -> "Clear view of the horizon."
         metrics.visibilityKm >= 4f -> "Light haze or precipitation."
@@ -565,6 +582,7 @@ private fun VisibilityBentoCard(
 @Composable
 private fun PressureBentoCard(
     metrics: CurrentWeatherMetrics,
+    units: UnitFormat,
     modifier: Modifier = Modifier
 ) {
     val typo = PixelTheme.typography
@@ -625,11 +643,11 @@ private fun PressureBentoCard(
                     modifier = Modifier.padding(top = 8.dp)
                 ) {
                     Text(
-                        text = "${metrics.pressureHpa}",
+                        text = units.pressureNumber(metrics.pressureHpa.toFloat()),
                         style = typo.metricValueLarge.copy(fontSize = 20.sp)
                     )
                     Text(
-                        text = "hPa",
+                        text = units.pressure.label,
                         style = typo.caption.copy(fontSize = 10.sp)
                     )
                 }
