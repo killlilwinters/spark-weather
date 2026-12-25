@@ -66,6 +66,7 @@ import com.sparkweather.core.model.MoonPhaseKind
 import com.sparkweather.core.model.WeatherSnapshot
 import com.sparkweather.core.shaders.PixelLiquidGlassCircleButton
 import com.sparkweather.core.shaders.PixelMoon3D
+import com.sparkweather.core.shaders.FinePixels
 import com.sparkweather.core.shaders.PixelQuantizedBox
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -317,7 +318,7 @@ private fun MoonHeader(
                 .align(Alignment.TopCenter)
                 .slideOnGrid(px) { lerp(TitleTop, CompactTitleTop, collapse.progress) }
         ) {
-            PixelQuantizedBox(modifier = Modifier.align(Alignment.TopCenter)) {
+            PixelQuantizedBox(Modifier.align(Alignment.TopCenter), FinePixels.SmallText) {
                 Box(Modifier.padding(horizontal = QuantizeMargin)) {
                     LiveText(readout.phase, typo.heroCondition)
                 }
@@ -528,7 +529,10 @@ private fun LiveText(text: State<String>, style: TextStyle, color: Color = Pixel
 
 @Composable
 private fun MoonSectionTitle(text: String) {
-    PixelQuantizedBox(modifier = Modifier.padding(start = HeadingInset - QuantizeMargin, top = 28.dp, bottom = 12.dp)) {
+    PixelQuantizedBox(
+        Modifier.padding(start = HeadingInset - QuantizeMargin, top = 28.dp, bottom = 12.dp),
+        FinePixels.SmallText
+    ) {
         Text(
             text = text,
             style = SheetText.heading,

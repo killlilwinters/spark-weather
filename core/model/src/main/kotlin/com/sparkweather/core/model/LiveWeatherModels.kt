@@ -148,7 +148,7 @@ data class WeatherSnapshot(
 data class AppPreferences(
     val typographyMode: TypographyMode = TypographyMode.CRISP_PIXEL_SANS,
     val tintAmount: Float = 0f,
-    val pixelSizePx: Float = 2f,
+    val pixelSizePx: Float = PixelScale.FINEST,
     val useFahrenheit: Boolean = false,
     /** [useFahrenheit] then comes from the phone's own setting. */
     val usesSystemTemperature: Boolean = false,
@@ -167,14 +167,15 @@ data class AppPreferences(
 object DefaultLocations {
     const val MY_LOCATION_ID = "my_location"
 
+    /** Stands in for the user's own place until the phone has been located. */
     val losAngeles = SavedLocation(
         id = MY_LOCATION_ID,
         name = "Los Angeles",
         admin1 = "California",
-        country = "Ukraine",
+        country = "United States",
         latitude = 34.0522,
         longitude = -118.2437,
-        timezoneId = "Europe/Kyiv",
+        timezoneId = "America/Los_Angeles",
         isCurrentLocation = true,
         sortOrder = 0
     )

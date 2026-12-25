@@ -65,6 +65,7 @@ import com.sparkweather.core.data.PreferencesRepository
 import com.sparkweather.core.designsystem.PixelTheme
 import com.sparkweather.core.designsystem.PixelTinyIcon
 import com.sparkweather.core.model.AppPreferences
+import com.sparkweather.core.model.PixelScale
 import com.sparkweather.core.model.TypographyMode
 import com.sparkweather.core.model.WeatherSceneState
 import com.sparkweather.core.shaders.LiquidGlassBackdropState
@@ -80,7 +81,7 @@ import kotlin.math.ceil
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
-/** The look of the app: readability and glass opacity, opened from the city list's menu. */
+/** The look of the app: readability, glass opacity and pixel size, opened from the city list's menu. */
 @Composable
 internal fun AppSettingsSheet(
     visible: Boolean,
@@ -95,9 +96,13 @@ internal fun AppSettingsSheet(
 
     // Held out here so that a write started as the sheet leaves is not cancelled with its content
     val scope = rememberCoroutineScope()
-    val draft = remember { TintDraft() }
+    val draft = remember { SliderDraft() }
+    val pixels = remember { SliderDraft { PixelScale.position(PixelScale.atPosition(it)) } }
     val commit by rememberUpdatedState {
         draft.takePending()?.let { value -> scope.launch { prefsRepository.setTintAmount(value) } }
+        pixels.takePending()?.let { value ->
+            scope.launch { prefsRepository.setPixelSizePx(PixelScale.atPosition(value)) }
+        }
         Unit
     }
 
@@ -112,25 +117,31 @@ internal fun AppSettingsSheet(
             sheet.animateTo(1f) {
                 shown = false
                 draft.clear()
+                pixels.clear()
             }
         }
     }
     DisposableEffect(Unit) { onDispose { commit() } }
     LaunchedEffect(prefs.tintAmount) { draft.onStored(prefs.tintAmount) }
+    val storedPixels = PixelScale.position(prefs.pixelSizePx)
+    LaunchedEffect(storedPixels) { pixels.onStored(storedPixels) }
     if (!shown) return
 
     DetailSheetShell(state = sheet, interactive = visible, pixelSizePx = prefs.pixelSizePx) {
         AppSettingsContent(
             prefs = prefs,
             tint = draft.shown(prefs.tintAmount),
+            pixels = pixels.shown(storedPixels),
             scene = scene,
             onEasierText = { on -> scope.launch { prefsRepository.setTypographyMode(typographyFor(on)) } },
             onHdr = { on -> scope.launch { prefsRepository.setHdrEnabled(on) } },
             onTintChange = draft::drag,
-            onTintCommit = { commit() },
+            onPixelsChange = pixels::drag,
+            onCommit = { commit() },
             onReset = {
                 val defaults = AppPreferences()
                 draft.drag(defaults.tintAmount)
+                pixels.drag(PixelScale.position(defaults.pixelSizePx))
                 commit()
                 scope.launch {
                     prefsRepository.setTypographyMode(defaults.typographyMode)
@@ -146,11 +157,12 @@ internal fun typographyFor(easierText: Boolean): TypographyMode =
     if (easierText) TypographyMode.HYBRID_PIXEL_SANS else TypographyMode.CRISP_PIXEL_SANS
 
 /**
- * The glass opacity while it is being scrubbed. It lives in memory and is written once, when the
- * finger lifts, and it stays on screen until the stored value has caught up.
+ * The value of a slider, 0..1, while it is being scrubbed. It lives in memory and is written once,
+ * when the finger lifts, and it stays on screen until the stored value has caught up. [snap] moves
+ * the value to the nearest one that can be stored.
  */
 @Stable
-internal class TintDraft {
+internal class SliderDraft(private val snap: (Float) -> Float = { it }) {
     private var value by mutableStateOf<Float?>(null)
     private var isPending = false
 
@@ -165,6 +177,7 @@ internal class TintDraft {
     fun takePending(): Float? {
         if (!isPending) return null
         isPending = false
+        value = value?.let(snap)
         return value
     }
 
@@ -228,11 +241,13 @@ private fun SwitchRow(
 private fun AppSettingsContent(
     prefs: AppPreferences,
     tint: Float,
+    pixels: Float,
     scene: WeatherSceneState,
     onEasierText: (Boolean) -> Unit,
     onHdr: (Boolean) -> Unit,
     onTintChange: (Float) -> Unit,
-    onTintCommit: () -> Unit,
+    onPixelsChange: (Float) -> Unit,
+    onCommit: () -> Unit,
     onReset: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -243,6 +258,7 @@ private fun AppSettingsContent(
     var origin by remember { mutableStateOf(Offset.Zero) }
     val easierText = prefs.typographyMode == TypographyMode.HYBRID_PIXEL_SANS
     val percent = (tint * 100).roundToInt()
+    val pixelSize = PixelScale.atPosition(pixels)
 
     Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot() }) {
         Column(
@@ -288,55 +304,22 @@ private fun AppSettingsContent(
             }
 
             Text(
-                text = "Liquid Glass",
+                text = "Appearance",
                 style = typo.heading,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 9.dp)
             )
             DetailCard(margin = 12.dp) {
-                GlassPreview(scene, prefs.pixelSizePx, tint)
-                Row(Modifier.fillMaxWidth().padding(top = 12.dp)) {
-                    Text(text = "Opacity", style = typo.metricValue, modifier = Modifier.weight(1f))
-                    Spacer(Modifier.width(10.dp))
-                    Text(text = "$percent%", style = typo.metricValue.copy(color = DetailColors.Muted))
-                }
-                val currentCommit by rememberUpdatedState(onTintCommit)
-                val currentChange by rememberUpdatedState(onTintChange)
-                val touch = remember { BooleanArray(1) }
-                PixelLiquidGlassSlider(
+                GlassPreview(scene, pixelSize, tint)
+                LabelledSlider(
+                    title = "Glass Opacity",
                     value = tint,
-                    onValueChange = {
-                        currentChange(it)
-                        // TalkBack sets a value with no finger to lift
-                        if (!touch[0]) currentCommit()
-                    },
-                    height = 48.dp,
-                    pixelSizePxOverride = prefs.pixelSizePx,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .semantics {
-                            contentDescription = "Liquid Glass opacity"
-                            stateDescription = "$percent percent"
-                        }
-                        // Watches the finger from outside, so it works around any slider
-                        .pointerInput(Unit) {
-                            awaitEachGesture {
-                                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                                touch[0] = true
-                                try {
-                                    do {
-                                        val event = awaitPointerEvent(PointerEventPass.Final)
-                                    } while (event.changes.any { it.pressed })
-                                } finally {
-                                    touch[0] = false
-                                    currentCommit()
-                                }
-                            }
-                        }
+                    shown = "$percent%",
+                    spoken = "$percent percent",
+                    ends = "Clear" to "Frosted",
+                    pixelSizePx = prefs.pixelSizePx,
+                    onChange = onTintChange,
+                    onCommit = onCommit
                 )
-                Row(Modifier.fillMaxWidth()) {
-                    Text(text = "Clear", style = typo.caption, modifier = Modifier.weight(1f))
-                    Text(text = "Frosted", style = typo.caption)
-                }
                 if (LocalAccessibilityStyle.current.reduceTransparency) {
                     Text(
                         text = "Reduce Transparency is on, so glass stays solid.",
@@ -344,6 +327,16 @@ private fun AppSettingsContent(
                         modifier = Modifier.padding(top = 8.dp)
                     )
                 }
+                LabelledSlider(
+                    title = "Pixel Size",
+                    value = pixels,
+                    shown = PixelScale.label(pixelSize),
+                    spoken = PixelScale.label(pixelSize).replace("x", " times"),
+                    ends = "Fine" to "Bold",
+                    pixelSizePx = prefs.pixelSizePx,
+                    onChange = onPixelsChange,
+                    onCommit = onCommit
+                )
             }
 
             Spacer(Modifier.height(22.dp))
@@ -374,6 +367,64 @@ private fun AppSettingsContent(
         ) {
             PixelTinyIcon(type = "close", modifier = Modifier.align(Alignment.Center).size(20.dp))
         }
+    }
+}
+
+/** A name, the value on the right, the slider and what its two ends mean. [onCommit] comes once per scrub. */
+@Composable
+private fun LabelledSlider(
+    title: String,
+    value: Float,
+    shown: String,
+    spoken: String,
+    ends: Pair<String, String>,
+    pixelSizePx: Float,
+    onChange: (Float) -> Unit,
+    onCommit: () -> Unit
+) {
+    val typo = PixelTheme.typography
+    val currentCommit by rememberUpdatedState(onCommit)
+    val currentChange by rememberUpdatedState(onChange)
+    val touch = remember { BooleanArray(1) }
+    Row(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+        Text(text = title, style = typo.metricValue, modifier = Modifier.weight(1f))
+        Spacer(Modifier.width(10.dp))
+        Text(text = shown, style = typo.metricValue.copy(color = DetailColors.Muted))
+    }
+    PixelLiquidGlassSlider(
+        value = value,
+        onValueChange = {
+            currentChange(it)
+            // TalkBack sets a value with no finger to lift
+            if (!touch[0]) currentCommit()
+        },
+        height = 48.dp,
+        pixelSizePxOverride = pixelSizePx,
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics {
+                contentDescription = title
+                stateDescription = spoken
+            }
+            // Watches the finger from outside, so it works around any slider
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    touch[0] = true
+                    try {
+                        do {
+                            val event = awaitPointerEvent(PointerEventPass.Final)
+                        } while (event.changes.any { it.pressed })
+                    } finally {
+                        touch[0] = false
+                        currentCommit()
+                    }
+                }
+            }
+    )
+    Row(Modifier.fillMaxWidth()) {
+        Text(text = ends.first, style = typo.caption, modifier = Modifier.weight(1f))
+        Text(text = ends.second, style = typo.caption)
     }
 }
 

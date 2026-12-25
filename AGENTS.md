@@ -1,0 +1,186 @@
+# Working on Spark Weather
+
+Spark ("Spark Weather", `com.sparkweather.app`) recreates the iOS 27 Weather app on Android as pixel art, with real Liquid Glass. Kotlin, Jetpack Compose and AGSL `RuntimeShader`; `minSdk` 33, no fallbacks for older versions, dark only, no API keys.
+
+Read this before changing anything the user can see. The README describes features; this file describes how to keep new work consistent with them. If you change a rule or a shared component, update this file in the same commit.
+
+## The two rules behind everything
+
+1. **Layout and behaviour come from the iPhone.** Sizes, spacing, order, motion and gestures copy iOS 27 Weather, with 1 pt = 1 dp. Work from real screenshots or recordings and measure them; don't work from memory. If an article disagrees with a recording, the recording wins.
+2. **Rendering is pixel art.** Everything is drawn on one virtual pixel grid, with stepped edges and 8x8 Bayer dithering. Don't copy the iPhone's smooth rendering, its icons or its wording: write original text.
+
+### Where Spark differs from the iPhone on purpose
+
+- The sky takes 55% of the main screen's height, more than on the iPhone.
+- The current weather sits centred between the status bar and the first card.
+- The night moon keeps its own place and size, and haze may pass in front of it.
+- Icons of unselected segments are grey.
+- Extra entries exist in the "..." menu: Settings and Display Lab.
+
+## Look
+
+### Pixel grid
+
+- One virtual pixel is `AppPreferences.pixelSizePx` screen pixels (default 2, the finest). Settings > Pixel Size makes it coarser, from 1x to 4x (`PixelScale`). Never hard-code it: use `LocalGlassBackdrop.current?.pixelSizePx` on the main screen and `LocalPixelCell` in sheets.
+- Things too small for coarse pixels, such as small header text and dial ticks, stop growing at a `FinePixels` size (`cellUpTo`, or `coarsest` in `PixelQuantizedBox`). Check new elements at both ends of the slider.
+- Edges step in whole cells. For plain shapes use `pixelBackground`, `pixelFrame` and `cornerInsets` (`detail/DetailStyle.kt`), not `RoundedCornerShape` fills or anti-aliased paths. Paths and path clips are also slow, because the renderer builds a mask for them every frame.
+- Gradients are quantised with the 8x8 Bayer matrix into a few tones (`SkyRamp`). No smooth gradients.
+- Large header text goes through `PixelQuantizedBox`.
+
+### Type
+
+Use `PixelTheme.typography`; never set a font family yourself. Shared sizes: `MetricText` (with `Modifier.snug`) for the square cards, `SheetText` for detail sheets.
+
+- DotGothic16 is the pixel font, for card headings and by default for all smaller text.
+- Inter is for the large header: city, temperature, conditions.
+- `TypographyMode.HYBRID_PIXEL_SANS` is a readability option that switches the smaller text to Inter. Headings stay pixelated. Check text in both modes.
+- In times only AM/PM is set small (`withSmallPeriod`). Units such as mm, km and % are full size on the main screen.
+
+### Colour
+
+Use `PixelWeatherPalette` on the main screen and `DetailColors` in sheets. Several of their colours change with Increase Contrast, so read them where you draw and don't copy their values. White text must stay readable on every sky: glass caps the brightness of what is behind it, so keep that cap.
+
+### Icons
+
+All icons are string grids in `PixelWeatherIcons.kt`: `PixelWeatherIcon(kind)` for weather (20x18) and `PixelTinyIcon(name)` for interface icons (mostly 20x20).
+
+- Reuse an existing icon if there is one. No vector drawables, no Material icons, no emoji.
+- New ones share the style of rain, sun and snowflake: chunky, simple, few tones, optically centred, light from the top left. Draw them at their real proportions; squashed icons have been rejected before.
+- Weather icons and the launcher icon are approved artwork. Show the maintainer a picture and get a yes before changing any of them.
+- Launcher icon: a calm close-up of a glass storm cloud with a blurred bolt. The themed (monochrome) version is a whole soft-glass cloud.
+
+## Liquid Glass
+
+Glass refracts what is really behind it, on the pixel grid. Don't imitate it with a translucent fill, and don't write a new glass shader before checking this table. Everything is in `core/shaders` unless noted.
+
+| Need | Use |
+|---|---|
+| Card on the main screen | `PixelLiquidGlassCard`; a square metric card is `MetricCard` (`app/MetricCards.kt`) |
+| Round or pill button | `PixelLiquidGlassCircleButton` |
+| Search field or capsule | `PixelLiquidGlassCapsule` |
+| Icon selector (cloud, drop, wind) | `PixelLiquidGlassSegmentedPill` |
+| Text selector in a sheet | `PixelLiquidGlassToggle`, or `SegmentedToggle` (`app/detail`) |
+| On/off switch | `PixelLiquidGlassSwitch`, or `PixelSwitchRow` (`app/Accessibility.kt`) |
+| Slider | `PixelLiquidGlassSlider` |
+| Small chip or bead | `PixelLiquidGlassControl` with `trackGlassTouch` |
+| Panel with text or other controls | `PixelLiquidGlassPanel`, `PixelGlassControlPanel` |
+| Menu | `MenuHost`, `rememberMenuTrigger`, `GlassMenus` (`app/detail/MenuTrigger.kt`) |
+
+How it works:
+
+- `HoistedBackdropHost` draws the sky and provides `LocalGlassBackdrop`: the sky at virtual resolution, a small blurred copy shared by all cards, and the whole scene.
+- Cards are cheap frosted glass over the shared blurred sky. Floating controls refract the full scene, so text and icons bend at their rims.
+- Glass outside that host needs a backdrop: `RecordedBackdropProvider` with `recordBackdropOnce`. Several small controls side by side share one blur (`FrostedBackdrop`, `rememberSoftBackdrop`), since the number of blurs costs more than their size.
+- Glass must never sample itself.
+- A rainbow appears only at the edges of a lifted lens, not on resting glass.
+- Touched glass lights up evenly as if from behind, and gives elastically towards the finger (`TouchShine.kt`).
+- `AppPreferences.tintAmount` is the user's glass opacity: 0 (default) is clear, 1 is milky. New glass must follow it; see `GlassClearStyle`, `GlassControlStyle` and `GlassPanelStyle`.
+- Create shaders with `hdrAwareShader(...)`, not `RuntimeShader(...)`, unless they only move pixels around.
+
+### Approved: do not change
+
+- **The selector bubble** in `PixelLiquidGlassSegmentedPill` and `PIXEL_SEGMENTED_LENS_AGSL`. Icons keep their size inside the lens, colours split only at its left and right edges, and the track inside is a soft step of shade without a border line. Springs (damping/stiffness): 0.82/240 moving, 0.88/900 dragging, 0.78/280 lifting. After any change to shared glass code, hold a drag half way between two icons and compare it with a picture from before.
+- **Menu motion** in `GlassMenuMotion.kt` and `GlassMenuStretch.kt`. The numbers are fitted to iPhone recordings, so change them only with such a recording at hand.
+
+### Menus
+
+Every menu grows out of its button and shrinks back into it, and the button is hidden meanwhile. To add one:
+
+1. Create it with `rememberMenuTrigger(host, glass, content) { MenuSpec(...) }`.
+2. Put `turnsIntoMenu(trigger)` on all of the button; this measures and hides it.
+3. Call `trigger.open()` on tap, and add `opensMenu(trigger)` for press, slide and release.
+4. Make sure the screen draws `GlassMenus(host, glass)` last.
+
+The stretch, highlight, haptics, cancelling and Reduce Motion then come for free. Don't use `DropdownMenu` or Material dialogs.
+
+## Screens and their parts
+
+- **Main screen** (`Phase1ShowcaseScreen.kt`; the name is historical): pager of cities, collapsing header, hourly card with the selector, 10-day card, map card, metric cards, footer, dock.
+- **Cards** keep their title pinned while they slide under the header: use `PinnedCardColumn` and `CardPinning.kt`.
+- **City list** (`WeatherLocationsScreen.kt`) and the pinch or tap morph between it and a city (`WeatherMorphContainer.kt`).
+- **Detail sheets** (`app/detail/`): `DetailSheetShell` is the frame. Build pages from `SectionTitle`, `DetailCard`, `ValueRow`, `OptionRow`, `Footnote` and `PixelDivider`, and charts with `PixelChart`. Axes come from `niceAxis` and `temperatureAxis`.
+- **Map** (`app/map/`): own renderer for OpenFreeMap vector tiles and Open-Meteo grids, with its own morph from the card.
+- **Widgets** (`app/widget/`): pixel art rendered to bitmaps for `RemoteViews`.
+- **Display Lab** is for development and will be hidden in a release.
+
+## Data and wording
+
+- **Never show invented data.** A missing value is "--" or an honest empty state, and cached or demo data is labelled as such.
+- Every measurement goes through `UnitFormat` and follows the user's units. For differences use `tempDifference` and `precipDifference`, so they match the rounded figures on screen.
+- Clock times follow the phone's 12/24-hour setting and the city's time zone.
+- Sources are Open-Meteo (weather, air quality, archive, geocoding), SunCalc and OpenFreeMap. Keep their credits visible, and go through the repositories in `core/data`, which cache and respect Open-Meteo's free quota. Don't add requests per frame, per card or per recomposition.
+- Explanations are short, plain and our own.
+
+## Settings every new element must respect
+
+Read `LocalAccessibilityStyle`:
+
+- `reduceMotion` (also on when Android's animations are off): no large moves, a plain fade instead.
+- `reduceTransparency`: near-opaque glass without refraction.
+- `increaseContrast`: brighter secondary text and visible edges.
+
+Also give controls a content description, a role and a 48 dp touch target. HDR is experimental and off by default: only light sources, their light in glass and touched glass may go above white. SDR must look exactly the same as without it.
+
+**Never add workarounds for a specific device.** Use capabilities that Android reports.
+
+## Performance
+
+The target is a smooth 60 fps on a Snapdragon 845, a 2018 phone, and more where the screen allows.
+
+- **Optimise without changing the look.** Never simplify the sky, clouds, glass or blur, or freeze refraction, to gain frames.
+- Read fast-changing state in draw or layer lambdas, not in composition. Don't allocate per frame.
+- Shaders run at virtual pixel resolution and are then enlarged with nearest-neighbour. Elements at rest must cost nothing.
+- Prefer one shared blur or offscreen layer to several.
+- Debug builds are slow. Measure a release build (it needs signing before you can install it), compiled first with `adb shell cmd package compile -m speed -f com.sparkweather.app`, using `adb shell dumpsys gfxinfo com.sparkweather.app`. Compare old and new alternately, because phones slow down as they warm up.
+
+## Code
+
+```text
+app/                 screens, cards, detail sheets, map, widgets
+core/model/          plain models, units, preferences
+core/data/           network, caches, astronomy, location
+core/designsystem/   theme, fonts, icons
+core/shaders/        sky, moon, precipitation, Liquid Glass
+```
+
+- Match the code around you: small focused files, `internal` by default, named constants with the reason for their value, short comments that explain why.
+- Keep arithmetic (layout, springs, formatting) in plain functions with unit tests beside the module.
+- "Sunset" in the code means the weather event. `PixelWeather*` class names describe the art style and stay.
+- Avoid new dependencies.
+
+### Build and test
+
+Needs JDK 21 and the Android SDK. In a new worktree, copy the git-ignored `local.properties` first.
+
+```bash
+./gradlew --parallel :app:assembleDebug testDebugUnitTest
+```
+
+It must finish with no Kotlin warnings and all tests passing. `LiveEndpointsTest` is skipped unless `LIVE_OPEN_METEO` is set, as it uses real quota.
+
+### Before you call it done
+
+1. Build and unit tests pass.
+2. You have seen it on a real phone, in motion where it moves: the glass needs a GPU, and layout previews don't show it.
+3. A picture beside the iPhone's shows the same layout.
+4. You checked a bright and a dark sky, and both typography modes if there is text. For a new control, also Reduce Motion, Reduce Transparency and Increase Contrast.
+5. The selector bubble still looks the same if you touched shared glass.
+6. You say plainly what you did not check.
+
+### Testing on someone's phone
+
+- It may be a personal phone. Touch only Spark. Before each tap, check that Spark is in front and no notification covers it.
+- Force-stop Spark when you finish; its animated sky heats the phone.
+- If several agents share a phone, only one may use it at a time, because every branch installs the same package. Each phone has a lock: a folder outside the repository that all agents agree on, for example `~/.spark-phones/<phone>.lock`.
+  - **Take it** before installing: `mkdir <lock>`, which works for only one agent even if two try at once. Then write your task into `<lock>/owner`.
+  - **If it exists**, someone else has the phone. Do other work, or wait in the background until `mkdir` succeeds.
+  - **Hold it** for one short session, about five minutes. Before every install, launch, tap or force-stop, cleanup scripts included, check that `owner` still names you.
+  - **Give it back:** force-stop Spark, close your device session, then delete the folder.
+  - Never delete someone else's lock. If one is older than 20 minutes, report it.
+- Stop only processes you started, by process ID. Never use `pkill` or `killall`.
+
+### Git
+
+- Work on a branch or worktree. Merge into `main` only finished work that builds and passes its tests.
+- Commit subjects say what changed for the user, in plain words, such as "City list temperature at the iPhone's 38 pt height".
+- The repository is public. Keep personal data, device identifiers, local paths, and Apple's screenshots and recordings out of it. That includes where a contributor lives: use Los Angeles or another large city in defaults, tests and screenshots, and check that "My Location" doesn't show in pictures you commit.

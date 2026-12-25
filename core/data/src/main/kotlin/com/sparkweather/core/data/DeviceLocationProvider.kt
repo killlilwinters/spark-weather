@@ -50,7 +50,7 @@ class DeviceLocationProvider(context: Context) {
         val city = address?.locality
             ?: address?.subAdminArea
             ?: address?.adminArea
-            ?: DefaultLocations.losAngeles.name
+            ?: "My Location"
 
         return SavedLocation(
             id = DefaultLocations.MY_LOCATION_ID,

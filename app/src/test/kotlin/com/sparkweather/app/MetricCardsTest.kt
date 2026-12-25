@@ -132,11 +132,11 @@ class MetricCardsTest {
 
     @Test
     fun theMoonCardNamesWhateverComesNext() {
-        val zone = java.time.ZoneId.of("Europe/Kyiv")
+        val zone = java.time.ZoneId.of("America/Los_Angeles")
         val astronomy = com.sparkweather.core.model.DefaultLocations.fallbackSnapshot().astronomy
             .copy(nextMoonEventEpochSec = 1_798_211_580L, nextMoonEventIsSet = false)
-        assertEquals("Moonrise: 5:13PM", moonEventText(astronomy, zone, is24Hour = false))
-        assertEquals("Moonset: 17:13", moonEventText(astronomy.copy(nextMoonEventIsSet = true), zone, is24Hour = true))
+        assertEquals("Moonrise: 7:13AM", moonEventText(astronomy, zone, is24Hour = false))
+        assertEquals("Moonset: 07:13", moonEventText(astronomy.copy(nextMoonEventIsSet = true), zone, is24Hour = true))
         assertEquals("", moonEventText(astronomy.copy(nextMoonEventEpochSec = null), zone, is24Hour = true))
     }
 }

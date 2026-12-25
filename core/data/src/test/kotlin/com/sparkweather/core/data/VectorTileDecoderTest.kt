@@ -33,7 +33,7 @@ class VectorTileDecoderTest {
         // Triangle from the vector tile specification, closed with command 7
         .bytes(2, Message().number(3, 3).packed(4, 9, 6, 12, 18, 10, 12, 24, 44, 15).done())
         .bytes(3, "name".toByteArray()).bytes(3, "rank".toByteArray()).bytes(3, "name:de".toByteArray())
-        .bytes(4, Message().bytes(1, "Los Angeles".toByteArray()).done())
+        .bytes(4, Message().bytes(1, "Kyiv".toByteArray()).done())
         .bytes(4, Message().number(6, 10).done())
         .bytes(4, Message().bytes(1, "Charkiw".toByteArray()).done())
         .number(5, 4096)
@@ -47,7 +47,7 @@ class VectorTileDecoderTest {
         val (point, polygon) = decoded.features
         assertEquals(TileFeature.POINT, point.type)
         assertArrayEquals(intArrayOf(25, 17), point.parts.single())
-        assertEquals("Los Angeles", point.string("name"))
+        assertEquals("Kyiv", point.string("name"))
         assertEquals(5L, point.long("rank"))
         assertNull(point.string("name:de"))
         assertArrayEquals(intArrayOf(3, 6, 8, 12, 20, 34, 3, 6), polygon.parts.single())
