@@ -125,7 +125,6 @@ import com.sunsetweather.core.shaders.GlassTouchState
 import com.sunsetweather.core.shaders.PixelLiquidGlassControl
 import com.sunsetweather.core.shaders.PixelLiquidGlassPanel
 import com.sunsetweather.core.shaders.PixelLiquidGlassSlider
-import com.sunsetweather.core.shaders.PixelLiquidGlassSurface
 import com.sunsetweather.core.shaders.RecordedBackdropProvider
 import com.sunsetweather.core.shaders.recordBackdropOnce
 import com.sunsetweather.core.shaders.trackGlassTouch
@@ -418,7 +417,7 @@ fun Phase1ShowcaseScreen(
                                         .onPlaced { pinLine.content = it }
                                         .padding(
                                             top = statusBarPad + 18.dp,
-                                            bottom = navBarPad + 112.dp,
+                                            bottom = Dock.cover(navBarPad),
                                             start = 14.dp,
                                             end = 14.dp
                                         ),
@@ -434,7 +433,7 @@ fun Phase1ShowcaseScreen(
                                         windowHeightPx = LocalWindowInfo.current.containerSize.height,
                                         columnTop = statusBarPad + 18.dp,
                                         pinnedTop = statusBarPad + 6.dp,
-                                        bottomCover = navBarPad + 112.dp,
+                                        bottomCover = Dock.cover(navBarPad),
                                         skyTop = statusBarPad
                                     )
                                 )
@@ -546,39 +545,23 @@ fun Phase1ShowcaseScreen(
                                 )
                         )
 
-                        // Floating page-dot capsule above a level 3-button circular Liquid Glass dock
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
+                        // Three pieces of glass in a row; the middle one shows the pages, as on the iPhone
+                        Box(
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
                                 .fillMaxWidth()
-                                .padding(
-                                    start = 24.dp,
-                                    end = 24.dp,
-                                    bottom = navBarPad + 12.dp
-                                )
+                                .padding(start = Dock.Side, end = Dock.Side, bottom = Dock.bottom(navBarPad))
                                 .graphicsLayer {
                                     alpha = (1f - morphTProvider() * 2.5f).coerceIn(0f, 1f)
                                 }
                         ) {
-                            PageIndicator(
-                                savedLocations,
-                                safePage,
-                                Modifier
-                                    .padding(bottom = 10.dp)
-                                    .clearAndSetSemantics {
-                                        contentDescription =
-                                            "City ${safePage + 1} of ${savedLocations.size}, ${activeLocation.name}"
-                                    }
-                            )
-
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(60.dp)
+                                    .height(Dock.Height)
                             ) {
                                 PixelLiquidGlassCircleButton(
-                                    size = 60.dp,
+                                    size = Dock.Height,
                                     onClick = {
                                         mapLayer = null
                                         showMap = true
@@ -591,7 +574,8 @@ fun Phase1ShowcaseScreen(
                                 }
 
                                 PixelLiquidGlassCircleButton(
-                                    size = 60.dp,
+                                    size = Dock.Height,
+                                    width = Dock.pagesWidth(savedLocations, safePage),
                                     onClick = {
                                         demoOverride = null
                                         scope.launch {
@@ -613,13 +597,16 @@ fun Phase1ShowcaseScreen(
                                     },
                                     modifier = Modifier
                                         .align(Alignment.Center)
-                                        .semantics { contentDescription = "My location and refresh" }
+                                        .semantics {
+                                            contentDescription = "City ${safePage + 1} of ${savedLocations.size}, " +
+                                                "${activeLocation.name}. My location and refresh"
+                                        }
                                 ) {
-                                    PixelTinyIcon(type = "nav", modifier = Modifier.size(22.dp))
+                                    Dock.Pages(savedLocations, safePage)
                                 }
 
                                 PixelLiquidGlassCircleButton(
-                                    size = 60.dp,
+                                    size = Dock.Height,
                                     onClick = {
                                         scope.launch {
                                             transitionState.closeToLocations(activeLocation.id)
@@ -699,7 +686,7 @@ fun Phase1ShowcaseScreen(
                 },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(start = 14.dp, end = 14.dp, bottom = navBarPad + 84.dp)
+                    .padding(start = 14.dp, end = 14.dp, bottom = Dock.bottom(navBarPad) + Dock.Height + 12.dp)
             ) {
                 RecordedBackdropProvider(appLayer, prefs.pixelSizePx, prefs.tintAmount) {
                 ShaderTuningSheet(
@@ -738,43 +725,6 @@ fun Phase1ShowcaseScreen(
                 }
             }
         }
-        }
-    }
-}
-
-/** Glass like the dock below it, but with nothing to press. */
-@Composable
-private fun PageIndicator(locations: List<SavedLocation>, currentPage: Int, modifier: Modifier = Modifier) {
-    val increaseContrast = LocalAccessibilityStyle.current.increaseContrast
-    PixelLiquidGlassSurface(
-        cornerRadius = 10.dp,
-        sampleFullScene = true,
-        maxLumaSdrOverride = 0.46f,
-        foldStrength = 0.45f,
-        dispersion = 0f,
-        specularBoost = 1.0f,
-        blurScale = 0.4f,
-        customTint = Color(0x42151F2A),
-        modifier = modifier
-    ) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(7.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp)
-        ) {
-            locations.forEachIndexed { index, location ->
-                val isCurrent = index == currentPage
-                val tint = when {
-                    isCurrent -> Color(0xFFF6FAFF)
-                    increaseContrast -> Color(0xB3DDE7F2)
-                    else -> Color(0x80DDE7F2)
-                }
-                if (location.isCurrentLocation) {
-                    PixelTinyIcon(type = "nav", tint = tint, modifier = Modifier.size(10.dp))
-                } else {
-                    Box(modifier = Modifier.size(if (isCurrent) 6.dp else 5.dp).background(tint))
-                }
-            }
         }
     }
 }

@@ -782,6 +782,8 @@ fun PixelLiquidGlassCircleButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     size: Dp = 60.dp,
+    /** More than [size] makes it a pill. */
+    width: Dp = size,
     isClear: Boolean = true,
     customBackdropLayer: GraphicsLayer? = null,
     customBackdropRootOrigin: Offset? = null,
@@ -875,7 +877,7 @@ fun PixelLiquidGlassCircleButton(
         blurScale = 0.22f,
         customTint = customTint,
         modifier = modifier
-            .size(size)
+            .size(width, size)
             .semantics {
                 role = Role.Button
                 this.onClick {
