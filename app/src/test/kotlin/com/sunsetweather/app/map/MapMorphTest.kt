@@ -1,6 +1,7 @@
 package com.sunsetweather.app.map
 
 import androidx.compose.runtime.BroadcastFrameClock
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -24,6 +25,8 @@ class MapMorphTest {
         while (ms < end) {
             ms += 16
             clock.sendFrame(ms * 1_000_000)
+            // What Android does once a frame, and snapshotFlow waits for
+            Snapshot.sendApplyNotifications()
             onFrame()
         }
     }
@@ -56,6 +59,7 @@ class MapMorphTest {
         assertFalse(morph.isWeatherDue)
         assertFalse(morph.isCovering)
         run(200)
+        assertTrue("controls are kept while the box moves", morph.hasControls)
         assertEquals("the box waits for the controls", 1f, morph.box.value, 0f)
         run(1000)
         assertFalse(morph.isShown)

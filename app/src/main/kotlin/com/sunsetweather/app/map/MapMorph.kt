@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -34,6 +35,7 @@ import androidx.compose.ui.unit.toSize
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.floor
 
@@ -119,7 +121,14 @@ internal class MapMorph(private val scope: CoroutineScope) {
 
     /** Nothing of the page can be seen, so it need not be drawn. */
     val isCovering by derivedStateOf { isShown && !isClosing && box.value >= 1f && fade.value >= 1f }
-    val hasControls by derivedStateOf { isShown && if (isClosing) buttons.value + panels.value > 0f else box.value > 0.97f }
+    /** The full map fills the screen but for a hair, and takes touches. */
+    val isSettled by derivedStateOf { isShown && !isClosing && box.value > 0.97f }
+    /**
+     * Whether the controls exist, seen or not. Set up as the box comes to rest, and kept until the
+     * map is gone: taking them down costs a frame, which would show in the moving box.
+     */
+    var hasControls by mutableStateOf(false)
+        private set
 
     /** Called with every value of the box, in the frame that shows it. */
     var onBox: (Float) -> Unit = {}
@@ -138,6 +147,7 @@ internal class MapMorph(private val scope: CoroutineScope) {
             if (reduceMotion) {
                 if (box.value < 1f) fade.snapTo(0f)
                 listOf(box, labels, pin, buttons, panels).forEach { it.snapTo(1f) }
+                hasControls = true
                 fade.animateTo(1f, tween(REDUCED_MS))
                 isWeatherDue = true
                 return@run
@@ -148,6 +158,10 @@ internal class MapMorph(private val scope: CoroutineScope) {
             launch { box.animateTo(1f, BoxSpring, speed) { onBox(value) } }
             launch { page.animateTo(0f, tween(70, after(20), LinearEasing)) }
             launch { labels.animateTo(1f, tween(350, after(150), LinearEasing)) }
+            launch {
+                snapshotFlow { isSettled }.first { it }
+                hasControls = true
+            }
             launch { buttons.animateTo(1f, tween(200, after(530))) }
             launch { panels.animateTo(1f, tween(200, after(830))) }
             pin.animateTo(1f, tween(80, after(780), LinearEasing))
@@ -182,6 +196,7 @@ internal class MapMorph(private val scope: CoroutineScope) {
             }
             isShown = false
             isClosing = false
+            hasControls = false
         }
     }
 

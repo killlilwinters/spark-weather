@@ -372,7 +372,7 @@ private fun WeatherMapScreen(
                 MapSourcesSheet(onClose = { panel = MapPanel.NONE })
             }
         }
-        if (!isOpen) TurnRound(isOpen = false, onReopen)
+        if (!morph.isSettled) TurnRound(isOpen, onReopen)
     }
 }
 
