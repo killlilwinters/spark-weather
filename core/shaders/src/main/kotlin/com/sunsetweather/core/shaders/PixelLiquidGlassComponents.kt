@@ -275,7 +275,8 @@ fun HoistedBackdropHost(
                                         gridH = gridH.toFloat(),
                                         scene = if (isStill) scene.copy(lightningFlash = 0f) else scene,
                                         timeSeconds = t,
-                                        transitionProgress = transitionProgress
+                                        transitionProgress = transitionProgress,
+                                        isStill = isStill
                                     )
                                 }
 

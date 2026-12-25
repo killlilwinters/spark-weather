@@ -139,6 +139,7 @@ import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.random.Random
 
 /** Shared by the list and the flying card so both are pixel-identical at the hand-over frame. */
 internal val CityCardHeight = 112.dp
@@ -1002,10 +1003,11 @@ internal object PixelSkyPainter {
                     val d = hypot((u - sunX) * 2.4f, v - 0.28f)
                     light += (1f - (d / 0.55f).coerceIn(0f, 1f)) * 0.48f
                 } else if (showMoon) {
+                    light *= 0.72f
                     val d = hypot((u - 0.54f) * 2.8f, v - 0.28f)
                     if (d < 0.085f) {
                         val edge = (1f - (d / 0.085f)).coerceIn(0f, 1f)
-                        light += 0.36f * (edge * 0.7f + 0.3f)
+                        light += 0.48f * (edge * 0.7f + 0.3f)
                     }
                 }
                 out[y * width + x] = ramp.dither(light, x, y)
@@ -1021,6 +1023,8 @@ internal object PixelSkyPainter {
                 val y = (scatter(i * 78.233f + seedPhase * 0.5f, 19283.123f) * height).toInt()
                 for (dy in 0 until if (snow) 1 else 3) out.blend(width, x, y + dy, accent)
             }
+        } else if (showMoon) {
+            clearNightStars(out, width, height, citySeed)
         } else if (!isDaylight) {
             for (i in 0..8) {
                 val x = (scatter(i * 31.7f + seedPhase, 1341.3f) * width).toInt()
@@ -1029,6 +1033,30 @@ internal object PixelSkyPainter {
             }
         }
         return out
+    }
+
+    /** The clear night of the main sky in small: many points of mixed brightness, a few crosses. */
+    private fun clearNightStars(out: IntArray, width: Int, height: Int, citySeed: Int) {
+        val random = Random(citySeed)
+        repeat(width * height / 330) { i ->
+            val x = random.nextInt(width)
+            val y = random.nextInt(height)
+            val r = random.nextFloat()
+            val nearHorizon = (y / height.toFloat() - 0.45f).coerceAtLeast(0f)
+            val level = (0.22f + 0.72f * r * r) * (1f - nearHorizon * 1.2f)
+            val tint = if (random.nextFloat() < 0.3f) 0xFFF5DB else 0xDBF0FF
+            // The moon keeps its glow to itself
+            if (hypot((x / width.toFloat() - 0.54f) * 2.8f, y / height.toFloat() - 0.28f) < 0.16f) return@repeat
+            fun light(dx: Int, dy: Int, share: Float) =
+                out.blend(width, x + dx, y + dy, ((level * share * 255f).toInt() shl 24) or tint)
+            light(0, 0, 1f)
+            if (i % 9 == 0) {
+                light(-1, 0, 0.5f)
+                light(1, 0, 0.5f)
+                light(0, -1, 0.5f)
+                light(0, 1, 0.5f)
+            }
+        }
     }
 
     /** City-list backdrop: near-black with a faint dithered glow falling from the top-right corner. */
@@ -1081,7 +1109,10 @@ private fun miniSkyRamp(condition: WeatherCondition, isDaylight: Boolean): List<
     isDaylight -> listOf(
         Color(0xFF2A4A6B), Color(0xFF406587), Color(0xFF5C82A3), Color(0xFF86A9C5), Color(0xFFBDD6EA)
     )
-    condition == WeatherCondition.PARTLY_CLOUDY_NIGHT || condition == WeatherCondition.CLEAR_NIGHT -> listOf(
+    condition == WeatherCondition.CLEAR_NIGHT -> listOf(
+        Color(0xFF030510), Color(0xFF0D0F20), Color(0xFF1D253F), Color(0xFF354567), Color(0xFF7D95AB)
+    )
+    condition == WeatherCondition.PARTLY_CLOUDY_NIGHT -> listOf(
         Color(0xFF0B121D), Color(0xFF172435), Color(0xFF273A50), Color(0xFF435B73), Color(0xFF7D95AB)
     )
     else -> listOf(
