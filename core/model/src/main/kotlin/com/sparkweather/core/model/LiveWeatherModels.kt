@@ -117,7 +117,9 @@ data class CurrentWeatherMetrics(
     val dewPointC: Int,
     val visibilityKm: Float,
     val pressureHpa: Int,
-    val pressureTrend: String
+    val pressureTrend: String,
+    /** Unrounded, for what turns on a threshold. Null in forecasts stored by older versions. */
+    val tempExactC: Float? = null
 )
 
 @Serializable

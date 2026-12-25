@@ -56,7 +56,7 @@ Glass refracts what is really behind it, on the pixel grid. Don't imitate it wit
 | Need | Use |
 |---|---|
 | Card on the main screen | `PixelLiquidGlassCard`; a square metric card is `MetricCard` (`app/MetricCards.kt`) |
-| Round or pill button | `PixelLiquidGlassCircleButton` |
+| Round or pill button | `PixelLiquidGlassCircleButton`; on a city's screen `FreezableGlassCircleButton` |
 | Search field or capsule | `PixelLiquidGlassCapsule` |
 | Icon selector (cloud, drop, wind) | `PixelLiquidGlassSegmentedPill` |
 | Text selector in a sheet | `PixelLiquidGlassToggle`, or `SegmentedToggle` (`app/detail`) |
@@ -84,6 +84,19 @@ How it works:
 
 - **The selector bubble** in `PixelLiquidGlassSegmentedPill` and `PIXEL_SEGMENTED_LENS_AGSL`. Icons keep their size inside the lens, colours split only at its left and right edges, and the track inside is a soft step of shade without a border line. Springs (damping/stiffness): 0.82/240 moving, 0.88/900 dragging, 0.78/280 lifting. After any change to shared glass code, hold a drag half way between two icons and compare it with a picture from before.
 - **Menu motion** in `GlassMenuMotion.kt` and `GlassMenuStretch.kt`. The numbers are fitted to iPhone recordings, so change them only with such a recording at hand.
+
+### Frozen glass
+
+In a city below 0 °C (`tempExactC`, unrounded and never the displayed unit) the glass buttons of its screen, the dock and "<", ice over.
+
+- **Existing glass stays untouched.** Frost is a picture that lies between the usual glass and its icon (`FreezableGlassCircleButton`); no glass shader knows of it. The only thing it changes in `PixelLiquidGlassCircleButton` is how far the glass gives way to a drag, through `yieldTo`, which is null for everyone else.
+- The selector bubble, menus, sheets, the map and the city list never freeze.
+- All numbers of the look and the pull are in `FrozenGlassStyle`; tune them there. The frost is subtle: a second look should find it. The middle stays clear for the icon.
+- `FrostField` draws the frost once per step of strength into a bitmap with one pixel per cell. No shader, and nothing per frame at rest.
+- `CityFrost` moves it with the pages by `PagerSkyPosition`, like the sky, and is read only while drawing.
+- A pull far beyond a tap breaks the ice. `ThawedGlass` remembers it per city and button until the process ends, and never on disk.
+- An unknown temperature is no frost. To test, Display Lab sets a temperature for the ice only.
+- `FrozenGlassStyle.OnCards` is an undecided experiment and stays off.
 
 ### Menus
 
