@@ -122,7 +122,8 @@ internal fun MoonDial(
         val offset = (timeline.position * spacingCells).roundToInt()
         drawTicks(timeline, px, spacingCells, centre, offset)
         drawDayLabels(timeline, labels, px, spacingCells, centre, offset)
-        drawNowDot(px, centre + (timeline.nowPosition * spacingCells).roundToInt() - offset)
+        // At the present the marker itself says so, and a dot over it would only read as a speck
+        if (!timeline.isAtNow) drawNowDot(px, centre + (timeline.nowPosition * spacingCells).roundToInt() - offset)
         drawEdgeFade(fade, px)
         drawMarker(px, centre, if (timeline.isAtNow) MoonColors.Accent else PixelWeatherPalette.TextPrimary)
     }

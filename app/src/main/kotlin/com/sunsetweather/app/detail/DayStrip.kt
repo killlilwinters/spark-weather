@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -21,7 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import com.sunsetweather.core.designsystem.PixelTheme
+import androidx.compose.ui.unit.sp
 import com.sunsetweather.core.designsystem.PixelWeatherPalette
 import com.sunsetweather.core.model.DetailDay
 import java.time.LocalDate
@@ -30,29 +31,31 @@ import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.roundToInt
 
-private const val VISIBLE_DAYS = 7
+/** One day's room. At this pitch an eighth day peeks in on a phone, showing that the strip scrolls. */
+private val DayPitch = 52.dp
+private val StripInset = 8.dp
 
-/** Yesterday and the forecast days, seven at a time, with the selected one ringed. */
+/** Yesterday and the forecast days, with the selected one ringed. */
 @Composable
 internal fun DayStrip(days: List<DetailDay>, selected: Int, onSelect: (Int) -> Unit) {
     val scroll: ScrollState = rememberScrollState()
     val density = LocalDensity.current
     BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val itemWidth = maxWidth / VISIBLE_DAYS
-        val itemPx = with(density) { itemWidth.toPx() }
+        val itemPx = with(density) { DayPitch.toPx() }
+        val insetPx = with(density) { StripInset.toPx() }
+        val viewport = with(density) { maxWidth.toPx() }
         // Keep the selection on screen, without moving the strip while it already is
-        LaunchedEffect(selected, itemPx) {
-            val left = selected * itemPx
-            val viewport = itemPx * VISIBLE_DAYS
-            if (left < scroll.value - 1f) {
-                scroll.animateScrollTo(left.roundToInt())
+        LaunchedEffect(selected, itemPx, viewport) {
+            val left = insetPx + selected * itemPx
+            if (left - insetPx < scroll.value - 1f) {
+                scroll.animateScrollTo((left - insetPx).roundToInt())
             } else if (left + itemPx > scroll.value + viewport + 1f) {
-                scroll.animateScrollTo((left + itemPx - viewport).roundToInt())
+                scroll.animateScrollTo((left + itemPx + insetPx - viewport).roundToInt())
             }
         }
-        Row(modifier = Modifier.horizontalScroll(scroll)) {
+        Row(modifier = Modifier.horizontalScroll(scroll).padding(horizontal = StripInset)) {
             days.forEachIndexed { index, day ->
-                DayCell(day, index == selected, Modifier.width(itemWidth)) { onSelect(index) }
+                DayCell(day, index == selected, Modifier.width(DayPitch)) { onSelect(index) }
             }
         }
     }
@@ -69,7 +72,7 @@ private fun DayCell(day: DetailDay, selected: Boolean, modifier: Modifier, onCli
     ) {
         Text(
             text = date?.dayOfWeek?.getDisplayName(TextStyle.NARROW, Locale.US) ?: "",
-            style = PixelTheme.typography.caption.copy(color = PixelWeatherPalette.TextPrimary)
+            style = SheetText.note.copy(color = PixelWeatherPalette.TextPrimary)
         )
         Spacer(Modifier.height(4.dp))
         Box(
@@ -87,7 +90,8 @@ private fun DayCell(day: DetailDay, selected: Boolean, modifier: Modifier, onCli
         ) {
             Text(
                 text = date?.dayOfMonth?.toString() ?: NO_VALUE,
-                style = PixelTheme.typography.metricValue.copy(
+                style = SheetText.row.copy(
+                    fontSize = 19.sp,
                     color = when {
                         selected -> Color(0xFF12161C)
                         isToday -> DetailColors.Accent

@@ -263,7 +263,7 @@ private fun AppSettingsContent(
                 Text(text = "Settings", style = typo.heading)
             }
 
-            DetailCard(padding = 0.dp) {
+            DetailCard(padding = 0.dp, margin = 12.dp) {
                 SwitchRow(
                     title = "Easier-to-Read Text",
                     caption = "Uses a regular font for small text. Headings stay pixelated.",
@@ -292,7 +292,7 @@ private fun AppSettingsContent(
                 style = typo.heading,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 9.dp)
             )
-            DetailCard {
+            DetailCard(margin = 12.dp) {
                 GlassPreview(scene, prefs.pixelSizePx, tint)
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp)) {
                     Text(text = "Opacity", style = typo.metricValue, modifier = Modifier.weight(1f))
@@ -347,7 +347,7 @@ private fun AppSettingsContent(
             }
 
             Spacer(Modifier.height(22.dp))
-            DetailCard(padding = 0.dp) {
+            DetailCard(padding = 0.dp, margin = 12.dp) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()

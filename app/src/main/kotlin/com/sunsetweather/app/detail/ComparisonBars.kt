@@ -1,6 +1,5 @@
 package com.sunsetweather.app.detail
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -13,13 +12,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.sunsetweather.core.designsystem.PixelTheme
 import com.sunsetweather.core.designsystem.PixelWeatherPalette
-import kotlin.math.floor
 
 /** "Daily Comparison": the sentence, then today's and yesterday's figures as two bars. */
 @Composable
@@ -31,7 +28,7 @@ internal fun ComparisonSection(
 ) {
     SectionTitle("Daily Comparison")
     DetailCard {
-        Text(text = sentence, style = PixelTheme.typography.body.copy(color = PixelWeatherPalette.TextPrimary))
+        Text(text = sentence, style = SheetText.body.copy(color = PixelWeatherPalette.TextPrimary))
         Spacer(Modifier.height(12.dp))
         val top = maxOf(today ?: 0f, yesterday ?: 0f).coerceAtLeast(0.001f)
         ComparisonBar("Today", (today ?: 0f) / top, format(today), Color(0xFFF4F8FF), Color(0xFF12161C))
@@ -48,7 +45,7 @@ internal fun ComparisonSection(
 
 @Composable
 private fun ComparisonBar(label: String, fraction: Float, value: String, fill: Color, textColor: Color) {
-    val style = PixelTheme.typography.caption
+    val style = SheetText.note
     Row(verticalAlignment = Alignment.CenterVertically) {
         BoxWithConstraints(modifier = Modifier.weight(1f)) {
             // Even a zero keeps room for its label
@@ -70,7 +67,7 @@ private fun ComparisonBar(label: String, fraction: Float, value: String, fill: C
         }
         Text(
             text = value,
-            style = PixelTheme.typography.metricValue,
+            style = SheetText.row,
             maxLines = 1,
             modifier = Modifier.padding(start = 10.dp)
         )
@@ -88,14 +85,13 @@ internal fun RangeComparisonSection(
 ) {
     SectionTitle("Daily Comparison")
     DetailCard {
-        Text(text = sentence, style = PixelTheme.typography.body.copy(color = PixelWeatherPalette.TextPrimary))
-        Spacer(Modifier.height(10.dp))
+        Text(text = sentence, style = SheetText.body.copy(color = PixelWeatherPalette.TextPrimary))
+        Spacer(Modifier.height(12.dp))
         PixelDivider()
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(4.dp))
         val low = listOfNotNull(today?.first, yesterday?.first, now).minOrNull() ?: 0f
         val high = listOfNotNull(today?.second, yesterday?.second, now).maxOrNull() ?: 1f
         RangeRow("Today", today, low, high, units, now)
-        Spacer(Modifier.height(8.dp))
         RangeRow("Yesterday", yesterday, low, high, units, null)
     }
 }
@@ -110,37 +106,35 @@ internal fun RangeRow(
     units: UnitFormat,
     now: Float? = null,
     color: Color = DetailColors.Accent,
-    labelWidth: androidx.compose.ui.unit.Dp = 92.dp
+    labelWidth: Dp = 92.dp,
+    height: Dp = 40.dp
 ) {
-    val style = PixelTheme.typography.metricValue
-    val cell = LocalPixelCell.current
+    val style = SheetText.row
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+        modifier = Modifier.fillMaxWidth().height(height),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(text = label, style = style, maxLines = 1, modifier = Modifier.width(labelWidth))
         Text(
             text = units.temp(range?.first),
             style = style.copy(color = DetailColors.Muted),
+            textAlign = TextAlign.End,
             maxLines = 1,
             modifier = Modifier.width(44.dp)
         )
-        Canvas(modifier = Modifier.weight(1f).height(8.dp).padding(horizontal = 6.dp)) {
-            val height = floor(size.height / cell / 1.5f).coerceAtLeast(2f) * cell
-            val y = floor((size.height - height) / 2f / cell) * cell
-            drawRect(PixelWeatherPalette.TrackBg, Offset(0f, y), Size(size.width, height))
+        RowBar(Modifier.weight(1f)) {
             if (range != null) {
                 val span = (to - from).coerceAtLeast(0.001f)
-                val x0 = floor((range.first - from) / span * size.width / cell) * cell
-                val x1 = floor((range.second - from) / span * size.width / cell) * cell
-                drawRect(color, Offset(x0, y), Size((x1 - x0).coerceAtLeast(cell * 3), height))
-                if (now != null) {
-                    val x = floor(((now - from) / span).coerceIn(0f, 1f) * (size.width - cell * 3) / cell) * cell
-                    drawRect(Color(0xFF12161C), Offset(x - cell, y - cell), Size(cell * 5, height + cell * 2))
-                    drawRect(Color.White, Offset(x, y), Size(cell * 3, height))
-                }
+                span((range.first - from) / span, (range.second - from) / span, color)
+                if (now != null) mark((now - from) / span)
             }
         }
-        Text(text = units.temp(range?.second), style = style, maxLines = 1, modifier = Modifier.width(44.dp))
+        Text(
+            text = units.temp(range?.second),
+            style = style,
+            textAlign = TextAlign.End,
+            maxLines = 1,
+            modifier = Modifier.width(44.dp)
+        )
     }
 }

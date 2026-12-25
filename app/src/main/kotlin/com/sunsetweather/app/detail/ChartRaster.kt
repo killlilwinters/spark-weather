@@ -2,22 +2,47 @@ package com.sunsetweather.app.detail
 
 import android.graphics.Bitmap
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * Renders a [ChartSpec] at virtual-pixel resolution: one bitmap pixel per grid cell. It runs once
  * per chart and size; afterwards a frame costs a single bitmap draw.
+ *
+ * [width] and [height] are the plot in cells and [perDp] is how many cells make a dp. The bitmap is
+ * [bleed] cells wider on each side and taller at the bottom, so a stroke or marker on the edge of
+ * the plot is drawn whole.
  */
-internal class ChartRaster(private val spec: ChartSpec, val width: Int, val height: Int) {
-    private val pixels = IntArray(width * height)
+internal class ChartRaster(private val spec: ChartSpec, val width: Int, val height: Int, private val perDp: Float) {
+    private val ringRadius = cells(RING_RADIUS_DP)
+    private val dotRadius = cells(DOT_RADIUS_DP)
+    private val sunRadius = cells(SUN_RADIUS_DP)
+
+    val bleed: Int = 1 + maxOf(
+        ringRadius,
+        if (spec.markers.any { it.kind == MarkerKind.SUN }) sunRadius else 0,
+        spec.lines.maxOfOrNull { ceil(it.width * perDp / 2f).toInt() } ?: 0
+    )
+
+    /** Cells kept clear above the highest value, for markers. */
+    val topPad: Int = ringRadius + 1
+
+    val bitmapWidth: Int = width + 2 * bleed
+    val bitmapHeight: Int = height + bleed
+
+    private val pixels = IntArray(bitmapWidth * bitmapHeight)
     private val nowColumn = spec.now?.let { (it / spec.slots * width).toInt() } ?: 0
 
+    private fun cells(dp: Float): Int = (dp * perDp).roundToInt().coerceAtLeast(1)
+
     fun render(): Bitmap {
+        drawSky()
         drawPastHatch()
         drawGrid()
         spec.band?.let(::drawBand)
@@ -25,16 +50,18 @@ internal class ChartRaster(private val spec: ChartSpec, val width: Int, val heig
         spec.lines.forEach { line -> line.fill?.let { drawFill(line.values, it) } }
         spec.lines.forEach(::drawLine)
         drawMarkers()
-        return Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888)
+        return Bitmap.createBitmap(pixels, bitmapWidth, bitmapHeight, Bitmap.Config.ARGB_8888)
     }
 
     fun columnOf(slot: Float): Int = (slot / spec.slots * width).roundToInt().coerceIn(0, width - 1)
 
     /** Row of [value]; a flat range is centred rather than divided by zero. */
-    fun rowOf(value: Float): Int {
+    fun rowOf(value: Float): Int = exactRow(value).roundToInt()
+
+    private fun exactRow(value: Float): Float {
         val range = spec.max - spec.min
         val fraction = if (range <= 0f) 0.5f else (spec.max - value) / range
-        return (TOP_PAD + fraction * (height - 1 - TOP_PAD)).roundToInt().coerceIn(0, height - 1)
+        return (topPad + fraction * (height - 1 - topPad)).coerceIn(0f, height - 1f)
     }
 
     /** Linear interpolation between slot boundaries; NaN where the slot itself has no value. */
@@ -47,12 +74,14 @@ internal class ChartRaster(private val spec: ChartSpec, val width: Int, val heig
         return if (to.isNaN()) from else from + (to - from) * (position - index)
     }
 
+    /** [x] and [y] are cells of the plot; the bleed around it is addressed with values outside. */
     private fun blend(x: Int, y: Int, argb: Int, alphaScale: Float = 1f) {
-        if (x < 0 || y < 0 || x >= width || y >= height) return
+        val column = x + bleed
+        if (column < 0 || y < 0 || column >= bitmapWidth || y >= bitmapHeight) return
         val rawA = argb ushr 24
         val srcA = if (alphaScale == 1f) rawA else (rawA * alphaScale).roundToInt().coerceIn(0, 255)
         if (srcA == 0) return
-        val index = y * width + x
+        val index = y * bitmapWidth + column
         val dst = pixels[index]
         val dstA = dst ushr 24
         if (srcA == 255 || dstA == 0) {
@@ -69,9 +98,19 @@ internal class ChartRaster(private val spec: ChartSpec, val width: Int, val heig
 
     private fun dim(x: Int): Float = if (x < nowColumn) PAST_ALPHA else 1f
 
+    /** Stepped in at the top corners, to sit inside the frame around it. */
+    private fun drawSky() {
+        val horizon = spec.skyAbove?.let(::rowOf) ?: return
+        val insets = cornerInsets(cells(FRAME_RADIUS_DP).toFloat(), 1f)
+        for (y in 0 until horizon) {
+            val inset = insets.getOrElse(y) { 0f }.toInt()
+            for (x in inset until width - inset) blend(x, y, SKY)
+        }
+    }
+
     private fun drawPastHatch() {
         for (x in 0 until nowColumn.coerceAtMost(width)) {
-            for (y in TOP_PAD until height) {
+            for (y in topPad until height) {
                 if ((x + y) % 8 < 2) blend(x, y, HATCH)
             }
         }
@@ -87,11 +126,9 @@ internal class ChartRaster(private val spec: ChartSpec, val width: Int, val heig
             for (y in 0 until height) if (y % 4 < 2) blend(x, y, GRID)
         }
         spec.baseline?.let {
-            val y = rowOf(it)
-            for (x in 0 until width) {
-                blend(x, y, BASELINE)
-                blend(x, y + 1, BASELINE)
-            }
+            val thickness = cells(BASELINE_WIDTH_DP)
+            val top = rowOf(it) - thickness / 2
+            for (y in top until top + thickness) for (x in 0 until width) blend(x, y, BASELINE)
         }
     }
 
@@ -197,40 +234,70 @@ internal class ChartRaster(private val spec: ChartSpec, val width: Int, val heig
         }
     }
 
+    /**
+     * A stroke of even width: each column covers what a round brush of that width, run along the
+     * line, would cover there, so steep parts are no thinner than flat ones and stay stepped.
+     */
     private fun drawLine(line: ChartLine) {
-        var previous = -1
-        for (x in 0 until width) {
+        val stroke = (line.width * perDp).roundToInt().coerceAtLeast(1)
+        val radius = stroke / 2f
+        val reach = radius.toInt()
+        val centres = FloatArray(width) { x ->
             val value = sample(line.values, x)
-            if (value.isNaN()) {
-                previous = -1
-                continue
+            if (value.isNaN()) Float.NaN else exactRow(value).roundToInt() + 0.5f
+        }
+        for (x in 0 until width) {
+            val y = centres[x]
+            if (y.isNaN()) continue
+            if (line.dashed && x % (stroke * 12 / 5 + 1) >= stroke * 7 / 5) continue
+            if (!line.dashed && x < nowColumn && x % (stroke * 2 + 1) >= stroke * 5 / 4) continue
+            var low = y - radius
+            var high = y + radius
+            for (dx in -reach..reach) {
+                if (dx == 0 || x + dx !in 0 until width) continue
+                val other = centres[x + dx]
+                if (other.isNaN()) continue
+                val half = sqrt(radius * radius - dx * dx)
+                low = min(low, other - half)
+                high = max(high, other + half)
             }
-            val y = rowOf(value)
-            val past = x < nowColumn
-            val visible = if (line.dashed) x % 6 < 3 else !past || x % 5 < 3
-            if (visible) {
-                val color = line.color(value)
-                val alpha = dim(x)
-                // Join to the previous column so steep parts stay unbroken
-                val from = if (previous < 0) y else min(y, previous + 1)
-                val to = if (previous < 0) y else max(y, previous - 1)
-                for (row in from..to + line.thickness - 1) blend(x, row - line.thickness / 2, color, alpha)
+            // Halfway to each neighbour, so a jump of more than the width stays joined
+            for (next in intArrayOf(x - 1, x + 1)) {
+                val other = centres.getOrElse(next) { Float.NaN }
+                if (other.isNaN()) continue
+                val middle = (y + other) / 2f
+                low = min(low, middle - radius)
+                high = max(high, middle + radius)
             }
-            previous = y
+            val color = line.color(sample(line.values, x))
+            val alpha = dim(x)
+            for (row in floor(low + 0.5f).toInt() until floor(high + 0.5f).toInt()) blend(x, row, color, alpha)
         }
     }
 
     private fun drawMarkers() {
         for (marker in spec.markers) {
-            disc(columnOf(marker.slot), rowOf(marker.value), 4, MARKER_RING)
-            disc(columnOf(marker.slot), rowOf(marker.value), 2, WHITE)
+            val x = columnOf(marker.slot)
+            val y = rowOf(marker.value)
+            when (marker.kind) {
+                MarkerKind.RING -> {
+                    disc(x, y, ringRadius, MARKER_RING)
+                    disc(x, y, dotRadius, marker.color)
+                }
+                MarkerKind.DOT -> disc(x, y, dotRadius, DOT)
+                MarkerKind.SUN -> {
+                    disc(x, y, sunRadius, WHITE)
+                    val above = spec.baseline?.let { marker.value > it } ?: true
+                    if (!above) disc(x, y, sunRadius - cells(SUN_RIM_DP), SUN_HOLLOW)
+                }
+            }
         }
         val now = spec.now ?: return
         val line = spec.lines.lastOrNull { it.tracked } ?: return
         val value = sample(line.values, nowColumn.coerceIn(0, width - 1))
         if (value.isNaN()) return
-        disc(columnOf(now), rowOf(value), 4, MARKER_RING)
-        disc(columnOf(now), rowOf(value), 2, WHITE)
+        disc(columnOf(now), rowOf(value), ringRadius, MARKER_RING)
+        disc(columnOf(now), rowOf(value), dotRadius, WHITE)
     }
 
     private fun disc(cx: Int, cy: Int, radius: Int, argb: Int) {
@@ -242,14 +309,21 @@ internal class ChartRaster(private val spec: ChartSpec, val width: Int, val heig
     }
 
     companion object {
-        /** Cells kept clear above the highest value, for markers. */
-        const val TOP_PAD = 5
+        const val RING_RADIUS_DP = 6f
+        private const val DOT_RADIUS_DP = 2.4f
+        private const val SUN_RADIUS_DP = 9f
+        private const val SUN_RIM_DP = 1.2f
+        private const val BASELINE_WIDTH_DP = 2.7f
+        const val FRAME_RADIUS_DP = 10f
         private const val PAST_ALPHA = 0.42f
         private const val DITHER_STEPS = 6f
         private const val GRID = 0x1CFFFFFF
-        private const val BASELINE = 0x55C9D4E3
+        private const val BASELINE = 0xFF4A4A5C.toInt()
+        private const val SKY = 0x123A62C8
         private const val HATCH = 0x0DFFFFFF
         private const val MARKER_RING = 0xFF12161C.toInt()
+        private const val SUN_HOLLOW = 0xFF2C3036.toInt()
+        private const val DOT = 0xFFA6ADB8.toInt()
         private const val WHITE = 0xFFFFFFFF.toInt()
 
         private val Bayer = intArrayOf(

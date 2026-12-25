@@ -1,6 +1,5 @@
 package com.sunsetweather.app.detail
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,19 +17,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.sunsetweather.core.designsystem.PixelTheme
-import com.sunsetweather.core.designsystem.PixelWeatherPalette
 import com.sunsetweather.core.model.ClimateNormals
 import java.time.Month
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.abs
-import kotlin.math.floor
 import kotlin.math.roundToInt
 
 /** Today against climate normals: temperature and 30-day precipitation. */
@@ -63,20 +59,12 @@ private fun TemperatureAverages(
     summaries: DetailSummaries,
     todayHighC: Float?
 ) {
-    val delta = todayHighC?.let { units.tempDelta(it - normals.avgHighC) }
-    BigFigure(
-        value = when {
-            delta == null -> NO_VALUE
-            delta == 0 -> "Right on average"
-            else -> "${if (delta > 0) "+" else "−"}${abs(delta)}° ${if (delta > 0) "above" else "below"} average"
-        },
-        caption = "Average high: ${units.temp(normals.avgHighC)}"
-    )
+    val delta = todayHighC?.let { units.tempDifference(it, normals.avgHighC) }
 
     // Today's forecast hours over the usual spread for the same hours
     val today = ctx?.data?.day(0)
     val scrub = remember { ScrubState() }
-    val spec = remember(normals, today, units, ctx?.nowSec, ctx?.is24Hour) {
+    val spec = remember(normals, today, units, ctx?.nowSec, ctx?.is24Hour, todayHighC) {
         val slots = today?.hours?.size ?: 24
         val hourly = normals.hourlyP10C.size == 24 && normals.hourlyP90C.size == 24
         fun normal(values: List<Float>, flat: Float) = FloatArray(slots + 1) { i ->
@@ -90,24 +78,38 @@ private fun TemperatureAverages(
         } else {
             FloatArray(slots + 1) { Float.NaN }
         }
-        val range = finiteRange(low, high, line)
-        val axis = niceAxis(range?.first ?: 0f, range?.second ?: 10f, count = 7)
+        // The same scale as the forecast's temperature chart, widened to hold the normal range
+        val forecast = ctx?.temperatureRange?.let { (from, to) -> floatArrayOf(from, to) } ?: FloatArray(0)
+        val todayValue = floatArrayOf(todayHighC?.let(units::tempValue) ?: Float.NaN)
+        val range = finiteRange(low, high, line, forecast, todayValue)
+        val axis = temperatureAxis(range?.first ?: 0f, range?.second ?: 10f, units.useFahrenheit)
+        // Room under the top edge for the figure written there
+        val highest = finiteRange(high, line)?.second ?: axis.min
+        val top = if (axis.max - highest < (axis.max - axis.min) * 0.22f) axis.max + axis.step else axis.max
         val peak = indexOfMax(line, slots)
         ChartSpec(
             slots = slots,
             min = axis.min,
-            max = axis.max,
+            max = top,
             band = ChartBand(low, high, ChartFill(intArrayOf(0xB03B7C99.toInt(), 0xD01F4E82.toInt()))),
-            lines = listOf(ChartLine(line, solid(0xFF62D0F0), thickness = 3)),
-            yTicks = axis.ticks { "${it.roundToInt()}°" },
+            lines = listOf(ChartLine(line, solid(TODAY_LINE.toLong()))),
+            // The top edge is the frame's own line
+            yTicks = Axis(axis.min, top, axis.step).ticks { "${it.roundToInt()}°" }.dropLast(1),
             xTicks = if (ctx != null && today != null) ctx.xTicks(today) else emptyList(),
-            markers = listOfNotNull(peak?.let { ChartMarker(it.toFloat(), line[it], "H") }),
-            now = today?.nowPosition(ctx?.nowSec ?: 0L)
+            markers = listOfNotNull(peak?.let { ChartMarker(it.toFloat(), line[it], color = TODAY_LINE) }),
+            axisRule = true,
+            figures = listOf(ChartFigure("Today's High", units.temp(todayHighC)))
         )
     }
+
     val index = scrub.index
-    Readout(
-        if (index >= 0 && ctx != null && today != null) {
+    BigFigure(
+        value = when {
+            delta == null -> NO_VALUE
+            delta == 0 -> "Right on average"
+            else -> "${if (delta > 0) "+" else "−"}${abs(delta)}° ${if (delta > 0) "above" else "below"} average"
+        },
+        caption = if (index >= 0 && ctx != null && today != null) {
             val hour = today.hours.getOrNull(index)
             val local = hour?.localHour(ctx.zone) ?: index
             val normal = if (normals.hourlyP10C.size == 24 && normals.hourlyP90C.size == 24) {
@@ -117,33 +119,42 @@ private fun TemperatureAverages(
             }
             "${ctx.timeAt(today, index)}: ${units.temp(hour?.tempC)}, normal $normal"
         } else {
-            "Today's high: ${units.temp(todayHighC)}"
+            "Average high: ${units.temp(normals.avgHighC)}"
         }
     )
-    Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
-        PixelChart(spec, scrub, plotHeight = 220.dp)
+    FramedChart {
+        PixelChart(
+            spec,
+            scrub,
+            plotHeight = 272.dp,
+            description = "Today's temperature over the normal range. Today's high ${units.temp(todayHighC)}."
+        )
     }
     Legend(
-        Color(0xFF62D0F0) to "Today",
+        Color(TODAY_LINE) to "Today",
         Color(0xFF2F6590) to "Normal range (${units.temp(normals.normalLowC)} to ${units.temp(normals.normalHighC)})"
     )
 
     TextSection("Summary", summaries.averageTemperature(normals, todayHighC))
 
     SectionTitle("Monthly Averages")
-    DetailCard {
+    DetailCard(padding = 0.dp) {
         val from = normals.months.minOfOrNull { it.avgLowC } ?: 0f
         val to = normals.months.maxOfOrNull { it.avgHighC } ?: 1f
-        normals.months.forEach { month ->
-            RangeRow(
-                label = monthName(month.month),
-                range = month.avgLowC to month.avgHighC,
-                from = from,
-                to = to,
-                units = units,
-                color = Color(temperatureColor(month.avgHighC)),
-                labelWidth = 44.dp
-            )
+        normals.months.forEachIndexed { i, month ->
+            if (i > 0) RowRule()
+            Box(Modifier.padding(horizontal = 16.dp)) {
+                RangeRow(
+                    label = monthName(month.month),
+                    range = month.avgLowC to month.avgHighC,
+                    from = from,
+                    to = to,
+                    units = units,
+                    color = Color(temperatureColor(month.avgHighC)),
+                    labelWidth = MonthWidth,
+                    height = SheetRowHeight
+                )
+            }
         }
     }
 
@@ -173,21 +184,6 @@ private fun TemperatureAverages(
 private fun PrecipitationAverages(normals: ClimateNormals, units: UnitFormat, summaries: DetailSummaries) {
     val actual = normals.last30DaysMm.lastOrNull()
     val average = normals.average30DaysMm.lastOrNull()
-    BigFigure(
-        value = if (actual == null || average == null) {
-            NO_VALUE
-        } else {
-            val diff = actual - average
-            val amount = units.precipAmount(abs(diff))
-            when {
-                abs(diff) < 1f -> "Close to average"
-                diff > 0 -> "$amount above average"
-                else -> "$amount below average"
-            }
-        },
-        caption = "30-day average: ${units.precipAmount(average)}"
-    )
-
     val hasRecent = normals.last30DaysMm.isNotEmpty()
     val scrub = remember { ScrubState() }
     val days = maxOf(normals.last30DaysMm.size, normals.average30DaysMm.size)
@@ -199,14 +195,15 @@ private fun PrecipitationAverages(normals: ClimateNormals, units: UnitFormat, su
         val usual = series(normals.average30DaysMm)
         val top = finiteRange(so, usual)?.second ?: 0f
         val minStep = units.precipValue(5f)
-        val axis = niceAxis(0f, maxOf(top * 1.2f, minStep * 4), count = 4, minStep = minStep)
+        // Headroom for the two figures written along the top
+        val axis = niceAxis(0f, maxOf(top * 1.4f, minStep * 4), count = 4, minStep = minStep)
         ChartSpec(
             slots = slots,
             min = 0f,
             max = axis.max,
             lines = listOf(
-                ChartLine(usual, solid(0xFF8C97A6), thickness = 2, dashed = true),
-                ChartLine(so, solid(0xFF45D6F7), thickness = 3)
+                ChartLine(usual, solid(0xFF8C97A6), width = 3.5f, dashed = true),
+                ChartLine(so, solid(0xFF45D6F7), width = 3.5f)
             ),
             yTicks = axis.ticks {
                 if (axis.step < 1f) UnitFormat.decimals(it, 1) else it.roundToInt().toString()
@@ -214,23 +211,47 @@ private fun PrecipitationAverages(normals: ClimateNormals, units: UnitFormat, su
             xTicks = listOf(ChartTick(0f, "30 days ago"), ChartTick(slots * 0.82f, "Today")),
             markers = listOfNotNull(
                 so.indexOfLast { !it.isNaN() }.takeIf { it >= 0 }?.let { ChartMarker(it.toFloat(), so[it]) }
+            ),
+            axisRule = true,
+            figures = listOfNotNull(
+                ChartFigure(null, units.precipAmount(average), muted = true),
+                actual?.let { ChartFigure(null, units.precipAmount(it), atEnd = true) }
             )
         )
     }
     val index = scrub.index
-    Readout(
-        if (index >= 0) {
+    BigFigure(
+        value = if (actual == null || average == null) {
+            NO_VALUE
+        } else {
+            val diff = units.precipDifference(actual, average)
+            val amount = units.precipAmount(abs(diff))
+            when {
+                abs(diff) < 1f -> "Close to average"
+                diff > 0 -> "$amount above average"
+                else -> "$amount below average"
+            }
+        },
+        caption = if (index >= 0) {
             val ago = days - 1 - index
             val label = if (ago <= 0) "Today" else if (ago == 1) "Yesterday" else "$ago days ago"
             "$label: ${units.precipAmount(normals.last30DaysMm.getOrNull(index))}, " +
                 "usually ${units.precipAmount(normals.average30DaysMm.getOrNull(index))}"
         } else {
-            "Last 30 days: ${units.precipAmount(actual)}"
+            "30-day average: ${units.precipAmount(average)}"
         }
     )
-    Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
-        PixelChart(spec, scrub, plotHeight = 200.dp)
+    FramedChart {
+        PixelChart(
+            spec,
+            scrub,
+            plotHeight = 240.dp,
+            description = "Rain and snow added up over 30 days. Last 30 days ${units.precipAmount(actual)}, " +
+                "average ${units.precipAmount(average)}."
+        )
     }
+
+
     if (hasRecent) {
         Legend(Color(0xFF45D6F7) to "Last 30 days", Color(0xFF8C97A6) to "Average")
     } else {
@@ -241,9 +262,10 @@ private fun PrecipitationAverages(normals: ClimateNormals, units: UnitFormat, su
     TextSection("Summary", summaries.averagePrecipitation(normals))
 
     SectionTitle("Monthly Averages")
-    DetailCard {
+    DetailCard(padding = 0.dp) {
         val most = normals.months.maxOfOrNull { it.avgPrecipMm }?.coerceAtLeast(1f) ?: 1f
-        normals.months.forEach { month ->
+        normals.months.forEachIndexed { i, month ->
+            if (i > 0) RowRule()
             AmountRow(monthName(month.month), month.avgPrecipMm / most, units.precipAmount(month.avgPrecipMm))
         }
     }
@@ -257,18 +279,13 @@ private fun PrecipitationAverages(normals: ClimateNormals, units: UnitFormat, su
 
 @Composable
 private fun AmountRow(label: String, fraction: Float, value: String) {
-    val cell = LocalPixelCell.current
-    val style = PixelTheme.typography.metricValue
+    val style = SheetText.row
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+        modifier = Modifier.fillMaxWidth().height(SheetRowHeight).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, style = style, modifier = Modifier.width(44.dp))
-        Canvas(Modifier.weight(1f).height(8.dp).padding(horizontal = 6.dp)) {
-            val height = floor(size.height / cell / 1.5f).coerceAtLeast(2f) * cell
-            val width = floor(size.width * fraction.coerceIn(0f, 1f) / cell) * cell
-            drawRect(DetailColors.Accent, Offset(0f, floor((size.height - height) / 2f / cell) * cell), Size(width, height))
-        }
+        Text(label, style = style, modifier = Modifier.width(MonthWidth))
+        RowBar(Modifier.weight(1f)) { span(0f, fraction, DetailColors.Accent) }
         Text(
             value,
             style = style.copy(color = DetailColors.Rain),
@@ -281,37 +298,44 @@ private fun AmountRow(label: String, fraction: Float, value: String) {
 
 @Composable
 private fun BigFigure(value: String, caption: String) {
-    Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp)) {
-        Text(value, style = PixelTheme.typography.metricValueLarge.copy(color = PixelWeatherPalette.TextPrimary))
-        Text(caption, style = PixelTheme.typography.caption.copy(color = DetailColors.Muted))
+    Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 10.dp)) {
+        Text(
+            withSmallUnit(value),
+            style = PixelTheme.typography.metricValueLarge.copy(fontSize = 23.sp, lineHeight = 28.sp)
+        )
+        Text(caption, style = SheetText.subtitle, maxLines = 1)
     }
 }
 
 @Composable
-private fun Readout(text: String) {
-    Text(
-        text,
-        style = PixelTheme.typography.caption.copy(color = PixelWeatherPalette.TextPrimary),
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 6.dp)
-    )
+private fun FramedChart(chart: @Composable () -> Unit) {
+    Box(Modifier.fillMaxWidth().padding(horizontal = SheetMargin).pixelFrame(ChartRaster.FRAME_RADIUS_DP.dp)) {
+        chart()
+    }
 }
 
 @Composable
 private fun Legend(vararg entries: Pair<Color, String>) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.spacedBy(18.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(32.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        entries.forEach { (color, label) ->
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f, fill = false)) {
-                PixelDot(color)
-                Spacer(Modifier.width(6.dp))
-                Text(label, style = PixelTheme.typography.caption.copy(color = DetailColors.Muted))
+        entries.forEachIndexed { i, (color, label) ->
+            // The last takes what is left, so a short first entry never makes it wrap
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = if (i == entries.lastIndex) Modifier.weight(1f) else Modifier
+            ) {
+                PixelDot(color, 12.dp)
+                Spacer(Modifier.width(7.dp))
+                Text(label, style = SheetText.note)
             }
         }
     }
 }
+
+private const val TODAY_LINE = 0xFF62D0F0.toInt()
 
 private fun monthName(month: Int): String =
     Month.of(month.coerceIn(1, 12)).getDisplayName(TextStyle.SHORT, Locale.US)

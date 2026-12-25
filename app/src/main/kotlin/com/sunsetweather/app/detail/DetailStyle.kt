@@ -9,6 +9,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.sunsetweather.core.designsystem.PixelWeatherPalette
 import com.sunsetweather.core.shaders.LocalAccessibilityStyle
 import kotlin.math.ceil
@@ -26,6 +27,12 @@ internal object DetailColors {
     val Muted: Color get() = if (PixelWeatherPalette.increaseContrast) Color(0xFFC2CCDA) else Color(0xFF8C97A6)
     val Faint: Color get() = if (PixelWeatherPalette.increaseContrast) Color(0xFFAAB5C4) else Color(0xFF5B6573)
 }
+
+/** Cards, charts and controls keep this from the sheet's edges. */
+internal val SheetMargin = 16.dp
+
+/** Section headings line up with the text inside the cards. */
+internal val HeadingInset = SheetMargin + 16.dp
 
 /** Size of one virtual pixel on the sheet, from the user's pixel grid setting. */
 internal val LocalPixelCell = staticCompositionLocalOf { 2f }
@@ -64,14 +71,29 @@ internal fun Modifier.pixelBackground(color: Color, radius: Dp): Modifier {
                 drawRect(color, Offset(inset, size.height - (row + 1) * cell), width)
             }
             drawRect(color, Offset(0f, insets.size * cell), Size(size.width, straight))
-            if (hasEdge) drawSteppedEdge(insets, cell)
+            if (hasEdge) drawSteppedEdge(insets, cell, ContrastEdge)
         }
     }
 }
 
-/** A one-cell light outline of the stepped shape [insets] describe, for Increase Contrast. */
-private fun DrawScope.drawSteppedEdge(insets: FloatArray, cell: Float) {
-    val color = Color(0x8CFFFFFF)
+/** A one-cell stepped outline with no fill, around a chart that sits in a frame. */
+@Composable
+internal fun Modifier.pixelFrame(radius: Dp): Modifier {
+    val cell = LocalPixelCell.current.coerceAtLeast(1f)
+    val color = if (LocalAccessibilityStyle.current.increaseContrast) ContrastEdge else DetailColors.Divider
+    return drawWithCache {
+        val insets = cornerInsets(radius.toPx(), cell)
+        onDrawWithContent {
+            drawContent()
+            drawSteppedEdge(insets, cell, color)
+        }
+    }
+}
+
+private val ContrastEdge = Color(0x8CFFFFFF)
+
+/** A one-cell outline of the stepped shape [insets] describe. */
+private fun DrawScope.drawSteppedEdge(insets: FloatArray, cell: Float, color: Color) {
     val top = insets.firstOrNull() ?: 0f
     val rows = insets.size
     drawRect(color, Offset(top, 0f), Size(size.width - 2 * top, cell))

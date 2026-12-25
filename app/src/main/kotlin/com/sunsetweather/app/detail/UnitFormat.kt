@@ -43,6 +43,17 @@ internal data class UnitFormat(
 
     fun precipValue(mm: Float): Float = if (precip == PrecipUnit.INCH) mm / MM_PER_INCH else mm
 
+    /** [a] minus [b] as shown: the difference of the rounded figures, so the three add up on screen. */
+    fun tempDifference(a: Float, b: Float): Int = tempValue(a).roundToInt() - tempValue(b).roundToInt()
+
+    /** The same for rain, in millimetres. */
+    fun precipDifference(aMm: Float, bMm: Float): Float =
+        if (precip == PrecipUnit.INCH) {
+            ((aMm / MM_PER_INCH * 100f).roundToInt() - (bMm / MM_PER_INCH * 100f).roundToInt()) / 100f * MM_PER_INCH
+        } else {
+            (aMm.roundToInt() - bMm.roundToInt()).toFloat()
+        }
+
     /** Trace amounts read "<1 mm" rather than rounding down to a dry "0 mm". */
     fun precipAmount(mm: Float?): String {
         if (mm == null) return NO_VALUE

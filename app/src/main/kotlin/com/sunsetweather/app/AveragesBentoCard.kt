@@ -49,7 +49,7 @@ internal fun AveragesBentoCard(
     if (seen) LaunchedEffect(refreshKey) { onShown() }
 
     val typo = PixelTheme.typography
-    val delta = if (normals != null && todayHighC != null) units.tempDelta(todayHighC - normals.avgHighC) else null
+    val delta = if (normals != null && todayHighC != null) units.tempDifference(todayHighC, normals.avgHighC) else null
 
     val visibility = modifier.onGloballyPositioned {
         // Zero while scrolled out of sight or on a neighbouring city's page

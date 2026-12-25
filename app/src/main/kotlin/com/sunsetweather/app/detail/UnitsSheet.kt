@@ -101,7 +101,8 @@ private fun UnitsContent(prefs: AppPreferences, prefsRepository: PreferencesRepo
                 pickers.precipitation(),
                 pickers.pressure(),
                 pickers.distance(),
-                title = null
+                title = null,
+                margin = 12.dp
             )
         }
         PixelLiquidGlassCircleButton(
