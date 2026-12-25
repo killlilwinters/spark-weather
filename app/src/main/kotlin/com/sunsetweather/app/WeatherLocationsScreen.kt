@@ -22,6 +22,7 @@ import com.sunsetweather.app.detail.MenuSpec
 import com.sunsetweather.app.detail.MenuTrigger
 import com.sunsetweather.app.detail.opensMenu
 import com.sunsetweather.app.detail.SheetGlass
+import com.sunsetweather.app.detail.withSmallPeriod
 import com.sunsetweather.core.data.SearchResults
 import com.sunsetweather.core.model.LocationList
 import kotlinx.coroutines.flow.Flow
@@ -133,9 +134,6 @@ import com.sunsetweather.core.shaders.PixelQuantizedBox
 import com.sunsetweather.core.shaders.recordBackdropOnce
 import com.sunsetweather.core.shaders.trackGlassTouch
 import kotlinx.coroutines.flow.drop
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.hypot
@@ -144,7 +142,7 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /** Shared by the list and the flying card so both are pixel-identical at the hand-over frame. */
-internal val CityCardHeight = 112.dp
+internal val CityCardHeight = 121.dp
 internal val CityCardCorner = 24.dp
 internal val CityCardSidePadding = 16.dp
 private val CardSpacing = 12.dp
@@ -465,12 +463,8 @@ private fun LocationsScene(
         }
 
         item(key = "footer", contentType = "footer") {
-            Text(
-                text = "Weather data by Open-Meteo · Astronomy by SunCalc",
-                style = typo.caption.copy(color = Color(0x88DDE7F2)),
-                textAlign = TextAlign.Center,
+            DataCredits(
                 modifier = Modifier
-                    .fillMaxWidth()
                     .graphicsLayer {
                         val info = listState.layoutInfo
                         val me = info.visibleItemsInfo.lastOrNull { it.key == "footer" }
@@ -574,7 +568,7 @@ private fun LocationsSearchLayer(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color(0xB804070B))
+                    .background(Color(0xB814151C))
                     .clickable(
                         interactionSource = dismissInteraction,
                         indication = null,
@@ -846,7 +840,10 @@ internal fun CityCardSummaryContent(
         "My Location"
     } else {
         val minute = epochMinute.value
-        val time = remember(location.timezoneId, minute) { formatLocalTime(location.timezoneId, minute) }
+        val is24Hour = rememberIs24Hour()
+        val time = remember(location.timezoneId, minute, is24Hour) {
+            clockLabel(minute * 60L, zoneOf(location.timezoneId), is24Hour)
+        }
         if (location.airportCode.isEmpty()) time else "${location.airportCode} · $time"
     }
 
@@ -870,60 +867,60 @@ internal fun CityCardSummaryContent(
                 .background(if (isDaylight) Color(0x1C08131E) else Color(0x28060B12))
         )
 
+        // The iPhone's lines: name and place at the left, the temperature large and thin at the right
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(start = 18.dp, end = 34.dp, top = 14.dp, bottom = 14.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxSize(),
+                    .fillMaxHeight()
+                    .padding(top = 14.dp, bottom = 13.dp),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
-                Column {
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
                         text = location.name,
-                        style = typo.metricValueLarge.copy(
-                            fontSize = 21.sp,
-                            color = PixelWeatherPalette.TextPrimary
-                        ),
+                        style = typo.metricValueLarge.copy(fontSize = 23.sp, lineHeight = 26.sp),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = subLine,
-                        style = typo.caption.copy(color = Color(0xDDE0EAF5)),
+                        text = withSmallPeriod(subLine),
+                        style = typo.body.copy(lineHeight = 18.sp, color = Color(0xDDE0EAF5)),
                         maxLines = 1
                     )
                 }
                 Text(
                     text = label,
-                    style = typo.caption.copy(color = Color(0xFFEAF2FA)),
+                    style = typo.body.copy(lineHeight = 18.sp, color = Color(0xFFEAF2FA)),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
 
             Column(
-                modifier = Modifier.fillMaxSize().weight(0.55f),
+                modifier = Modifier.fillMaxHeight().padding(top = 9.dp, bottom = 13.dp),
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
                     text = tempStr,
-                    style = typo.cityTitle.copy(fontSize = 38.sp, lineHeight = 40.sp)
+                    style = typo.heroTemp.copy(fontSize = 56.sp, lineHeight = 58.sp, letterSpacing = (-1.5).sp),
+                    maxLines = 1,
+                    softWrap = false
                 )
                 Text(
                     text = "H:$highStr  L:$lowStr",
-                    style = typo.caption.copy(color = Color(0xFFEAF2FA)),
-                    maxLines = 1
+                    style = typo.body.copy(lineHeight = 18.sp, color = Color(0xFFEAF2FA)),
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
         }
-
     }
 }
 
@@ -978,7 +975,7 @@ private object PixelBitmaps {
 internal object PixelSkyPainter {
     // About 6 px per cell on a 1080 px wide phone, the density the cards have always had
     const val SKY_W = 164
-    const val SKY_H = 52
+    const val SKY_H = 55
     const val SHEEN_W = 135
     const val SHEEN_H = 270
 
@@ -1079,10 +1076,10 @@ internal object PixelSkyPainter {
         }
     }
 
-    /** City-list backdrop: near-black with a faint dithered glow falling from the top-right corner. */
+    /** City-list backdrop: the iPhone's dark grey with a very faint dithered glow falling from the top-right corner. */
     fun sheen(): IntArray {
         val out = IntArray(SHEEN_W * SHEEN_H)
-        val ramp = listOf(Color(0xFF04070B), Color(0xFF070C13), Color(0xFF0B121B), Color(0xFF101A26))
+        val ramp = listOf(Color(0xFF14151C), Color(0xFF16181F), Color(0xFF181B24), Color(0xFF1B1F29))
         for (y in 0 until SHEEN_H) {
             for (x in 0 until SHEEN_W) {
                 val d = hypot((SHEEN_W - x) / SHEEN_W.toFloat(), y / SHEEN_W.toFloat())
@@ -1143,7 +1140,6 @@ private fun miniSkyRamp(condition: WeatherCondition, isDaylight: Boolean): List<
 private val DoneBlue = Color(0xD92F86C4)
 private val AddBlue = Color(0x8C3F93CC)
 private val CityCardShape = RoundedCornerShape(CityCardCorner)
-private val LocalClockFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
 /** Wall-clock minute, so the local times stay right now that the list is never unmounted. */
 @Composable
@@ -1153,7 +1149,3 @@ internal fun rememberEpochMinute(): State<Long> = produceState(System.currentTim
         value = System.currentTimeMillis() / 60_000L
     }
 }
-
-private fun formatLocalTime(timezoneId: String, epochMinute: Long): String = runCatching {
-    Instant.ofEpochSecond(epochMinute * 60L).atZone(ZoneId.of(timezoneId)).format(LocalClockFormatter)
-}.getOrDefault("--:--")
