@@ -843,8 +843,9 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
         flakeVy[i] = (if (tier == 0) 85f else if (tier == 1) 130f else 185f) *
             rng.range(0.82f, 1.18f) * density
         flakePhase[i] = rng.next() * 6.2832f
-        flakeFreq[i] = rng.range(1.1f, 2.6f)
-        flakeSway[i] = rng.range(10f, 26f) * density
+        // Slow, so that a flake makes less than one wide arc on its way down: faster, snow seems to dance
+        flakeFreq[i] = rng.range(0.40f, 1.0f)
+        flakeSway[i] = rng.range(8f, 20f) * density
         flakeAlpha[i] = (if (tier == 0) 0.46f else if (tier == 1) 0.70f else 0.90f) *
             rng.range(0.85f, 1.10f)
         flakeSkip[i] = pickSkip()

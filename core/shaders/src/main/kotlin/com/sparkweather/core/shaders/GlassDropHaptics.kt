@@ -20,10 +20,14 @@ internal class DropTickGate {
     private var lastMs = Long.MIN_VALUE / 2
     private var rest = 0f
 
-    /** True if a hit of [strength], 0..1, at [nowMs] may be felt. Time may only go forwards. */
-    fun allows(nowMs: Long, strength: Float): Boolean {
+    /**
+     * True if a hit of [strength], 0..1, at [nowMs] may be felt. Time may only go forwards. In a
+     * [downpour], 0..1, the hand rests less: it patters like on an umbrella.
+     */
+    fun allows(nowMs: Long, strength: Float, downpour: Float = 0f): Boolean {
         val since = nowMs - lastMs
-        if (since < MIN_GAP_MS + rest * (if (strength < HEAVY) LIGHT_REST_MS else HEAVY_REST_MS)) return false
+        val pause = (if (strength < HEAVY) LIGHT_REST_MS else HEAVY_REST_MS) * (1f - DOWNPOUR_HASTE * downpour)
+        if (since < MIN_GAP_MS + rest * pause) return false
         lastMs = nowMs
         rest = rng.wait()
         return true
@@ -32,10 +36,13 @@ internal class DropTickGate {
     companion object {
         const val MIN_GAP_MS = 90L
 
-        /** On average. With the five drops a second of a downpour, about three of them are felt. */
+        /** On average. Of the five drops a second of steady rain, about three are felt. */
         const val HEAVY_REST_MS = 80f
         const val LIGHT_REST_MS = 200f
         const val HEAVY = 0.5f
+
+        /** How much of the rest a downpour takes away: about six taps a second are left of its patter. */
+        const val DOWNPOUR_HASTE = 0.6f
     }
 }
 

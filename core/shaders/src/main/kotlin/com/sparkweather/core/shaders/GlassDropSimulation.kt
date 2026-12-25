@@ -323,6 +323,9 @@ internal class GlassDropSimulation(seed: Int = 0x0D120B5) {
         hasWater = true
     }
 
+    /** One of the small drops of a downpour is felt, softly, though it leaves nothing. */
+    fun patter() = feel(rng.range(0.1f, 0.45f), isSnow = false)
+
     /** A snowflake lands at ([px], [py]). [size], 0..1, from a small flake to a large one. */
     fun snowHit(px: Float, py: Float, size: Float) {
         var i = -1

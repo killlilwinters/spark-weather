@@ -418,7 +418,8 @@ half4 main(float2 fragCoord) {
         for (int i = 0; i < 3; i++) {
             float layer = float(i) + 1.0;
             float sz = mix(14.0, 30.0, float(i) * 0.5);
-            float drift = sin(uTime * (0.7 + layer * 0.3) + fallAt.y * 0.02 + layer * 2.1) * (6.0 * layer) * uSnowLean.y;
+            // As slow as the near flakes' sway: faster, whole rows seem to dance
+            float drift = sin(uTime * (0.28 + layer * 0.12) + fallAt.y * 0.008 + layer * 2.1) * (8.0 * layer) * uSnowLean.y;
             float2 sp = float2(fallAt.x + drift + uSnowFlow.z * layer, fallAt.y) - uSnowFlow.yx * (18.0 + 12.0 * layer);
             float2 id = floor(sp / sz);
             float2 f = fract(sp / sz);

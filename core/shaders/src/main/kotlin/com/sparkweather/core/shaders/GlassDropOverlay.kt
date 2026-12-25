@@ -174,6 +174,7 @@ internal class GlassDrops(private val haptics: GlassDropHaptics?) : GlassHits {
     private var lastNanos = 0L
     private var density = 1f
     private var precip = 0f
+    private var downpour = 0f
 
     // A drop lands when as much is owed as was drawn by lot for it, 1 on average
     private val rng = FastRandom(0x0D20B5)
@@ -200,8 +201,9 @@ internal class GlassDrops(private val haptics: GlassDropHaptics?) : GlassHits {
             rainOwed -= rainDue
             rainDue = rng.wait()
             simulation.rainHit(x / density, y / density, strength = precip)
-        } else if (seen % RIPPLE_EVERY == 0) {
+        } else if (seen % RIPPLE_EVERY == 0 || rng.next() < downpour) {
             simulation.ripple(x / density, y / density)
+            if (rng.next() < downpour) simulation.patter()
         }
     }
 
@@ -223,6 +225,7 @@ internal class GlassDrops(private val haptics: GlassDropHaptics?) : GlassHits {
         lastNanos = frameNanos
         this.density = density
         precip = falls
+        downpour = downpourOf(falls)
 
         val z = down?.z ?: 0f
         towards = DropTilt.towards(z)
@@ -231,10 +234,10 @@ internal class GlassDrops(private val haptics: GlassDropHaptics?) : GlassHits {
         dryFor = if (falls > 0f) 0f else dryFor + dt
 
         // How many of the drops that arrive stay as drops: more in heavier rain, fewer on a full glass
-        val room = (1f - simulation.fullDrops / FULL_AT).coerceAtLeast(0f)
+        val room = (1f - simulation.fullDrops / (FULL_AT + (FULL_AT_DOWNPOUR - FULL_AT) * downpour)).coerceAtLeast(0f)
         if (falls > 0f) {
             val gust = gusts.advance(dt)
-            rainOwed = min(rainOwed + gust * towards * room * (DROPS_LIGHT + (DROPS_HEAVY - DROPS_LIGHT) * falls) * dt, rainDue + MOST_OWED)
+            rainOwed = min(rainOwed + gust * towards * room * (DROPS_LIGHT + (DROPS_HEAVY - DROPS_LIGHT) * falls + DOWNPOUR_MORE * downpour) * dt, rainDue + MOST_OWED)
             snowOwed = min(snowOwed + gust * towards * (FLAKES_LIGHT + (FLAKES_HEAVY - FLAKES_LIGHT) * falls) * dt, snowDue + MOST_OWED)
         }
 
@@ -244,10 +247,12 @@ internal class GlassDrops(private val haptics: GlassDropHaptics?) : GlassHits {
         }
         if (simulation.hitCount > 0) {
             val nowMs = frameNanos / 1_000_000L
-            for (i in 0 until simulation.hitCount) {
-                val strength = simulation.hitStrength[i]
-                if (gate.allows(nowMs, strength)) haptics?.tick(strength, simulation.hitIsSnow[i])
-            }
+            // Of hits in the same frame the heaviest is felt, not the first
+            var most = 0
+            for (i in 1 until simulation.hitCount) if (simulation.hitStrength[i] > simulation.hitStrength[most]) most = i
+            val strength = simulation.hitStrength[most]
+            val isSnow = simulation.hitIsSnow[most]
+            if (gate.allows(nowMs, strength, if (isSnow) 0f else downpour)) haptics?.tick(strength, isSnow)
             simulation.takeHits()
         }
 
@@ -319,10 +324,22 @@ internal class GlassDrops(private val haptics: GlassDropHaptics?) : GlassHits {
         picture++
     }
 
-    private companion object {
-        /** Drops that stay on the glass each second, in a drizzle and in a downpour, screen down. */
+    companion object {
+        /** 0 up to moderate rain, 1 in the heaviest: what makes it sound and feel like under an umbrella. */
+        fun downpourOf(falls: Float): Float {
+            val k = ((falls - DOWNPOUR_FROM) / (1f - DOWNPOUR_FROM)).coerceIn(0f, 1f)
+            return k * k * (3f - 2f * k)
+        }
+
+        /** 2.5 mm an hour, the most that still counts as light rain. */
+        private const val DOWNPOUR_FROM = 0.5f
+
+        /** Drops that stay on the glass each second, in a drizzle and in steady rain, screen down. */
         const val DROPS_LIGHT = 1.1f
         const val DROPS_HEAVY = 5f
+
+        /** And this many more in a downpour. */
+        const val DOWNPOUR_MORE = 8f
         const val FLAKES_LIGHT = 0.5f
         const val FLAKES_HEAVY = 1.8f
 
@@ -331,6 +348,7 @@ internal class GlassDrops(private val haptics: GlassDropHaptics?) : GlassHits {
 
         /** With this many drops on it, beads not counted, the glass takes no more: the screen stays usable. */
         const val FULL_AT = 40f
+        const val FULL_AT_DOWNPOUR = 60f
 
         /** Frames between pictures while nothing moves and drops only dry: ten a second. */
         const val SLOW_PICTURE_EVERY = 6

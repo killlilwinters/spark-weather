@@ -182,7 +182,7 @@ class GlassHitsTest {
         assertEquals(1f, light.towards, 0f)
         // Drops, not the beads of their splashes
         assertTrue("${light.simulation.fullDrops}", light.simulation.fullDrops in 1..3)
-        assertTrue("${heavy.simulation.fullDrops}", heavy.simulation.fullDrops in 3..8)
+        assertTrue("${heavy.simulation.fullDrops}", heavy.simulation.fullDrops in 7..18)
     }
 
     @Test
@@ -190,9 +190,9 @@ class GlassHitsTest {
         val drops = GlassDrops(null)
         val rng = FastRandom(5)
         val landed = ArrayList<Int>()
-        // Half a minute of downpour, on a glass that is wiped so that it never fills
+        // Half a minute of steady rain, on a glass that is wiped so that it never fills
         for (i in 0 until 1_800) {
-            drops.frame(1L + i * 16_666_667L, down(1f), GLASS, 2.75f, 1f)
+            drops.frame(1L + i * 16_666_667L, down(1f), GLASS, 2.75f, 0.5f)
             repeat(3) { drops.rain(rng.next() * W, rng.next() * H) }
             if (drops.simulation.hitCount > 0) landed += i
             if (i % 60 == 59) drops.simulation.clear()
@@ -200,9 +200,40 @@ class GlassHitsTest {
         val gaps = landed.zipWithNext { a, b -> (b - a).toDouble() }
         val mean = gaps.average()
         val spread = kotlin.math.sqrt(gaps.sumOf { (it - mean) * (it - mean) } / gaps.size)
-        assertTrue("$mean", mean in 9.0..20.0)
+        assertTrue("$mean", mean in 15.0..28.0)
         // Of a clock it is 0, of pure chance 1
         assertTrue("${spread / mean}", spread / mean > 0.6)
+    }
+
+    @Test
+    fun onlyHeavyRainIsADownpour() {
+        // Light rain is as it was, whatever a downpour does
+        for (falls in listOf(0f, 0.22f, 0.5f)) assertEquals(0f, GlassDrops.downpourOf(falls), 0f)
+        assertTrue(GlassDrops.downpourOf(0.85f) > 0.7f)
+        assertEquals(1f, GlassDrops.downpourOf(1f), 0f)
+    }
+
+    @Test
+    fun aDownpourPattersFasterThanSteadyRainAndStillNeverBuzzes() {
+        fun feltPerSecond(falls: Float): Float {
+            val drops = GlassDrops(null)
+            val gate = DropTickGate()
+            val rng = FastRandom(9)
+            var felt = 0
+            for (i in 0 until 3_600) {
+                drops.frame(1L + i * 16_666_667L, down(0.9f), GLASS, 2.75f, falls)
+                repeat(1) { drops.rain(rng.next() * W, rng.next() * H) }
+                val sim = drops.simulation
+                val most = (0 until sim.hitCount).maxOfOrNull { sim.hitStrength[it] } ?: continue
+                if (gate.allows(i * 1_000L / 60, most, GlassDrops.downpourOf(falls))) felt++
+            }
+            return felt / 60f
+        }
+        val steady = feltPerSecond(0.5f)
+        val heavy = feltPerSecond(1f)
+        println("felt a second: light ${feltPerSecond(0.22f)}, steady $steady, downpour $heavy")
+        assertTrue("$steady", steady in 1f..3f)
+        assertTrue("$heavy", heavy in 4.5f..8f)
     }
 
     @Test
@@ -223,7 +254,7 @@ class GlassHitsTest {
         repeat(120) {
             drops.second(1f, falls = 1f, arrivals = 3, from = from)
             from += 1_000_000_000L
-            assertTrue("${drops.simulation.fullDrops}", drops.simulation.fullDrops <= 44)
+            assertTrue("${drops.simulation.fullDrops}", drops.simulation.fullDrops <= 66)
         }
         assertTrue("${drops.simulation.fullDrops}", drops.simulation.fullDrops >= 15)
     }
