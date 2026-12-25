@@ -5,6 +5,9 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -30,6 +33,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,13 +51,16 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import com.sunsetweather.core.designsystem.PixelTinyIcon
 import com.sunsetweather.core.model.AppPreferences
 import com.sunsetweather.core.model.SavedLocation
@@ -63,48 +72,59 @@ import com.sunsetweather.core.shaders.PixelLiquidGlassCircleButton
 import com.sunsetweather.core.shaders.glassButtonTint
 import com.sunsetweather.core.shaders.rememberSoftBackdrop
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlin.math.abs
 
 private enum class MapPanel { NONE, LAYERS, LOCATIONS, SOURCES }
 
 /**
- * Full-screen weather map above the whole app.
+ * Full-screen weather map above the whole app, growing out of [MapMorph.origin].
  *
  * [onCoveringChange] reports when the map hides everything below it, so the screen underneath can
- * stop drawing. [onSelectLocation] follows the city chosen on the map.
+ * stop drawing. [onReopen] is a touch on the map while it is on its way back.
  */
 @Composable
 internal fun WeatherMapHost(
     visible: Boolean,
+    morph: MapMorph,
     activeLocation: SavedLocation,
     locations: List<SavedLocation>,
     snapshots: Map<String, WeatherSnapshot>,
     prefs: AppPreferences,
     onDismiss: () -> Unit,
+    onReopen: () -> Unit,
     initialLayer: WeatherMapLayer? = null,
     onSelectLocation: (SavedLocation) -> Unit = {},
     onCoveringChange: (Boolean) -> Unit = {}
 ) {
     var lastLayer by rememberSaveable { mutableStateOf(WeatherMapLayer.PRECIPITATION) }
     val report by rememberUpdatedState(onCoveringChange)
-    AnimatedVisibility(visible = visible, enter = fadeIn(tween(220)), exit = fadeOut(tween(180))) {
-        val isCovering = transition.currentState == EnterExitState.Visible && transition.targetState == EnterExitState.Visible
-        LaunchedEffect(isCovering) { report(isCovering) }
-        DisposableEffect(Unit) { onDispose { report(false) } }
+    val reduceMotion = LocalAccessibilityStyle.current.reduceMotion
+    LaunchedEffect(visible) { if (visible) morph.open(reduceMotion) else morph.close(reduceMotion) }
+    LaunchedEffect(morph) { snapshotFlow { morph.isCovering }.collect { report(it) } }
+    if (visible || morph.isShown) {
+        // The place it opened on: a page swiped to meanwhile must not start another map
+        val start = remember { activeLocation }
         WeatherMapScreen(
-            activeLocation = activeLocation,
+            morph = morph,
+            isOpen = visible,
+            activeLocation = start,
             locations = locations,
             snapshots = snapshots,
             prefs = prefs,
-            startLayer = initialLayer ?: lastLayer,
+            startLayer = remember { initialLayer ?: lastLayer },
             onLayerChange = { lastLayer = it },
             onSelectLocation = onSelectLocation,
-            onDismiss = onDismiss
+            onDismiss = onDismiss,
+            onReopen = onReopen
         )
     }
 }
 
 @Composable
 private fun WeatherMapScreen(
+    morph: MapMorph,
+    isOpen: Boolean,
     activeLocation: SavedLocation,
     locations: List<SavedLocation>,
     snapshots: Map<String, WeatherSnapshot>,
@@ -112,15 +132,18 @@ private fun WeatherMapScreen(
     startLayer: WeatherMapLayer,
     onLayerChange: (WeatherMapLayer) -> Unit,
     onSelectLocation: (SavedLocation) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onReopen: () -> Unit
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current.density
     val scope = rememberCoroutineScope()
     val assets = remember { WeatherMapAssets.get(context) }
     val cellPx = mapCellPx(prefs.pixelSizePx)
+    val screen = LocalWindowInfo.current.containerSize
     val state = remember(cellPx) {
-        WeatherMapState(assets, density, cellPx, activeLocation).apply { layer = startLayer }
+        val stage = assets.stage(stageKey(activeLocation, locations, screen, cellPx))
+        WeatherMapState(assets, density, cellPx, activeLocation, screen.toSize(), stage).apply { layer = startLayer }
     }
     val motion = remember(state) { MapMotion(state, scope) }
     val reduceMotion = LocalAccessibilityStyle.current.reduceMotion
@@ -132,9 +155,34 @@ private fun WeatherMapScreen(
     }
     val currentLocations by rememberUpdatedState(locations)
     var panel by remember { mutableStateOf(MapPanel.NONE) }
-    var isPlaying by remember { mutableStateOf(false) }
+    val playback = remember(state) { MapPlayback() }
+    // Like the iPhone, only rain starts by itself
+    var isPlaying by remember { mutableStateOf(startLayer == WeatherMapLayer.PRECIPITATION && !reduceMotion) }
 
-    BackHandler { if (panel != MapPanel.NONE) panel = MapPanel.NONE else onDismiss() }
+    // A second press while it closes is one press too many, not a wish to leave the app
+    BackHandler { if (panel != MapPanel.NONE) panel = MapPanel.NONE else if (isOpen) onDismiss() }
+    if (!isOpen && panel != MapPanel.NONE) panel = MapPanel.NONE
+    val home = remember(state) { state.camera }
+    var glides by remember(state) { mutableStateOf(false) }
+    LaunchedEffect(state) {
+        var away: MapCamera? = null
+        snapshotFlow { morph.isClosing }.collect { isClosing ->
+            if (isClosing && away == null) {
+                motion.stop()
+                state.isMoving = true
+                away = state.camera.takeIf { it != home && it.isNear(home, state) }
+                glides = away != null
+            }
+            // The ground glides back under the card while the window closes around it
+            morph.onBox = { t -> away?.let { state.glide(home, it, t) } }
+            if (!isClosing) {
+                state.isMoving = false
+                away = null
+                glides = false
+            }
+        }
+    }
+    val fadesIntoOrigin = { morph.origin?.matchesMap != true || (state.camera != home && !glides) }
     DisposableEffect(assets) { onDispose { assets.trim() } }
     LaunchedEffect(state) {
         state.maintainBasemap {
@@ -148,17 +196,39 @@ private fun WeatherMapScreen(
             delay(60_000L)
         }
     }
-    if (isPlaying) {
+    // The first forecast comes in while the window opens. Closing takes the weather off at once
+    val isWeatherOn by remember(state) { derivedStateOf { morph.isWeatherDue && state.isWeatherReady } }
+    LaunchedEffect(state, isWeatherOn) {
+        if (isWeatherOn) {
+            animate(state.weatherStrength, 1f, animationSpec = tween(200, easing = LinearEasing)) { value, _ ->
+                state.weatherStrength = value
+            }
+        } else {
+            state.weatherStrength = 0f
+        }
+    }
+    val showsRain = state.layer == WeatherMapLayer.PRECIPITATION
+    if (isPlaying && isWeatherOn) {
         LaunchedEffect(state) {
             var last = withFrameNanos { it }
-            if (state.hourOffset >= TIMELINE_HOURS - 0.05f) state.hourOffset = 0f
             while (true) {
                 withFrameNanos { now ->
-                    val next = state.hourOffset + (now - last) / 1e9f * PLAY_HOURS_PER_SECOND
+                    playback.advance((now - last) / 1e9f, state.span)
                     last = now
-                    state.hourOffset = if (next > TIMELINE_HOURS) 0f else next
+                    state.hourOffset = playback.hourOffset
                 }
             }
+        }
+    }
+    fun seek(hour: Float) {
+        playback.seek(hour)
+        state.hourOffset = hour
+    }
+    val hasQuarterHours = showsRain && state.selectedId in state.quarterHourPlaces
+    if (!hasQuarterHours && state.span == MapSpan.ONE_HOUR) {
+        SideEffect {
+            state.span = MapSpan.TWELVE_HOURS
+            seek(0f)
         }
     }
 
@@ -169,20 +239,37 @@ private fun WeatherMapScreen(
     }
 
     val selected = locations.firstOrNull { it.id == state.selectedId } ?: activeLocation
+    if (showsRain && isWeatherOn) LaunchedEffect(state, selected.id) { state.checkQuarterHours(selected) }
     val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-    Box(Modifier.fillMaxSize().background(Color(0xFF17232F))) {
-        WeatherMapSurface(
-            state = state,
-            motion = motion,
-            recording = recording,
-            locations = locations,
-            snapshots = snapshots,
-            prefs = prefs,
-            onSelect = ::choose,
-            modifier = Modifier.fillMaxSize()
-        )
+    Box(Modifier.fillMaxSize().mapWindow(morph, fadesIntoOrigin).background(Color(0xFF17232F))) {
+        Box(Modifier.fillMaxSize().mapShift(morph)) {
+            WeatherMapSurface(
+                state = state,
+                motion = motion,
+                recording = recording,
+                locations = locations,
+                snapshots = snapshots,
+                prefs = prefs,
+                morph = morph,
+                onSelect = ::choose,
+                modifier = Modifier.fillMaxSize()
+            )
+            morph.origin?.badge?.let { badge ->
+                Box(Modifier.align(Alignment.Center).graphicsLayer {
+                    // Gone at the first touch, back as the pin leaves and the map nears the card
+                    alpha = if (!morph.isClosing) 0f else
+                        (1f - 2f * morph.pin.value).coerceIn(0f, 1f) * (1f - 2f * morph.box.value).coerceIn(0f, 1f)
+                }) { badge() }
+            }
+        }
+        if (!morph.hasControls) {
+            TurnRound(isOpen, onReopen)
+            return@Box
+        }
+        val buttonsFade = Modifier.graphicsLayer { alpha = morph.buttons.value }
+        val panelsFade = Modifier.graphicsLayer { alpha = morph.panels.value }
         // The strip along the top that holds every icon button; drawn after the map, which records it
         Spacer(
             Modifier.fillMaxSize().drawBehind {
@@ -192,12 +279,13 @@ private fun WeatherMapScreen(
         )
 
         Column(Modifier.padding(start = 14.dp, top = statusBar + 8.dp)) {
-            GlassButton(glass, "close", "Close map", onDismiss)
+            Box(buttonsFade) { GlassButton(glass, "close", "Close map", onDismiss) }
             Spacer(Modifier.height(12.dp))
-            MapLegend(state.layer, prefs, cellPx)
+            MapLegend(state.layer, prefs, cellPx, showsSnow = state.field?.hasSnow == true, modifier = panelsFade)
+            MapDataLink(cellPx, onClick = { panel = MapPanel.SOURCES }, modifier = panelsFade)
         }
 
-        Column(Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = statusBar + 8.dp)) {
+        Column(buttonsFade.align(Alignment.TopEnd).padding(end = 14.dp, top = statusBar + 8.dp)) {
             MapGlassPanel(glass, Modifier.width(48.dp).height(98.dp), corner = 24.dp, holdsText = false) {
                 Column {
                     MapIconTarget("layers", "Choose layer, now ${state.layer.title}", { panel = MapPanel.LAYERS }, Modifier.size(48.dp, 49.dp))
@@ -210,15 +298,43 @@ private fun WeatherMapScreen(
 
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier
+            modifier = panelsFade
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .padding(start = 14.dp, end = 14.dp, bottom = navigationBar + 4.dp)
+                .padding(start = 20.dp, end = 20.dp, bottom = navigationBar + 4.dp)
         ) {
             MapGlassPanel(glass, Modifier.fillMaxWidth().height(112.dp)) {
-                MapTimeline(state, zoneOf(selected), isPlaying, onPlayingChange = { isPlaying = it })
+                MapTimeline(
+                    state, zoneOf(selected), isPlaying && isOpen,
+                    hasSpans = hasQuarterHours,
+                    onPlayingChange = { isPlaying = it },
+                    onSpanChange = {
+                        state.span = it
+                        seek(0f)
+                    },
+                    onScrub = {
+                        isPlaying = false
+                        seek(it)
+                    }
+                )
             }
-            MapAttribution(cellPx, onClick = { panel = MapPanel.SOURCES })
+            // Fades but keeps its place, so the panel above does not move
+            val credit = remember { Animatable(1f) }
+            LaunchedEffect(credit) {
+                snapshotFlow { morph.panels.value >= 1f || morph.fade.value < 1f }.first { it }
+                delay(CREDIT_MS)
+                credit.animateTo(0f, tween(400))
+            }
+            val isCredited by remember { derivedStateOf { credit.value > 0f } }
+            if (isCredited) {
+                MapAttribution(
+                    cellPx,
+                    onClick = { panel = MapPanel.SOURCES },
+                    modifier = Modifier.height(CREDIT_HEIGHT).graphicsLayer { alpha = credit.value }
+                )
+            } else {
+                Spacer(Modifier.height(CREDIT_HEIGHT))
+            }
         }
 
         if (panel != MapPanel.NONE) {
@@ -240,7 +356,11 @@ private fun WeatherMapScreen(
         ) {
             MapGlassPanel(glass, Modifier.width(236.dp).height(200.dp)) {
                 LayerMenu(state.layer, onSelect = {
-                    state.layer = it
+                    if (it != state.layer) {
+                        state.layer = it
+                        isPlaying = it == WeatherMapLayer.PRECIPITATION && !reduceMotion
+                        seek(0f)
+                    }
                     onLayerChange(it)
                     panel = MapPanel.NONE
                 })
@@ -272,7 +392,14 @@ private fun WeatherMapScreen(
                 MapSourcesSheet(onClose = { panel = MapPanel.NONE })
             }
         }
+        if (!morph.isSettled) TurnRound(isOpen, onReopen)
     }
+}
+
+/** While the map is on its way it only answers to one touch: on the way out, by coming back. */
+@Composable
+private fun TurnRound(isOpen: Boolean, onReopen: () -> Unit) {
+    Box(Modifier.fillMaxSize().pointerInput(isOpen) { detectTapGestures { if (!isOpen) onReopen() } })
 }
 
 private fun sheetEnter(reduceMotion: Boolean): EnterTransition =
@@ -297,8 +424,15 @@ private fun GlassButton(glass: MapGlass, icon: String, label: String, onClick: (
     }
 }
 
+private const val CREDIT_MS = 6_000L
+private val CREDIT_HEIGHT = 22.dp
+
 /** From the status bar to a little below the lowest icon button. */
 private val ICON_STRIP = 190.dp
 
-/** 24 hours in about 16 seconds. */
-private const val PLAY_HOURS_PER_SECOND = 1.5f
+/** Close enough for the map to glide home rather than fade: about two screens and one zoom level. */
+private fun MapCamera.isNear(home: MapCamera, state: WeatherMapState): Boolean {
+    val scale = state.pixelsPerWorld
+    return abs(zoom - home.zoom) <= 1.2 && abs(x - home.x) * scale <= state.viewport.width * 2 &&
+        abs(y - home.y) * scale <= state.viewport.height
+}

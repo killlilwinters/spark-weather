@@ -3,6 +3,7 @@ package com.sunsetweather.app.map
 import com.sunsetweather.app.detail.unitFormat
 import com.sunsetweather.core.model.AppPreferences
 import com.sunsetweather.core.model.GridVariable
+import com.sunsetweather.core.model.HourlyIconKind
 import com.sunsetweather.core.model.PointSeries
 import com.sunsetweather.core.model.SavedLocation
 import com.sunsetweather.core.model.WeatherMapLayer
@@ -28,7 +29,9 @@ internal data class PlaceReading(
     val unit: String = "",
     val above: String = "",
     val description: String = "Not available",
-    val number: Float = Float.NaN
+    val number: Float = Float.NaN,
+    /** Drawn under the value of the selected pin. */
+    val icon: HourlyIconKind? = null
 )
 
 private const val SNAPSHOT_IS_NOW_MS = 3_600_000L
@@ -45,7 +48,7 @@ internal fun readingFor(
     val live = snapshot?.takeIf {
         hourOffset == 0f && it.isLive && System.currentTimeMillis() - it.fetchedAtEpochMs < SNAPSHOT_IS_NOW_MS
     }
-    fun at(variable: GridVariable): Float = series?.value(variable, layer.sampleTime(epochSec)) ?: Float.NaN
+    fun at(variable: GridVariable): Float = series?.value(variable, layer.sampleTime(epochSec, series.stepSec)) ?: Float.NaN
     return when (layer) {
         WeatherMapLayer.TEMPERATURE -> {
             val celsius = live?.current?.tempC?.toFloat() ?: at(GridVariable.TEMPERATURE_C)
@@ -85,6 +88,24 @@ internal fun readingFor(
     }
 }
 
+/** Rain is on the map itself, so its pins tell the weather of the place, as the card's dot does. */
+internal fun pinReadingFor(
+    layer: WeatherMapLayer,
+    series: PointSeries?,
+    snapshot: WeatherSnapshot?,
+    hourOffset: Float,
+    epochSec: Double,
+    prefs: AppPreferences
+): PlaceReading {
+    if (layer != WeatherMapLayer.PRECIPITATION) return readingFor(layer, series, snapshot, hourOffset, epochSec, prefs)
+    val value = placeTemperature(snapshot, prefs)
+    return PlaceReading(
+        value,
+        description = if (value == NO_VALUE) "Not available" else value,
+        icon = snapshot?.takeIf { it.isLive }?.hourly?.firstOrNull()?.icon
+    )
+}
+
 internal fun aqiName(aqi: Int): String = when {
     aqi <= 20 -> "Good"
     aqi <= 40 -> "Fair"
@@ -101,7 +122,7 @@ internal fun compass(degrees: Float): String = COMPASS[Math.floorMod((degrees / 
 internal val SavedLocation.mapName: String get() = if (isCurrentLocation) "My Location" else name
 
 internal fun WeatherMapLayer.timelineTitle(): String = when (this) {
-    WeatherMapLayer.PRECIPITATION -> "Precipitation"
+    WeatherMapLayer.PRECIPITATION -> "Forecast"
     WeatherMapLayer.TEMPERATURE -> "Temperature"
     WeatherMapLayer.WIND -> "Wind Speed"
     WeatherMapLayer.AIR_QUALITY -> "Air Quality"
@@ -116,7 +137,7 @@ internal val WeatherMapLayer.icon: String
     }
 
 internal fun legendTitle(layer: WeatherMapLayer, prefs: AppPreferences): String = when (layer) {
-    WeatherMapLayer.PRECIPITATION -> prefs.unitFormat().precipRateUnit
+    WeatherMapLayer.PRECIPITATION -> "Precipitation"
     WeatherMapLayer.TEMPERATURE -> if (prefs.useFahrenheit) "Temp (°F)" else "Temp (°C)"
     WeatherMapLayer.WIND -> "Wind (${prefs.windUnit.label})"
     WeatherMapLayer.AIR_QUALITY -> "EU AQI"
@@ -134,7 +155,7 @@ internal fun legendLabel(layer: WeatherMapLayer, value: Float, prefs: AppPrefere
 internal fun zoneOf(location: SavedLocation): ZoneId =
     runCatching { ZoneId.of(location.timezoneId) }.getOrDefault(ZoneId.systemDefault())
 
-private val DATE = DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.ENGLISH)
+private val DATE = DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.ENGLISH)
 private val SHORT_DAY = DateTimeFormatter.ofPattern("EEE", Locale.ENGLISH)
 private val CLOCK = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
 
@@ -145,6 +166,11 @@ internal fun clockLabel(epochMs: Long, zone: ZoneId): String = CLOCK.format(Inst
 internal fun hourLabel(time: ZonedDateTime): String {
     val hour = time.hour % 12
     return "${if (hour == 0) 12 else hour}${if (time.hour < 12) "AM" else "PM"}"
+}
+
+internal fun quarterLabel(time: ZonedDateTime): String {
+    val hour = time.hour % 12
+    return "${if (hour == 0) 12 else hour}:${time.minute.toString().padStart(2, '0')}"
 }
 
 /** To ten minutes: finer steps would suggest more than an hourly forecast knows. */

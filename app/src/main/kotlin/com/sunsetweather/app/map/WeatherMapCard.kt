@@ -93,10 +93,11 @@ internal fun WeatherMapCard(
     location: SavedLocation,
     layer: WeatherMapLayer,
     prefs: AppPreferences,
-    onClick: () -> Unit,
+    onClick: (MapOrigin) -> Unit,
     modifier: Modifier = Modifier,
     snapshot: WeatherSnapshot? = null
 ) {
+    val origin = remember { MapOrigin(16.dp) }
     val context = LocalContext.current
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
@@ -137,7 +138,7 @@ internal fun WeatherMapCard(
     }
     Box(
         contentAlignment = Alignment.Center,
-        modifier = modifier
+        modifier = origin.follow(modifier)
             .onGloballyPositioned { coords ->
                 occlusionBounds.rectInRoot = Rect(
                     coords.positionInRoot(),
@@ -147,12 +148,12 @@ internal fun WeatherMapCard(
             .clip(RoundedCornerShape(16.dp))
             .background(Color(0xFF17232F))
             .onSizeChanged { size = it }
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onClick(origin) }
             .clearAndSetSemantics {
                 role = Role.Button
                 contentDescription = "${layer.title} map, ${location.mapName}: ${reading.description}. Opens the full map"
                 onClick {
-                    onClick()
+                    onClick(origin)
                     true
                 }
             }
@@ -191,8 +192,8 @@ private suspend fun renderCard(
     val camera = MapCamera(WebMercator.x(key.longitude), WebMercator.y(key.latitude), REGIONAL_MAP_ZOOM)
     val width = key.size.width.toFloat()
     val height = key.size.height.toFloat()
-    // Half the density of the full map: a quarter of the forecast calls for a picture this small
-    val window = gridWindow(camera, width, height, density.density, levelOffset = -1)
+    // The full map's own points, so opening it asks only for what lies around the card
+    val window = gridWindow(camera, width, height, density.density)
     val source = key.layer.source
     val status = async { assets.grids.refresh(source, window, listOf(location)) }
 
@@ -239,9 +240,9 @@ private suspend fun renderCard(
     }
     val shader = WeatherMapShader()
     layer.record(density, direction, key.size) {
-        drawGround(frame, plate, field, key.layer, now, shader)
+        drawGround(frame, plate, field, key.layer, now, shader, strength = 1f)
         streaks?.let { drawIntoCanvas { canvas -> it.draw(canvas.nativeCanvas, geometry, frame.originX, frame.originY, frame.cellPx) } }
-        drawLabels(frame, plate)
+        drawLabels(frame, plate.labels)
     }
     CardPicture(layer.toImageBitmap(), series, isForecastComplete && plate.missing.isEmpty())
 }

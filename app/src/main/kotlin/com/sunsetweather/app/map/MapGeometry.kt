@@ -52,27 +52,31 @@ internal class PlateGeometry private constructor(
     }
 }
 
-/** The lattice points the screen needs, with one spare point all round for smooth interpolation. */
+/** Screen px from the plate's corner to the left or top edge, whole so that all cells come out even. */
+internal fun plateOrigin(plateEdge: Double, centre: Double, pixelsPerWorld: Double, viewportPx: Float): Float =
+    floor((plateEdge - centre) * pixelsPerWorld + viewportPx / 2 + 0.5).toFloat()
+
+/** The lattice points the screen needs, with [spare] points all round for smooth interpolation. */
 internal fun gridWindow(
     camera: MapCamera,
     widthPx: Float,
     heightPx: Float,
     density: Float,
-    levelOffset: Int = 0
+    spare: Int = 1
 ): GridWindow {
-    val level = (floor(camera.zoom).toInt() + levelOffset).coerceIn(MIN_GRID_LEVEL, MAX_GRID_LEVEL)
+    val level = floor(camera.zoom).toInt().coerceIn(MIN_GRID_LEVEL, MAX_GRID_LEVEL)
     val perWorld = WeatherGrid.pointsPerWorld(level)
     val scale = pixelsPerWorld(camera.zoom, density)
-    val c0 = floor((camera.x - widthPx / 2 / scale) * perWorld).toInt() - 1
-    val c1 = ceil((camera.x + widthPx / 2 / scale) * perWorld).toInt() + 1
-    val r0 = (floor((camera.y - heightPx / 2 / scale) * perWorld).toInt() - 1).coerceAtLeast(0)
-    val r1 = (ceil((camera.y + heightPx / 2 / scale) * perWorld).toInt() + 1).coerceAtMost(perWorld)
+    val c0 = floor((camera.x - widthPx / 2 / scale) * perWorld).toInt() - spare
+    val c1 = ceil((camera.x + widthPx / 2 / scale) * perWorld).toInt() + spare
+    val r0 = (floor((camera.y - heightPx / 2 / scale) * perWorld).toInt() - spare).coerceAtLeast(0)
+    val r1 = (ceil((camera.y + heightPx / 2 / scale) * perWorld).toInt() + spare).coerceAtMost(perWorld)
     return GridWindow(level, c0, r0, c1 - c0 + 1, r1 - r0 + 1)
 }
 
-/** True when [this] holds everything the screen shows, spare points aside. */
-internal fun GridWindow.stillServes(needed: GridWindow): Boolean =
+/** True when [this] holds everything the screen shows, its [spare] points aside. */
+internal fun GridWindow.stillServes(needed: GridWindow, spare: Int = 1): Boolean =
     level == needed.level &&
-        firstColumn <= needed.firstColumn + 1 && firstRow <= needed.firstRow + 1 &&
-        firstColumn + columns >= needed.firstColumn + needed.columns - 1 &&
-        firstRow + rows >= needed.firstRow + needed.rows - 1
+        firstColumn <= needed.firstColumn + spare && firstRow <= needed.firstRow + spare &&
+        firstColumn + columns >= needed.firstColumn + needed.columns - spare &&
+        firstRow + rows >= needed.firstRow + needed.rows - spare
