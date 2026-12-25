@@ -40,7 +40,7 @@ class PreferencesRepository(private val context: Context) {
     private val keyHdrEnabled = booleanPreferencesKey("hdr_enabled")
     private val keyVibrations = booleanPreferencesKey("vibrations")
     private val keyFrozenGlass = booleanPreferencesKey("frozen_glass")
-    private val keyWaterDroplets = booleanPreferencesKey("water_droplets")
+    private val keyGravityEffects = booleanPreferencesKey("gravity_effects")
 
     val preferences: Flow<AppPreferences> = context.applicationContext.weatherPrefsStore.data.map { p ->
         val typo = p[keyTypography]
@@ -69,7 +69,7 @@ class PreferencesRepository(private val context: Context) {
             hdrEnabled = p[keyHdrEnabled] ?: false,
             vibrations = p[keyVibrations] ?: true,
             frozenGlass = p[keyFrozenGlass] ?: true,
-            waterDroplets = p[keyWaterDroplets] ?: true
+            gravityEffects = p[keyGravityEffects] ?: true
         )
     }
 
@@ -148,8 +148,8 @@ class PreferencesRepository(private val context: Context) {
         context.applicationContext.weatherPrefsStore.edit { it[keyFrozenGlass] = enabled }
     }
 
-    suspend fun setWaterDroplets(enabled: Boolean) {
-        context.applicationContext.weatherPrefsStore.edit { it[keyWaterDroplets] = enabled }
+    suspend fun setGravityEffects(enabled: Boolean) {
+        context.applicationContext.weatherPrefsStore.edit { it[keyGravityEffects] = enabled }
     }
 
     suspend fun setSelectedLocationId(id: String) {

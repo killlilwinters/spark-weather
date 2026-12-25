@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -200,8 +201,11 @@ fun HoistedBackdropHost(
     skyAim: ((SkyAim) -> Unit)? = null,
     /** Rain and snow fall where it pulls. */
     gravity: ScreenGravity = rememberScreenGravity(),
-    /** With the screen turned to the ground, rain and snow land on the inside of the glass, see [GlassDrops]. */
-    waterDroplets: Boolean = true,
+    /**
+     * Whether how the phone is held counts at all: rain and snow lean with it, see [FallLean], and
+     * with the screen turned to the ground they land on the inside of the glass, see [GlassDrops].
+     */
+    gravityEffects: Boolean = true,
     /** How the scrollable content stretches at its ends, so that rain and snow stay on its cards. */
     stretch: SceneStretch? = null,
     scrollableContent: @Composable BoxScope.() -> Unit,
@@ -259,8 +263,9 @@ fun HoistedBackdropHost(
     val aim = remember { SkyAim() }
     val lean = remember { FallLean() }
     // Switched off or under Reduce Motion there is no such thing: nothing comes towards the glass
-    val drops = if (waterDroplets && !isStill) rememberGlassDrops() else null
+    val drops = if (gravityEffects && !isStill) rememberGlassDrops() else null
     val currentDrops by rememberUpdatedState(drops)
+    SideEffect { gravity.isEnabled = gravityEffects }
     val view = LocalView.current
     LaunchedEffect(isPaused, isStill, bands, gravity) {
         if (isPaused) return@LaunchedEffect

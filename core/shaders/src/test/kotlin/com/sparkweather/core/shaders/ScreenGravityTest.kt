@@ -59,6 +59,24 @@ class ScreenGravityTest {
     }
 
     @Test
+    fun switchedOffItNeitherListensNorKnowsAnything() {
+        gravity.listen("rain", true)
+        gravity.hear(0.5f, 0.8f, 0f)
+        assertNotNull(read())
+        gravity.isEnabled = false
+        assertTrue(!isOn)
+        assertNull(read())
+        // Not even what the Lab says counts
+        gravity.override = ScreenGravity.Pose(30f, 0f)
+        assertNull(read())
+        gravity.override = null
+        gravity.isEnabled = true
+        assertTrue(isOn)
+        gravity.hear(0f, 1f, 0f)
+        assertDown(0f, 1f, 0f, read())
+    }
+
+    @Test
     fun allThreeAxesAreThoseOfThePictureHoweverItIsTurned() {
         // What the sensor says with each edge of the phone up in turn, and the picture turned along
         for ((turn, push) in listOf(0 to (0f to g), 1 to (g to 0f), 2 to (0f to -g), 3 to (-g to 0f))) {

@@ -147,7 +147,7 @@ internal fun AppSettingsSheet(
                 scope.launch {
                     prefsRepository.setTypographyMode(defaults.typographyMode)
                     prefsRepository.setFrozenGlass(defaults.frozenGlass)
-                    prefsRepository.setWaterDroplets(defaults.waterDroplets)
+                    prefsRepository.setGravityEffects(defaults.gravityEffects)
                     prefsRepository.setHdrEnabled(defaults.hdrEnabled)
                     prefsRepository.setVibrations(defaults.vibrations)
                 }
@@ -410,10 +410,10 @@ private fun ImmersiveEffects(
             tint = tint
         )
         SwitchRow(
-            title = "Water Droplets",
-            caption = "Hold the phone above you, screen down, and rain and snow land on the glass.",
-            checked = prefs.waterDroplets,
-            onCheckedChange = { on -> onStore { setWaterDroplets(on) } },
+            title = "Gravity Effects",
+            caption = "Rain and snow fall the way you tilt the phone. Hold it above you and they land on the screen.",
+            checked = prefs.gravityEffects,
+            onCheckedChange = { on -> onStore { setGravityEffects(on) } },
             pixelSizePx = prefs.pixelSizePx,
             tint = tint
         )

@@ -62,6 +62,14 @@ class ScreenGravity internal constructor(private val sensor: Source?) {
             update()
         }
 
+    /** False while the user wants none of it: the sensor stays off, a [Pose] counts for nothing and [read] knows nothing. */
+    var isEnabled = true
+        set(value) {
+            if (field == value) return
+            field = value
+            update()
+        }
+
     internal var isInFront = false
         set(value) {
             field = value
@@ -87,7 +95,7 @@ class ScreenGravity internal constructor(private val sensor: Source?) {
     }
 
     private fun update() {
-        val on = listeners.isNotEmpty() && isInFront && override == null
+        val on = isEnabled && listeners.isNotEmpty() && isInFront && override == null
         if (on == isOn) return
         isOn = on
         // Whatever was heard before may no longer be so
@@ -103,6 +111,10 @@ class ScreenGravity internal constructor(private val sensor: Source?) {
     fun read(frameNanos: Long): Down? {
         val dt = if (at == 0L) 0f else ((frameNanos - at) / 1_000_000_000f).coerceAtLeast(0f)
         at = maxOf(at, frameNanos)
+        if (!isEnabled) {
+            hasHeard = false
+            return null
+        }
         val pose = override
         if (pose != null) {
             val lean = pose.lean / DEGREES

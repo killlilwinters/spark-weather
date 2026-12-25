@@ -176,8 +176,8 @@ data class AppPreferences(
     val vibrations: Boolean = true,
     /** Glass buttons of a city below zero are iced over. */
     val frozenGlass: Boolean = true,
-    /** With the screen turned to the ground, rain and snow land on the inside of the glass. */
-    val waterDroplets: Boolean = true
+    /** Rain and snow lean with the phone, and land on the glass once the screen faces the ground. */
+    val gravityEffects: Boolean = true
 )
 
 object DefaultLocations {
