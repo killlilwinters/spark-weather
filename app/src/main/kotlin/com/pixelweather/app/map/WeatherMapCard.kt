@@ -72,7 +72,7 @@ private data class CardKey(
 
 private class CardPicture(val image: ImageBitmap, val series: PointSeries?, val isFinal: Boolean)
 
-private val pictures = LruCache<CardKey, CardPicture>(8)
+private val pictures = LruCache<CardKey, CardPicture>(6)
 
 /**
  * Still weather map around [location] at the current hour, for use inside scrolling screens. It is
