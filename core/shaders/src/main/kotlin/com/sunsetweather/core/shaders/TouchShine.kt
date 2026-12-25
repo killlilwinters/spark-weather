@@ -69,7 +69,8 @@ float lensEdge(float depth, float radius, float rim, float lobe) {
 float3 touchShine(float3 col, float2 light, float edge, float ceiling) {
     float room = min(uShinePeak - 1.0, 1.0);
     if (room <= 0.0) return col;
-    float3 l = shineLinear(clamp(col, 0.0, 1.0));
+    // Glass is never quite black: this is what the iPhone's has over a black screen, for light to act on
+    float3 l = shineLinear(clamp(col, 0.0, 1.0)) + float3(0.023, 0.026, 0.034) * light.x * room;
     float y = max(dot(l, float3(0.212639, 0.715169, 0.072192)), 0.0001);
     // Rolls off towards the ceiling, so what is behind the glass keeps its shapes instead of going flat
     float push = 7.0 * light.x * room;
