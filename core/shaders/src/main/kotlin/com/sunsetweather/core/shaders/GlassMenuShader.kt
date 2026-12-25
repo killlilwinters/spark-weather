@@ -59,6 +59,7 @@ float bayer8(float2 p) {
     return bayer2(p) + 0.25 * bayer2(0.5 * p) + 0.0625 * bayer2(0.25 * p);
 }
 
+$TOUCH_SHINE_AGSL
 float ign(float2 p) {
     return fract(52.9829189 * fract(dot(p, float2(0.06711056, 0.00583715)))) - 0.5;
 }
@@ -213,6 +214,11 @@ half4 main(float2 fragCoord) {
         col += float3(0.90, 0.96, 1.0) * (floor(g * uGlow * 32.0 + bayer8(cell)) / 32.0);
     }
     col = clamp(col + ign(cell) / 255.0, 0.0, 1.0);
+    if (uShinePeak > 1.0) {
+        // The finger on the rows, and what is left of the press on the button
+        float2 light = max(shineLight(toTouch, uGlow, uDensity, bayer8(cell)), float2(uFlush * asButton));
+        col = touchShine(col, light, shineEdge(depth, bevel, c0 + 0.6 * c1), mix(uMaxLuma, uButtonLuma, asButton));
+    }
 
     // Text in the glass: the growing rim stretches it and folds it back on itself
     if (uRows > 0.004) {
@@ -260,4 +266,4 @@ half4 main(float2 fragCoord) {
 }
 """
 
-internal fun createGlassMenuShader(): RuntimeShader = RuntimeShader(GLASS_MENU_AGSL)
+internal fun createGlassMenuShader(): RuntimeShader = hdrAwareShader(GLASS_MENU_AGSL)
