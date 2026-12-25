@@ -818,10 +818,11 @@ internal fun CityCardSummaryContent(
     val condition = snapshot?.current?.condition ?: WeatherCondition.PARTLY_CLOUDY_NIGHT
     val isDaylight = snapshot?.current?.isDay ?: !condition.isNight
     val citySeed = location.id.hashCode()
-    val tempStr = snapshot?.let { formatTemp(it.current.tempC, useFahrenheit) } ?: "--°"
-    val highStr = snapshot?.let { formatTemp(it.current.highC, useFahrenheit) } ?: "--°"
-    val lowStr = snapshot?.let { formatTemp(it.current.lowC, useFahrenheit) } ?: "--°"
-    val label = snapshot?.current?.conditionLabel ?: "Loading…"
+    val known = snapshot?.takeIf { it.isLive }
+    val tempStr = known?.let { formatTemp(it.current.tempC, useFahrenheit) } ?: "--°"
+    val highStr = known?.let { formatTemp(it.current.highC, useFahrenheit) } ?: "--°"
+    val lowStr = known?.let { formatTemp(it.current.lowC, useFahrenheit) } ?: "--°"
+    val label = known?.current?.conditionLabel ?: "No data yet"
     val subLine = if (location.isCurrentLocation) {
         "My Location"
     } else {

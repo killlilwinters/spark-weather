@@ -36,6 +36,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -45,6 +46,8 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.geometry.isUnspecified
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.asComposeRenderEffect
@@ -61,9 +64,13 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalGraphicsContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -86,6 +93,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 
 /**
  * Shared triple-layer hoisted rendering state (zero CPU readback, zero glass recursion):
@@ -119,6 +127,19 @@ class LiquidGlassBackdropState(
      */
     var skyTick by mutableLongStateOf(0L)
         internal set
+}
+
+/** What the sky was last drawn with. Plain, for the same reason as the key it goes with. */
+private class SkyGrid {
+    var width = 0
+    var height = 0
+    var revision = -1L
+
+    /** True while the sky ticks. Behind a sheet or the city list it does not. */
+    var isTicking = false
+
+    /** Counts the skies taken at once while nothing ticked, each of which is to be drawn. */
+    var snaps = 0
 }
 
 val LocalGlassBackdrop = staticCompositionLocalOf<LiquidGlassBackdropState?> { null }
@@ -163,13 +184,20 @@ val LocalWeatherCardRegistry = staticCompositionLocalOf<WeatherCardBoundsRegistr
  */
 @Composable
 fun HoistedBackdropHost(
+    /** The weather of the page in view. Shown as it is while [isPaused] and under Reduce Motion. */
     scene: WeatherSceneState,
     pixelSizePx: Float,
-    transitionProgress: Float,
     tintAmount: Float,
     isDark: Boolean,
     modifier: Modifier = Modifier,
     isPaused: Boolean = false,
+    /** True while something moves over the sky, which must then not hold up a frame, see [SkyBands]. */
+    isMoving: () -> Boolean = { false },
+    /**
+     * Says on every tick which sky to show, so that the weather can change with the pages as they
+     * move, see [SkyAim]. Without it the sky is [scene]'s, and changes to a new one in its own time.
+     */
+    skyAim: ((SkyAim) -> Unit)? = null,
     scrollableContent: @Composable BoxScope.() -> Unit,
     overlayChrome: @Composable BoxScope.() -> Unit
 ) {
@@ -214,18 +242,91 @@ fun HoistedBackdropHost(
     val skyRevisionState = remember { mutableLongStateOf(0L) }
     val isStill = LocalAccessibilityStyle.current.reduceMotion
     val currentState by rememberUpdatedState(state)
-    LaunchedEffect(isPaused, isStill) {
-        if (isPaused || isStill) return@LaunchedEffect
-        var startNanos = -1L
-        while (true) {
-            withFrameNanos { frameNanos ->
-                // Carries on from the time it was paused at, so the clouds do not jump
-                if (startNanos < 0L) startNanos = frameNanos - (timeSecondsState.value * 1e9).toLong()
-                timeSecondsState.value = (frameNanos - startNanos) / 1_000_000_000f
-                skyRevisionState.longValue = frameNanos
-                currentState.skyTick = frameNanos
+    val currentScene by rememberUpdatedState(scene)
+    val currentlyMoving by rememberUpdatedState(isMoving)
+    val currentAim by rememberUpdatedState(skyAim)
+    val graphics = LocalGraphicsContext.current
+    val bands = remember(graphics, layerEpoch) { SkyBands(graphics) }
+    val grid = remember { SkyGrid() }
+    // The first sky is the scene's own: nothing changes into it
+    val director = remember { SkyDirector().also { it.snapTo(scene) } }
+    val aim = remember { SkyAim() }
+    val view = LocalView.current
+    LaunchedEffect(isPaused, isStill, bands) {
+        if (isPaused) return@LaunchedEffect
+        grid.isTicking = true
+        try {
+            if (isStill) {
+                // No staging and no ticks: a short, plain change whenever the scene is another
+                var isFirst = true
+                snapshotFlow { currentScene }.collectLatest { target ->
+                    val wasFirst = isFirst
+                    isFirst = false
+                    if (director.isAt(target)) return@collectLatest
+                    if (wasFirst) {
+                        director.snapTo(target)
+                        skyRevisionState.longValue++
+                        return@collectLatest
+                    }
+                    aim.rest(target)
+                    var startNanos = -1L
+                    do {
+                        withFrameNanos { frameNanos ->
+                            if (startNanos < 0L) {
+                                startNanos = frameNanos
+                                director.changePlainlyTo(target, now = 0f)
+                            }
+                            director.advance(aim, (frameNanos - startNanos) / 1_000_000_000f, SkyDirector.PLAIN_S)
+                            skyRevisionState.longValue = frameNanos
+                        }
+                    } while (director.isChanging)
+                }
+                return@LaunchedEffect
             }
-            delay(38L)
+            var startNanos = -1L
+            var isFirst = true
+            while (true) {
+                var now = 0f
+                var tick = 0L
+                var parts = 1
+                fun show() {
+                    timeSecondsState.value = now
+                    skyRevisionState.longValue = tick
+                    currentState.skyTick = tick
+                }
+                fun paintBand() = bands.paintNext { topLeft, size -> skyHolder.drawPrepared(this, topLeft, size) }
+                withFrameNanos { frameNanos ->
+                    // Carries on from the time it was paused at, so the clouds do not jump
+                    if (startNanos < 0L) startNanos = frameNanos - (timeSecondsState.value * 1e9).toLong()
+                    now = (frameNanos - startNanos) / 1_000_000_000f
+                    tick = frameNanos
+                    // The weather of this tick. Read here and not in composition, which a pager's
+                    // position would otherwise run on every frame of a swipe.
+                    currentAim?.invoke(aim) ?: aim.rest(currentScene, place = director)
+                    // Whatever was asked for while nothing ticked is simply there
+                    if (isFirst) director.snapTo(aim) else director.advance(aim, now)
+                    isFirst = false
+                    if (grid.width > 0 && currentlyMoving()) {
+                        parts = SkyBands.countFor(view.display?.refreshRate ?: 60f)
+                    }
+                    if (parts > 1) {
+                        skyHolder.prepare(grid.width.toFloat(), grid.height.toFloat(), director.frame, now, headroom = hdr.headroom)
+                        bands.begin(grid.width, grid.height, parts, tick)
+                        paintBand()
+                    } else {
+                        bands.giveUp()
+                        show()
+                    }
+                }
+                for (part in 1 until parts) {
+                    val goesOn = withFrameNanos { paintBand().also { if (bands.isReady) show() } }
+                    if (!goesOn) break
+                }
+                val spent = if (parts > 1) (System.nanoTime() - tick) / 1_000_000L else 0L
+                delay((SKY_TICK_MS - spent).coerceAtLeast(0L))
+            }
+        } finally {
+            grid.isTicking = false
         }
     }
 
@@ -242,6 +343,7 @@ fun HoistedBackdropHost(
                 state.rootOrigin = coords.positionInRoot()
             }
         ) {
+            bands.Workshop()
             // Recorded full scene (sky + scrollable cards/text/bars) — sibling BELOW overlayChrome
             Box(
                 modifier = Modifier
@@ -258,19 +360,23 @@ fun HoistedBackdropHost(
                     modifier = Modifier
                         .fillMaxSize()
                         .graphicsLayer {
-                            val gridW = ceil(size.width / safePx).coerceAtLeast(1f)
-                            val gridH = ceil(size.height / safePx).coerceAtLeast(1f)
                             renderEffect = upscaleCache.getOrCreate(
                                 shader = skyHolder.upscaleShader,
                                 pixelSizePx = safePx,
-                                gridW = gridW,
-                                gridH = gridH
+                                gridW = ceil(size.width / safePx).coerceAtLeast(1f),
+                                gridH = ceil(size.height / safePx).coerceAtLeast(1f)
                             )
                             clip = true
                         }
                         .drawBehind {
                             val skyRev = skyRevisionState.longValue
-                            val key = "$skyRev|${scene.condition.ordinal}|$safePx|$transitionProgress|${size.width}|${size.height}|$isStill|$layerEpoch|${hdr.headroom}"
+                            // Behind a sheet or the city list nothing ticks. A city opened from
+                            // there is a jump: its first picture has its own sky.
+                            if (!grid.isTicking && !director.isAt(scene)) {
+                                director.snapTo(scene)
+                                grid.snaps++
+                            }
+                            val key = "$skyRev|${grid.snaps}|$safePx|${size.width}|${size.height}|$isStill|$layerEpoch|${hdr.headroom}"
                             if (key != lastRecordedKey[0]) {
                                 lastRecordedKey[0] = key
                                 // Time zero has no lightning, so a still sky never freezes mid-flash
@@ -282,23 +388,36 @@ fun HoistedBackdropHost(
                                 state.blurScaleX = size.width / blurW.toFloat()
                                 state.blurScaleY = size.height / blurH.toFloat()
 
+                                // The sky of this tick is in the bands, with the weather it had
+                                // when they were begun; otherwise it is painted here in one go
+                                val isInBands = bands.isReadyFor(skyRev) && !isStill &&
+                                    grid.width == gridW && grid.height == gridH && grid.revision != skyRev
+                                if (!isInBands) {
+                                    bands.giveUp()
+                                    skyHolder.prepare(
+                                        gridW = gridW.toFloat(),
+                                        gridH = gridH.toFloat(),
+                                        frame = director.frame,
+                                        timeSeconds = t,
+                                        isStill = isStill,
+                                        headroom = hdr.headroom
+                                    )
+                                }
+                                grid.width = gridW
+                                grid.height = gridH
+                                grid.revision = skyRev
+                                skyHolder.showPreparedLights()
+
                                 skyLowResLayer.record(
                                     density = this,
                                     layoutDirection = layoutDirection,
                                     size = IntSize(gridW, gridH)
                                 ) {
-                                    skyHolder.drawLowRes(
-                                        drawScope = this,
-                                        gridW = gridW.toFloat(),
-                                        gridH = gridH.toFloat(),
-                                        scene = if (isStill) scene.copy(lightningFlash = 0f) else scene,
-                                        timeSeconds = t,
-                                        transitionProgress = transitionProgress,
-                                        isStill = isStill,
-                                        headroom = hdr.headroom
-                                    )
+                                    if (isInBands) bands.draw(this) else skyHolder.drawPrepared(this)
                                 }
 
+                                // The same sky again, small, for the blur that all cards share: it
+                                // changes in the same frame as the sky itself
                                 skyBlurSource.record(
                                     density = this,
                                     layoutDirection = layoutDirection,
@@ -309,7 +428,8 @@ fun HoistedBackdropHost(
                                         scaleY = blurH.toFloat() / gridH.toFloat(),
                                         pivot = Offset.Zero
                                     ) {
-                                        drawLayer(skyLowResLayer)
+                                        // Not from the bands: scaling a texture would smooth its cells
+                                        skyHolder.drawPrepared(this, size = Size(gridW.toFloat(), gridH.toFloat()))
                                     }
                                 }
                                 skyBlurLayer.record(
@@ -333,7 +453,7 @@ fun HoistedBackdropHost(
             // re-record the 24 Hz sky or the cards.
             if (!isStill) {
                 PixelPrecipitationOverlay(
-                    scene = scene,
+                    sky = director,
                     backdrop = state,
                     registry = weatherCardRegistry,
                     isPaused = isPaused,
@@ -370,8 +490,8 @@ fun PixelQuantizedBox(
     content: @Composable BoxScope.() -> Unit
 ) {
     val backdrop = LocalGlassBackdrop.current
+    val shader = SharedGlass.textQuantize
     val pixelSizePx = LocalDensity.current.cellUpTo(backdrop?.pixelSizePx ?: 2f, coarsest)
-    val shader = remember { createPixelTextQuantizeShader() }
     val effectCache = remember { QuantizeEffectCache() }
     Box(
         modifier = modifier.graphicsLayer {
@@ -648,6 +768,18 @@ fun PixelLiquidGlassSurface(
     }
 }
 
+/**
+ * Shaders that every card or header has. Compiling one takes a phone some milliseconds, so they are
+ * compiled once. Drawing takes a copy of the uniforms: set all of them right before each use, and
+ * use them from the main thread only.
+ */
+private object SharedGlass {
+    val cardOverlay by lazy(LazyThreadSafetyMode.NONE) { createCardGlassOverlayShader() }
+    val cardOverlayBrush by lazy(LazyThreadSafetyMode.NONE) { ShaderBrush(cardOverlay) }
+    val skyLight = LightThroughGlass()
+    val textQuantize by lazy(LazyThreadSafetyMode.NONE) { createPixelTextQuantizeShader() }
+}
+
 /** Fill of glass that must not show what is behind it. */
 private val SOLID_GLASS_TINT = Color(0xFF1C2836)
 
@@ -703,11 +835,11 @@ fun PixelLiquidGlassCard(
     val backdrop = LocalGlassBackdrop.current
     val density = LocalDensity.current.density
     val cornerRadiusPx = with(LocalDensity.current) { cornerRadius.toPx() }
-    val overlayShader = remember { createCardGlassOverlayShader() }
-    val overlayBrush = remember(overlayShader) { ShaderBrush(overlayShader) }
-    val skyLight = remember { LightThroughGlass() }
-    var originInRoot by remember { mutableStateOf(Offset.Zero) }
-    var sizePx by remember { mutableStateOf(Size.Zero) }
+    val overlayShader = SharedGlass.cardOverlay
+    val overlayBrush = SharedGlass.cardOverlayBrush
+    val skyLight = SharedGlass.skyLight
+    // Unspecified while the card is out of sight: nothing needs to follow then, and costs no frame
+    var originInRoot by remember { mutableStateOf(Offset.Unspecified) }
 
     val weatherRegistry = LocalWeatherCardRegistry.current
     val autoPhysicsKey = remember { Any() }
@@ -741,25 +873,34 @@ fun PixelLiquidGlassCard(
                 val newSize = Size(coords.size.width.toFloat(), coords.size.height.toFloat())
                 // Rain lands on what is left of the card below a pinned header
                 val cut = if (pinLine == null) 0f else CardPinMath.cut(newPos.y, newSize.height, pinLine.linePx)
-                originInRoot = newPos
-                sizePx = newSize
+                originInRoot = if (coords.isOnScreen(newPos)) newPos else Offset.Unspecified
                 weatherBounds.rectInRoot = Rect(newPos.x, newPos.y + cut, newPos.x + newSize.width, newPos.y + newSize.height)
             }
             .cutAtPinLine(pin, cornerRadius)
-            .drawBehind {
-                if (backdrop != null && size.width > 2f && size.height > 2f) {
-                    val dx = -(originInRoot.x - backdrop.rootOrigin.x)
-                    val dy = -(originInRoot.y - backdrop.rootOrigin.y)
-                    translate(left = dx, top = dy) {
-                        scale(
-                            scaleX = backdrop.blurScaleX,
-                            scaleY = backdrop.blurScaleY,
-                            pivot = Offset.Zero
-                        ) {
+    ) {
+        if (backdrop != null) {
+            // The sky stands still while the card moves over it. In a layer of its own it is only
+            // shifted back, and nothing on the card is recorded again as a page is swiped.
+            Spacer(
+                modifier = Modifier
+                    .matchParentSize()
+                    .graphicsLayer {
+                        val origin = originInRoot
+                        if (origin.isSpecified) {
+                            translationX = backdrop.rootOrigin.x - origin.x
+                            translationY = backdrop.rootOrigin.y - origin.y
+                        }
+                    }
+                    .drawBehind {
+                        if (size.width <= 2f || size.height <= 2f) return@drawBehind
+                        scale(backdrop.blurScaleX, backdrop.blurScaleY, pivot = Offset.Zero) {
                             drawLayer(backdrop.skyBlurLayer)
                         }
                     }
-
+            )
+            Spacer(
+                modifier = Modifier.matchParentSize().drawBehind {
+                    if (size.width <= 2f || size.height <= 2f) return@drawBehind
                     overlayShader.setCardUniforms(
                         size, density, pixelSizePx, cornerRadiusPx, isDark,
                         tintAmount, specularBoost, fillTint,
@@ -772,12 +913,28 @@ fun PixelLiquidGlassCard(
                         pixelSizePx,
                         top = pin.cut
                     )
-                    if (!isSolid) skyLight.draw(this, backdrop, Offset(-dx, -dy), cornerRadiusPx, pin.cut)
                 }
+            )
+            if (!isSolid) {
+                // The light of the sky moves across the card, so this alone is drawn anew
+                Spacer(
+                    modifier = Modifier.matchParentSize().graphicsLayer { }.drawBehind {
+                        val origin = originInRoot
+                        if (size.width <= 2f || size.height <= 2f || origin.isUnspecified || !backdrop.lights.isAnyOn) return@drawBehind
+                        skyLight.draw(this, backdrop, origin - backdrop.rootOrigin, cornerRadiusPx, pin.cut)
+                    }
+                )
             }
-    ) {
+        }
         CompositionLocalProvider(LocalCardPin provides pin) { content() }
     }
+}
+
+/** Whether any of the element, whose corner is at [position] in the root, is inside the window. */
+internal fun LayoutCoordinates.isOnScreen(position: Offset): Boolean {
+    val window = findRootCoordinates().size
+    return position.x < window.width && position.x + size.width > 0f &&
+        position.y < window.height && position.y + size.height > 0f
 }
 
 /** What [FROSTED_GLASS_AGSL] gives everywhere further in than its rim and contour. */
@@ -1256,7 +1413,10 @@ fun PixelLiquidGlassSegmentedPill(
     Box(
         modifier = modifier
             .height(height)
-            .then(if (sky != null) Modifier.onGloballyPositioned { originInRoot = it.positionInRoot() } else Modifier)
+            .then(if (sky != null) Modifier.onGloballyPositioned { coords ->
+                val position = coords.positionInRoot()
+                originInRoot = if (coords.isOnScreen(position)) position else Offset.Unspecified
+            } else Modifier)
             .pointerInput(itemCount) {
                 val padPx = LENS_TRACK_INSET.toPx()
                 val dragSlopPx = 4.dp.toPx()
@@ -1393,7 +1553,8 @@ fun PixelLiquidGlassSegmentedPill(
                     clip = true
                 }
                 .drawBehind {
-                    if (sky == null) return@drawBehind
+                    // On a page out of sight, not even the sky is drawn into this layer
+                    if (sky == null || originInRoot == Offset.Unspecified) return@drawBehind
                     val controlH = size.height * 0.5f
                     clipRect(top = controlH) {
                         translate(

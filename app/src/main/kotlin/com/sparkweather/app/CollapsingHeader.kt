@@ -71,6 +71,8 @@ internal object HeaderText {
     /** From this difference on it matters more how it feels than what the sky does. */
     private const val FELT_DIFFERENCE_C = 3
 
+    const val NO_TEMPERATURE = "--°"
+
     /** The line under the big temperature: how it feels when that is well off, else the condition. */
     fun second(tempC: Int, feelsC: Int, condition: String, useFahrenheit: Boolean): String =
         if (abs(tempC - feelsC) >= FELT_DIFFERENCE_C) "Feels Like: ${formatTemp(feelsC, useFahrenheit)}" else condition
@@ -147,12 +149,15 @@ private class HeaderHeights {
  * the first card reaches them, and one short line takes their place. Everything follows
  * [scrollState] in layer blocks only: scrolling recomposes nothing.
  *
+ * [missing] says why there are no figures yet; "--" stands in for them.
+ *
  * [pinLine] is told where the pinned header ends, which is where the cards stop.
  */
 @Composable
 internal fun CollapsingWeatherHeader(
     snapshot: WeatherSnapshot,
     demoOverride: WeatherCondition?,
+    missing: String?,
     useFahrenheit: Boolean,
     scrollState: ScrollState,
     pinLine: CardPinLine,
@@ -173,8 +178,13 @@ internal fun CollapsingWeatherHeader(
     val highC = demoOverride?.highC ?: snapshot.current.highC
     val lowC = demoOverride?.lowC ?: snapshot.current.lowC
     val condLabel = demoOverride?.displayName ?: snapshot.current.conditionLabel
-    val temperature = formatTemp(tempC, useFahrenheit)
-    val underLine = HeaderText.second(tempC, feelsC, condLabel, useFahrenheit)
+    val temperature = if (missing == null) formatTemp(tempC, useFahrenheit) else HeaderText.NO_TEMPERATURE
+    val underLine = missing ?: HeaderText.second(tempC, feelsC, condLabel, useFahrenheit)
+    val range = if (missing == null) {
+        "H:${formatTemp(highC, useFahrenheit)}  L:${formatTemp(lowC, useFahrenheit)}"
+    } else {
+        "H:${HeaderText.NO_TEMPERATURE}  L:${HeaderText.NO_TEMPERATURE}"
+    }
     val metaStyle = typo.heroMeta.copy(
         fontSize = 20.sp,
         lineHeight = 28.sp,
@@ -184,9 +194,14 @@ internal fun CollapsingWeatherHeader(
     )
     val label = if (snapshot.location.isCurrentLocation) "MY LOCATION" else snapshot.location.country.uppercase()
     val spoken = "${if (snapshot.location.isCurrentLocation) "My location" else snapshot.location.country}, " +
-        "${snapshot.location.name}. ${spokenTemp(temperature)}, $condLabel. " +
-        "Feels like ${spokenTemp(formatTemp(feelsC, useFahrenheit))}. " +
-        "High ${spokenTemp(formatTemp(highC, useFahrenheit))}, low ${spokenTemp(formatTemp(lowC, useFahrenheit))}."
+        "${snapshot.location.name}. " + (
+            missing ?: (
+                "${spokenTemp(temperature)}, $condLabel. " +
+                    "Feels like ${spokenTemp(formatTemp(feelsC, useFahrenheit))}. " +
+                    "High ${spokenTemp(formatTemp(highC, useFahrenheit))}, " +
+                    "low ${spokenTemp(formatTemp(lowC, useFahrenheit))}."
+                )
+            )
 
     val heights = remember { HeaderHeights() }
     val columnTopPx = with(density) { placement.columnTop.toPx() }.roundToInt()
@@ -313,7 +328,7 @@ internal fun CollapsingWeatherHeader(
                             .clearAndSetSemantics { }
                     ) {
                         Text(
-                            text = "H:${formatTemp(highC, useFahrenheit)}  L:${formatTemp(lowC, useFahrenheit)}",
+                            text = range,
                             style = metaStyle
                         )
                     }

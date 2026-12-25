@@ -12,7 +12,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import com.sparkweather.core.model.WeatherSceneState
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.hypot
@@ -43,6 +42,10 @@ class SkyLights {
     val lightning = Light()
     val all = arrayOf(disc, fallingStar, lightning)
 
+    /** False for a sky with no light in it. Follows [revision], so it can be read while drawing. */
+    val isAnyOn: Boolean
+        get() = revision >= 0 && all.any { it.level > 0f }
+
     /** The disc is the sun, whose light is warmer when it is [warmth] of the way down. */
     var warmth = 0f
         private set
@@ -52,7 +55,7 @@ class SkyLights {
         private set
     private var changes = 0
 
-    fun update(scene: WeatherSceneState, sky: SkyDisc, fall: FallingStar, gridW: Float, gridH: Float, t: Float, headroom: Float) {
+    internal fun update(sky: SkyFrame, fall: FallingStar, gridW: Float, gridH: Float, t: Float, headroom: Float, bolts: Boolean) {
         var changed = false
         fun Light.set(x: Float, y: Float, radius: Float, level: Float) {
             // Out is out, wherever it was
@@ -64,18 +67,18 @@ class SkyLights {
             this.level = level
             changed = true
         }
-        val body = if (sky.isSun) LightLevel.SUN else LightLevel.MOON * moonShare(scene.moonPhase)
+        val body = if (sky.discIsSun) LightLevel.SUN else LightLevel.MOON * moonShare(sky.moonPhase)
         disc.set(
-            sky.x, sky.y, SkyDisc.RADIUS,
-            if (sky.isShown) sky.light * (1f - 0.6f * scene.cloudCover) * LightLevel.shown(body, headroom) else 0f
+            sky.discX, sky.discY, SkyDisc.RADIUS,
+            sky.discShown * sky.discLight * (1f - 0.6f * sky.cloudCover) * LightLevel.shown(body, headroom)
         )
         fallingStar.set(
             fall.x / gridW, fall.y / gridH, 0.004f,
-            0.55f * fall.light * nightClarity(scene) * LightLevel.shown(LightLevel.FALLING_STAR, headroom)
+            0.55f * fall.light * sky.clarity * LightLevel.shown(LightLevel.FALLING_STAR, headroom)
         )
-        val bolt = if (scene.condition.isStorm) lightningAt(t, scene.lightningFlash) else 0f
+        val bolt = if (bolts) lightningAt(t, sky.lightningFlash) else 0f
         lightning.set(boltX(t), 0.26f, 0.10f, bolt * LightLevel.shown(LightLevel.LIGHTNING, headroom))
-        val low = if (sky.isSun) SkyMath.smoothstep(0.24f, 0.42f, sky.y) else 0f
+        val low = if (sky.discIsSun) SkyMath.smoothstep(0.24f, 0.42f, sky.discY) else 0f
         if (low != warmth) {
             warmth = low
             changed = true
@@ -181,7 +184,7 @@ half4 main(float2 fragCoord) {
 }
 """
 
-/** One per card. Draws nothing, and costs nothing, while no light is near. */
+/** Draws nothing, and costs nothing, while no light is near. One does for all cards. */
 class LightThroughGlass {
     private val shader: RuntimeShader by lazy(LazyThreadSafetyMode.NONE) { hdrAwareShader(LIGHT_THROUGH_GLASS_AGSL) }
     private val brush by lazy(LazyThreadSafetyMode.NONE) { ShaderBrush(shader) }

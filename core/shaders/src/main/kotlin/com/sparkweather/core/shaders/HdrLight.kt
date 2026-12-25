@@ -146,7 +146,12 @@ class HeadroomTracker {
  * are data, not colours. Before Android 15 there is no HDR here and the source is used as it is.
  */
 fun hdrAwareShader(agsl: String, rawInputs: Set<String> = emptySet()): RuntimeShader =
-    RuntimeShader(if (Build.VERSION.SDK_INT >= HDR_MIN_SDK) colorManagedAgsl(agsl, rawInputs) else agsl)
+    RuntimeShader(
+        if (Build.VERSION.SDK_INT >= HDR_MIN_SDK) managedSources.getOrPut(agsl) { colorManagedAgsl(agsl, rawInputs) } else agsl
+    )
+
+/** The rewriting takes longer than one would think, and most shaders are made more than once. */
+private val managedSources = java.util.concurrent.ConcurrentHashMap<String, String>()
 
 /** Android 15: the first version where a window can limit its headroom. */
 const val HDR_MIN_SDK = Build.VERSION_CODES.VANILLA_ICE_CREAM

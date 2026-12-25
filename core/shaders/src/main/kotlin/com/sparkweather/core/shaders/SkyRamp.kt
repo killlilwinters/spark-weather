@@ -63,15 +63,38 @@ internal object SkyRamp {
         0.988f, 0.902f, 0.780f // #FCE6C7
     )
 
-    /** Red, green and blue of each tone. A clear night fades in with [clarity], see [nightClarity]. */
-    fun of(condition: WeatherCondition, clarity: Float): FloatArray = when (condition) {
-        WeatherCondition.HEAVY_RAIN, WeatherCondition.THUNDERSTORM -> overcast
-        WeatherCondition.CLEAR_DAY -> sunny
-        WeatherCondition.SUNSET -> sunset
-        WeatherCondition.SNOW -> snow
-        WeatherCondition.FOG -> mist
-        WeatherCondition.PARTLY_CLOUDY_NIGHT, WeatherCondition.CLEAR_NIGHT ->
-            FloatArray(night.size) { SkyMath.mix(night[it], clearNight[it], clarity) }
+    /** The ramps by name, for a sky between two scenes that mixes them. */
+    const val OVERCAST = 0
+    const val SUNNY = 1
+    const val SUNSET = 2
+    const val SNOW = 3
+    const val MIST = 4
+    const val NIGHT = 5
+    private val byKind = arrayOf(overcast, sunny, sunset, snow, mist, night)
+
+    /** Three numbers for each of the six tones. */
+    const val SIZE = 18
+
+    fun kindOf(condition: WeatherCondition): Int = when (condition) {
+        WeatherCondition.HEAVY_RAIN, WeatherCondition.THUNDERSTORM -> OVERCAST
+        WeatherCondition.CLEAR_DAY -> SUNNY
+        WeatherCondition.SUNSET -> SUNSET
+        WeatherCondition.SNOW -> SNOW
+        WeatherCondition.FOG -> MIST
+        WeatherCondition.PARTLY_CLOUDY_NIGHT, WeatherCondition.CLEAR_NIGHT -> NIGHT
+    }
+
+    /** True for the ramps of an open sky, which follow the light and not the weather. */
+    fun followsLight(kind: Int): Boolean = kind == SUNNY || kind == SUNSET || kind == NIGHT
+
+    /** One number of the ramp [kind]. A clear night fades in with [clarity], see [nightClarity]. */
+    fun tone(kind: Int, i: Int, clarity: Float): Float =
+        if (kind == NIGHT) SkyMath.mix(night[i], clearNight[i], clarity) else byKind[kind][i]
+
+    /** Red, green and blue of each tone. */
+    fun of(condition: WeatherCondition, clarity: Float): FloatArray {
+        val kind = kindOf(condition)
+        return if (kind == NIGHT) FloatArray(SIZE) { tone(kind, it, clarity) } else byKind[kind]
     }
 
     private fun ramp(vararg rgb: Float): FloatArray = rgb

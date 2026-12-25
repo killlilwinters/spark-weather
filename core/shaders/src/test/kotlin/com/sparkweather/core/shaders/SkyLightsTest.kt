@@ -8,7 +8,7 @@ import org.junit.Test
 
 class SkyLightsTest {
     private fun SkyLights.at(scene: WeatherSceneState, t: Float = 0f, headroom: Float = 1f) = apply {
-        update(scene, SkyDisc.of(scene), FallingStar(), 540f, 1080f, t, headroom)
+        update(SkyFrame().apply { set(scene) }, FallingStar(), 540f, 1080f, t, headroom, bolts = scene.condition.isStorm)
     }
 
     private fun lights(condition: WeatherCondition, t: Float = 0f, headroom: Float = 1f) =
