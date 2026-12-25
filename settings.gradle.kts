@@ -20,7 +20,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "SunsetWeather"
+rootProject.name = "SparkWeather"
 include(":app")
 include(":core:model")
 include(":core:data")
