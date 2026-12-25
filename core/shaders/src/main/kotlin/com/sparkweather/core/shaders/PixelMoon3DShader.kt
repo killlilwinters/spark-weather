@@ -227,21 +227,20 @@ internal class PixelMoon3DShaderHolder {
         pixelSizePx: Float,
         yawRad: Float,
         pitchRad: Float,
-        isSouthernHemisphere: Boolean,
+        rollRad: Float,
         showAtmosphereGlow: Boolean
     ) {
         val fraction = if (showAtmosphereGlow) RADIUS_WITH_GLOW else RADIUS_WITHOUT_GLOW
         // 0 = new (sun behind the Moon), 0.25 = right half lit, 0.5 = full, 0.75 = left half lit
         val angle = phase * 2f * PI.toFloat()
-        val flip = if (isSouthernHemisphere) -1f else 1f
         draw(
             drawScope = drawScope,
             pixelSizePx = pixelSizePx,
             radiusCells = floor(shortSideCells(drawScope, pixelSizePx) * fraction),
             yawRad = yawRad,
             pitchRad = pitchRad,
-            flip = flip,
-            lightX = flip * sin(angle),
+            rollRad = rollRad,
+            lightX = sin(angle),
             lightY = 0f,
             lightZ = -cos(angle),
             showAtmosphereGlow = showAtmosphereGlow
@@ -256,21 +255,19 @@ internal class PixelMoon3DShaderHolder {
     fun drawPose(
         drawScope: DrawScope,
         pose: MoonPose,
-        pixelSizePx: Float,
-        isSouthernHemisphere: Boolean
+        pixelSizePx: Float
     ) {
         val radius = floor(shortSideCells(drawScope, pixelSizePx) * RADIUS_WITHOUT_GLOW * pose.scale)
         if (radius < 1f) return
-        val flip = if (isSouthernHemisphere) -1f else 1f
         draw(
             drawScope = drawScope,
             pixelSizePx = pixelSizePx,
             radiusCells = radius,
-            yawRad = -flip * (pose.librationLon * radius).roundToInt() / radius,
-            pitchRad = flip * (pose.librationLat * radius).roundToInt() / radius,
-            flip = flip,
-            lightX = flip * pose.lightX,
-            lightY = flip * pose.lightY,
+            yawRad = -(pose.librationLon * radius).roundToInt() / radius,
+            pitchRad = (pose.librationLat * radius).roundToInt() / radius,
+            rollRad = pose.rollRad,
+            lightX = pose.lightX,
+            lightY = pose.lightY,
             lightZ = pose.lightZ,
             showAtmosphereGlow = false
         )
@@ -279,14 +276,18 @@ internal class PixelMoon3DShaderHolder {
     private fun shortSideCells(drawScope: DrawScope, pixelSizePx: Float): Float =
         min(drawScope.size.width, drawScope.size.height) / pixelSizePx
 
-    /** [lightX], [lightY] and [lightZ] are in the view frame: x right, y up, z towards the viewer. */
+    /**
+     * [lightX], [lightY] and [lightZ] are in the lunar-north-up view frame: x right, y up, z
+     * towards the viewer. [rollRad] rotates the whole disc counter-clockwise on screen so lunar
+     * north tilts from local zenith (and by PI in the southern hemisphere).
+     */
     private fun draw(
         drawScope: DrawScope,
         pixelSizePx: Float,
         radiusCells: Float,
         yawRad: Float,
         pitchRad: Float,
-        flip: Float,
+        rollRad: Float,
         lightX: Float,
         lightY: Float,
         lightZ: Float,
@@ -300,30 +301,32 @@ internal class PixelMoon3DShaderHolder {
         shader.setFloatUniform("uInvRadius", 1f / radiusCells.coerceAtLeast(1f))
         shader.setFloatUniform("uCenter", floor(gridW * 0.5f), floor(gridH * 0.5f))
 
-        // Seen from the southern hemisphere the whole Moon is turned 180 degrees, so geography and
-        // lit side flip together (Mare Crisium still leads at first quarter)
+        // Base view axes with lunar north up, then rotated counter-clockwise on screen by rollRad
         val sy = sin(yawRad)
         val cy = cos(yawRad)
         val sp = sin(pitchRad)
         val cp = cos(pitchRad)
-        val axisXx = flip * cy
-        val axisXz = sy
-        val axisYx = flip * sy * sp
-        val axisYy = flip * cp
-        val axisYz = -cy * sp
-        val axisZx = -flip * sy * cp
-        val axisZy = flip * sp
-        val axisZz = cy * cp
-        shader.setFloatUniform("uAxisX", axisXx, 0f, axisXz)
-        shader.setFloatUniform("uAxisY", axisYx, axisYy, axisYz)
-        shader.setFloatUniform("uAxisZ", axisZx, axisZy, axisZz)
+        val bxX = cy
+        val bxZ = sy
+        val byX = sy * sp
+        val byY = cp
+        val byZ = -cy * sp
+        val bzX = -sy * cp
+        val bzY = sp
+        val bzZ = cy * cp
 
-        shader.setFloatUniform("uLightView", lightX, lightY)
+        val sr = sin(rollRad)
+        val cr = cos(rollRad)
+        shader.setFloatUniform("uAxisX", cr * bxX - sr * byX, -sr * byY, cr * bxZ - sr * byZ)
+        shader.setFloatUniform("uAxisY", sr * bxX + cr * byX, cr * byY, sr * bxZ + cr * byZ)
+        shader.setFloatUniform("uAxisZ", bzX, bzY, bzZ)
+
+        shader.setFloatUniform("uLightView", lightX * cr - lightY * sr, lightX * sr + lightY * cr)
         shader.setFloatUniform(
             "uLight",
-            lightX * axisXx + lightY * axisYx + lightZ * axisZx,
-            lightY * axisYy + lightZ * axisZy,
-            lightX * axisXz + lightY * axisYz + lightZ * axisZz
+            lightX * bxX + lightY * byX + lightZ * bzX,
+            lightY * byY + lightZ * bzY,
+            lightX * bxZ + lightY * byZ + lightZ * bzZ
         )
 
         val litFraction = 0.5f + 0.5f * lightZ
@@ -348,6 +351,9 @@ class MoonPose {
     var librationLon = 0f
     var librationLat = 0f
 
+    /** Counter-clockwise roll of lunar north from screen up, radians. */
+    var rollRad = 0f
+
     /** Disc diameter as a fraction of the shorter side. */
     var scale = 1f
 }
@@ -359,7 +365,6 @@ class MoonPose {
 @Composable
 fun PixelMoon3D(
     pixelSizePx: Float,
-    isSouthernHemisphere: Boolean,
     modifier: Modifier = Modifier,
     updatePose: (MoonPose) -> Boolean
 ) {
@@ -375,7 +380,7 @@ fun PixelMoon3D(
             }
             .drawBehind {
                 if (updatePose(pose)) hasPose[0] = true
-                if (hasPose[0]) holder.drawPose(this, pose, px, isSouthernHemisphere)
+                if (hasPose[0]) holder.drawPose(this, pose, px)
             }
     )
 }
@@ -388,6 +393,8 @@ fun PixelMoon3D(
  * @param pixelSizePx virtual pixel size in physical pixels.
  * @param yawRad positive values turn the globe so the surface moves right on screen.
  * @param pitchRad positive values turn the globe so the surface moves down on screen.
+ * @param rollRad counter-clockwise rotation of lunar north from screen up; overrides
+ *   [isSouthernHemisphere] when non-null.
  * @param showAtmosphereGlow draws a dithered halo; the disc shrinks slightly to make room for it.
  */
 @Composable
@@ -397,11 +404,13 @@ fun PixelMoon3D(
     modifier: Modifier = Modifier,
     yawRad: Float = 0f,
     pitchRad: Float = 0f,
+    rollRad: Float? = null,
     isSouthernHemisphere: Boolean = false,
     showAtmosphereGlow: Boolean = true
 ) {
     val px = pixelSizePx.coerceAtLeast(1f)
     val holder = remember { PixelMoon3DShaderHolder() }
+    val resolvedRoll = rollRad ?: if (isSouthernHemisphere) PI.toFloat() else 0f
     Spacer(
         modifier = modifier
             .graphicsLayer {
@@ -415,7 +424,7 @@ fun PixelMoon3D(
                     pixelSizePx = px,
                     yawRad = yawRad,
                     pitchRad = pitchRad,
-                    isSouthernHemisphere = isSouthernHemisphere,
+                    rollRad = resolvedRoll,
                     showAtmosphereGlow = showAtmosphereGlow
                 )
             }

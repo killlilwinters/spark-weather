@@ -198,6 +198,8 @@ fun HoistedBackdropHost(
      * move, see [SkyAim]. Without it the sky is [scene]'s, and changes to a new one in its own time.
      */
     skyAim: ((SkyAim) -> Unit)? = null,
+    /** Rain and snow fall where it pulls. */
+    gravity: ScreenGravity = rememberScreenGravity(),
     scrollableContent: @Composable BoxScope.() -> Unit,
     overlayChrome: @Composable BoxScope.() -> Unit
 ) {
@@ -251,8 +253,9 @@ fun HoistedBackdropHost(
     // The first sky is the scene's own: nothing changes into it
     val director = remember { SkyDirector().also { it.snapTo(scene) } }
     val aim = remember { SkyAim() }
+    val lean = remember { FallLean() }
     val view = LocalView.current
-    LaunchedEffect(isPaused, isStill, bands) {
+    LaunchedEffect(isPaused, isStill, bands, gravity) {
         if (isPaused) return@LaunchedEffect
         grid.isTicking = true
         try {
@@ -300,6 +303,7 @@ fun HoistedBackdropHost(
                     if (startNanos < 0L) startNanos = frameNanos - (timeSecondsState.value * 1e9).toLong()
                     now = (frameNanos - startNanos) / 1_000_000_000f
                     tick = frameNanos
+                    lean.advance(frameNanos, gravity.read(frameNanos))
                     // The weather of this tick. Read here and not in composition, which a pager's
                     // position would otherwise run on every frame of a swipe.
                     currentAim?.invoke(aim) ?: aim.rest(currentScene, place = director)
@@ -310,7 +314,7 @@ fun HoistedBackdropHost(
                         parts = SkyBands.countFor(view.display?.refreshRate ?: 60f)
                     }
                     if (parts > 1) {
-                        skyHolder.prepare(grid.width.toFloat(), grid.height.toFloat(), director.frame, now, currentState.pixelSizePx, headroom = hdr.headroom)
+                        skyHolder.prepare(grid.width.toFloat(), grid.height.toFloat(), director.frame, now, currentState.pixelSizePx, headroom = hdr.headroom, lean = lean)
                         bands.begin(grid.width, grid.height, parts, tick)
                         paintBand()
                     } else {
@@ -401,7 +405,8 @@ fun HoistedBackdropHost(
                                         timeSeconds = t,
                                         pixelSizePx = safePx,
                                         isStill = isStill,
-                                        headroom = hdr.headroom
+                                        headroom = hdr.headroom,
+                                        lean = lean.takeUnless { isStill }
                                     )
                                 }
                                 grid.width = gridW
@@ -457,6 +462,8 @@ fun HoistedBackdropHost(
                     sky = director,
                     backdrop = state,
                     registry = weatherCardRegistry,
+                    lean = lean,
+                    gravity = gravity,
                     isPaused = isPaused,
                     modifier = Modifier.matchParentSize()
                 )
@@ -1003,6 +1010,8 @@ fun PixelLiquidGlassCircleButton(
     customTint: Color = Color(0x1C263442),
     /** Pressed, it swells and lights up as a button that is about to turn into its menu. */
     opensMenu: Boolean = false,
+    /** How much of a drag, in px, the glass gives way to: less of it is stiffer glass. Null is all of it. */
+    yieldTo: ((drag: Offset) -> Offset)? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
     val density = LocalDensity.current
@@ -1014,14 +1023,15 @@ fun PixelLiquidGlassCircleButton(
     var isPressed by remember { mutableStateOf(false) }
     var lastTouch by remember { mutableStateOf(Offset.Zero) }
     var rawDrag by remember { mutableStateOf(Offset.Zero) }
+    val drag = if (yieldTo == null) rawDrag else yieldTo(rawDrag)
 
-    val targetPull = remember(rawDrag, maxPullPx) {
-        val dist = hypot(rawDrag.x, rawDrag.y)
+    val targetPull = remember(drag, maxPullPx) {
+        val dist = hypot(drag.x, drag.y)
         if (dist < 0.001f) {
             Offset.Zero
         } else {
             val damped = maxPullPx * (1f - exp(-dist / (maxPullPx * 2.1f)))
-            Offset(rawDrag.x / dist * damped, rawDrag.y / dist * damped)
+            Offset(drag.x / dist * damped, drag.y / dist * damped)
         }
     }
 

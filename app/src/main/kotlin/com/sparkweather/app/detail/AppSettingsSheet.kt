@@ -394,7 +394,7 @@ private fun ImmersiveEffects(
     DetailCard(padding = 0.dp, margin = 12.dp) {
         SwitchRow(
             title = "Frozen Glass",
-            caption = "Buttons ice over in cities below freezing. Pull one hard to break the ice.",
+            caption = "Buttons ice over in the cold. Pull one hard to break the ice.",
             checked = prefs.frozenGlass,
             onCheckedChange = { on -> onStore { setFrozenGlass(on) } },
             pixelSizePx = prefs.pixelSizePx,

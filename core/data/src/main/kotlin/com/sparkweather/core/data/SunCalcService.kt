@@ -94,7 +94,8 @@ class SunCalcService {
             moonriseTime = clock(moonDay.riseEpochSec),
             moonsetTime = clock(moonDay.setEpochSec),
             nextMoonEventEpochSec = nextMoonEvent?.first,
-            nextMoonEventIsSet = nextMoonEvent?.second ?: true
+            nextMoonEventIsSet = nextMoonEvent?.second ?: true,
+            moonTiltRad = moon.skyTiltRad(nowSec).toFloat()
         )
     }
 }

@@ -15,7 +15,8 @@ Read this before changing anything the user can see. The README describes featur
 - The current weather sits centred between the status bar and the first card.
 - The night moon keeps its own place and size, and haze may pass in front of it.
 - Icons of unselected segments are grey.
-- Extra entries exist in the "..." menu: Settings and Display Lab.
+- Extra entries exist in the "..." menu: Settings and, in debug builds, Display Lab.
+- The Moon sheet glides back to now; the iPhone jumps.
 
 ## Look
 
@@ -57,7 +58,7 @@ Glass refracts what is really behind it, on the pixel grid. Don't imitate it wit
 | Need | Use |
 |---|---|
 | Card on the main screen | `PixelLiquidGlassCard`; a square metric card is `MetricCard` (`app/MetricCards.kt`) |
-| Round or pill button | `PixelLiquidGlassCircleButton` |
+| Round or pill button | `PixelLiquidGlassCircleButton`; on a city's screen `FreezableGlassCircleButton` |
 | Search field or capsule | `PixelLiquidGlassCapsule` |
 | Icon selector (cloud, drop, wind) | `PixelLiquidGlassSegmentedPill` |
 | Text selector in a sheet | `PixelLiquidGlassToggle`, or `SegmentedToggle` (`app/detail`) |
@@ -72,6 +73,7 @@ How it works:
 - `HoistedBackdropHost` draws the sky and provides `LocalGlassBackdrop`: the sky at virtual resolution, a small blurred copy shared by all cards, and the whole scene.
 - While pages move, the next picture of the sky is painted in bands, one per frame, and shown when it is complete (`SkyBands`). At rest it is painted in one go.
 - Between two cities, the weather itself changes in stages with the finger (`SkyTransition`, `SkyDirector`, `PagerSky`)—stopping precipitation, moving the sun or moon and light, gathering or clearing clouds, then starting the new precipitation—and follows the same stages on a clock when a city's weather changes in place. Jumps (app start, opening from the city list) show the new sky at once.
+- Rain and snow fall down the picture and to the side the phone is tilted to (`FallLean`), at both depths alike; wind comes on top. Only the sideways tilt counts, so a phone tipped back or lying on a table changes nothing. A level phone gives exactly the upright picture. What moves is added up over time (`SkyFlow`): never multiply the time by a speed or a slope that can change, or everything in the air leaps.
 - Cards are cheap frosted glass over the shared blurred sky. Their sky, frost and light are layers of their own: a card that only moves is not recorded again. Floating controls refract the full scene, so text and icons bend at their rims.
 - Glass outside that host needs a backdrop: `RecordedBackdropProvider` with `recordBackdropOnce`. Several small controls side by side share one blur (`FrostedBackdrop`, `rememberSoftBackdrop`), since the number of blurs costs more than their size.
 - Glass must never sample itself.
@@ -86,6 +88,18 @@ How it works:
 
 - **The selector bubble** in `PixelLiquidGlassSegmentedPill` and `PIXEL_SEGMENTED_LENS_AGSL`. Icons keep their size inside the lens, colours split only at its left and right edges, and the track inside is a soft step of shade without a border line. Springs (damping/stiffness): 0.82/240 moving, 0.88/900 dragging, 0.78/280 lifting. After any change to shared glass code, hold a drag half way between two icons and compare it with a picture from before.
 - **Menu motion** in `GlassMenuMotion.kt` and `GlassMenuStretch.kt`. The numbers are fitted to iPhone recordings, so change them only with such a recording at hand.
+
+### Frozen glass
+
+In a city below 0 °C (`tempExactC`, unrounded and never the displayed unit) the glass buttons of its screen, the dock and "<", ice over.
+
+- **Existing glass stays untouched.** Frost is a picture that lies between the usual glass and its icon (`FreezableGlassCircleButton`); no glass shader knows of it. The only thing it changes in `PixelLiquidGlassCircleButton` is how far the glass gives way to a drag, through `yieldTo`, which is null for everyone else.
+- The selector bubble, cards, menus, sheets, the map and the city list never freeze. Cards were tried with frost and stay clear.
+- All numbers of the look and the pull are in `FrozenGlassStyle`; tune them there. The frost is subtle: a second look should find it. The middle stays clear for the icon.
+- `FrostField` draws the frost once per step of strength into a bitmap with one pixel per cell. No shader, and nothing per frame at rest.
+- `CityFrost` moves it with the pages by `PagerSkyPosition`, like the sky, and is read only while drawing.
+- A pull far beyond a tap breaks the ice. `ThawedGlass` remembers it per city and button until the process ends, and never on disk.
+- An unknown temperature is no frost. To test, Display Lab sets a temperature for the ice of the last city seen, and for nothing else.
 
 ### Menus
 
@@ -106,12 +120,13 @@ The stretch, highlight, haptics, cancelling and Reduce Motion then come for free
 - **Cards** keep their title pinned while they slide under the header: use `PinnedCardColumn` and `CardPinning.kt`.
 - **City list** (`WeatherLocationsScreen.kt`) and the pinch or tap morph between it and a city (`WeatherMorphContainer.kt`).
 - **Detail sheets** (`app/detail/`): `DetailSheetShell` is the frame. Build pages from `SectionTitle`, `DetailCard`, `ValueRow`, `OptionRow`, `Footnote` and `PixelDivider`, and charts with `PixelChart`. Axes come from `niceAxis` and `temperatureAxis`.
+- **Moon** (`MoonDetailSheet.kt`, `MoonTimeline.kt`, `MoonAstronomy.kt`): surface and terminator turn together by the lunar axis of the shown moment minus the sky's lean (parallactic angle) of the present. The lean stays at now while the dial moves; both were measured on the iPhone. The main screen's card has the same tilt, calendar thumbnails always have lunar north up, and the night sky's moon doesn't tilt. The return button is on the left in the future and on the right in the past.
 - **Map** (`app/map/`): own renderer for OpenFreeMap vector tiles and Open-Meteo grids, with its own morph from the card. The full map is drawn by a shader (`WeatherMapShader`) and its card on the main screen by `MapFilm` on the CPU, cell for cell alike: change one and you change the other.
   - **Snow twinkles** (`MapSnow`): flakes fade out and others fade in elsewhere, in stepped tones, each with its own phase and lifetime. Nothing drifts.
   - **Thunderstorms flash** (`MapFlash`, `LightningSchedule`): never a drawn bolt, only its light scattered by the precipitation around it, dithered, small and sparse. A place sees at most two strokes a second and no flash is ever larger than about 60 dp; keep it that way.
   - Both run by the clock, playing or paused, cost nothing where the forecast has neither, and are off with Reduce Motion.
 - **Widgets** (`app/widget/`): pixel art rendered to bitmaps for `RemoteViews`.
-- **Display Lab** is for development and will be hidden in a release.
+- **Display Lab** is for development. Release builds hide it, unless built with `-PdisplayLab=true` to measure speed (`HAS_DISPLAY_LAB`).
 
 ## Data and wording
 
@@ -127,7 +142,7 @@ The stretch, highlight, haptics, cancelling and Reduce Motion then come for free
 
 Read `LocalAccessibilityStyle`:
 
-- `reduceMotion` (also on when Android's animations are off): no large moves, a plain fade instead.
+- `reduceMotion` (also on when Android's animations are off): no large moves, a plain fade instead. Rain and snow don't lean, and no motion sensor listens.
 - `reduceTransparency`: near-opaque glass without refraction.
 - `increaseContrast`: brighter secondary text and visible edges.
 
