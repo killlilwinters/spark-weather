@@ -53,6 +53,7 @@ dependencies {
     implementation(libs.androidx.compose.animation)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.runtime)
+    implementation(libs.androidx.work.runtime)
 
     testImplementation(libs.junit)
 }

@@ -33,7 +33,7 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.commons.suncalc)
     implementation(libs.androidx.datastore.preferences)
-    testImplementation(libs.junit)
 
+    testImplementation(libs.junit)
     testImplementation("org.xerial:sqlite-jdbc:3.46.1.3")
 }

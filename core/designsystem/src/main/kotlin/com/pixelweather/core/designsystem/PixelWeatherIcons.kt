@@ -51,7 +51,8 @@ private fun DrawScope.drawPixelMatrix(
 private fun pixelEdge(i: Int, n: Int, span: Int): Int =
     if (2 * i <= n) (2 * i * span + n) / (2 * n) else span - (2 * (n - i) * span + n) / (2 * n)
 
-private val WeatherPalette = mapOf(
+/** Colours of the [pixelWeatherIconGrid] cells, shared with renderers outside Compose. */
+val PixelWeatherIconPalette = mapOf(
     'W' to Color(0xFFF6FAFF),
     'L' to Color(0xFFD2DFEC),
     'M' to Color(0xFF93A8BD),
@@ -75,6 +76,14 @@ fun PixelWeatherIcon(
     kind: HourlyIconKind,
     modifier: Modifier = Modifier
 ) {
+    val grid = pixelWeatherIconGrid(kind)
+    Canvas(modifier = modifier) {
+        drawPixelMatrix(grid, PixelWeatherIconPalette)
+    }
+}
+
+/** The art behind [PixelWeatherIcon], one string per row. */
+fun pixelWeatherIconGrid(kind: HourlyIconKind): List<String> {
     val grid = when (kind) {
         HourlyIconKind.SUN -> listOf(
             "....................",
@@ -276,9 +285,7 @@ fun PixelWeatherIcon(
         )
     }
 
-    Canvas(modifier = modifier) {
-        drawPixelMatrix(grid, WeatherPalette)
-    }
+    return grid
 }
 
 /**
