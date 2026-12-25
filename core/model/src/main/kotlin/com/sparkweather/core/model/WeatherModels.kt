@@ -200,7 +200,16 @@ data class HourlyForecastItem(
     val isSnow: Boolean = false,
     /** Unrounded, for the chart. Null in forecasts stored by older versions. */
     val windExactMs: Float? = null,
-    val gustExactMs: Float? = null
+    val gustExactMs: Float? = null,
+    /**
+     * What stands in for the current conditions once those are too old. Null in forecasts stored by
+     * older versions, and where the forecast left a gap.
+     */
+    val wmoCode: Int? = null,
+    val tempExactC: Float? = null,
+    val humidityPct: Int? = null,
+    val pressureHpa: Float? = null,
+    val uvIndex: Float? = null
 )
 
 /** Sunrise or sunset, to be set among the hours. */
@@ -234,7 +243,8 @@ data class DailyForecastItem(
     val isSnow: Boolean = false,
     /** [precipMm] before rounding, so that a trace is not called dry. */
     val precipExactMm: Float? = null,
-    val hours: DayHours = DayHours()
+    val hours: DayHours = DayHours(),
+    val uvMax: Float? = null
 )
 
 object SampleWeatherData {

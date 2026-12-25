@@ -76,9 +76,10 @@ internal fun PressureBentoCard(
 ) {
     val typo = PixelTheme.typography
     val px = LocalGlassBackdrop.current?.pixelSizePx ?: 2f
-    val hpa = metrics.pressureHpa.toFloat()
+    val hpa = metrics.pressureHpa?.toFloat()
     val white = PixelWeatherPalette.TextPrimary
-    val spoken = "Pressure ${units.pressureText(hpa)}, ${metrics.pressureTrend.lowercase(Locale.ENGLISH)}"
+    val trend = metrics.pressureTrend
+    val spoken = listOfNotNull("Pressure ${units.pressureText(hpa)}", trend?.lowercase(Locale.ENGLISH)).joinToString()
 
     PixelLiquidGlassCard(
         cornerRadius = 28.dp,
@@ -102,7 +103,7 @@ internal fun PressureBentoCard(
                 Spacer(
                     modifier = Modifier.fillMaxSize().drawWithCache {
                         val cell = cellUpTo(px, FinePixels.Dial)
-                        val image = gaugeImage(card.toPx() / cell, PressureGauge.needleDeg(hpa), metrics.pressureTrend)
+                        val image = gaugeImage(card.toPx() / cell, hpa?.let(PressureGauge::needleDeg), trend)
                         val side = (image.width * cell).roundToInt()
                         // On whole cells, so the gauge stays on the same grid as the glass
                         val left = (((cx.toPx() - side / 2f) / cell).roundToInt() * cell).roundToInt()
@@ -156,7 +157,7 @@ internal fun Modifier.centredAt(x: Dp, y: Dp): Modifier = offset(x, y).layout { 
 }
 
 /** Ring, needle and trend sign, one image pixel per virtual pixel, for a card [card] cells wide. */
-private fun gaugeImage(card: Float, needleDeg: Float, trend: String): ImageBitmap {
+private fun gaugeImage(card: Float, needleDeg: Float?, trend: String?): ImageBitmap {
     val half = (card * PressureGauge.NEEDLE_OUTER).roundToInt() + 2
     val side = half * 2
     val pixels = IntArray(side * side)
@@ -171,15 +172,15 @@ private fun gaugeImage(card: Float, needleDeg: Float, trend: String): ImageBitma
         if (r < PressureGauge.NEEDLE_INNER || r > PressureGauge.NEEDLE_OUTER) continue
         val deg = (atan2(dx, -dy) * 180f / PI.toFloat())
         fun across(target: Float) = abs(sin((deg - target) * PI.toFloat() / 180f)) * r * card
-        if (abs(deg - needleDeg) < 30f && across(needleDeg) <= needleHalf) {
+        if (needleDeg != null && abs(deg - needleDeg) < 30f && across(needleDeg) <= needleHalf) {
             pixels[y * side + x] = Color.White.toArgb()
             continue
         }
         if (r < PressureGauge.INNER || r > PressureGauge.OUTER) continue
         val tick = (deg / PressureGauge.TICK_STEP_DEG).roundToInt().coerceIn(-ticks, ticks) * PressureGauge.TICK_STEP_DEG
         // A tick the needle would cover in part is left out whole, so no slivers show beside it
-        if (across(tick) > tickHalf || abs(tick - needleDeg) < NEEDLE_CLEARANCE_DEG) continue
-        val alpha = 0.22f + 0.70f * PressureGauge.glow(tick, needleDeg)
+        if (across(tick) > tickHalf || needleDeg != null && abs(tick - needleDeg) < NEEDLE_CLEARANCE_DEG) continue
+        val alpha = 0.22f + 0.70f * (needleDeg?.let { PressureGauge.glow(tick, it) } ?: 0f)
         pixels[y * side + x] = Color.White.copy(alpha = alpha).toArgb()
     }
 
@@ -190,23 +191,25 @@ private fun gaugeImage(card: Float, needleDeg: Float, trend: String): ImageBitma
     fun fill(x0: Int, y0: Int, w: Int, h: Int) {
         for (y in y0 until y0 + h) for (x in x0 until x0 + w) pixels[y * side + x] = Color.White.toArgb()
     }
-    val up = when (trend) {
-        "Rising" -> true
-        "Falling" -> false
-        else -> null
-    }
-    if (up == null) {
-        val apart = (card * 0.0215f).roundToInt()
-        fill(half - signHalf, signY - apart - bar / 2, signHalf * 2, bar)
-        fill(half - signHalf, signY + apart - bar / 2, signHalf * 2, bar)
-    } else {
-        val stem = bar + bar % 2
-        fill(half - stem / 2, signY - signHalf, stem, signHalf * 2)
-        for (i in 0 until signHalf) {
-            val y = if (up) signY - signHalf + i else signY + signHalf - 1 - i
-            val thick = minOf(stem, signHalf)
-            fill(half - 1 - i, y, thick, 1)
-            fill(half + 1 + i - thick, y, thick, 1)
+    if (trend != null) {
+        val up = when (trend) {
+            "Rising" -> true
+            "Falling" -> false
+            else -> null
+        }
+        if (up == null) {
+            val apart = (card * 0.0215f).roundToInt()
+            fill(half - signHalf, signY - apart - bar / 2, signHalf * 2, bar)
+            fill(half - signHalf, signY + apart - bar / 2, signHalf * 2, bar)
+        } else {
+            val stem = bar + bar % 2
+            fill(half - stem / 2, signY - signHalf, stem, signHalf * 2)
+            for (i in 0 until signHalf) {
+                val y = if (up) signY - signHalf + i else signY + signHalf - 1 - i
+                val thick = minOf(stem, signHalf)
+                fill(half - 1 - i, y, thick, 1)
+                fill(half + 1 + i - thick, y, thick, 1)
+            }
         }
     }
     return android.graphics.Bitmap

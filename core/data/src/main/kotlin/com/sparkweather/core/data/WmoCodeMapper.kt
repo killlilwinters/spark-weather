@@ -114,6 +114,13 @@ object WmoCodeMapper {
         }
     }
 
+    /** How strongly the sky rains or snows for a rate in mm/h, 0 to 1. */
+    fun precipIntensityNorm(mmHr: Float, isSnow: Boolean): Float = when {
+        mmHr <= 0.02f -> 0f
+        isSnow -> (mmHr / 2.0f).coerceIn(0.28f, 1.0f)
+        else -> (mmHr / 5.0f).coerceIn(0.22f, 1.0f)
+    }
+
     fun windCardinal(deg: Float): String {
         val dirs = arrayOf("N", "NE", "E", "SE", "S", "SW", "W", "NW")
         val idx = (((deg % 360f) + 360f) % 360f / 45f + 0.5f).toInt() % 8

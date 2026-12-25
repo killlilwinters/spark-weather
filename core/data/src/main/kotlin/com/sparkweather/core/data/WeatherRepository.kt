@@ -39,20 +39,25 @@ class WeatherRepository(
     suspend fun saveLocationList(locations: List<SavedLocation>) =
         listWrites.withLock { cache.replaceLocations(locations) }
 
-    suspend fun loadCachedOrClearSky(location: SavedLocation): WeatherSnapshot {
-        val cached = cache.getSnapshot(location.id)
-        if (cached != null) {
-            val freshAstro = sunCalc.compute(
-                latitude = cached.location.latitude,
-                longitude = cached.location.longitude,
-                timezoneId = cached.location.timezoneId
-            )
-            val sunEvents = sunCalc.sunEvents(
-                cached.location.latitude, cached.location.longitude, cached.location.timezoneId
-            )
-            return cached.copy(astronomy = freshAstro, sunEvents = sunEvents)
-        }
-        return clearSky(location)
+    /** As fetched, apart from the sun and moon: read it for the present with [readAt] before showing it. */
+    suspend fun loadCachedOrClearSky(location: SavedLocation): WeatherSnapshot =
+        cache.getSnapshot(location.id)?.let(::withSkyOfNow) ?: clearSky(location)
+
+    /** The stored forecast if it is newer than one fetched at [thanMs]: the widgets fetch too. */
+    suspend fun loadNewer(location: SavedLocation, thanMs: Long): WeatherSnapshot? {
+        if ((cache.getFetchedAt(location.id) ?: return null) <= thanMs) return null
+        return cache.getSnapshot(location.id)?.let(::withSkyOfNow)
+    }
+
+    /** [snapshot] with the sun and moon of this moment, worked out on the phone. */
+    fun withSkyOfNow(snapshot: WeatherSnapshot): WeatherSnapshot {
+        // A city without a forecast is nothing but its sky
+        if (snapshot.fetchedAtEpochMs <= 0L) return clearSky(snapshot.location)
+        val place = snapshot.location
+        return snapshot.copy(
+            astronomy = sunCalc.compute(place.latitude, place.longitude, place.timezoneId),
+            sunEvents = sunCalc.sunEvents(place.latitude, place.longitude, place.timezoneId)
+        )
     }
 
     fun clearSky(location: SavedLocation): WeatherSnapshot = clearSky(location, sunCalc)
@@ -88,6 +93,8 @@ class WeatherRepository(
             snapshot
         }
     }.onFailure { err ->
+        // A screen that closed has not been refused anything
+        if (err is CancellationException) throw err
         Log.w(TAG, "Refresh failed for ${location.name}: ${err.message}", err)
     }
 
@@ -127,9 +134,6 @@ class WeatherRepository(
         private const val SEARCH_DEBOUNCE_MS = 200L
     }
 }
-
-/** The sun's upper edge touches the horizon, with the air's refraction. */
-private const val SUNRISE_ELEVATION_DEG = -0.833f
 
 /**
  * For a city whose weather is not known yet: an empty sky, with the sun or moon where they really

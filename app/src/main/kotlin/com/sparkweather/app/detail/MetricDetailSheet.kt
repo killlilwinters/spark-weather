@@ -156,7 +156,7 @@ internal fun MetricDetailSheet(
                             }
                             // Today's forecast high, or the live snapshot's, never sample data
                             val todayHigh = sheetContext?.data?.day(0)?.high()
-                                ?: snapshot.current.highC.toFloat().takeIf { snapshot.fetchedAtEpochMs > 0L }
+                                ?: snapshot.current.highC?.toFloat()?.takeIf { snapshot.fetchedAtEpochMs > 0L }
                             AveragesScreen(
                                 normals = normals,
                                 ctx = sheetContext,

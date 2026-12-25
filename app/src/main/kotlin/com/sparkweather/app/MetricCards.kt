@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.sparkweather.app.detail.NO_VALUE
 import com.sparkweather.app.detail.UnitFormat
 import com.sparkweather.app.detail.withSmallPeriod
 import com.sparkweather.core.data.WmoCodeMapper
@@ -155,8 +156,8 @@ private fun CardNote(text: String, modifier: Modifier = MetricCardStyle.Inset, m
 
 @Composable
 internal fun FeelsLikeBentoCard(metrics: CurrentWeatherMetrics, units: UnitFormat, modifier: Modifier = Modifier) {
-    val feels = metrics.feelsLikeC.toFloat()
-    val actual = metrics.tempC.toFloat()
+    val feels = metrics.feelsLikeC?.toFloat()
+    val actual = metrics.tempC?.toFloat()
     MetricCard(icon = "thermo", title = "FEELS LIKE", modifier = modifier) {
         CardNumber(units.temp(feels))
         Text(
@@ -166,7 +167,9 @@ internal fun FeelsLikeBentoCard(metrics: CurrentWeatherMetrics, units: UnitForma
             modifier = MetricCardStyle.Inset.snug(MetricText.second)
         )
         Spacer(Modifier.height(MetricCardStyle.gap(6.dp)))
-        FeltDifference(units.tempDifference(feels, actual), feels - actual, MetricCardStyle.Inset)
+        if (feels != null && actual != null) {
+            FeltDifference(units.tempDifference(feels, actual), feels - actual, MetricCardStyle.Inset)
+        }
         Spacer(Modifier.weight(1f))
         CardNote(MetricNotes.feelsLike(metrics))
     }
@@ -237,20 +240,21 @@ private const val FeltWarmer = 0xFFD9702E.toInt()
 
 @Composable
 internal fun UvIndexBentoCard(metrics: CurrentWeatherMetrics, modifier: Modifier = Modifier) {
-    val uv = metrics.uvIndex.roundToInt()
+    val uv = metrics.uvIndex?.roundToInt()
     MetricCard(icon = "uv", title = "UV INDEX", modifier = modifier) {
-        CardNumber(uv.toString())
-        Text(text = WmoCodeMapper.uvCategory(uv.toFloat()), style = MetricText.second, maxLines = 1, modifier = MetricCardStyle.Inset.snug(MetricText.second))
+        CardNumber(uv?.toString() ?: NO_VALUE)
+        val category = uv?.let { WmoCodeMapper.uvCategory(it.toFloat()) }.orEmpty()
+        Text(text = category, style = MetricText.second, maxLines = 1, modifier = MetricCardStyle.Inset.snug(MetricText.second))
         Spacer(Modifier.height(MetricCardStyle.gap(20.dp)))
-        SpectrumBar(fraction = metrics.uvIndex / 11f, colors = UvGradientColors, modifier = MetricCardStyle.Inset)
+        SpectrumBar(fraction = metrics.uvIndex?.let { it / 11f }, colors = UvGradientColors, modifier = MetricCardStyle.Inset)
         Spacer(Modifier.weight(1f))
         CardNote(MetricNotes.uv(metrics.uvIndex, metrics.uvMaxToday))
     }
 }
 
-/** A colour scale with a white dot in a gap at [fraction] of it. */
+/** A colour scale with a white dot in a gap at [fraction] of it, and none where that is not known. */
 @Composable
-internal fun SpectrumBar(fraction: Float, colors: List<Color>, modifier: Modifier = Modifier) {
+internal fun SpectrumBar(fraction: Float?, colors: List<Color>, modifier: Modifier = Modifier) {
     CellPicture(modifier.fillMaxWidth().height(6.dp), fraction, colors) {
         val shape = CellRaster(width, height, perDp).apply { bar(0, 0, width, height, height / 2, -1) }
         for (x in 0 until width) {
@@ -260,7 +264,7 @@ internal fun SpectrumBar(fraction: Float, colors: List<Color>, modifier: Modifie
             val argb = mixArgb(colors[i].toArgb(), colors[i + 1].toArgb(), at - i)
             for (y in 0 until height) if (shape.pixels[y * width + x] != 0) put(x, y, argb)
         }
-        dotInGap(fraction.coerceIn(0f, 1f))
+        if (fraction != null) dotInGap(fraction.coerceIn(0f, 1f))
     }
 }
 
@@ -282,9 +286,9 @@ internal fun PrecipitationBentoCard(
 @Composable
 internal fun HumidityBentoCard(metrics: CurrentWeatherMetrics, units: UnitFormat, modifier: Modifier = Modifier) {
     MetricCard(icon = "humidity", title = "HUMIDITY", modifier = modifier) {
-        CardNumber("${metrics.humidityPct}%")
+        CardNumber(metrics.humidityPct?.let { "$it%" } ?: NO_VALUE)
         Spacer(Modifier.weight(1f))
-        CardNote("The dew point is ${units.temp(metrics.dewPointC.toFloat())} right now.")
+        CardNote(MetricNotes.dewPoint(metrics.dewPointC, units))
     }
 }
 
@@ -463,19 +467,27 @@ private const val SunFillDown = 0xFF1A2230.toInt()
 
 /** The sentences at the foot of the cards. */
 internal object MetricNotes {
+    /** For a figure the hourly forecast does not have, or does not reach any more. */
+    const val NOT_SAVED = "Not in the saved forecast."
+
     fun feelsLike(metrics: CurrentWeatherMetrics): String {
-        val difference = metrics.feelsLikeC - metrics.tempC
+        val felt = metrics.feelsLikeC ?: return NOT_SAVED
+        val difference = felt - (metrics.tempC ?: return NOT_SAVED)
         return when {
-            difference <= -2 && metrics.windSpeedMs >= 2f -> "Wind is making it feel colder."
+            difference <= -2 && (metrics.windSpeedMs ?: 0f) >= 2f -> "Wind is making it feel colder."
             difference <= -2 -> "It feels colder than it is."
-            difference >= 2 && metrics.humidityPct >= 60 -> "Humidity is making it feel warmer."
+            difference >= 2 && (metrics.humidityPct ?: 0) >= 60 -> "Humidity is making it feel warmer."
             difference >= 2 -> "It feels warmer than it is."
             else -> "Close to the real temperature."
         }
     }
 
-    fun uv(now: Float, peak: Float): String {
-        val highest = max(now, peak).roundToInt()
+    fun dewPoint(celsius: Int?, units: UnitFormat): String =
+        celsius?.let { "The dew point is ${units.temp(it.toFloat())} right now." } ?: NOT_SAVED
+
+    fun uv(now: Float?, peak: Float?): String {
+        if (now == null) return NOT_SAVED
+        val highest = max(now, peak ?: return "").roundToInt()
         return if (WmoCodeMapper.uvCategory(highest.toFloat()) == "Low") "Low levels all day." else "Peak today: $highest"
     }
 
@@ -485,7 +497,8 @@ internal object MetricNotes {
         else -> "${units.precipAmount(tomorrowMm)} expected tomorrow."
     }
 
-    fun visibility(km: Float): String = when {
+    fun visibility(km: Float?): String = when {
+        km == null -> NOT_SAVED
         km >= 20f -> "Perfectly clear view."
         km >= 10f -> "Clear view."
         km >= 4f -> "Light haze is affecting visibility."

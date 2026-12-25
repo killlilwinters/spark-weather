@@ -10,9 +10,9 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.sparkweather.app.widget.Widgets.isElsewhere
 import com.sparkweather.core.data.WeatherCacheDatabase
 import com.sparkweather.core.data.WeatherRepository
+import com.sparkweather.core.data.isAwayFrom
 import java.util.concurrent.TimeUnit
 
 private const val PeriodicName = "widget-refresh"
@@ -38,7 +38,7 @@ class WidgetRefreshWorker(context: Context, params: WorkerParameters) : Coroutin
         // The current location uses the coordinates the app last saved: no background location.
         cache.getSavedLocations().filter { it.id in cityIds }.forEach { location ->
             val snapshot = cache.getSnapshot(location.id)
-            val fresh = snapshot != null && !snapshot.isElsewhere(location) &&
+            val fresh = snapshot != null && !snapshot.location.isAwayFrom(location) &&
                 System.currentTimeMillis() - snapshot.fetchedAtEpochMs < FreshForMs
             if (!fresh && repository.refresh(location).isFailure) failed = true
         }

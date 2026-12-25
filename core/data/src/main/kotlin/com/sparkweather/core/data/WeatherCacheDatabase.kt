@@ -139,6 +139,14 @@ class WeatherCacheDatabase(context: Context) :
         }
     }
 
+    /** When the stored forecast was fetched, without reading the forecast itself. */
+    suspend fun getFetchedAt(locationId: String): Long? = withContext(Dispatchers.IO) {
+        readableDatabase.rawQuery(
+            "SELECT fetched_at_ms FROM weather_snapshots WHERE location_id = ? LIMIT 1",
+            arrayOf(locationId)
+        ).use { if (it.moveToFirst()) it.getLong(0) else null }
+    }
+
     suspend fun saveSnapshot(snapshot: WeatherSnapshot) = withContext(Dispatchers.IO) {
         val values = ContentValues().apply {
             put("location_id", snapshot.location.id)

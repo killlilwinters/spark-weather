@@ -30,7 +30,7 @@ class SnapshotPressureTest {
         )
         assertEquals(1000, snapshot.current.pressureHpa)
         assertEquals("Falling", snapshot.current.pressureTrend)
-        assertEquals(24f, snapshot.current.precip24hMm, 0.001f)
+        assertEquals(24f, snapshot.current.precip24hMm!!, 0.001f)
         assertEquals(listOf("Today", "Sat"), snapshot.daily.map { it.day })
         assertEquals(3, snapshot.current.highC)
         assertEquals(-2, snapshot.current.lowC)

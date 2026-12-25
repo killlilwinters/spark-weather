@@ -74,8 +74,16 @@ internal object HeaderText {
     const val NO_TEMPERATURE = "--°"
 
     /** The line under the big temperature: how it feels when that is well off, else the condition. */
-    fun second(tempC: Int, feelsC: Int, condition: String, useFahrenheit: Boolean): String =
-        if (abs(tempC - feelsC) >= FELT_DIFFERENCE_C) "Feels Like: ${formatTemp(feelsC, useFahrenheit)}" else condition
+    fun second(tempC: Int?, feelsC: Int?, condition: String, useFahrenheit: Boolean): String =
+        if (tempC != null && feelsC != null && abs(tempC - feelsC) >= FELT_DIFFERENCE_C) {
+            "Feels Like: ${formatTemp(feelsC, useFahrenheit)}"
+        } else {
+            condition
+        }
+
+    /** A figure that is not known shows as dashes. */
+    fun temperature(tempC: Int?, useFahrenheit: Boolean): String =
+        tempC?.let { formatTemp(it, useFahrenheit) } ?: NO_TEMPERATURE
 }
 
 /** Room above and below each part of the hero, so that quantising it clips no glyph or shadow. */
@@ -178,13 +186,11 @@ internal fun CollapsingWeatherHeader(
     val highC = demoOverride?.highC ?: snapshot.current.highC
     val lowC = demoOverride?.lowC ?: snapshot.current.lowC
     val condLabel = demoOverride?.displayName ?: snapshot.current.conditionLabel
-    val temperature = if (missing == null) formatTemp(tempC, useFahrenheit) else HeaderText.NO_TEMPERATURE
+    val temperature = HeaderText.temperature(tempC.takeIf { missing == null }, useFahrenheit)
     val underLine = missing ?: HeaderText.second(tempC, feelsC, condLabel, useFahrenheit)
-    val range = if (missing == null) {
-        "H:${formatTemp(highC, useFahrenheit)}  L:${formatTemp(lowC, useFahrenheit)}"
-    } else {
-        "H:${HeaderText.NO_TEMPERATURE}  L:${HeaderText.NO_TEMPERATURE}"
-    }
+    val high = HeaderText.temperature(highC.takeIf { missing == null }, useFahrenheit)
+    val low = HeaderText.temperature(lowC.takeIf { missing == null }, useFahrenheit)
+    val range = "H:$high  L:$low"
     val metaStyle = typo.heroMeta.copy(
         fontSize = 20.sp,
         lineHeight = 28.sp,
@@ -197,9 +203,8 @@ internal fun CollapsingWeatherHeader(
         "${snapshot.location.name}. " + (
             missing ?: (
                 "${spokenTemp(temperature)}, $condLabel. " +
-                    "Feels like ${spokenTemp(formatTemp(feelsC, useFahrenheit))}. " +
-                    "High ${spokenTemp(formatTemp(highC, useFahrenheit))}, " +
-                    "low ${spokenTemp(formatTemp(lowC, useFahrenheit))}."
+                    feelsC?.let { "Feels like ${spokenTemp(formatTemp(it, useFahrenheit))}. " }.orEmpty() +
+                    "High ${spokenTemp(high)}, low ${spokenTemp(low)}."
                 )
             )
 

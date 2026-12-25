@@ -160,18 +160,16 @@ internal fun HourlyForecastCard(
             modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
             header = { HourlyHeader(selectedTab, onSelectTab, useFahrenheit, windUnit) }
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(HourlyBodyHeight)
-                    .clickable(
-                        interactionSource = null,
-                        indication = null,
-                        onClickLabel = "open the details",
-                        onClick = onOpenDetail
-                    )
-                    .horizontalScroll(scroll)
-            ) {
+            val body = Modifier
+                .fillMaxWidth()
+                .height(HourlyBodyHeight)
+                .clickable(
+                    interactionSource = null,
+                    indication = null,
+                    onClickLabel = "open the details",
+                    onClick = onOpenDetail
+                )
+            if (items.isEmpty()) NoHours(body) else Box(modifier = body.horizontalScroll(scroll)) {
                 AnimatedContent(targetState = selectedTab, transitionSpec = { tabFade() }, label = "hourlyTab") { tab ->
                     when (tab) {
                         ForecastTab.CONDITIONS -> ConditionsStrip(
@@ -185,6 +183,18 @@ internal fun HourlyForecastCard(
                 }
             }
         }
+    }
+}
+
+/** In place of the strip once the stored forecast has no hour left. The card stays for its selector. */
+@Composable
+private fun NoHours(modifier: Modifier) {
+    Box(contentAlignment = Alignment.Center, modifier = modifier.padding(horizontal = CardPadding)) {
+        Text(
+            text = "The saved hourly forecast has ended.",
+            style = PixelTheme.typography.body.copy(color = PixelWeatherPalette.TextMuted),
+            textAlign = TextAlign.Center
+        )
     }
 }
 
@@ -443,7 +453,8 @@ internal fun TenDayForecastCard(
     selectedTab: ForecastTab,
     onOpenDay: (dayOffset: Int) -> Unit,
     items: List<DailyForecastItem>,
-    nowC: Int,
+    /** Null leaves the bar without its mark for now. */
+    nowC: Int?,
     timezoneId: String,
     useFahrenheit: Boolean,
     windUnit: WindUnit,
@@ -535,13 +546,11 @@ internal class TemperatureScale(private val low: Int, private val high: Int) {
     fun share(tempC: Int): Float = ((tempC - low).toFloat() / (high - low)).coerceIn(0f, 1f)
 
     companion object {
-        fun of(days: List<DailyForecastItem>, nowC: Int): TemperatureScale {
-            val low = min(days.minOfOrNull { it.lowC } ?: nowC, nowC)
-            return TemperatureScale(low, max(days.maxOfOrNull { it.highC } ?: nowC, low + 1, nowC))
+        fun of(days: List<DailyForecastItem>, nowC: Int?): TemperatureScale {
+            val low = listOfNotNull(days.minOfOrNull { it.lowC }, nowC).minOrNull() ?: 0
+            val high = listOfNotNull(days.maxOfOrNull { it.highC }, nowC).maxOrNull() ?: low
+            return TemperatureScale(low, maxOf(high, low + 1))
         }
-
-        private fun min(a: Int, b: Int) = if (a < b) a else b
-        private fun max(vararg values: Int) = values.max()
     }
 }
 

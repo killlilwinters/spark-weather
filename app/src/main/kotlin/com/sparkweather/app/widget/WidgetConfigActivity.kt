@@ -31,6 +31,8 @@ import com.sparkweather.app.CityCardSummaryContent
 import com.sparkweather.app.rememberEpochMinute
 import com.sparkweather.core.data.PreferencesRepository
 import com.sparkweather.core.data.WeatherCacheDatabase
+import com.sparkweather.core.data.WeatherRepository
+import com.sparkweather.core.data.readAt
 import com.sparkweather.core.designsystem.PixelTheme
 import com.sparkweather.core.designsystem.PixelWeatherTheme
 import com.sparkweather.core.model.AppPreferences
@@ -61,7 +63,9 @@ class WidgetConfigActivity : ComponentActivity() {
         setContent {
             val rows by produceState(emptyList<Pair<SavedLocation, WeatherSnapshot?>>()) {
                 val cache = WeatherCacheDatabase.get(this@WidgetConfigActivity)
-                value = cache.getSavedLocations().map { it to cache.getSnapshot(it.id) }
+                val repository = WeatherRepository(this@WidgetConfigActivity)
+                val now = System.currentTimeMillis()
+                value = cache.getSavedLocations().map { it to repository.loadCachedOrClearSky(it).readAt(now) }
             }
             val prefs by produceState(AppPreferences()) {
                 value = PreferencesRepository(applicationContext).preferences.first()
