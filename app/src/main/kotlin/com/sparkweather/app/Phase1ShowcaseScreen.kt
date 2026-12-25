@@ -7,7 +7,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
@@ -269,17 +268,30 @@ internal fun Phase1ShowcaseScreen(
     val activeLocation = savedLocations.getOrNull(safePage) ?: DefaultLocations.losAngeles
     val activeSnapshot = snapshotsById[activeLocation.id] ?: remember(activeLocation) { repository.clearSky(activeLocation) }
 
-    val activeCondition = demoOverride ?: activeSnapshot.current.condition
     val scene = remember(demoOverride, activeSnapshot) {
         demoOverride?.toSceneState(moonPhase = activeSnapshot.astronomy.moonPhase)
             ?: activeSnapshot.toSceneState()
     }
 
-    val skyTransition = remember { Animatable(1f) }
-    val skyProgress = remember(skyTransition) { { skyTransition.value } }
-    LaunchedEffect(activeCondition, activeLocation.id) {
-        skyTransition.snapTo(0f)
-        skyTransition.animateTo(1f, animationSpec = tween(durationMillis = 480))
+    // The weather of every page, for the sky between two cities. Asked on the sky's ticks, not here:
+    // the pager's position in composition would compose the whole screen on every frame of a swipe.
+    val pageScenes = remember { PageScenes() }
+    val pagerSky = remember(pagerState) {
+        PagerSky(
+            pager = pagerState,
+            sceneOf = { page ->
+                val city = savedLocations.getOrNull(page) ?: savedLocations.lastOrNull() ?: DefaultLocations.losAngeles
+                val forecast = snapshotsById[city.id]
+                val override = demoOverride
+                pageScenes.find(page, forecast ?: city, override) ?: pageScenes.put(
+                    page, forecast ?: city, override,
+                    (forecast ?: repository.clearSky(city)).let {
+                        override?.toSceneState(moonPhase = it.astronomy.moonPhase) ?: it.toSceneState()
+                    }
+                )
+            },
+            cityOf = { page -> savedLocations.getOrNull(page)?.id }
+        )
     }
 
     WeatherBackHandler(
@@ -388,12 +400,12 @@ internal fun Phase1ShowcaseScreen(
                 HoistedBackdropHost(
                     scene = scene,
                     pixelSizePx = prefs.pixelSizePx,
-                    transitionProgress = skyProgress,
                     tintAmount = prefs.tintAmount,
                     isDark = true,
                     modifier = Modifier.fillMaxSize(),
                     isPaused = detailCovering || mapCovering || !transitionState.showDetailLayer,
                     isMoving = { pagerState.isScrollInProgress },
+                    skyAim = pagerSky,
                     scrollableContent = {
                         // White text over a bright daytime sky needs the sky turned down
                         if (accessibility.increaseContrast) {

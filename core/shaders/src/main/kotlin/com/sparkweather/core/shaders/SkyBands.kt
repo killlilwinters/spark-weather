@@ -29,6 +29,66 @@ import kotlin.math.ceil
 internal const val SKY_TICK_MS = 38L
 
 /**
+ * Lifecycle of one banded sky picture: which tick is being painted, how many bands are done, and
+ * which tick is ready to draw. Plain state so unit tests can drive every hand-off between banded
+ * and single-frame ticks without a GPU.
+ */
+internal class SkyBandState {
+    var bands = emptyList<IntRange>()
+        private set
+    var width = 0
+        private set
+    var painted = 0
+        private set
+    var isPainting = false
+        private set
+    var isReady = false
+        private set
+    var shown = 0
+        private set
+    private var paintingTick = NO_TICK
+    private var readyTick = NO_TICK
+
+    fun begin(gridW: Int, gridH: Int, count: Int, tick: Long = 0L) {
+        bands = SkyBands.split(gridH, count)
+        width = gridW
+        painted = 0
+        isPainting = true
+        isReady = false
+        paintingTick = tick
+        readyTick = NO_TICK
+    }
+
+    /** Records one completed band. False if the picture was given up meanwhile. */
+    fun markPainted(): Boolean {
+        if (!isPainting) return false
+        painted++
+        if (painted == bands.size) {
+            isPainting = false
+            isReady = true
+            readyTick = paintingTick
+            shown = 1 - shown
+        }
+        return true
+    }
+
+    /** True only for the tick whose bands just finished, never for a later single-frame tick. */
+    fun isReadyFor(tick: Long): Boolean = isReady && readyTick == tick
+
+    fun giveUp(): Boolean {
+        if (!isPainting && !isReady) return false
+        isPainting = false
+        isReady = false
+        readyTick = NO_TICK
+        return true
+    }
+
+    private companion object {
+        const val NO_TICK = Long.MIN_VALUE
+    }
+}
+
+/**
  * The next picture of the sky, painted in bands over the frames until it is due.
  *
  * All of the sky at once takes the GPU longer than a frame, which nobody sees while only the clouds
@@ -38,66 +98,56 @@ internal const val SKY_TICK_MS = 38L
 internal class SkyBands(private val context: GraphicsContext) : RememberObserver {
     // One picture is shown while the other is painted
     private val pictures = List(2) { ArrayList<GraphicsLayer>(MAX_BANDS) }
-    private var shown = 0
+    private val state = SkyBandState()
 
     /** How many layers of each picture have their texture; one drawn again without it costs its whole band. */
     private val alive = IntArray(2)
-    private var bands = emptyList<IntRange>()
-    private var width = 0
-    private var painted = 0
-    private var isPainting = false
 
     /** Moves whenever [Workshop] has to be drawn anew. */
     private var revision by mutableIntStateOf(0)
 
     /** True from the last band on, until the sky is painted some other way. */
-    var isReady = false
-        private set
+    val isReady: Boolean get() = state.isReady
 
-    fun begin(gridW: Int, gridH: Int, count: Int) {
-        bands = split(gridH, count)
-        width = gridW
-        painted = 0
-        isPainting = true
-        isReady = false
+    /** True only for [tick], whose bands just finished. */
+    fun isReadyFor(tick: Long): Boolean = state.isReadyFor(tick)
+
+    fun begin(gridW: Int, gridH: Int, count: Int, tick: Long = 0L) {
+        state.begin(gridW, gridH, count, tick)
     }
 
     /** Paints one more band with [paint]. False if the picture was given up meanwhile. */
     fun paintNext(paint: DrawScope.(topLeft: Offset, size: Size) -> Unit): Boolean {
-        if (!isPainting) return false
-        val picture = pictures[1 - shown]
-        val rows = bands[painted]
-        if (picture.size <= painted) {
+        if (!state.isPainting) return false
+        val target = 1 - state.shown
+        val picture = pictures[target]
+        val bandIndex = state.painted
+        val rows = state.bands[bandIndex]
+        if (picture.size <= bandIndex) {
             picture += context.createGraphicsLayer().apply { compositingStrategy = CompositingStrategy.Offscreen }
         }
         val height = rows.last - rows.first + 1
-        picture[painted].record(UNIT_DENSITY, LayoutDirection.Ltr, IntSize(width, height)) {
+        picture[bandIndex].record(UNIT_DENSITY, LayoutDirection.Ltr, IntSize(state.width, height)) {
             val top = rows.first.toFloat()
-            translate(top = -top) { paint(Offset(0f, top), Size(width.toFloat(), height.toFloat())) }
+            translate(top = -top) { paint(Offset(0f, top), Size(state.width.toFloat(), height.toFloat())) }
         }
-        painted++
-        alive[1 - shown] = maxOf(alive[1 - shown], painted)
+        state.markPainted()
+        alive[target] = if (state.isReady) state.painted else maxOf(alive[target], state.painted)
         revision++
-        if (painted == bands.size) {
-            isPainting = false
-            isReady = true
-            shown = 1 - shown
-        }
         return true
     }
 
     /** Draws the finished picture. */
     fun draw(scope: DrawScope) = with(scope) {
-        bands.forEachIndexed { i, rows ->
-            translate(top = rows.first.toFloat()) { drawLayer(pictures[shown][i]) }
+        val shownPicture = pictures[state.shown]
+        state.bands.forEachIndexed { i, rows ->
+            translate(top = rows.first.toFloat()) { drawLayer(shownPicture[i]) }
         }
     }
 
     /** The sky was painted in one go: the bands are out of date. */
     fun giveUp() {
-        if (!isPainting && !isReady) return
-        isPainting = false
-        isReady = false
+        if (!state.giveUp()) return
         alive.fill(0)
         revision++
     }
@@ -121,8 +171,7 @@ internal class SkyBands(private val context: GraphicsContext) : RememberObserver
     override fun onRemembered() = Unit
     override fun onAbandoned() = onForgotten()
     override fun onForgotten() {
-        isPainting = false
-        isReady = false
+        state.giveUp()
         alive.fill(0)
         pictures.forEach { picture ->
             picture.forEach(context::releaseGraphicsLayer)
