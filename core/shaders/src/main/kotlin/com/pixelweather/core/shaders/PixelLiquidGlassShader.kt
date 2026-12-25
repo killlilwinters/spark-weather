@@ -2,21 +2,7 @@ package com.pixelweather.core.shaders
 
 import android.graphics.RuntimeShader
 
-/**
- * 1. ZERO-FBO card glass overlay (ShaderBrush drawn directly over clipped blurred sky).
- *    Delivers exact pixelated rounded corners, iOS 27 frost tint, opposing +45°/-135°
- *    specular rims, and dark flank contour with ZERO RenderEffect FBO allocations!
- */
-internal const val CARD_GLASS_OVERLAY_AGSL = """
-uniform float2 uSize;
-uniform float uDensity;
-uniform float uPixelSize;
-uniform float uRadiusPx;
-uniform float uIsDark;
-uniform float uTintAmount;
-uniform float uSpecularBoost;
-layout(color) uniform half4 uCustomTint;
-
+private const val ROUND_BOX_SDF_AGSL = """
 float3 sdRoundBoxGrad(float2 p, float2 b, float r) {
     float2 s = float2(p.x >= 0.0 ? 1.0 : -1.0, p.y >= 0.0 ? 1.0 : -1.0);
     float2 q = abs(p) - (b - float2(r));
@@ -30,14 +16,17 @@ float3 sdRoundBoxGrad(float2 p, float2 b, float r) {
     float2 n = (q.x > q.y) ? float2(s.x, 0.0) : float2(0.0, s.y);
     return float3(d, n.x, n.y);
 }
+"""
 
-half4 main(float2 fragCoord) {
+/**
+ * Frosted glass fill, premultiplied, at [p] px from the centre of a pixel-stepped rounded box.
+ * The including shader declares uDensity, uPixelSize, uIsDark, uTintAmount, uSpecularBoost and
+ * uCustomTint.
+ */
+private const val FROSTED_GLASS_AGSL = """
+half4 frostedGlass(float2 p, float2 halfSize, float radiusPx) {
     float px = max(uPixelSize, 1.0);
-    float2 cellCenter = (floor(fragCoord / px) + 0.5) * px;
-    float2 halfSize = 0.5 * uSize;
-    float2 p = cellCenter - halfSize;
-
-    float3 shp = sdRoundBoxGrad(p, halfSize, uRadiusPx);
+    float3 shp = sdRoundBoxGrad(p, halfSize, radiusPx);
     float d = shp.x;
     float cov = step(d, 0.0);
     if (cov <= 0.001) return half4(0.0);
@@ -81,6 +70,30 @@ half4 main(float2 fragCoord) {
 """
 
 /**
+ * 1. ZERO-FBO card glass overlay (ShaderBrush drawn directly over clipped blurred sky).
+ *    Delivers exact pixelated rounded corners, iOS 27 frost tint, opposing +45°/-135°
+ *    specular rims, and dark flank contour with ZERO RenderEffect FBO allocations!
+ */
+internal const val CARD_GLASS_OVERLAY_AGSL = """
+uniform float2 uSize;
+uniform float uDensity;
+uniform float uPixelSize;
+uniform float uRadiusPx;
+uniform float uIsDark;
+uniform float uTintAmount;
+uniform float uSpecularBoost;
+layout(color) uniform half4 uCustomTint;
+$ROUND_BOX_SDF_AGSL
+$FROSTED_GLASS_AGSL
+half4 main(float2 fragCoord) {
+    float px = max(uPixelSize, 1.0);
+    float2 cellCenter = (floor(fragCoord / px) + 0.5) * px;
+    float2 halfSize = 0.5 * uSize;
+    return frostedGlass(cellCenter - halfSize, halfSize, uRadiusPx);
+}
+"""
+
+/**
  * 2. 1-tap high-DPI pixel quantizer for crisp tall iOS-proportioned hero typography.
  */
 internal const val PIXEL_TEXT_QUANTIZE_AGSL = """
@@ -98,24 +111,23 @@ half4 main(float2 fragCoord) {
 
 /**
  * 3. Full refractive pixelated iOS 27 Liquid Glass AGSL shader for the floating circular
- *    dock buttons (sampling full sceneLayer!) and 3-tab lifted-lens capsule pill.
+ *    dock buttons (sampling full sceneLayer!) and the search capsule.
  *
  *    Includes convex spherical center magnification + strong cubic inward rim fold +
  *    subtle resting / vivid stretch chromatic RGB dispersion so foreground cards, text,
  *    and bars visibly magnify & bend inside the circular glass rims!
  */
 internal const val PIXEL_LIQUID_GLASS_AGSL = """
-uniform shader uSharp;        // Full sceneLayer (dock buttons) OR sharp skyLowResLayer (capsule/thumb)
+uniform shader uSharp;        // Full sceneLayer (dock buttons) OR sharp skyLowResLayer (capsule)
 uniform float2 uSize;         // View physical size in px
 uniform float uDensity;       // Screen density px/dp
 uniform float uPixelSize;     // Fine virtual pixel grid cell size in px (default 2.0)
-uniform float uPreBlurred;    // Reserved (0.0 for buttons/lens)
+uniform float uPreBlurred;    // Reserved (0.0 for buttons)
 uniform float uRadiusPx;      // Effective visual corner radius in px
 uniform float uGradRadiusPx;  // CoreAnimation 5/3 * r normal radius clamped to min(w,h)/2
 uniform float uOvalization;   // 0.0 for h <= 64 dp
 uniform float uBevelPx;       // W = 0.6 * r
 uniform float uFoldStrength;  // 0.50 resting dock button -> 0.90 pressed/stretched
-uniform float uIsLiftedLens;  // 0.0 = convex + inward fold, 1.0 = outward lifted lens
 uniform float uDispersion;    // 0.028 resting -> 0.115 stretched
 uniform float uIsDark;        // 1.0 = Dark mode
 uniform float uIsClear;       // 1.0 = Clear (crystal refraction)
@@ -128,20 +140,7 @@ uniform float uSpecularBoost; // 1.60 dock buttons
 uniform float uBlurScale;     // 0.22 clear crystal glass
 layout(color) uniform half4 uCustomTint;
 
-float3 sdRoundBoxGrad(float2 p, float2 b, float r) {
-    float2 s = float2(p.x >= 0.0 ? 1.0 : -1.0, p.y >= 0.0 ? 1.0 : -1.0);
-    float2 q = abs(p) - (b - float2(r));
-    if (q.x > 0.0 || q.y > 0.0) {
-        float2 m = max(q, float2(0.0));
-        float l = length(m);
-        float2 n = (l > 1e-5) ? (s * (m / l)) : normalize(s);
-        return float3(l - r, n.x, n.y);
-    }
-    float d = max(q.x, q.y) - r;
-    float2 n = (q.x > q.y) ? float2(s.x, 0.0) : float2(0.0, s.y);
-    return float3(d, n.x, n.y);
-}
-
+$ROUND_BOX_SDF_AGSL
 float2 safeClampPx(float2 p) {
     return clamp(p, float2(0.5), max(uSize - float2(0.5), float2(1.0)));
 }
@@ -160,10 +159,6 @@ float bayer8(float2 p) {
 }
 
 float computeShiftPx(float u) {
-    if (uIsLiftedLens > 0.5) {
-        float rim = 1.0 - smoothstep(0.0, 1.0, u);
-        return rim * rim * 0.42 * uBevelPx * uPressProgress;
-    }
     float invU = 1.0 - u;
     return -(uFoldStrength * invU * invU * invU * uBevelPx);
 }
@@ -193,9 +188,7 @@ half4 main(float2 fragCoord) {
     float depthPx = max(-d, 0.0);
     float u = clamp(depthPx / max(uBevelPx, 1.0), 0.0, 1.0);
     float shiftPx = computeShiftPx(u);
-    float magFactor = (uIsLiftedLens > 0.5)
-        ? (0.18 * uPressProgress)
-        : (0.04 + 0.06 * uPressProgress);
+    float magFactor = 0.04 + 0.06 * uPressProgress;
     float2 spineHalf = max(halfSize - float2(uRadiusPx), float2(0.0));
     float2 fromSpine = p - clamp(p, -spineHalf, spineHalf);
     float2 magOffset = -magFactor * (1.0 - 0.30 * u) * fromSpine;
@@ -210,13 +203,11 @@ half4 main(float2 fragCoord) {
 
     // 4. Compact 5-tap sampling with subtle resting / vivid stretch RGB chromatic dispersion
     float uFold = (uFoldStrength > 0.334) ? (1.0 - 1.0 / sqrt(3.0 * uFoldStrength)) : 0.0;
-    float mirrorMask = (uIsLiftedLens > 0.5)
-        ? pow(1.0 - u, 2.2)
-        : smoothstep(uFold + 0.14, max(uFold - 0.14, 0.0), u);
+    float mirrorMask = smoothstep(uFold + 0.14, max(uFold - 0.14, 0.0), u);
     float dispPx = uDispersion * uBevelPx * mirrorMask;
     float3 D;
     if (dispPx > 0.25) {
-        float shiftR = (uIsLiftedLens > 0.5) ? max(shiftPx - dispPx, 0.0) : (shiftPx - dispPx);
+        float shiftR = shiftPx - dispPx;
         float shiftB = shiftPx + dispPx;
         D.r = uSharp.eval(safeClampPx(snapToGrid(cellCenter + magOffset + touchRipple + n * shiftR, px))).r;
         D.g = uSharp.eval(sampleCoord).g;
@@ -232,7 +223,7 @@ half4 main(float2 fragCoord) {
     float3 b3 = uSharp.eval(safeClampPx(sampleCoord + float2(-rBlur, -rBlur))).rgb;
     float3 B = 0.25 * (b0 + b1 + b2 + b3);
 
-    float blurMix = (uIsLiftedLens > 0.5) ? 0.10 : ((uIsClear > 0.5) ? mix(0.04, 0.32, clamp(uTintAmount, 0.0, 1.0)) : 0.42);
+    float blurMix = (uIsClear > 0.5) ? mix(0.04, 0.32, clamp(uTintAmount, 0.0, 1.0)) : 0.42;
     float3 lin = mix(D, B, blurMix);
 
     // 5. Vibrant chroma lift + subtle glass tone curve
@@ -240,8 +231,7 @@ half4 main(float2 fragCoord) {
     float y = clamp(dot(lin, LUMA_709), 0.0, 1.0);
     float3 col;
     if (uIsClear > 0.5) {
-        float satGain = (uIsLiftedLens > 0.5) ? 1.06 : 1.14;
-        col = clamp(float3(y) + satGain * (lin - float3(y)), 0.0, 1.0);
+        col = clamp(float3(y) + 1.14 * (lin - float3(y)), 0.0, 1.0);
     } else {
         float mappedY = (1.0 - 0.34) * y + (28.0 / 255.0);
         mappedY = min(mappedY, uMaxLumaSDR);
@@ -287,16 +277,123 @@ half4 main(float2 fragCoord) {
     }
 
     col = clamp(col + ignDither(cell) / 255.0, 0.0, 1.0);
-    float outA = 1.0;
-    if (uIsLiftedLens > 0.5) {
-        float srcA = uSharp.eval(sampleCoord).a;
-        outA = clamp(max(srcA + 0.12, max(col.r, max(col.g, col.b))), 0.0, 1.0);
+    return half4(half3(col * cov), half(cov));
+}
+"""
+
+/**
+ * 4. Segmented selector: track, icons and the lifted iOS 27 lens resolved in one pass over the
+ *    whole control, so every pixel is either plain or refracted and nothing shows through twice.
+ *
+ *    The lens applies two opposite warps, both identity in its middle:
+ *     - icons sample INWARD near the left and right caps, so they keep their size until the rim
+ *       reaches them and then flare out along it;
+ *     - the track samples OUTWARD, pulling its edges and the space beyond them into the lens.
+ *    Icon dispersion is signed by the quadrant: blue leads at top-left and bottom-right, red at
+ *    top-right and bottom-left.
+ */
+internal const val PIXEL_SEGMENTED_LENS_AGSL = """
+uniform shader uIcons;        // Icons only, on transparency
+uniform float2 uTrackCenter;  // Layer-local px
+uniform float2 uTrackHalf;
+uniform float2 uLensCenter;
+uniform float2 uLensHalf;
+uniform float uLift;          // 0.0 = resting selection .. 1.0 = lifted glass
+uniform float uDensity;
+uniform float uPixelSize;
+uniform float uIsDark;
+uniform float uTintAmount;
+uniform float uSpecularBoost; // Track rim
+layout(color) uniform half4 uCustomTint; // Track tint
+$ROUND_BOX_SDF_AGSL
+$FROSTED_GLASS_AGSL
+float bayer2(float2 a) {
+    a = floor(a);
+    return fract(a.x * 0.5 + a.y * a.y * 0.75);
+}
+
+float bayer8(float2 p) {
+    return bayer2(p) + 0.25 * bayer2(0.5 * p) + 0.0625 * bayer2(0.25 * p);
+}
+
+half4 track(float2 pos) {
+    return frostedGlass(pos - uTrackCenter, uTrackHalf, uTrackHalf.y);
+}
+
+half4 main(float2 fragCoord) {
+    float px = max(uPixelSize, 1.0);
+    float2 cell = floor(fragCoord / px);
+    float2 cellCenter = (cell + 0.5) * px;
+    float2 p = cellCenter - uLensCenter;
+    float R = min(uLensHalf.x, uLensHalf.y);
+    float3 shape = sdRoundBoxGrad(p, uLensHalf, R);
+    float depth = -shape.x;
+
+    if (depth < 0.0) {
+        half4 plain = track(cellCenter);
+        half4 ic = uIcons.eval(fragCoord);
+        half4 o = ic + plain * (1.0 - ic.a);
+        // One dark cell hugging the lifted silhouette
+        half shade = half(0.34 * uLift * step(-depth, px * 1.25));
+        return half4(o.rgb * (1.0 - shade), o.a + (1.0 - o.a) * shade);
     }
-    float finalA = outA * cov;
-    return half4(half3(col * finalA), half(finalA));
+
+    float2 n = shape.yz;
+
+    // Track: outward
+    float tu = 1.0 - clamp(depth / R, 0.0, 1.0);
+    half4 o = track(cellCenter + n * (0.45 * R * uLift * tu * tu));
+
+    // Resting selection fill thins into nearly clear glass as the lens lifts, and sits below
+    // the icons so they keep their colour
+    half veil = half(mix(0.12, 0.05, uLift));
+    o = half4(half3(0.557, 0.706, 0.847) * veil, veil) + o * (1.0 - veil);
+
+    // Icons: inward, left and right caps only. The radial pull stretches them out to the rim and
+    // the vertical one flares them along it; more radial pull would hide more of an icon that the
+    // rim has only just reached.
+    float iu = 1.0 - clamp(depth / (0.88 * R), 0.0, 1.0);
+    float2 pull = (n * (0.28 * R) + float2(0.0, 0.22 * p.y)) * (uLift * iu * iu * n.x * n.x);
+    if (dot(pull, pull) < 0.25) {
+        half4 ic = uIcons.eval(fragCoord);
+        o = ic + o * (1.0 - ic.a);
+    } else {
+        float2 q = p / uLensHalf;
+        float split = 0.52 * clamp(2.6 * q.x * q.y, -1.0, 1.0);
+        float2 mid = cellCenter - pull;
+        float2 spread = pull * split;
+        // Five wavelengths, red to blue. One sample point per cell keeps the bands stepped.
+        half4 s0 = uIcons.eval(mid + spread);
+        half4 s1 = uIcons.eval(mid + 0.5 * spread);
+        half4 s2 = uIcons.eval(mid);
+        half4 s3 = uIcons.eval(mid - 0.5 * spread);
+        half4 s4 = uIcons.eval(mid - spread);
+        half3 w0 = half3(0.50, 0.00, 0.00);
+        half3 w1 = half3(0.35, 0.30, 0.00);
+        half3 w2 = half3(0.15, 0.40, 0.15);
+        half3 w3 = half3(0.00, 0.30, 0.35);
+        half3 w4 = half3(0.00, 0.00, 0.50);
+        half3 light = w0 * s0.rgb + w1 * s1.rgb + w2 * s2.rgb + w3 * s3.rgb + w4 * s4.rgb;
+        half3 cover = w0 * s0.a + w1 * s1.a + w2 * s2.a + w3 * s3.a + w4 * s4.a;
+        half hi = max(cover.r, max(cover.g, cover.b));
+        half lo = min(cover.r, min(cover.g, cover.b));
+        // Where wavelengths disagree show pure spectrum, so tinted icons fringe as vividly
+        light = mix(light, cover, 0.85 * (hi - lo));
+        o = half4(light + o.rgb * (half3(1.0) - cover), max(o.a, hi));
+    }
+
+    // Bayer-stepped +45 / -135 degree specular rim over a faint all-round edge
+    float lobe = pow(max(dot(n, float2(-0.70710678)), 0.0), 6.0)
+        + 0.55 * pow(max(dot(n, float2(0.70710678)), 0.0), 6.0);
+    float lobeQ = floor(lobe * 4.0 + bayer8(cell)) / 4.0;
+    float c0 = step(depth, max(px * 1.35, uDensity * 0.9));
+    float c1 = step(depth, max(px * 2.6, uDensity * 1.8)) - c0;
+    half rim = half(c0 * (0.16 + 0.42 * lobeQ) + c1 * 0.12 * lobeQ);
+    return half4(half3(0.92, 0.96, 1.0) * rim, rim) + o * (1.0 - rim);
 }
 """
 
 internal fun createCardGlassOverlayShader(): RuntimeShader = RuntimeShader(CARD_GLASS_OVERLAY_AGSL)
 internal fun createPixelTextQuantizeShader(): RuntimeShader = RuntimeShader(PIXEL_TEXT_QUANTIZE_AGSL)
 internal fun createPixelLiquidGlassShader(): RuntimeShader = RuntimeShader(PIXEL_LIQUID_GLASS_AGSL)
+internal fun createPixelSegmentedLensShader(): RuntimeShader = RuntimeShader(PIXEL_SEGMENTED_LENS_AGSL)
