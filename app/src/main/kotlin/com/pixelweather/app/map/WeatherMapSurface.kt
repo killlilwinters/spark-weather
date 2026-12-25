@@ -218,7 +218,7 @@ private fun BoxScope.MapPin(
     }
     val worldX = remember(location.longitude) { WebMercator.x(location.longitude) }
     val worldY = remember(location.latitude) { WebMercator.y(location.latitude) }
-    val bubble = if (isSelected) 66.dp else 42.dp
+    val bubble = if (isSelected) 70.dp else 42.dp
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -252,10 +252,8 @@ private fun BoxScope.MapPin(
             }
     ) {
         PinBubble(state.layer, reading, isSelected, bubble, state.cellPx)
-        if (isSelected) {
-            Spacer(Modifier.height(3.dp))
-            Text(text = location.mapName, style = PixelTheme.typography.caption.copy(color = LabelInk, shadow = PinShadow))
-        }
+        Spacer(Modifier.height(2.dp))
+        Text(text = location.mapName, style = PixelTheme.typography.caption.copy(color = LabelInk, shadow = PinShadow))
     }
 }
 
@@ -284,12 +282,14 @@ internal fun PinBubble(layer: WeatherMapLayer, reading: PlaceReading, isSelected
             val small = typography.caption.copy(
                 color = LabelInk.copy(alpha = 0.78f),
                 fontSize = typography.caption.fontSize * 0.82f,
-                lineHeight = typography.caption.lineHeight * 0.80f
+                lineHeight = typography.caption.lineHeight * 0.75f
             )
             if (isSelected && reading.above.isNotEmpty()) Text(reading.above, style = small, maxLines = 1)
             Text(
                 text = reading.value,
-                style = (if (isSelected) typography.metricValueLarge else typography.metricValue).copy(color = LabelInk),
+                style = (if (isSelected) typography.metricValueLarge else typography.metricValue).let {
+                    it.copy(color = LabelInk, lineHeight = it.lineHeight * 0.86f)
+                },
                 maxLines = 1,
                 softWrap = false
             )

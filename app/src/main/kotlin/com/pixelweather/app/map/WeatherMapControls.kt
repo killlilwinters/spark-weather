@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -125,9 +126,15 @@ internal fun MapLegend(layer: WeatherMapLayer, prefs: AppPreferences, cellPx: In
     val isPrecipitation = layer == WeatherMapLayer.PRECIPITATION
     val ramp = MapRamps.of(layer)
     // Dry has no colour of its own, so the precipitation scale starts with the first visible step
+    val hidden = if (isPrecipitation) 1 else 0
+    val every = if (ramp.values.size > 8) 2 else 1
     val labels = remember(layer, prefs.useFahrenheit, prefs.windUnit) {
-        ramp.values.drop(if (isPrecipitation) 1 else 0).map { legendLabel(layer, it, prefs) }.reversed()
+        val stops = ramp.values.drop(hidden)
+        stops.mapIndexedNotNull { i, value ->
+            if (i % every == 0) legendLabel(layer, value, prefs) to 1f - i.toFloat() / stops.lastIndex else null
+        }
     }
+    val barHeight = 18.dp * (labels.size - 1)
     Column(
         modifier = modifier
             .drawBehind { drawSteppedPanel(Color(0xD60E1924), 12.dp.toPx(), cellPx.toFloat()) }
@@ -143,18 +150,22 @@ internal fun MapLegend(layer: WeatherMapLayer, prefs: AppPreferences, cellPx: In
             }
             Spacer(Modifier.height(4.dp))
         }
-        val rowHeight = if (labels.size > 8) 13.dp else 16.dp
-        Row {
-            LegendBar(ramp, isPrecipitation, rowHeight * labels.size, cellPx, Modifier.width(if (isPrecipitation) 14.dp else 8.dp))
+        Row(Modifier.padding(vertical = 5.dp)) {
+            LegendBar(ramp, hidden, barHeight, cellPx, Modifier.width(if (isPrecipitation) 14.dp else 8.dp))
             if (isPrecipitation) {
                 Spacer(Modifier.width(4.dp))
-                LegendBar(MapRamps.snowMm, true, rowHeight * labels.size, cellPx, Modifier.width(14.dp))
+                LegendBar(MapRamps.snowMm, hidden, barHeight, cellPx, Modifier.width(14.dp))
             }
             Spacer(Modifier.width(8.dp))
-            Column {
-                labels.forEach {
-                    Box(contentAlignment = Alignment.CenterStart, modifier = Modifier.height(rowHeight)) {
-                        Text(it, style = typography.caption.copy(color = PixelWeatherPalette.TextMuted))
+            Layout(
+                content = { labels.forEach { Text(it.first, style = typography.caption.copy(color = PixelWeatherPalette.TextMuted)) } },
+                modifier = Modifier.height(barHeight)
+            ) { measurables, constraints ->
+                // Each figure sits level with its own colour
+                val placeables = measurables.map { it.measure(Constraints()) }
+                layout(placeables.maxOfOrNull { it.width } ?: 0, constraints.maxHeight) {
+                    placeables.forEachIndexed { i, it ->
+                        it.place(0, (labels[i].second * constraints.maxHeight).roundToInt() - it.height / 2)
                     }
                 }
             }
@@ -163,8 +174,8 @@ internal fun MapLegend(layer: WeatherMapLayer, prefs: AppPreferences, cellPx: In
 }
 
 @Composable
-private fun LegendBar(ramp: MapRamp, skipFirst: Boolean, height: Dp, cellPx: Int, modifier: Modifier) {
-    val steps = remember(ramp) { ramp.steps((ramp.values.size - 1) * 2 + 1).drop(if (skipFirst) 1 else 0) }
+private fun LegendBar(ramp: MapRamp, hiddenStops: Int, height: Dp, cellPx: Int, modifier: Modifier) {
+    val steps = remember(ramp) { ramp.steps((ramp.values.size - 1) * 2 + 1).drop(hiddenStops * 2) }
     Box(
         modifier
             .height(height)

@@ -2,6 +2,7 @@ package com.pixelweather.app.map
 
 import android.graphics.Canvas
 import android.graphics.Paint
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.hypot
@@ -84,7 +85,7 @@ internal class WindStreaks(private val random: Random = Random.Default) {
             }
             val speed = hypot(u, v)
             if (speed < 0.05f) continue
-            length[i] = (5f + speed * 1.1f).toInt().coerceAtMost(TRAIL)
+            length[i] = (8f + speed * 1.6f).toInt().coerceAtMost(TRAIL)
             val travel = (8f + speed * 5.5f) * cellsPerDp * seconds
             val steps = ceil(travel).toInt().coerceIn(1, 12)
             val dx = u / speed * travel / steps / cells
@@ -103,7 +104,7 @@ internal class WindStreaks(private val random: Random = Random.Default) {
         // A step round a corner leaves a needless elbow: drop it to keep diagonals one cell thin
         val hasElbow = filled[i] > 1 &&
             (trailX[base] == cx || trailY[base] == cy) &&
-            trailX[base + 1] != cx && trailY[base + 1] != cy
+            abs(trailX[base + 1] - cx) == 1L && abs(trailY[base + 1] - cy) == 1L
         val keepFrom = if (hasElbow) 1 else 0
         val moved = min(filled[i] - keepFrom, TRAIL - 1)
         System.arraycopy(trailX, base + keepFrom, trailX, base + 1, moved)
@@ -143,7 +144,7 @@ internal class WindStreaks(private val random: Random = Random.Default) {
     }
 
     private companion object {
-        const val TRAIL = 22
+        const val TRAIL = 30
         const val BANDS = 4
         const val MAX_STREAKS = 280
         const val DP_PER_STREAK = 1100

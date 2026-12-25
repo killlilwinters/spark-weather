@@ -258,7 +258,8 @@ private fun GlassButton(glass: MapGlass, icon: String, label: String, onClick: (
         customBackdropLayer = glass.recording,
         customBackdropRootOrigin = Offset.Zero,
         pixelSizePxOverride = glass.pixelSizePx,
-        tintAmountOverride = glass.tintAmount,
+        // Never fully clear: a place name bent under the icon would make it unreadable
+        tintAmountOverride = glass.tintAmount.coerceAtLeast(0.7f),
         modifier = Modifier.semantics { contentDescription = label }
     ) {
         PixelTinyIcon(type = icon, modifier = Modifier.size(22.dp))

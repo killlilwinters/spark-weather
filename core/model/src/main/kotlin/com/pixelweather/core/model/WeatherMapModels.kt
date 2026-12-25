@@ -237,15 +237,15 @@ class MapRamp(private val stops: List<Pair<Float, Long>>) {
 object MapRamps {
     val temperatureC = MapRamp(
         listOf(
-            -40f to 0xFF6E4FA8, -30f to 0xFF5B55BE, -20f to 0xFF3F62C4, -10f to 0xFF2C78C8,
-            0f to 0xFF2A93B8, 10f to 0xFF2F9C7C, 20f to 0xFF8FA040, 30f to 0xFFC9792E,
-            40f to 0xFFB83A34, 50f to 0xFF7E1F3E
+            -40f to 0xFF513C79, -30f to 0xFF454188, -20f to 0xFF31498C, -10f to 0xFF25588F,
+            0f to 0xFF236B84, 10f to 0xFF26705A, 20f to 0xFF687432, 30f to 0xFF905926,
+            40f to 0xFF832D29, 50f to 0xFF5A192E
         )
     )
     val windMs = MapRamp(
         listOf(
-            0f to 0xFF14406B, 5f to 0xFF17578C, 10f to 0xFF1B74A8, 15f to 0xFF2796B4,
-            20f to 0xFF3FAF9E, 25f to 0xFF8C7BD0, 35f to 0xFFC25BA8
+            0f to 0xFF143759, 5f to 0xFF174A74, 10f to 0xFF1C628C, 15f to 0xFF277F96,
+            20f to 0xFF3A9386, 25f to 0xFF796CAF, 35f to 0xFFA3528F
         )
     )
     /** mm per hour. Fully transparent below a trace, so dry ground is plain map. */
@@ -264,8 +264,8 @@ object MapRamps {
     /** European AQI bands: good, fair, moderate, poor, very poor, extremely poor. */
     val europeanAqi = MapRamp(
         listOf(
-            0f to 0xFF1D7F86, 20f to 0xFF2E9A78, 40f to 0xFF7FA345, 60f to 0xFFC9A038,
-            80f to 0xFFC8603A, 100f to 0xFF9E2F50, 150f to 0xFF6A2A72
+            0f to 0xFF18595E, 20f to 0xFF246C55, 40f to 0xFF5B7234, 60f to 0xFF8D712D,
+            80f to 0xFF8B462D, 100f to 0xFF6E243A, 150f to 0xFF4B2050
         )
     )
 
