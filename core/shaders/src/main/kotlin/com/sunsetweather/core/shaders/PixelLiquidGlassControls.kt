@@ -28,6 +28,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
@@ -183,11 +184,13 @@ fun PixelLiquidGlassControl(
 ) {
     val tint = (tintAmountOverride ?: LocalGlassBackdrop.current?.tintAmount ?: 0.5f).coerceIn(0f, 1f)
     val maxPullPx = with(LocalDensity.current) { maxPull.toPx() }
-    val target = damp(touch.drag, maxPullPx)
+    // Reduce Motion: the finger still lights the glass, but nothing stretches or swells
+    val isStill = LocalAccessibilityStyle.current.reduceMotion
+    val target = if (isStill) Offset.Zero else damp(touch.drag, maxPullPx)
     val pullX = animateFloatAsState(target.x, PullSpring, label = "glassPullX")
     val pullY = animateFloatAsState(target.y, PullSpring, label = "glassPullY")
     val swell = animateFloatAsState(
-        targetValue = if (touch.isPressed) 1f else 0f,
+        targetValue = if (touch.isPressed && !isStill) 1f else 0f,
         animationSpec = spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium),
         label = "glassSwell"
     )
@@ -344,6 +347,14 @@ fun PixelLiquidGlassSlider(
 ) {
     val pixelSizePx = pixelSizePxOverride ?: LocalGlassBackdrop.current?.pixelSizePx ?: 2f
     val shader = remember { createPixelSegmentedLensShader() }
+    val style = LocalAccessibilityStyle.current
+    val bar = when {
+        style.increaseContrast -> Color(0xFF6B7C8F)
+        style.reduceTransparency -> Color(0xFF0D1620)
+        else -> trackColor
+    }
+    // The bead stays solid without transparency, and where it is without motion
+    val canLift = !style.reduceTransparency && !style.reduceMotion
     val onChange by rememberUpdatedState(onValueChange)
     val current by rememberUpdatedState(value)
     var isHeld by remember { mutableStateOf(false) }
@@ -355,7 +366,7 @@ fun PixelLiquidGlassSlider(
         label = "sliderValue"
     )
     val lift = animateFloatAsState(
-        targetValue = if (isHeld) 1f else 0f,
+        targetValue = if (isHeld && canLift) 1f else 0f,
         animationSpec = spring(dampingRatio = 0.72f, stiffness = 300f, visibilityThreshold = 0.001f),
         label = "sliderLift"
     )
@@ -445,7 +456,7 @@ fun PixelLiquidGlassSlider(
                     val left = overhangPx + (6.dp.toPx() / cell).roundToInt() * cell
                     val top = ((size.height - barH) / 2f / cell).roundToInt() * cell
                     val width = size.width - 2f * left
-                    drawSteppedBar(Brush.horizontalGradient(listOf(trackColor, trackColor)), Offset(left, top), Size(width, barH), cell)
+                    drawSteppedBar(SolidColor(bar), Offset(left, top), Size(width, barH), cell)
                     val thumb = SliderThumbWidth.toPx()
                     val end = overhangPx + thumb / 2f + (size.width - 2f * overhangPx - thumb) * shown.value
                     val fill = ((end - left) / cell).roundToInt() * cell

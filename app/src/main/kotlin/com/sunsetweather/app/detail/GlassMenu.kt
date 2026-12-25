@@ -450,7 +450,7 @@ private fun MenuRow(item: MenuItem, isSelected: Boolean, isHeld: Boolean, modifi
         Column(modifier = Modifier.weight(1f)) {
             Text(text = item.label, style = typo.metricValue, color = PixelWeatherPalette.TextPrimary)
             if (item.subtitle != null) {
-                Text(text = item.subtitle, style = typo.caption.copy(color = PixelWeatherPalette.TextMuted))
+                Text(text = item.subtitle, style = typo.caption.copy(color = DetailColors.Muted))
             }
         }
     }

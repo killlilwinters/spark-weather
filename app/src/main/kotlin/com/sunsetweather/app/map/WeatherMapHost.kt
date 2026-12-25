@@ -3,6 +3,8 @@ package com.sunsetweather.app.map
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -56,6 +58,7 @@ import com.sunsetweather.core.model.SavedLocation
 import com.sunsetweather.core.model.WeatherMapLayer
 import com.sunsetweather.core.model.WeatherSnapshot
 import com.sunsetweather.core.model.WebMercator
+import com.sunsetweather.core.shaders.LocalAccessibilityStyle
 import com.sunsetweather.core.shaders.PixelLiquidGlassCircleButton
 import com.sunsetweather.core.shaders.glassButtonTint
 import com.sunsetweather.core.shaders.rememberSoftBackdrop
@@ -120,6 +123,8 @@ private fun WeatherMapScreen(
         WeatherMapState(assets, density, cellPx, activeLocation).apply { layer = startLayer }
     }
     val motion = remember(state) { MapMotion(state, scope) }
+    val reduceMotion = LocalAccessibilityStyle.current.reduceMotion
+    motion.reduceMotion = reduceMotion
     val recording = rememberGraphicsLayer()
     val softened = rememberSoftBackdrop(shrink = 2f, blur = 1.5f + 5f * prefs.tintAmount)
     val glass = remember(recording, softened, prefs.pixelSizePx, prefs.tintAmount) {
@@ -221,8 +226,16 @@ private fun WeatherMapScreen(
         }
         AnimatedVisibility(
             visible = panel == MapPanel.LAYERS,
-            enter = fadeIn(tween(120)) + scaleIn(tween(180), 0.6f, TransformOrigin(1f, 0f)),
-            exit = fadeOut(tween(110)) + scaleOut(tween(140), 0.7f, TransformOrigin(1f, 0f)),
+            enter = if (reduceMotion) {
+                fadeIn(tween(120))
+            } else {
+                fadeIn(tween(120)) + scaleIn(tween(180), 0.6f, TransformOrigin(1f, 0f))
+            },
+            exit = if (reduceMotion) {
+                fadeOut(tween(110))
+            } else {
+                fadeOut(tween(110)) + scaleOut(tween(140), 0.7f, TransformOrigin(1f, 0f))
+            },
             modifier = Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = statusBar + 8.dp)
         ) {
             MapGlassPanel(glass, Modifier.width(236.dp).height(200.dp)) {
@@ -238,8 +251,8 @@ private fun WeatherMapScreen(
             .padding(start = 10.dp, end = 10.dp, bottom = navigationBar + 8.dp)
         AnimatedVisibility(
             visible = panel == MapPanel.LOCATIONS,
-            enter = fadeIn(tween(140)) + slideInVertically(tween(240)) { it / 2 },
-            exit = fadeOut(tween(140)) + slideOutVertically(tween(180)) { it / 2 },
+            enter = sheetEnter(reduceMotion),
+            exit = sheetExit(reduceMotion),
             modifier = bottomPanel
         ) {
             MapGlassPanel(glass, Modifier.fillMaxWidth(), corner = 30.dp) {
@@ -251,8 +264,8 @@ private fun WeatherMapScreen(
         }
         AnimatedVisibility(
             visible = panel == MapPanel.SOURCES,
-            enter = fadeIn(tween(140)) + slideInVertically(tween(240)) { it / 2 },
-            exit = fadeOut(tween(140)) + slideOutVertically(tween(180)) { it / 2 },
+            enter = sheetEnter(reduceMotion),
+            exit = sheetExit(reduceMotion),
             modifier = bottomPanel
         ) {
             MapGlassPanel(glass, Modifier.fillMaxWidth(), corner = 30.dp) {
@@ -261,6 +274,12 @@ private fun WeatherMapScreen(
         }
     }
 }
+
+private fun sheetEnter(reduceMotion: Boolean): EnterTransition =
+    if (reduceMotion) fadeIn(tween(140)) else fadeIn(tween(140)) + slideInVertically(tween(240)) { it / 2 }
+
+private fun sheetExit(reduceMotion: Boolean): ExitTransition =
+    if (reduceMotion) fadeOut(tween(140)) else fadeOut(tween(140)) + slideOutVertically(tween(180)) { it / 2 }
 
 @Composable
 private fun GlassButton(glass: MapGlass, icon: String, label: String, onClick: () -> Unit) {

@@ -26,6 +26,9 @@ import kotlin.math.log2
 internal class MapMotion(private val state: WeatherMapState, private val scope: CoroutineScope) {
     private var job: Job? = null
 
+    /** Reduce Motion: going to another city jumps there. */
+    var reduceMotion = false
+
     fun stop() {
         job?.cancel()
         job = null
@@ -74,7 +77,7 @@ internal class MapMotion(private val state: WeatherMapState, private val scope: 
         val fromZoom = state.zoom
         val toZoom = if (fromZoom < 4.2) REGIONAL_MAP_ZOOM else fromZoom
         val screens = maxOf(abs(x - fromX), abs(y - fromY)) * state.pixelsPerWorld / state.viewport.height.coerceAtLeast(1f)
-        if (screens > 3) {
+        if (screens > 3 || reduceMotion) {
             // Another part of the world: flying there would load a trail of tiles nobody looks at
             stop()
             state.isMoving = false

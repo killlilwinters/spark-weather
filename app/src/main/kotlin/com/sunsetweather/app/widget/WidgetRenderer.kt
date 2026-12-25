@@ -336,6 +336,6 @@ internal class WidgetRenderer(context: Context) {
 
     private companion object {
         val TextColor = PixelWeatherPalette.TextPrimary.toArgb()
-        val MutedColor = PixelWeatherPalette.TextSecondary.toArgb()
+        val MutedColor = PixelWeatherPalette.StandardTextSecondary.toArgb()
     }
 }

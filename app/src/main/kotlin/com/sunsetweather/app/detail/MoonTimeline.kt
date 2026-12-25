@@ -19,6 +19,7 @@ import com.sunsetweather.core.data.MoonPhaseTable
 import com.sunsetweather.core.model.MOON_TICKS_PER_DAY
 import com.sunsetweather.core.model.MoonDay
 import com.sunsetweather.core.model.SavedLocation
+import com.sunsetweather.core.shaders.LocalAccessibilityStyle
 import com.sunsetweather.core.shaders.MoonPose
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -51,6 +52,9 @@ private const val MAX_FLING_TICKS_PER_SEC = 260f
  */
 @Stable
 internal class MoonTimeline(val astronomy: MoonAstronomy, private val haptics: MoonDialHaptics) {
+    /** Reduce Motion: jumps to another day without spinning the dial through the ones between. */
+    var reduceMotion = false
+
     val zone: ZoneId = astronomy.zone
     val originDay: Long = LocalDate.now(zone).toEpochDay()
     val firstMonth: YearMonth = YearMonth.now(zone).minusMonths(MONTHS_EACH_WAY.toLong())
@@ -209,7 +213,7 @@ internal class MoonTimeline(val astronomy: MoonAstronomy, private val haptics: M
         isAtNow = false
         val durationSec = 0.38f + 0.42f * (abs(end - start) / (30f * MOON_TICKS_PER_DAY)).coerceAtMost(1f)
         val startNanos = withFrameNanos { it }
-        var t = 0f
+        var t = if (reduceMotion) 1f else 0f
         while (t < 1f) {
             val eased = if (t < 0.5f) 4f * t * t * t else 1f - 4f * (1f - t) * (1f - t) * (1f - t)
             moveTo(start + (end - start) * eased, withHaptics = false)
@@ -254,6 +258,7 @@ internal fun rememberMoonTimeline(location: SavedLocation, haptics: MoonDialHapt
         val zone = runCatching { ZoneId.of(location.timezoneId) }.getOrElse { ZoneId.systemDefault() }
         MoonTimeline(MoonAstronomy(location.latitude, location.longitude, zone), haptics)
     }
+    timeline.reduceMotion = LocalAccessibilityStyle.current.reduceMotion
     LaunchedEffect(timeline) { timeline.load() }
     LaunchedEffect(timeline) { timeline.followClock() }
     return timeline

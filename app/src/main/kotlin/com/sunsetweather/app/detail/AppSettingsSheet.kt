@@ -65,6 +65,7 @@ import com.sunsetweather.core.model.AppPreferences
 import com.sunsetweather.core.model.TypographyMode
 import com.sunsetweather.core.model.WeatherSceneState
 import com.sunsetweather.core.shaders.LiquidGlassBackdropState
+import com.sunsetweather.core.shaders.LocalAccessibilityStyle
 import com.sunsetweather.core.shaders.LocalGlassBackdrop
 import com.sunsetweather.core.shaders.PixelLiquidGlassCard
 import com.sunsetweather.core.shaders.PixelLiquidGlassCircleButton
@@ -291,6 +292,13 @@ private fun AppSettingsContent(
                 Row(Modifier.fillMaxWidth()) {
                     Text(text = "Clear", style = typo.caption, modifier = Modifier.weight(1f))
                     Text(text = "Frosted", style = typo.caption)
+                }
+                if (LocalAccessibilityStyle.current.reduceTransparency) {
+                    Text(
+                        text = "Reduce Transparency is on, so glass stays solid.",
+                        style = typo.caption,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
                 }
             }
 

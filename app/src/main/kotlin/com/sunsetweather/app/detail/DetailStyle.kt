@@ -7,7 +7,10 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.Dp
+import com.sunsetweather.core.designsystem.PixelWeatherPalette
+import com.sunsetweather.core.shaders.LocalAccessibilityStyle
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
@@ -16,12 +19,12 @@ internal object DetailColors {
     val Sheet = Color(0xFF191D23)
     val Card = Color(0xFF252A32)
     val CardRaised = Color(0xFF39414C)
-    val Divider = Color(0x1FFFFFFF)
+    val Divider: Color get() = if (PixelWeatherPalette.increaseContrast) Color(0x73FFFFFF) else Color(0x1FFFFFFF)
     val Accent = Color(0xFF45D6F7)
     val Rain = Color(0xFF45D6F7)
     val Snow = Color(0xFFF2F7FF)
-    val Muted = Color(0xFF8C97A6)
-    val Faint = Color(0xFF5B6573)
+    val Muted: Color get() = if (PixelWeatherPalette.increaseContrast) Color(0xFFC2CCDA) else Color(0xFF8C97A6)
+    val Faint: Color get() = if (PixelWeatherPalette.increaseContrast) Color(0xFFAAB5C4) else Color(0xFF5B6573)
 }
 
 /** Size of one virtual pixel on the sheet, from the user's pixel grid setting. */
@@ -49,6 +52,7 @@ internal fun cornerInsets(radius: Float, cell: Float): FloatArray =
 @Composable
 internal fun Modifier.pixelBackground(color: Color, radius: Dp): Modifier {
     val cell = LocalPixelCell.current.coerceAtLeast(1f)
+    val hasEdge = LocalAccessibilityStyle.current.increaseContrast
     return drawWithCache {
         val corner = radius.toPx().coerceAtMost(size.minDimension / 2f)
         val insets = cornerInsets(corner, cell)
@@ -60,6 +64,28 @@ internal fun Modifier.pixelBackground(color: Color, radius: Dp): Modifier {
                 drawRect(color, Offset(inset, size.height - (row + 1) * cell), width)
             }
             drawRect(color, Offset(0f, insets.size * cell), Size(size.width, straight))
+            if (hasEdge) drawSteppedEdge(insets, cell)
         }
     }
+}
+
+/** A one-cell light outline of the stepped shape [insets] describe, for Increase Contrast. */
+private fun DrawScope.drawSteppedEdge(insets: FloatArray, cell: Float) {
+    val color = Color(0x8CFFFFFF)
+    val top = insets.firstOrNull() ?: 0f
+    val rows = insets.size
+    drawRect(color, Offset(top, 0f), Size(size.width - 2 * top, cell))
+    drawRect(color, Offset(top, size.height - cell), Size(size.width - 2 * top, cell))
+    for (row in 1 until rows) {
+        // Covers the step from the row above, so the outline has no gaps
+        val inset = insets[row]
+        val width = maxOf(insets[row - 1] - inset, cell)
+        for (y in floatArrayOf(row * cell, size.height - (row + 1) * cell)) {
+            drawRect(color, Offset(inset, y), Size(width, cell))
+            drawRect(color, Offset(size.width - inset - width, y), Size(width, cell))
+        }
+    }
+    val sides = Size(cell, (size.height - 2 * rows * cell).coerceAtLeast(0f))
+    drawRect(color, Offset(0f, rows * cell), sides)
+    drawRect(color, Offset(size.width - cell, rows * cell), sides)
 }

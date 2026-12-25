@@ -1,7 +1,9 @@
 package com.sunsetweather.app.detail
 
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
@@ -22,6 +24,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -44,10 +47,11 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
-import kotlin.math.roundToInt
+import com.sunsetweather.core.shaders.LocalAccessibilityStyle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 /**
  * Position of the sheet. [hidden] is the fraction of its height it is pushed down: 0 = fully open,
@@ -56,6 +60,12 @@ import kotlinx.coroutines.launch
 @Stable
 internal class DetailSheetState(private val scope: CoroutineScope) {
     var hidden by mutableFloatStateOf(1f)
+        private set
+
+    /** Reduce Motion: opening and closing fade in place. A finger still drags the sheet. */
+    var reduceMotion = false
+
+    var isFading by mutableStateOf(false)
         private set
 
     var heightPx = 1f
@@ -75,6 +85,7 @@ internal class DetailSheetState(private val scope: CoroutineScope) {
     /** Moves with the finger; returns how much of [deltaPx] the sheet used. */
     fun dragBy(deltaPx: Float): Float {
         stop()
+        isFading = false
         val before = hidden
         hidden = (before + deltaPx / heightPx).coerceIn(0f, 1f)
         return (hidden - before) * heightPx
@@ -103,12 +114,19 @@ internal class DetailSheetState(private val scope: CoroutineScope) {
         }
         job?.cancel()
         target = goal
+        // Only from rest at either end: a sheet already part way down is left to slide
+        isFading = reduceMotion && velocityPx == 0f && (hidden <= 0f || hidden >= 1f)
+        val spec: AnimationSpec<Float> = if (isFading) {
+            tween(FADE_MS)
+        } else {
+            spring(dampingRatio = 0.9f, stiffness = 380f, visibilityThreshold = 0.0005f)
+        }
         job = scope.launch {
             animate(
                 initialValue = hidden,
                 targetValue = goal,
                 initialVelocity = velocityPx / heightPx,
-                animationSpec = spring(dampingRatio = 0.9f, stiffness = 380f, visibilityThreshold = 0.0005f)
+                animationSpec = spec
             ) { value, _ -> hidden = value.coerceIn(0f, 1f) }
             hidden = goal
             onFinished()
@@ -117,6 +135,7 @@ internal class DetailSheetState(private val scope: CoroutineScope) {
 
     private companion object {
         const val DISMISS_FRACTION = 0.28f
+        const val FADE_MS = 180
     }
 }
 
@@ -126,6 +145,7 @@ internal fun rememberDetailSheetState(onDismiss: () -> Unit): DetailSheetState {
     val state = remember { DetailSheetState(scope) }
     val currentDismiss by rememberUpdatedState(onDismiss)
     state.onDismiss = { currentDismiss() }
+    state.reduceMotion = LocalAccessibilityStyle.current.reduceMotion
     state.dismissVelocityPx = with(LocalDensity.current) { 750.dp.toPx() }
     return state
 }
@@ -145,6 +165,7 @@ internal fun DetailSheetShell(
     val cell = pixelSizePx.coerceAtLeast(1f)
     val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val connection = remember(state) { sheetScrollConnection(state) }
+    val rim = if (LocalAccessibilityStyle.current.increaseContrast) ContrastRim else Rim
     val dragState = rememberDraggableState { state.dragBy(it) }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -161,7 +182,8 @@ internal fun DetailSheetShell(
                 .padding(top = statusBar + 8.dp)
                 .onSizeChanged { state.heightPx = it.height.toFloat().coerceAtLeast(1f) }
                 .graphicsLayer {
-                    translationY = (state.hidden * size.height / cell).roundToInt() * cell
+                    translationY = if (state.isFading) 0f else (state.hidden * size.height / cell).roundToInt() * cell
+                    alpha = if (state.isFading) 1f - state.hidden else 1f
                     // Its own surface, so the corners can be erased from it
                     compositingStrategy = CompositingStrategy.Offscreen
                 }
@@ -178,13 +200,13 @@ internal fun DetailSheetShell(
                         }
                         // One-cell highlight along the top edge, stepping down the corners
                         val top = insets.firstOrNull() ?: 0f
-                        drawRect(Rim, Offset(top, 0f), Size(size.width - 2 * top, cell))
+                        drawRect(rim, Offset(top, 0f), Size(size.width - 2 * top, cell))
                         for (row in 1..insets.size) {
                             val outer = insets.getOrElse(row) { 0f }
                             val step = insets[row - 1] - outer
                             if (step <= 0f) continue
-                            drawRect(Rim, Offset(outer, row * cell), Size(step, cell))
-                            drawRect(Rim, Offset(size.width - outer - step, row * cell), Size(step, cell))
+                            drawRect(rim, Offset(outer, row * cell), Size(step, cell))
+                            drawRect(rim, Offset(size.width - outer - step, row * cell), Size(step, cell))
                         }
                     }
                 }
@@ -251,3 +273,4 @@ private fun sheetScrollConnection(state: DetailSheetState) = object : NestedScro
 
 private val Scrim = Color(0xFF0B0E12)
 private val Rim = Color(0x30FFFFFF)
+private val ContrastRim = Color(0x99FFFFFF)

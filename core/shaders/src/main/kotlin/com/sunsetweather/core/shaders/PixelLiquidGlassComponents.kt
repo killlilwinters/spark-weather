@@ -1,10 +1,12 @@
 package com.sunsetweather.core.shaders
 
 import android.graphics.RenderEffect
+import android.graphics.RuntimeShader
 import android.graphics.Shader
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -19,7 +21,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -37,7 +38,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -63,6 +63,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -194,8 +196,9 @@ fun HoistedBackdropHost(
 
     val timeSecondsState = remember { mutableStateOf(0f) }
     val skyRevisionState = remember { mutableLongStateOf(0L) }
-    LaunchedEffect(isPaused) {
-        if (isPaused) return@LaunchedEffect
+    val isStill = LocalAccessibilityStyle.current.reduceMotion
+    LaunchedEffect(isPaused, isStill) {
+        if (isPaused || isStill) return@LaunchedEffect
         var startNanos = -1L
         while (true) {
             withFrameNanos { frameNanos ->
@@ -249,10 +252,11 @@ fun HoistedBackdropHost(
                         }
                         .drawBehind {
                             val skyRev = skyRevisionState.longValue
-                            val key = "$skyRev|${scene.condition.ordinal}|$safePx|$transitionProgress|${size.width}|${size.height}"
+                            val key = "$skyRev|${scene.condition.ordinal}|$safePx|$transitionProgress|${size.width}|${size.height}|$isStill"
                             if (key != lastRecordedKey[0]) {
                                 lastRecordedKey[0] = key
-                                val t = timeSecondsState.value
+                                // Time zero has no lightning, so a still sky never freezes mid-flash
+                                val t = if (isStill) 0f else timeSecondsState.value
                                 val gridW = ceil(size.width / safePx).toInt().coerceAtLeast(1)
                                 val gridH = ceil(size.height / safePx).toInt().coerceAtLeast(1)
                                 val blurW = 180
@@ -269,7 +273,7 @@ fun HoistedBackdropHost(
                                         drawScope = this,
                                         gridW = gridW.toFloat(),
                                         gridH = gridH.toFloat(),
-                                        scene = scene,
+                                        scene = if (isStill) scene.copy(lightningFlash = 0f) else scene,
                                         timeSeconds = t,
                                         transitionProgress = transitionProgress
                                     )
@@ -307,13 +311,15 @@ fun HoistedBackdropHost(
 
             // Layer 3: 60 Hz precipitation. Kept OUT of the sceneLayer Box so its ticks never
             // re-record the 24 Hz sky or the cards.
-            PixelPrecipitationOverlay(
-                scene = scene,
-                backdrop = state,
-                registry = weatherCardRegistry,
-                isPaused = isPaused,
-                modifier = Modifier.matchParentSize()
-            )
+            if (!isStill) {
+                PixelPrecipitationOverlay(
+                    scene = scene,
+                    backdrop = state,
+                    registry = weatherCardRegistry,
+                    isPaused = isPaused,
+                    modifier = Modifier.matchParentSize()
+                )
+            }
 
             // Layer 4: Floating chrome (dock circular buttons + tuning sheet) refracting sceneLayer
             overlayChrome()
@@ -455,6 +461,19 @@ fun PixelLiquidGlassSurface(
     val frostPx = with(LocalDensity.current) {
         (if (hasRange) GlassClearStyle.frost(tintAmount) else frostRadius).toPx()
     }
+    val accessibility = LocalAccessibilityStyle.current
+    val plateShader = remember { createCardGlassOverlayShader() }
+    val plateBrush = remember(plateShader) { ShaderBrush(plateShader) }
+    fun DrawScope.drawPlate(fill: Boolean) {
+        plateShader.setCardUniforms(
+            size, density, pixelSizePx, cornerRadiusPx, isDark,
+            tintAmount = 1f, specularBoost = 1f,
+            // A strong tint has a meaning, such as chosen or delete, and stays
+            tint = if (customTint.alpha > 0.7f) customTint.copy(alpha = 1f) else SOLID_GLASS_TINT,
+            top = 0f, fill = fill, edge = accessibility.increaseContrast
+        )
+        drawRect(brush = plateBrush)
+    }
 
     val cachedEffect = remember(
         w, h, density, pixelSizePx, cornerRadiusPx,
@@ -524,7 +543,15 @@ fun PixelLiquidGlassSurface(
         }
     ) {
         val hasSource = customBackdropLayer != null || backdrop != null
-        if (hasSource && cachedEffect != null) {
+        if (accessibility.reduceTransparency) {
+            // Twice: one coat of the frosted fill still lets a little of the text behind through
+            Spacer(
+                modifier = Modifier.matchParentSize().drawBehind {
+                    drawPlate(fill = true)
+                    drawPlate(fill = true)
+                }
+            )
+        } else if (hasSource && cachedEffect != null) {
             Spacer(
                 modifier = Modifier
                     .matchParentSize()
@@ -563,8 +590,43 @@ fun PixelLiquidGlassSurface(
                     }
             )
         }
+        if (accessibility.increaseContrast && !accessibility.reduceTransparency) {
+            Spacer(modifier = Modifier.matchParentSize().drawBehind { drawPlate(fill = false) })
+        }
         content()
     }
+}
+
+/** Fill of glass that must not show what is behind it. */
+private val SOLID_GLASS_TINT = Color(0xFF1C2836)
+
+/** Fill of card glass under Increase Contrast: darker behind the text, the sky still showing. */
+private val DENSE_GLASS_TINT = Color(0xC0101823)
+
+private fun RuntimeShader.setCardUniforms(
+    size: Size,
+    density: Float,
+    pixelSizePx: Float,
+    cornerRadiusPx: Float,
+    isDark: Boolean,
+    tintAmount: Float,
+    specularBoost: Float,
+    tint: Color,
+    top: Float,
+    fill: Boolean,
+    edge: Boolean
+) {
+    setFloatUniform("uSize", size.width, size.height)
+    setFloatUniform("uDensity", density)
+    setFloatUniform("uPixelSize", pixelSizePx)
+    setFloatUniform("uRadiusPx", cornerRadiusPx.coerceAtMost(min(size.width, size.height) * 0.5f))
+    setFloatUniform("uIsDark", if (isDark) 1f else 0f)
+    setFloatUniform("uTintAmount", tintAmount)
+    setFloatUniform("uSpecularBoost", specularBoost)
+    setColorUniform("uCustomTint", tint.toArgb())
+    setFloatUniform("uTopPx", top)
+    setFloatUniform("uFill", if (fill) 1f else 0f)
+    setFloatUniform("uEdge", if (edge) 1f else 0f)
 }
 
 /**
@@ -608,23 +670,30 @@ fun PixelLiquidGlassCard(
         onDispose { weatherRegistry?.unregister(physicsKey, weatherBounds) }
     }
 
-    val tintAmount = backdrop?.tintAmount ?: 0.5f
+    val accessibility = LocalAccessibilityStyle.current
+    val isSolid = accessibility.reduceTransparency
+    val isDense = accessibility.increaseContrast
+    val tintAmount = if (isSolid || isDense) 1f else backdrop?.tintAmount ?: 0.5f
+    val fillTint = if (isSolid) SOLID_GLASS_TINT else if (isDense) DENSE_GLASS_TINT else customTint
     val pixelSizePx = backdrop?.pixelSizePx ?: 2f
     val isDark = backdrop?.isDark ?: true
-    val tintArgb = customTint.toArgb()
+
+    val pinLine = LocalCardPinLine.current
+    val pin = remember(pinLine) { CardPinState(pinLine) }
 
     Box(
         modifier = modifier
             .onGloballyPositioned { coords ->
+                pin.place(coords)
                 val newPos = coords.positionInRoot()
                 val newSize = Size(coords.size.width.toFloat(), coords.size.height.toFloat())
-                if (newPos != originInRoot || newSize != sizePx) {
-                    originInRoot = newPos
-                    sizePx = newSize
-                    weatherBounds.rectInRoot = Rect(newPos, newSize)
-                }
+                // Rain lands on what is left of the card below a pinned header
+                val cut = if (pinLine == null) 0f else CardPinMath.cut(newPos.y, newSize.height, pinLine.linePx)
+                originInRoot = newPos
+                sizePx = newSize
+                weatherBounds.rectInRoot = Rect(newPos.x, newPos.y + cut, newPos.x + newSize.width, newPos.y + newSize.height)
             }
-            .clip(RoundedCornerShape(cornerRadius))
+            .cutAtPinLine(pin, cornerRadius)
             .drawBehind {
                 if (backdrop != null && size.width > 2f && size.height > 2f) {
                     val dx = -(originInRoot.x - backdrop.rootOrigin.x)
@@ -639,24 +708,23 @@ fun PixelLiquidGlassCard(
                         }
                     }
 
-                    overlayShader.setFloatUniform("uSize", size.width, size.height)
-                    overlayShader.setFloatUniform("uDensity", density)
-                    overlayShader.setFloatUniform("uPixelSize", pixelSizePx)
-                    overlayShader.setFloatUniform("uRadiusPx", cornerRadiusPx.coerceAtMost(min(size.width, size.height) * 0.5f))
-                    overlayShader.setFloatUniform("uIsDark", if (isDark) 1f else 0f)
-                    overlayShader.setFloatUniform("uTintAmount", tintAmount)
-                    overlayShader.setFloatUniform("uSpecularBoost", specularBoost)
-                    overlayShader.setColorUniform("uCustomTint", tintArgb)
+                    overlayShader.setCardUniforms(
+                        size, density, pixelSizePx, cornerRadiusPx, isDark,
+                        tintAmount, specularBoost, fillTint,
+                        top = pin.cut, fill = true, edge = isDense
+                    )
                     drawFrost(
                         overlayBrush,
-                        frostFill(isDark, tintAmount, customTint),
+                        frostFill(isDark, tintAmount, fillTint),
                         cornerRadiusPx,
-                        pixelSizePx
+                        pixelSizePx,
+                        top = pin.cut
                     )
                 }
-            },
-        content = content
-    )
+            }
+    ) {
+        CompositionLocalProvider(LocalCardPin provides pin) { content() }
+    }
 }
 
 /** What [FROSTED_GLASS_AGSL] gives everywhere further in than its rim and contour. */
@@ -677,29 +745,30 @@ private fun frostFill(isDark: Boolean, tintAmount: Float, tint: Color): Color {
  * The card overlay with its shader run only where it varies: the corners and a thin band along the
  * edges. The rest, some nine tenths of a card, is one flat colour.
  */
-private fun DrawScope.drawFrost(shader: ShaderBrush, fill: Color, radiusPx: Float, pixelSizePx: Float) {
+private fun DrawScope.drawFrost(shader: ShaderBrush, fill: Color, radiusPx: Float, pixelSizePx: Float, top: Float) {
     fun wholeCells(px: Float) = ceil(px / pixelSizePx) * pixelSizePx
     val edge = ceil(wholeCells(max(2.6f * density, 2.5f * pixelSizePx)) + pixelSizePx)
     val corner = ceil(max(wholeCells(radiusPx), edge))
     val w = size.width
     val h = size.height
-    if (w <= 2 * corner || h <= 2 * corner) {
+    // [top] is where a pinned header cuts the card, so its upper corners are there
+    if (w <= 2 * corner || h - top <= 2 * corner) {
         drawRect(shader)
         return
     }
     val innerW = w - 2 * corner
-    val innerH = h - 2 * corner
+    val innerH = h - top - 2 * corner
     val cornerSize = Size(corner, corner)
-    drawRect(shader, Offset.Zero, cornerSize)
-    drawRect(shader, Offset(w - corner, 0f), cornerSize)
+    drawRect(shader, Offset(0f, top), cornerSize)
+    drawRect(shader, Offset(w - corner, top), cornerSize)
     drawRect(shader, Offset(0f, h - corner), cornerSize)
     drawRect(shader, Offset(w - corner, h - corner), cornerSize)
-    drawRect(shader, Offset(corner, 0f), Size(innerW, edge))
+    drawRect(shader, Offset(corner, top), Size(innerW, edge))
     drawRect(shader, Offset(corner, h - edge), Size(innerW, edge))
-    drawRect(shader, Offset(0f, corner), Size(edge, innerH))
-    drawRect(shader, Offset(w - edge, corner), Size(edge, innerH))
-    drawRect(fill, Offset(corner, edge), Size(innerW, corner - edge))
-    drawRect(fill, Offset(edge, corner), Size(w - 2 * edge, innerH))
+    drawRect(shader, Offset(0f, top + corner), Size(edge, innerH))
+    drawRect(shader, Offset(w - edge, top + corner), Size(edge, innerH))
+    drawRect(fill, Offset(corner, top + edge), Size(innerW, corner - edge))
+    drawRect(fill, Offset(edge, top + corner), Size(w - 2 * edge, innerH))
     drawRect(fill, Offset(corner, h - corner), Size(innerW, corner - edge))
 }
 
@@ -1055,11 +1124,16 @@ fun PixelLiquidGlassSegmentedPill(
     height: Dp = 38.dp,
     /** Refract the sky behind the track. For a pill on a card inside [HoistedBackdropHost]. */
     refractsSky: Boolean = false,
+    itemLabel: (index: Int) -> String = { "Option ${it + 1}" },
     content: @Composable (index: Int, isSelected: Boolean) -> Unit
 ) {
     val backdrop = LocalGlassBackdrop.current
     val pixelSizePx = backdrop?.pixelSizePx ?: 2f
-    val tintAmount = backdrop?.tintAmount ?: 0.5f
+    val accessibility = LocalAccessibilityStyle.current
+    val isSolid = accessibility.reduceTransparency
+    val isStill = accessibility.reduceMotion
+    val tintAmount = if (isSolid) 1f else backdrop?.tintAmount ?: 0.5f
+    val trackTint = if (isSolid) SOLID_TRACK_TINT else SEGMENTED_TRACK_TINT
     val lensShader = remember { createPixelSegmentedLensShader() }
 
     val currentSelected by rememberUpdatedState(selectedIndex)
@@ -1075,7 +1149,9 @@ fun PixelLiquidGlassSegmentedPill(
 
     val lensFraction = animateFloatAsState(
         targetValue = if (isDragging) dragFraction else selectedIndex.toFloat(),
-        animationSpec = if (isDragging) {
+        animationSpec = if (isStill) {
+            snap()
+        } else if (isDragging) {
             spring(dampingRatio = 0.88f, stiffness = 900f)
         } else {
             spring(dampingRatio = 0.82f, stiffness = 240f, visibilityThreshold = 0.001f)
@@ -1089,7 +1165,7 @@ fun PixelLiquidGlassSegmentedPill(
         }
     }
     val lensLift = animateFloatAsState(
-        targetValue = if (isLifted) 1f else 0f,
+        targetValue = if (isLifted && !isStill) 1f else 0f,
         animationSpec = spring(dampingRatio = 0.78f, stiffness = 280f, visibilityThreshold = 0.001f),
         label = "lensLift"
     )
@@ -1238,7 +1314,7 @@ fun PixelLiquidGlassSegmentedPill(
                     lensShader.setFloatUniform("uTouchPos", touch.x + overhangPx, touch.y + overhangPx)
                     lensShader.setFloatUniform("uPressProgress", glow.value)
                     lensShader.setFloatUniform("uBody", 0f)
-                    lensShader.setColorUniform("uCustomTint", SEGMENTED_TRACK_TINT)
+                    lensShader.setColorUniform("uCustomTint", trackTint)
                     // RenderEffect snapshots the uniforms, so a new one is needed per lens move
                     renderEffect = RenderEffect.createRuntimeShaderEffect(lensShader, "uIcons")
                         .asComposeRenderEffect()
@@ -1271,7 +1347,16 @@ fun PixelLiquidGlassSegmentedPill(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxHeight(),
+                        .fillMaxHeight()
+                        .semantics {
+                            role = Role.Tab
+                            selected = i == currentSelected
+                            contentDescription = itemLabel(i)
+                            onClick {
+                                currentOnSelect(i)
+                                true
+                            }
+                        },
                     contentAlignment = Alignment.Center
                 ) {
                     content(i, i == activeDisplayIdx)
@@ -1286,3 +1371,4 @@ private val LENS_LIFT_GROW_X = 10.dp
 private val LENS_LIFT_GROW_Y = 8.dp
 private val LENS_OVERHANG = 12.dp
 private val SEGMENTED_TRACK_TINT = Color(0x660D1620).toArgb()
+private val SOLID_TRACK_TINT = Color(0xFF0D1620).toArgb()

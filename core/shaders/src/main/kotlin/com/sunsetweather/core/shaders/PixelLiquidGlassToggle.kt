@@ -3,6 +3,7 @@ package com.sunsetweather.core.shaders
 import android.graphics.RenderEffect
 import android.graphics.RuntimeShader
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -68,6 +69,11 @@ fun PixelLiquidGlassToggle(
     label: @Composable (index: Int) -> Unit
 ) {
     val lensShader = remember { createPixelSegmentedLensShader() }
+    val accessibility = LocalAccessibilityStyle.current
+    val isStill = accessibility.reduceMotion
+    val isSolid = accessibility.reduceTransparency
+    val shownTint = if (isSolid) 1f else tintAmount
+    val shownTrack = if (isSolid) trackTint.copy(alpha = 1f) else trackTint
     val currentSelected by rememberUpdatedState(selectedIndex)
     val currentOnSelect by rememberUpdatedState(onSelect)
     val lastIndex = itemCount - 1
@@ -78,7 +84,10 @@ fun PixelLiquidGlassToggle(
 
     val lensPosition = animateFloatAsState(
         targetValue = if (isDragging) dragPosition else selectedIndex.toFloat(),
-        animationSpec = if (isDragging) {
+        // Reduce Motion: the lens is simply where it was put
+        animationSpec = if (isStill) {
+            snap()
+        } else if (isDragging) {
             spring(dampingRatio = 0.88f, stiffness = 900f)
         } else {
             spring(dampingRatio = 0.82f, stiffness = 240f, visibilityThreshold = 0.001f)
@@ -90,7 +99,7 @@ fun PixelLiquidGlassToggle(
         derivedStateOf { isPressed || isDragging || abs(lensPosition.value - currentSelected) > 0.08f }
     }
     val lift = animateFloatAsState(
-        targetValue = if (isLifted) 1f else 0f,
+        targetValue = if (isLifted && !isStill) 1f else 0f,
         animationSpec = spring(dampingRatio = 0.78f, stiffness = 280f, visibilityThreshold = 0.001f),
         label = "toggleLift"
     )
@@ -202,9 +211,9 @@ fun PixelLiquidGlassToggle(
                         setFloatUniform("uDensity", density)
                         setFloatUniform("uPixelSize", pixelSizePx)
                         setFloatUniform("uIsDark", 1f)
-                        setFloatUniform("uTintAmount", tintAmount)
+                        setFloatUniform("uTintAmount", shownTint)
                         setFloatUniform("uSpecularBoost", 0.30f)
-                        setColorUniform("uCustomTint", trackTint.toArgb())
+                        setColorUniform("uCustomTint", shownTrack.toArgb())
                     }
                     // RenderEffect snapshots the uniforms, so a new one is needed per lens move
                     renderEffect = RenderEffect.createRuntimeShaderEffect(lensShader, "uIcons").asComposeRenderEffect()

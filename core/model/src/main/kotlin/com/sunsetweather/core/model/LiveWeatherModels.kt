@@ -149,7 +149,10 @@ data class AppPreferences(
     val precipUnit: PrecipUnit = PrecipUnit.MM,
     val pressureUnit: PressureUnit = PressureUnit.HPA,
     val distanceUnit: DistanceUnit = DistanceUnit.KM,
-    val selectedLocationId: String = DefaultLocations.MY_LOCATION_ID
+    val selectedLocationId: String = DefaultLocations.MY_LOCATION_ID,
+    val reduceTransparency: Boolean = false,
+    val reduceMotion: Boolean = false,
+    val increaseContrast: Boolean = false
 )
 
 object DefaultLocations {

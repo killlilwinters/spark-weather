@@ -113,15 +113,18 @@ fun PixelGlassControlPanel(
     )
     val raised = rememberGraphicsLayer()
 
+    val accessibility = LocalAccessibilityStyle.current
     val touch = remember { PanelTouch() }
+    // Reduce Motion: the finger still lights the glass, but nothing stretches or swells
+    val isStill = accessibility.reduceMotion
     var origin by remember { mutableStateOf(Offset.Zero) }
     val pull by animateOffsetAsState(
-        targetValue = touch.pull,
+        targetValue = if (isStill) Offset.Zero else touch.pull,
         animationSpec = spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMedium),
         label = "glassPanelPull"
     )
     val swell = animateFloatAsState(
-        targetValue = if (touch.isPressed) 1f else 0f,
+        targetValue = if (touch.isPressed && !isStill) 1f else 0f,
         animationSpec = spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMedium),
         label = "glassPanelSwell"
     )
@@ -166,6 +169,8 @@ fun PixelGlassControlPanel(
             .watchPanelTouch(touch)
             .onGloballyPositioned { origin = it.positionInRoot() }
             .drawBehind {
+                // Solid glass shows nothing of what is behind it, so there is nothing to copy
+                if (accessibility.reduceTransparency) return@drawBehind
                 val margin = (if (style.isFrosted) FROST_MARGIN else CLEAR_MARGIN).toPx()
                 val panel = Rect(origin, size)
                 val isRecorded = behind.run { record(backdropLayer, backdropOrigin(), panel.inflate(margin), backdropFill) }
