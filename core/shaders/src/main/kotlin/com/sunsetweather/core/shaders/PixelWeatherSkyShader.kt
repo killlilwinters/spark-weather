@@ -1,10 +1,13 @@
 package com.sunsetweather.core.shaders
 
+import android.graphics.Bitmap
+import android.graphics.BitmapShader
 import android.graphics.RuntimeShader
+import android.graphics.Shader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import com.sunsetweather.core.model.WeatherCondition
 import com.sunsetweather.core.model.WeatherSceneState
-import kotlin.math.abs
 
 /**
  * Procedural weather sky shader evaluated natively at VIRTUAL PIXEL GRID resolution
@@ -17,7 +20,8 @@ import kotlin.math.abs
  *  - Unmistakable 6-stop curated tonal palette quantized strictly via 8x8 ordered Bayer
  *    dithering (exact dot-matrix "missing pixel" look matching twitter_2135593746108387464_0.mp4).
  *  - Detailed fbm3 moon craters (hidden on heavy overcast storm/snow), far diagonal rain mist,
- *    drifting snowflakes, twinkling stars, lightning bolts, and Bayer-dissolve transitions.
+ *    drifting snowflakes, lightning bolts, and Bayer-dissolve transitions.
+ *  - A dark, dense [StarField] on clear nights, with [NightSkyEvents]: flares and falling stars.
  */
 internal const val WEATHER_SKY_AGSL = """
 uniform float2 uResolution;
@@ -32,7 +36,15 @@ uniform float uIsFog;
 uniform float uLightning;
 uniform float uMoonPhase;
 uniform float uTransition;
-uniform float uPrevMode; // 0=HEAVY_RAIN, 1=CLOUDY_NIGHT, 2=CLEAR_DAY, 3=SUNSET, 4=THUNDERSTORM, 5=SNOW, 6=FOG, 7=CLEAR_NIGHT
+uniform float3 uRamp[6];      // SkyRamp: the six tones of this sky, dark to light
+uniform float3 uPlainRamp[6]; // The same before a clear night darkens it
+uniform float4 uDisc;         // SkyDisc: x, y, light, 1 = sun or 0 = moon
+uniform shader uStars;        // StarField.map: r brightness, g star id, b clarity it appears at
+uniform float uClarity;       // nightClarity(): 1 = dark, clear night
+uniform float3 uFlareA;       // cell x, cell y, light
+uniform float3 uFlareB;
+uniform float4 uFallingStar;  // head cell x, y, unit direction x, y
+uniform float2 uFallingTail;  // tail length in cells, light
 
 float hash21(float2 p) {
     p = fract(p * float2(123.34, 456.21));
@@ -79,7 +91,7 @@ float sampleCloudDens(float2 cp, float2 uv, float2 celPos, float aspect, float w
 
     float verticalMask = smoothstep(1.02, 0.16, uv.y) * smoothstep(-0.08, 0.08, uv.y);
     float breakDist = length((uv - celPos) * float2(aspect * 1.12, 1.48));
-    float breakHole = smoothstep(0.28, 0.04, breakDist) * (1.0 - 0.30 * uIsStorm) * 0.26;
+    float breakHole = smoothstep(0.28, 0.04, breakDist) * uDisc.z * (1.0 - 0.30 * uIsStorm) * 0.26;
 
     float threshold = mix(0.73, 0.28, cover);
     return clamp(
@@ -111,62 +123,13 @@ float3 selectRamp6(float band, float3 c0, float3 c1, float3 c2, float3 c3, float
     return c5;
 }
 
-float3 applyWeatherPalette(float lum, float2 cell, float mode) {
+// [plain] picks the ramp without the clear night's darkness, for the lit side of the moon
+float3 applyWeatherPalette(float lum, float2 cell, float plain) {
     // Pure 8x8 ordered Bayer threshold into 6 discrete tonal stops (zero smooth banding!)
-    float b = bayer8(cell);
-    float band = floor(clamp(lum, 0.0, 0.9999) * 5.0 + b);
-
-    // Default: Heavy Rain / Storm moody blue-slate ramp (matches 32352.png)
-    float3 c0 = float3(0.063, 0.102, 0.141); // #101A24
-    float3 c1 = float3(0.114, 0.173, 0.227); // #1D2C3A
-    float3 c2 = float3(0.180, 0.255, 0.322); // #2E4152
-    float3 c3 = float3(0.286, 0.373, 0.443); // #495F71
-    float3 c4 = float3(0.486, 0.573, 0.643); // #7C92A4
-    float3 c5 = float3(0.804, 0.863, 0.902); // #CDDCE6
-
-    if (abs(mode - 1.0) < 0.5 || abs(mode - 7.0) < 0.5) {
-        // Cloudy Night / Clear Night
-        c0 = float3(0.043, 0.071, 0.114); // #0B121D
-        c1 = float3(0.090, 0.141, 0.208); // #172435
-        c2 = float3(0.153, 0.227, 0.314); // #273A50
-        c3 = float3(0.263, 0.357, 0.451); // #435B73
-        c4 = float3(0.490, 0.584, 0.671); // #7D95AB
-        c5 = float3(0.851, 0.902, 0.949); // #D9E6F2
-    } else if (abs(mode - 2.0) < 0.5) {
-        // Sunny Day
-        c0 = float3(0.059, 0.208, 0.384); // #0F3562
-        c1 = float3(0.106, 0.333, 0.580); // #1B5594
-        c2 = float3(0.180, 0.478, 0.757); // #2E7AC1
-        c3 = float3(0.357, 0.655, 0.875); // #5BA7DF
-        c4 = float3(0.659, 0.847, 0.961); // #A8D8F5
-        c5 = float3(0.965, 0.980, 1.000); // #F6FAFF
-    } else if (abs(mode - 3.0) < 0.5) {
-        // Sunset
-        c0 = float3(0.149, 0.078, 0.129); // #261421
-        c1 = float3(0.369, 0.141, 0.180); // #5E242E
-        c2 = float3(0.620, 0.235, 0.184); // #9E3C2F
-        c3 = float3(0.839, 0.388, 0.208); // #D66335
-        c4 = float3(0.957, 0.616, 0.298); // #F49D4C
-        c5 = float3(1.000, 0.902, 0.600); // #FFE699
-    } else if (abs(mode - 5.0) < 0.5) {
-        // Snow
-        c0 = float3(0.149, 0.196, 0.247); // #26323F
-        c1 = float3(0.247, 0.310, 0.369); // #3F4F5E
-        c2 = float3(0.373, 0.439, 0.502); // #5F7080
-        c3 = float3(0.537, 0.604, 0.659); // #899AA8
-        c4 = float3(0.737, 0.788, 0.831); // #BCC9D4
-        c5 = float3(0.949, 0.969, 0.988); // #F2F7FC
-    } else if (abs(mode - 6.0) < 0.5) {
-        // Morning Mist / Fog (inspired by twitter_2135593746108387464_0.mp4)
-        c0 = float3(0.137, 0.169, 0.227); // #232B3A
-        c1 = float3(0.353, 0.243, 0.282); // #5A3E48
-        c2 = float3(0.580, 0.329, 0.341); // #945457
-        c3 = float3(0.769, 0.459, 0.400); // #C47566
-        c4 = float3(0.894, 0.659, 0.545); // #E4A88B
-        c5 = float3(0.988, 0.902, 0.780); // #FCE6C7
-    }
-
-    return selectRamp6(band, c0, c1, c2, c3, c4, c5);
+    float band = floor(clamp(lum, 0.0, 0.9999) * 5.0 + bayer8(cell));
+    float3 c = selectRamp6(band, uRamp[0], uRamp[1], uRamp[2], uRamp[3], uRamp[4], uRamp[5]);
+    if (plain <= 0.0) return c;
+    return mix(c, selectRamp6(band, uPlainRamp[0], uPlainRamp[1], uPlainRamp[2], uPlainRamp[3], uPlainRamp[4], uPlainRamp[5]), plain);
 }
 
 // Crisp diagonal rain streak layer (downward Y-down flow, per-column desynchronized speed & phase)
@@ -235,24 +198,49 @@ float lightningBolt(float2 uv, float aspect, float t) {
     return (core + halo) * boltActive;
 }
 
+// A flaring star: its core and four stepped arms grow with the light
+float starFlare(float2 cell, float3 flare) {
+    if (flare.z <= 0.01) return 0.0;
+    float2 d = abs(cell - flare.xy);
+    float along = max(d.x, d.y);
+    float across = min(d.x, d.y);
+    float arm = 1.0 + floor(5.0 * flare.z);
+    if (along > arm || across > 1.0) return 0.0;
+    if (across > 0.5) return (along < 1.5) ? 0.45 * flare.z : 0.0;
+    return flare.z * (1.0 - 0.82 * along / (arm + 1.0));
+}
+
+// One cell wide pixel line behind the head, thinning out through the Bayer matrix
+float fallingStar(float2 cell) {
+    if (uFallingTail.y <= 0.01) return 0.0;
+    float2 rel = cell - floor(uFallingStar.xy);
+    float2 dir = uFallingStar.zw;
+    float back = -dot(rel, dir);
+    if (back < -2.0 || back > uFallingTail.x) return 0.0;
+    float off = (abs(dir.x) >= abs(dir.y))
+        ? rel.y - floor(rel.x * dir.y / dir.x + 0.5)
+        : rel.x - floor(rel.y * dir.x / dir.y + 0.5);
+    float2 d = abs(rel);
+    if (d.x + d.y < 1.5) return uFallingTail.y * ((d.x + d.y < 0.5) ? 1.0 : 0.72);
+    if (abs(off) > 0.5 || back < 0.0) return 0.0;
+    float left = 1.0 - back / max(uFallingTail.x, 1.0);
+    float level = left * left;
+    return uFallingTail.y * level * step(bayer8(cell) * 0.55, level + 0.10);
+}
+
 half4 main(float2 fragCoord) {
     float2 cell = floor(fragCoord);
     float2 gridSize = max(uResolution, float2(1.0));
     float2 uv = (cell + 0.5) / gridSize;
     float aspect = gridSize.x / max(gridSize.y, 1.0);
 
-    float elevNorm = clamp((uSolarElev + 30.0) / 75.0, 0.0, 1.0);
     float isDay = smoothstep(-6.0, 16.0, uSolarElev);
     float isSunset = (1.0 - smoothstep(10.0, 26.0, abs(uSolarElev - 4.0))) * (1.0 - smoothstep(0.55, 0.85, uCloudCover));
     float stormFactor = clamp(uIsStorm * 0.95 + uPrecip * 0.72 * uCloudCover * (1.0 - uIsSnow), 0.0, 1.0);
 
     // 1. Light source (sun / moon break) position
-    float2 celPos = float2(0.76, 0.185);
-    if (uSolarElev > 0.0 && uIsFog < 0.5 && isSunset < 0.4 && stormFactor < 0.5) {
-        celPos = float2(0.74, 0.19 - 0.05 * elevNorm);
-    } else if (isSunset >= 0.4) {
-        celPos = float2(0.60, 0.32);
-    }
+    float2 celPos = uDisc.xy;
+    float discLight = uDisc.z;
     float2 dCel = (uv - celPos) * float2(aspect, 1.0);
     float distCel = length(dCel);
 
@@ -265,8 +253,15 @@ half4 main(float2 fragCoord) {
         skyLum = mix(0.26, 0.72, pow(clamp(uv.y, 0.0, 1.0), 0.78));
     }
 
+    // Clear night: darkest overhead, and only a tight glow is left around the moon
+    float clear = clamp(uClarity, 0.0, 1.0);
+    skyLum = mix(skyLum, mix(0.02, 0.46, pow(clamp(uv.y * 1.15, 0.0, 1.0), 0.95)), clear);
+
     // Atmospheric forward-scattered glow halo around sun / moon break (softer so moon pops cleanly)
-    float haloGlow = exp(-distCel * distCel * 11.5) * mix(0.46, 0.56, stormFactor);
+    // Tighter around a low sun, which stands beside the header's text
+    float lowSun = uDisc.w * smoothstep(0.24, 0.42, celPos.y);
+    float haloGlow = discLight * exp(-distCel * distCel * mix(mix(11.5, 26.0, clear), 19.0, lowSun))
+        * mix(mix(0.46, 0.56, stormFactor), 0.27, lowSun);
     skyLum += haloGlow * (1.0 - uIsSnow * 0.35);
 
     // 3. Physically inspired volumetric clouds: 2-step light march toward celPos
@@ -293,7 +288,7 @@ half4 main(float2 fragCoord) {
         float hg = (1.0 - 0.4624) / (12.566 * pow(max(1.4624 - 1.36 * cosTheta, 0.08), 1.5));
 
         float directLight = beer * (0.52 + 0.72 * powder) * (0.45 + clamp(hg * 0.95, 0.0, 1.35));
-        float silverLining = exp(-distCel * 3.2) * (1.0 - dens * 0.58) * (0.45 + 0.55 * beer);
+        float silverLining = discLight * exp(-distCel * 3.2) * (1.0 - dens * 0.58) * (0.45 + 0.55 * beer);
         float ambientLight = mix(0.11, 0.36, isDay * (1.0 - stormFactor * 0.68)) * (1.0 - dens * 0.38);
 
         float cloudLum = clamp(ambientLight + directLight * 0.68 + silverLining * 0.48, 0.04, 1.0);
@@ -305,7 +300,7 @@ half4 main(float2 fragCoord) {
     }
 
     // Distant horizon darkening behind bottom dock so cards & buttons pop
-    skyLum *= mix(1.0, 0.64, smoothstep(0.56, 1.0, uv.y));
+    skyLum *= mix(1.0, mix(0.64, 0.92, clear), smoothstep(0.56, 1.0, uv.y));
 
     // Lightning sky-wide luminance flash
     float flashPulse = fract(uTime * 0.32);
@@ -314,15 +309,16 @@ half4 main(float2 fragCoord) {
     skyLum = clamp(skyLum + skyFlash * (0.45 + 0.55 * dens), 0.0, 0.9999);
 
     // 4. Crisp 6-stop curated palette with 8x8 ordered Bayer dithering!
-    float3 col = applyWeatherPalette(skyLum, cell, uPrevMode);
+    float3 col = applyWeatherPalette(skyLum, cell, 0.0);
 
     // 5. Crisp sun, or moon disc with real phase and near-side maria (hidden on heavy overcast storm/snow)
     float showDisc = (1.0 - step(0.62, uCloudCover)) * (1.0 - step(0.12, uPrecip)) * (1.0 - step(0.35, stormFactor)) * (1.0 - step(0.6, uIsSnow));
     if (showDisc > 0.5) {
-        float discMask = smoothstep(0.056, 0.048, distCel);
+        float discMask = discLight * smoothstep(0.056, 0.048, distCel);
         if (discMask > 0.01) {
-            float discLum = isDay > 0.5 ? 0.98 : 0.96;
-            if (isDay < 0.5) {
+            float discLum = 0.98;
+            float lit = 1.0;
+            if (uDisc.w < 0.5) {
                 float2 m = float2(dCel.x, -dCel.y) * 18.6;
                 float mz = sqrt(max(1.0 - dot(m, m), 0.0));
                 // Procellarum, Imbrium, Crisium, Nubium-Humorum + sheared Serenitatis-Tranquillitatis
@@ -333,68 +329,40 @@ half4 main(float2 fragCoord) {
                 float2 st = float2(w.x + 0.75 * w.y - 0.61, w.y - 0.28) * float2(5.0, 2.9);
                 float mare = smoothstep(1.35, 0.65, min(min(min(e.x, e.y), min(e.z, e.w)), dot(st, st)));
                 float ang = uMoonPhase * 6.2831853;
-                float lit = smoothstep(-0.04, 0.22, m.x * sin(ang) - mz * cos(ang));
+                lit = smoothstep(-0.04, 0.22, m.x * sin(ang) - mz * cos(ang));
                 // Unlit side sinks just below the surrounding sky glow; maria stay faintly visible
                 discLum = mix(skyLum * (0.80 - 0.16 * mare), 0.98 - 0.30 * mare, lit);
             }
-            float3 discCol = applyWeatherPalette(discLum, cell, uPrevMode);
+            float3 discCol = applyWeatherPalette(discLum, cell, lit * step(0.001, clear));
             col = mix(col, discCol, discMask * (1.0 - dens * 0.25));
         }
     }
 
-    // 6. Curated pixel-art cross stars (sparse 44-cell tile grid, 3 magnitude tiers, calm slow twinkle)
+    // 6. Stars, behind the clouds, the haze and the glow of the moon
     float starVis = (1.0 - isDay)
         * smoothstep(0.55, 0.08, dens)
-        * smoothstep(0.62, 0.05, uv.y)
-        * smoothstep(0.08, 0.18, distCel);
+        * smoothstep(mix(0.08, 0.10, clear), mix(0.18, 0.20, clear), distCel);
+    float starHigh = smoothstep(mix(0.62, 0.86, clear), mix(0.05, 0.42, clear), uv.y);
     if (starVis > 0.04) {
-        float tileSize = 44.0;
-        float2 sTile = floor(cell / tileSize);
-        float2 sLocal = cell - sTile * tileSize;
-        float hSpawn = hash21(sTile * 1.37 + float2(7.9, 13.3));
-        if (hSpawn < 0.28) {
-            float hx = hash21(sTile * 2.13 + float2(3.1, 19.7));
-            float hy = hash21(sTile * 3.71 + float2(11.3, 5.9));
-            float hMag = hash21(sTile * 5.19 + float2(23.1, 2.7));
-            float hFreq = hash21(sTile * 4.31 + float2(17.1, 8.3));
-            float hTint = hash21(sTile * 6.07 + float2(9.3, 29.1));
-
-            // Keep >= 8 cells inside tile boundary so 4-point cross arms never clip
-            float2 starCenter = floor(float2(8.0) + float2(28.0) * float2(hx, hy));
-            float2 d = abs(sLocal - starCenter);
-
-            float tw = 0.76 + 0.24 * sin(uTime * (0.40 + 0.50 * hFreq) + hSpawn * 62.83);
-            float starAlpha = 0.0;
-
-            if (hMag > 0.72) {
-                // Tier 1: Hero 5x5 pixel-art 4-point sparkle cross (+ subtle 3rd-cell twinkle tip)
-                if (d.x < 0.5 && d.y < 0.5) {
-                    starAlpha = 1.0;
-                } else if ((d.x < 0.5 && d.y < 1.5) || (d.y < 0.5 && d.x < 1.5)) {
-                    starAlpha = 0.76;
-                } else if ((d.x < 0.5 && d.y < 2.5) || (d.y < 0.5 && d.x < 2.5)) {
-                    starAlpha = 0.38 * tw;
-                } else if ((d.x < 0.5 && d.y < 3.5) || (d.y < 0.5 && d.x < 3.5)) {
-                    starAlpha = 0.16 * max(tw - 0.82, 0.0) * 5.5;
-                }
-            } else if (hMag > 0.35) {
-                // Tier 2: Crisp 3x3 pixel '+' cross
-                if (d.x < 0.5 && d.y < 0.5) {
-                    starAlpha = 0.92;
-                } else if ((d.x < 0.5 && d.y < 1.5) || (d.y < 0.5 && d.x < 1.5)) {
-                    starAlpha = 0.54 * tw;
-                }
-            } else {
-                // Tier 3: Distant subtle 1-cell pinpoint
-                if (d.x < 0.5 && d.y < 0.5) {
-                    starAlpha = 0.52 * tw;
-                }
-            }
-
-            if (starAlpha > 0.01) {
-                float3 starCol = mix(float3(0.86, 0.94, 1.0), float3(1.0, 0.96, 0.86), step(0.65, hTint));
-                col = mix(col, starCol, clamp(starAlpha * tw * starVis, 0.0, 0.96));
-            }
+        half4 star = uStars.eval(cell + 0.5);
+        float starAlpha = float(star.r);
+        if (starAlpha > 0.01) {
+            float id = float(star.g);
+            float appears = float(star.b);
+            starAlpha *= (appears < 0.002) ? 1.0 : clamp((clear - appears) * 7.0, 0.0, 1.0);
+            // Calm: only a flare makes a star stand out for a moment
+            float sway = mix(0.24, 0.07, clear);
+            float tw = 1.0 - sway + sway * sin(uTime * (0.40 + 0.50 * fract(id * 31.0)) + id * 62.83);
+            float tint = fract(id * 17.0);
+            float3 starCol = mix(float3(0.86, 0.94, 1.0), float3(1.0, 0.96, 0.86), step(0.65, tint));
+            starCol = mix(starCol, float3(0.72, 0.82, 1.0), step(tint, 0.18));
+            starCol = mix(starCol, float3(1.0, 0.86, 0.72), step(0.93, tint));
+            col = mix(col, starCol, clamp(starAlpha * tw * starVis * starHigh, 0.0, 0.96));
+        }
+        if (uFlareA.z + uFlareB.z + uFallingTail.y > 0.0) {
+            float flare = max(starFlare(cell, uFlareA), starFlare(cell, uFlareB)) * starHigh;
+            float shine = max(flare, fallingStar(cell)) * starVis * clear;
+            if (shine > 0.01) col = mix(col, float3(0.94, 0.97, 1.0), clamp(shine, 0.0, 1.0));
         }
     }
 
@@ -461,6 +429,21 @@ class WeatherSkyShaderHolder {
     val shader = RuntimeShader(WEATHER_SKY_AGSL)
     val brush = ShaderBrush(shader)
     val upscaleShader = RuntimeShader(NEAREST_UPSCALE_AGSL)
+    private val events = NightSkyEvents()
+    private var stars: StarField? = null
+    private var rampOf: WeatherCondition? = null
+    private var rampClarity = 0f
+
+    /** Scattered once per grid size, and uploaded once. */
+    private fun starField(width: Int, height: Int): StarField {
+        stars?.let { if (it.width == width && it.height == height) return it }
+        val field = StarField(width, height)
+        val bitmap = Bitmap.createBitmap(field.map, width, height, Bitmap.Config.ARGB_8888)
+        // A buffer, not a picture: raw values, one per cell
+        shader.setInputBuffer("uStars", BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP))
+        stars = field
+        return field
+    }
 
     fun drawLowRes(
         drawScope: DrawScope,
@@ -468,8 +451,20 @@ class WeatherSkyShaderHolder {
         gridH: Float,
         scene: WeatherSceneState,
         timeSeconds: Float,
-        transitionProgress: Float
+        transitionProgress: Float,
+        isStill: Boolean = false
     ) {
+        val field = starField(gridW.toInt(), gridH.toInt())
+        events.advance(timeSeconds, field, isStill)
+        val (flareA, flareB) = events.flares
+        val fall = events.fallingStar
+        val disc = SkyDisc.of(scene)
+        shader.setFloatUniform("uDisc", disc.x, disc.y, disc.light, if (disc.isSun) 1f else 0f)
+        shader.setFloatUniform("uClarity", nightClarity(scene))
+        shader.setFloatUniform("uFlareA", flareA.x, flareA.y, flareA.light)
+        shader.setFloatUniform("uFlareB", flareB.x, flareB.y, flareB.light)
+        shader.setFloatUniform("uFallingStar", fall.x, fall.y, fall.dirX, fall.dirY)
+        shader.setFloatUniform("uFallingTail", fall.tail, fall.light)
         shader.setFloatUniform("uResolution", gridW, gridH)
         shader.setFloatUniform("uTime", timeSeconds)
         shader.setFloatUniform("uSolarElev", scene.solarElevationDeg)
@@ -482,7 +477,13 @@ class WeatherSkyShaderHolder {
         shader.setFloatUniform("uLightning", scene.lightningFlash)
         shader.setFloatUniform("uMoonPhase", scene.moonPhase)
         shader.setFloatUniform("uTransition", transitionProgress)
-        shader.setFloatUniform("uPrevMode", abs(scene.condition.ordinal.toFloat()))
+        val clarity = nightClarity(scene)
+        if (scene.condition != rampOf || clarity != rampClarity) {
+            rampOf = scene.condition
+            rampClarity = clarity
+            shader.setFloatUniform("uRamp", SkyRamp.of(scene.condition, clarity))
+            shader.setFloatUniform("uPlainRamp", SkyRamp.of(scene.condition, 0f))
+        }
         drawScope.drawRect(brush = brush)
     }
 }
