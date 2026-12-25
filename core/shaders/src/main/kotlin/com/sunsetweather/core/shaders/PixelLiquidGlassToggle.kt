@@ -244,7 +244,7 @@ fun PixelLiquidGlassToggle(
 }
 
 /** Light under the finger, in the track's stepped capsule and on its rim; Bayer-stepped like all glass. */
-private const val TOGGLE_GLOW_AGSL = """
+internal const val TOGGLE_GLOW_AGSL = """
 uniform float2 uSize;
 uniform float uPixelSize;
 uniform float uDensity;

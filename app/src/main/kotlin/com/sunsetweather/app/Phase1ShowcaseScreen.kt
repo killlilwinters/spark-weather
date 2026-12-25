@@ -19,10 +19,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,7 +42,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
@@ -55,6 +51,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -74,16 +71,13 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -128,6 +122,20 @@ import com.sunsetweather.core.model.WindUnit
 import com.sunsetweather.core.model.formatTemp
 import com.sunsetweather.core.shaders.CardPinLine
 import com.sunsetweather.core.shaders.HoistedBackdropHost
+import com.sunsetweather.core.shaders.GlassTouchState
+import com.sunsetweather.core.shaders.PixelLiquidGlassControl
+import com.sunsetweather.core.shaders.PixelLiquidGlassPanel
+import com.sunsetweather.core.shaders.PixelLiquidGlassSlider
+import com.sunsetweather.core.shaders.PixelLiquidGlassSurface
+import com.sunsetweather.core.shaders.RecordedBackdropProvider
+import com.sunsetweather.core.shaders.recordBackdropOnce
+import com.sunsetweather.core.shaders.trackGlassTouch
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.graphics.layer.CompositingStrategy
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import com.sunsetweather.core.shaders.LocalAccessibilityStyle
 import com.sunsetweather.core.shaders.LocalCardPinLine
 import com.sunsetweather.core.shaders.LocalHdrLight
@@ -302,12 +310,19 @@ fun Phase1ShowcaseScreen(
         isCovered = detailCovering || mapCovering || !transitionState.showDetailLayer
     )
 
+    val appLayer = key(hdrLight.layerEpoch) { rememberGraphicsLayer() }
+    // A texture: every piece of glass in the drawer samples it without replaying the app below
+    remember(appLayer) { appLayer.compositingStrategy = CompositingStrategy.Offscreen }
+
     PixelWeatherTheme(typographyMode = prefs.typographyMode, increaseContrast = accessibility.increaseContrast) {
         CompositionLocalProvider(LocalAccessibilityStyle provides accessibility, LocalHdrLight provides hdrLight) {
         Box(modifier = Modifier.fillMaxSize()) {
             WeatherMorphHost(
                 // Not drawn at all behind an open sheet or map, so the sky and rain cost no GPU time
-                modifier = Modifier.visibleWhen { !detailCovering && !mapCovering },
+                modifier = Modifier
+                    .visibleWhen { !detailCovering && !mapCovering }
+                    // Both screens at once, so the drawer's glass stays right while one turns into the other
+                    .then(if (showTuningDrawer) Modifier.recordBackdropOnce(appLayer) else Modifier),
                 transitionState = transitionState,
                 locations = savedLocations,
                 snapshots = snapshotsById,
@@ -383,7 +398,7 @@ fun Phase1ShowcaseScreen(
                     tintAmount = prefs.tintAmount,
                     isDark = true,
                     modifier = Modifier.fillMaxSize(),
-                    isPaused = detailCovering || mapCovering,
+                    isPaused = detailCovering || mapCovering || !transitionState.showDetailLayer,
                     scrollableContent = {
                         // White text over a bright daytime sky needs the sky turned down
                         if (accessibility.increaseContrast) {
@@ -553,44 +568,16 @@ fun Phase1ShowcaseScreen(
                                     alpha = (1f - morphTProvider() * 2.5f).coerceIn(0f, 1f)
                                 }
                         ) {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(7.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
+                            PageIndicator(
+                                savedLocations,
+                                safePage,
+                                Modifier
                                     .padding(bottom = 10.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(
-                                        if (accessibility.reduceTransparency) Color(0xFF0B131C) else Color(0x880B131C)
-                                    )
-                                    .border(0.5.dp, Color(0x38FFFFFF), RoundedCornerShape(10.dp))
-                                    .padding(horizontal = 10.dp, vertical = 4.dp)
                                     .clearAndSetSemantics {
                                         contentDescription =
                                             "City ${safePage + 1} of ${savedLocations.size}, ${activeLocation.name}"
                                     }
-                            ) {
-                                savedLocations.forEachIndexed { idx, loc ->
-                                    val isCurrent = idx == safePage
-                                    val tint = when {
-                                        isCurrent -> Color(0xFFF6FAFF)
-                                        accessibility.increaseContrast -> Color(0xB3DDE7F2)
-                                        else -> Color(0x66DDE7F2)
-                                    }
-                                    if (loc.isCurrentLocation) {
-                                        PixelTinyIcon(
-                                            type = "nav",
-                                            tint = tint,
-                                            modifier = Modifier.size(10.dp)
-                                        )
-                                    } else {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(if (isCurrent) 6.dp else 5.dp)
-                                                .background(tint)
-                                        )
-                                    }
-                                }
-                            }
+                            )
 
                             Box(
                                 modifier = Modifier
@@ -657,9 +644,10 @@ fun Phase1ShowcaseScreen(
                 )
             }
 
-            // Taps pass through the drawer to the cards under it, and it draws above the sheets
-            LaunchedEffect(openDetail) {
-                if (openDetail != null) showTuningDrawer = false
+            // The drawer would draw above whatever opens, and its glass shows only the screens below
+            val isCovered = openDetail != null || showMap || showUnits
+            LaunchedEffect(isCovered) {
+                if (isCovered) showTuningDrawer = false
             }
 
             WeatherDetailHost(
@@ -720,6 +708,7 @@ fun Phase1ShowcaseScreen(
                     .align(Alignment.BottomCenter)
                     .padding(start = 14.dp, end = 14.dp, bottom = navBarPad + 84.dp)
             ) {
+                RecordedBackdropProvider(appLayer, prefs.pixelSizePx, prefs.tintAmount) {
                 ShaderTuningSheet(
                     demoOverride = demoOverride,
                     onSelectLive = {
@@ -753,8 +742,46 @@ fun Phase1ShowcaseScreen(
                     onIncreaseContrast = { scope.launch { prefsRepo.setIncreaseContrast(it) } },
                     onClose = { showTuningDrawer = false }
                 )
+                }
             }
         }
+        }
+    }
+}
+
+/** Glass like the dock below it, but with nothing to press. */
+@Composable
+private fun PageIndicator(locations: List<SavedLocation>, currentPage: Int, modifier: Modifier = Modifier) {
+    val increaseContrast = LocalAccessibilityStyle.current.increaseContrast
+    PixelLiquidGlassSurface(
+        cornerRadius = 10.dp,
+        sampleFullScene = true,
+        maxLumaSdrOverride = 0.46f,
+        foldStrength = 0.45f,
+        dispersion = 0f,
+        specularBoost = 1.0f,
+        blurScale = 0.4f,
+        customTint = Color(0x42151F2A),
+        modifier = modifier
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp)
+        ) {
+            locations.forEachIndexed { index, location ->
+                val isCurrent = index == currentPage
+                val tint = when {
+                    isCurrent -> Color(0xFFF6FAFF)
+                    increaseContrast -> Color(0xB3DDE7F2)
+                    else -> Color(0x80DDE7F2)
+                }
+                if (location.isCurrentLocation) {
+                    PixelTinyIcon(type = "nav", tint = tint, modifier = Modifier.size(10.dp))
+                } else {
+                    Box(modifier = Modifier.size(if (isCurrent) 6.dp else 5.dp).background(tint))
+                }
+            }
         }
     }
 }
@@ -849,6 +876,7 @@ private fun HourlyForecastCard(
                     selectedIndex = selectedTab.ordinal,
                     onSelect = { onSelectTab(ForecastTab.entries[it]) },
                     height = 38.dp,
+                    refractsSky = true,
                     modifier = Modifier.width(132.dp),
                     itemLabel = { ForecastTab.entries[it].title.replace(" · ", " and ") }
                 ) { index, isSelected ->
@@ -1250,13 +1278,15 @@ private fun ShaderTuningSheet(
     // Scrolls when the switches do not fit above the dock
     val maxHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } * 0.74f
 
-    Box(
+    PixelLiquidGlassPanel(
+        cornerRadius = 32.dp,
+        // Its controls light up themselves
+        touchGlow = false,
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(max = maxHeight)
-            .clip(RoundedCornerShape(30.dp))
-            .background(if (accessibility.reduceTransparency || accessibility.increaseContrast) Color(0xFF111A24) else Color(0xEC111A24))
-            .border(1.dp, Color(if (accessibility.increaseContrast) 0xC8FFFFFF else 0x4AFFFFFF), RoundedCornerShape(30.dp))
+            // A touch between the controls must not reach the cards below
+            .pointerInput(Unit) { awaitEachGesture { awaitFirstDown(requireUnconsumed = false).consume() } }
     ) {
         Column(
             modifier = Modifier
@@ -1275,34 +1305,20 @@ private fun ShaderTuningSheet(
                     style = typo.cardHeader,
                     modifier = Modifier.semantics { heading() }
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        text = "REFRESH",
-                        style = typo.cardHeader.copy(color = PixelWeatherPalette.TextSecondary),
-                        modifier = Modifier.clickable(onClick = onRefresh).padding(4.dp)
-                    )
-                    Text(
-                        text = "DONE",
-                        style = typo.cardHeader.copy(color = PixelWeatherPalette.RainBlue),
-                        modifier = Modifier.clickable(onClick = onClose).padding(4.dp)
-                    )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LabChip("Refresh", active = false, onClick = onRefresh)
+                    LabChip("Done", active = true, onClick = onClose)
                 }
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(text = "Sky Mode (Live or Bayer dissolve preview)", style = typo.caption)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    LabChip(
-                        label = "Live",
-                        active = demoOverride == null,
-                        onClick = onSelectLive
-                    )
-                    WeatherCondition.entries.forEach { item ->
+                // Lazy, so that chips scrolled out of sight cost nothing
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                    item(key = "live") {
+                        LabChip(label = "Live", active = demoOverride == null, onClick = onSelectLive)
+                    }
+                    items(WeatherCondition.entries, key = { it.name }) { item ->
                         LabChip(
                             label = item.displayName,
                             active = demoOverride == item,
@@ -1314,33 +1330,12 @@ private fun ShaderTuningSheet(
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(text = "Typography (hero temp stays pixel display)", style = typo.caption)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    TypographyMode.entries.forEach { mode ->
-                        val active = mode == prefs.typographyMode
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(50))
-                                .background(if (active) Color(0xFF4CA8E0) else Color(0x36FFFFFF))
-                                .selectable(selected = active, role = Role.RadioButton) { onSelectTypography(mode) }
-                                .padding(vertical = 8.dp, horizontal = 8.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = mode.label,
-                                style = typo.caption.copy(
-                                    color = Color.White,
-                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Normal
-                                ),
-                                textAlign = TextAlign.Center,
-                                maxLines = 1
-                            )
-                        }
-                    }
-                }
+                LabSwitch(
+                    labels = TypographyMode.entries.map { it.label },
+                    selected = prefs.typographyMode.ordinal,
+                    onSelect = { onSelectTypography(TypographyMode.entries[it]) },
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
 
             Row(
@@ -1348,15 +1343,18 @@ private fun ShaderTuningSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    LabChip("°C", !prefs.useFahrenheit) { onToggleTempUnit(false) }
-                    LabChip("°F", prefs.useFahrenheit) { onToggleTempUnit(true) }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    WindUnit.entries.forEach { unit ->
-                        LabChip(unit.label, prefs.windUnit == unit) { onSelectWindUnit(unit) }
-                    }
-                }
+                LabSwitch(
+                    labels = listOf("°C", "°F"),
+                    selected = if (prefs.useFahrenheit) 1 else 0,
+                    onSelect = { onToggleTempUnit(it == 1) },
+                    modifier = Modifier.width(104.dp)
+                )
+                LabSwitch(
+                    labels = WindUnit.entries.map { it.label },
+                    selected = prefs.windUnit.ordinal,
+                    onSelect = { onSelectWindUnit(WindUnit.entries[it]) },
+                    modifier = Modifier.width(186.dp)
+                )
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1367,12 +1365,10 @@ private fun ShaderTuningSheet(
                     Text(text = "Glass Opacity", style = typo.caption)
                     Text(text = "${(prefs.tintAmount * 100).roundToInt()}", style = typo.caption)
                 }
-                PixelTransparencySlider(
+                PixelLiquidGlassSlider(
                     value = prefs.tintAmount,
                     onValueChange = onTintAmountChange,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(28.dp)
+                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Glass transparency" }
                 )
             }
 
@@ -1382,13 +1378,12 @@ private fun ShaderTuningSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(text = "Pixel Grid Size", style = typo.caption)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(2f, 3f, 4f).forEach { px ->
-                        LabChip("${px.toInt()}px", prefs.pixelSizePx == px) {
-                            onPixelSizeChange(px)
-                        }
-                    }
-                }
+                LabSwitch(
+                    labels = PixelSizes.map { "${it.toInt()}px" },
+                    selected = PixelSizes.indexOf(prefs.pixelSizePx).coerceAtLeast(0),
+                    onSelect = { onPixelSizeChange(PixelSizes[it]) },
+                    modifier = Modifier.width(156.dp)
+                )
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -1410,21 +1405,24 @@ private fun ShaderTuningSheet(
     }
 }
 
+private val PixelSizes = listOf(2f, 3f, 4f)
+
+/** The segmented lens with words in it. */
 @Composable
-private fun LabChip(label: String, active: Boolean, onClick: () -> Unit) {
-    val typo = PixelTheme.typography
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .background(if (active) Color(0xFF4CA8E0) else Color(0x36FFFFFF))
-            .selectable(selected = active, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 6.dp)
-    ) {
+private fun LabSwitch(labels: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+    PixelLiquidGlassSegmentedPill(
+        selectedIndex = selected,
+        onSelect = onSelect,
+        itemCount = labels.size,
+        height = 34.dp,
+        modifier = modifier,
+        itemLabel = { labels[it] }
+    ) { index, isSelected ->
         Text(
-            text = label,
-            style = typo.caption.copy(
-                color = Color.White,
-                fontWeight = if (active) FontWeight.Bold else FontWeight.Normal
+            text = labels[index],
+            style = PixelTheme.typography.caption.copy(
+                color = if (isSelected) Color.White else PixelWeatherPalette.TextMuted,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
             ),
             maxLines = 1
         )
@@ -1432,83 +1430,29 @@ private fun LabChip(label: String, active: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun PixelTransparencySlider(
-    value: Float,
-    onValueChange: (Float) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val density = LocalDensity.current
-    Canvas(
-        modifier = modifier
-            .semantics {
-                contentDescription = "Glass transparency"
-                progressBarRangeInfo = ProgressBarRangeInfo(value, 0f..1f)
-                setProgress { target ->
-                    onValueChange(target.coerceIn(0f, 1f))
-                    true
-                }
-            }
-            .pointerInput(onValueChange) {
-                detectTapGestures { offset ->
-                    val pad = 9.dp.toPx()
-                    val usable = (size.width - pad * 2).coerceAtLeast(1f)
-                    onValueChange(((offset.x - pad) / usable).coerceIn(0f, 1f))
-                }
-            }
-            .pointerInput(onValueChange) {
-                detectHorizontalDragGestures { change, _ ->
-                    change.consume()
-                    val pad = 9.dp.toPx()
-                    val usable = (size.width - pad * 2).coerceAtLeast(1f)
-                    onValueChange(((change.position.x - pad) / usable).coerceIn(0f, 1f))
-                }
-            }
+private fun LabChip(label: String, active: Boolean, onClick: () -> Unit) {
+    val touch = remember { GlassTouchState() }
+    PixelLiquidGlassControl(
+        touch = touch,
+        customTint = if (active) Color(0xD92F86C4) else Color(0x4DB4C8DC),
+        modifier = Modifier
+            .trackGlassTouch(touch)
+            .selectable(
+                selected = active,
+                interactionSource = null,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick
+            )
     ) {
-        val trackHeight = with(density) { 8.dp.toPx() }
-        val thumbSize = with(density) { 18.dp.toPx() }
-        val pad = thumbSize * 0.5f
-        val usable = (size.width - thumbSize).coerceAtLeast(1f)
-        val trackTop = (size.height - trackHeight) * 0.5f
-        val trackRadius = CornerRadius(with(density) { 4.dp.toPx() })
-        val clamped = value.coerceIn(0f, 1f)
-        val thumbCenterX = pad + usable * clamped
-
-        drawRoundRect(
-            color = PixelWeatherPalette.TrackBg,
-            topLeft = Offset(pad * 0.35f, trackTop),
-            size = Size(size.width - pad * 0.7f, trackHeight),
-            cornerRadius = trackRadius
-        )
-        drawRoundRect(
-            brush = Brush.horizontalGradient(
-                colors = listOf(PixelWeatherPalette.TempBarStart, PixelWeatherPalette.RainBlue),
-                startX = pad * 0.35f,
-                endX = thumbCenterX
+        Text(
+            text = label,
+            style = PixelTheme.typography.caption.copy(
+                color = Color.White,
+                fontWeight = if (active) FontWeight.Bold else FontWeight.Normal
             ),
-            topLeft = Offset(pad * 0.35f, trackTop),
-            size = Size((thumbCenterX - pad * 0.35f).coerceAtLeast(trackHeight), trackHeight),
-            cornerRadius = trackRadius
-        )
-        val thumbTop = (size.height - thumbSize) * 0.5f
-        val thumbLeft = thumbCenterX - thumbSize * 0.5f
-        val thumbRadius = CornerRadius(thumbSize * 0.5f)
-        drawRoundRect(
-            color = Color(0x990A121A),
-            topLeft = Offset(thumbLeft - 2f, thumbTop - 2f),
-            size = Size(thumbSize + 4f, thumbSize + 4f),
-            cornerRadius = CornerRadius(thumbSize * 0.5f + 2f)
-        )
-        drawRoundRect(
-            color = Color(0xFFEAF4FF),
-            topLeft = Offset(thumbLeft, thumbTop),
-            size = Size(thumbSize, thumbSize),
-            cornerRadius = thumbRadius
-        )
-        drawRoundRect(
-            color = Color.White,
-            topLeft = Offset(thumbLeft + 3f, thumbTop + 3f),
-            size = Size(thumbSize - 6f, (thumbSize - 6f) * 0.4f),
-            cornerRadius = CornerRadius(with(density) { 3.dp.toPx() })
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp)
         )
     }
 }

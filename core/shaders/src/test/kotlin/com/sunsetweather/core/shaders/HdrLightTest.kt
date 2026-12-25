@@ -131,7 +131,8 @@ class HdrLightTest {
     fun everyColourShaderCanBeWrapped() {
         for (agsl in listOf(
             WEATHER_SKY_AGSL, LIGHT_THROUGH_GLASS_AGSL, FROST_CEILING_AGSL,
-            CARD_GLASS_OVERLAY_AGSL, PIXEL_LIQUID_GLASS_AGSL, PIXEL_SEGMENTED_LENS_AGSL
+            CARD_GLASS_OVERLAY_AGSL, PIXEL_LIQUID_GLASS_AGSL, PIXEL_SEGMENTED_LENS_AGSL,
+            GLASS_MENU_AGSL, GLASS_SWITCH_AGSL, TOGGLE_GLOW_AGSL, PIXEL_MOON_3D_AGSL, WEATHER_MAP_AGSL
         )) {
             val out = colorManagedAgsl(agsl, setOf("uStars"))
             assertEquals(1, Regex("""half4 main\(""").findAll(out).count())

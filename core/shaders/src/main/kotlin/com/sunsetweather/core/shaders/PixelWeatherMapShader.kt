@@ -2,7 +2,6 @@ package com.sunsetweather.core.shaders
 
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
-import android.graphics.RuntimeShader
 import android.graphics.Shader
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ShaderBrush
@@ -15,7 +14,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
  * travels with the map instead of crawling through it. The forecast lattice is regular in Web
  * Mercator, like the map, so reading it is one linear texture fetch per hour.
  */
-private const val WEATHER_MAP_AGSL = """
+internal const val WEATHER_MAP_AGSL = """
 uniform shader uPlate;        // Ground class in red, one texel per cell
 uniform shader uFieldA;       // Hour before: ramp position, snow share, data present
 uniform shader uFieldB;       // Hour after
@@ -114,7 +113,11 @@ class MapPalette(val bitmap: Bitmap) {
 }
 
 class WeatherMapShader {
-    private val shader = hdrAwareShader(WEATHER_MAP_AGSL)
+    private val shader = hdrAwareShader(
+        WEATHER_MAP_AGSL,
+        // Bound as buffers: plain sRGB numbers and data on every kind of display
+        rawInputs = setOf("uPlate", "uFieldA", "uFieldB", "uRamp", "uGround")
+    )
     private val brush = ShaderBrush(shader)
     private val bound = HashMap<String, Bitmap>()
     private val empty = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
