@@ -123,6 +123,8 @@ import com.sparkweather.core.shaders.PixelLiquidGlassPanel
 import com.sparkweather.core.shaders.PixelLiquidGlassSlider
 import com.sparkweather.core.shaders.RecordedBackdropProvider
 import com.sparkweather.core.shaders.recordBackdropOnce
+import com.sparkweather.core.shaders.rememberSceneStretch
+import com.sparkweather.core.shaders.stretchesPages
 import com.sparkweather.core.shaders.trackGlassTouch
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -326,7 +328,13 @@ internal fun Phase1ShowcaseScreen(
     remember(appLayer) { appLayer.compositingStrategy = CompositingStrategy.Offscreen }
 
     PixelWeatherTheme(typographyMode = prefs.typographyMode, increaseContrast = accessibility.increaseContrast) {
-        CompositionLocalProvider(LocalAccessibilityStyle provides accessibility, LocalHdrLight provides hdrLight) {
+        // Android's stretch at the ends of whatever scrolls, sheets and menus included
+        val overscroll = LocalOverscrollFactory.current.takeUnless { accessibility.reduceMotion }
+        CompositionLocalProvider(
+            LocalAccessibilityStyle provides accessibility,
+            LocalHdrLight provides hdrLight,
+            LocalOverscrollFactory provides overscroll
+        ) {
         Box(modifier = Modifier.fillMaxSize()) {
             WeatherMorphHost(
                 // Not drawn at all behind an open map and only above an open sheet, where it stands
@@ -402,6 +410,7 @@ internal fun Phase1ShowcaseScreen(
                 },
                 onOpenLab = { showTuningDrawer = true }
             ) { morphTProvider ->
+                val stretch = rememberSceneStretch()
                 HoistedBackdropHost(
                     scene = scene,
                     pixelSizePx = prefs.pixelSizePx,
@@ -411,59 +420,60 @@ internal fun Phase1ShowcaseScreen(
                     isPaused = detailCovering || mapCovering || !transitionState.showDetailLayer,
                     isMoving = { pagerState.isScrollInProgress },
                     skyAim = pagerSky,
+                    stretch = stretch,
                     scrollableContent = {
                         // White text over a bright daytime sky needs the sky turned down
                         if (accessibility.increaseContrast) {
                             Box(Modifier.fillMaxSize().background(Color(0xA6060B12)))
                         }
-                        CompositionLocalProvider(LocalOverscrollFactory provides null) {
-                            HorizontalPager(
-                                state = pagerState,
-                                // The neighbours stand ready beside the page, see [PageAssemblies]
-                                beyondViewportPageCount = PageAssemblies.READY_BESIDE,
-                                modifier = Modifier.fillMaxSize().onTouch { isBackShown = false }
-                            ) { pageIdx ->
-                                // Reads nothing of the current page: a swipe past the middle must not
-                                // recompose the cards that are moving
-                                val loc = savedLocations.getOrNull(pageIdx) ?: savedLocations.lastOrNull() ?: DefaultLocations.losAngeles
-                                val snap = snapshotsById[loc.id] ?: remember(loc) { repository.clearSky(loc) }
-                                val latest = PageContent(
-                                    location = loc,
-                                    snapshot = snap,
-                                    demoOverride = demoOverride,
-                                    forecastTab = forecastTab,
-                                    note = when {
-                                        demoOverride != null ->
-                                            "Demo Preview · ${demoOverride?.displayName}  ·  Tap Live in Lab"
-                                        !snap.isLive -> statusNotes[loc.id].takeIf { !isRefreshing } ?: "Loading…"
-                                        isRefreshing -> "Updating from Open-Meteo…"
-                                        else -> null
-                                    }
-                                )
-                                val assembly = assemblies.rememberPage(pageIdx, pagerState, latest)
-                                val content = assembly.content(latest)
-                                CityPage(
-                                    assembly = assembly,
-                                    location = content.location,
-                                    locations = savedLocations,
-                                    snapshot = content.snapshot,
-                                    demoOverride = content.demoOverride,
-                                    prefs = prefs,
-                                    forecastTab = content.forecastTab,
-                                    detailStore = detailStore,
-                                    mapMorph = mapMorph,
-                                    statusBar = statusBarPad,
-                                    navigationBar = navBarPad,
-                                    note = content.note,
-                                    onSelectTab = { forecastTab = it },
-                                    onOpenDetail = { openDetail = it },
-                                    onOpenMap = { origin, layer ->
-                                        mapMorph.from(origin)
-                                        mapLayer = layer
-                                        showMap = true
-                                    }
-                                )
-                            }
+                        HorizontalPager(
+                            state = pagerState,
+                            // The neighbours stand ready beside the page, see [PageAssemblies]
+                            beyondViewportPageCount = PageAssemblies.READY_BESIDE,
+                            overscrollEffect = stretch?.ofPager,
+                            modifier = Modifier.fillMaxSize().stretchesPages(stretch).onTouch { isBackShown = false }
+                        ) { pageIdx ->
+                            // Reads nothing of the current page: a swipe past the middle must not
+                            // recompose the cards that are moving
+                            val loc = savedLocations.getOrNull(pageIdx) ?: savedLocations.lastOrNull() ?: DefaultLocations.losAngeles
+                            val snap = snapshotsById[loc.id] ?: remember(loc) { repository.clearSky(loc) }
+                            val latest = PageContent(
+                                location = loc,
+                                snapshot = snap,
+                                demoOverride = demoOverride,
+                                forecastTab = forecastTab,
+                                note = when {
+                                    demoOverride != null ->
+                                        "Demo Preview · ${demoOverride?.displayName}  ·  Tap Live in Lab"
+                                    !snap.isLive -> statusNotes[loc.id].takeIf { !isRefreshing } ?: "Loading…"
+                                    isRefreshing -> "Updating from Open-Meteo…"
+                                    else -> null
+                                }
+                            )
+                            val assembly = assemblies.rememberPage(pageIdx, pagerState, latest)
+                            val content = assembly.content(latest)
+                            CityPage(
+                                assembly = assembly,
+                                location = content.location,
+                                locations = savedLocations,
+                                snapshot = content.snapshot,
+                                demoOverride = content.demoOverride,
+                                prefs = prefs,
+                                forecastTab = content.forecastTab,
+                                detailStore = detailStore,
+                                mapMorph = mapMorph,
+                                statusBar = statusBarPad,
+                                navigationBar = navBarPad,
+                                note = content.note,
+                                overscroll = stretch?.ofPages,
+                                onSelectTab = { forecastTab = it },
+                                onOpenDetail = { openDetail = it },
+                                onOpenMap = { origin, layer ->
+                                    mapMorph.from(origin)
+                                    mapLayer = layer
+                                    showMap = true
+                                }
+                            )
                         }
                     },
                     overlayChrome = {

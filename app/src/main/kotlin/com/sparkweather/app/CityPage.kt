@@ -1,5 +1,6 @@
 package com.sparkweather.app
 
+import androidx.compose.foundation.OverscrollEffect
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -60,6 +61,8 @@ internal fun CityPage(
     statusBar: Dp,
     navigationBar: Dp,
     note: String?,
+    /** Null where nothing stretches. Drawn around the whole pager, not here. */
+    overscroll: OverscrollEffect?,
     onSelectTab: (ForecastTab) -> Unit,
     onOpenDetail: (DetailRequest) -> Unit,
     onOpenMap: (MapOrigin, WeatherMapLayer) -> Unit
@@ -87,7 +90,7 @@ internal fun CityPage(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(state = scroll, overscrollEffect = null)
+                .verticalScroll(state = scroll, overscrollEffect = overscroll)
                 .then(room)
                 .onPlaced { pinLine.content = it }
                 .padding(top = statusBar + 18.dp, bottom = Dock.cover(navigationBar), start = CardSide, end = CardSide),

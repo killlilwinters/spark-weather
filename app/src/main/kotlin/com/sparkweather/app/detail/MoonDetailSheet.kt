@@ -126,7 +126,7 @@ internal fun MoonDetailSheet(snapshot: WeatherSnapshot, onDismiss: () -> Unit) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(scroll, overscrollEffect = null)
+                .verticalScroll(scroll)
         ) {
             Column(modifier = Modifier.onSizeChanged { collapse.contentHeightPx = it.height }) {
                 Spacer(modifier = Modifier.height(HeaderHeight))
