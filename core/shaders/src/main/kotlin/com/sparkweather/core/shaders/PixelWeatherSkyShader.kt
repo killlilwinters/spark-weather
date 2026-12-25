@@ -627,7 +627,12 @@ class WeatherSkyShaderHolder(
 
     /** Draws the sky as last [prepare]d, or only a part of it. */
     fun drawPrepared(drawScope: DrawScope, topLeft: Offset = Offset.Zero, size: Size = drawScope.size) {
-        prepared?.let { drawScope.drawRect(brush = it.brush, topLeft = topLeft, size = size) }
+        val sky = prepared ?: return
+        toWarm?.let {
+            toWarm = null
+            drawScope.drawRect(brush = it.brush, topLeft = topLeft, size = size)
+        }
+        drawScope.drawRect(brush = sky.brush, topLeft = topLeft, size = size)
     }
 
     /** Lets the glass know of the lights in the sky as last [prepare]d. Call it as that sky is shown. */
@@ -638,16 +643,17 @@ class WeatherSkyShaderHolder(
 
     /**
      * The sky to draw: the one with lightning only while something is lit, since the GPU pays for
-     * its length even where it has nothing to do. Each of those is also drawn once at the very
-     * start, with no light in it, where it shows exactly the plain sky: it is then compiled
-     * under the splash screen and not in the frame a bolt strikes in.
+     * its length even where it has nothing to do.
      */
-    private fun skyFor(isHdr: Boolean): SkyProgram {
-        val i = if (isHdr) 1 else 0
-        val withStrikes = lightning != null && (lightning.isLit || !areStrikesWarm[i])
-        if (withStrikes) areStrikesWarm[i] = true
-        return if (isHdr) { if (withStrikes) hdrStrikes else hdrSky } else { if (withStrikes) sdrStrikes else sdrSky }
-    }
+    private fun skyFor(isHdr: Boolean, withStrikes: Boolean): SkyProgram =
+        if (isHdr) { if (withStrikes) hdrStrikes else hdrSky } else { if (withStrikes) sdrStrikes else sdrSky }
+
+    /**
+     * The sky with lightning, once: drawn right behind the very first sky, with no light in it. Both
+     * are then compiled under the splash screen, this one not in the frame a bolt strikes in, and the
+     * plain one not in the second frame, which stood still for as long as that took.
+     */
+    private var toWarm: SkyProgram? = null
 
     /** Sets everything for the sky [frame] at [timeSeconds], and draws nothing yet. */
     internal fun prepare(
@@ -665,19 +671,14 @@ class WeatherSkyShaderHolder(
     ) {
         val field = starField(gridW.toInt(), gridH.toInt())
         events.advance(timeSeconds, field, isStill)
-        val rainX = lean?.rainX ?: 0f
-        val rainY = lean?.rainY ?: 1f
-        val snowX = lean?.snowX ?: 0f
-        val snowY = lean?.snowY ?: 1f
-        flow.advance(timeSeconds, frame.wind, frame.precip, rainX, rainY, snowX, snowY, towards)
-        val (flareA, flareB) = events.flares
-        val fall = events.fallingStar
+        flow.advance(
+            timeSeconds, frame.wind, frame.precip,
+            lean?.rainX ?: 0f, lean?.rainY ?: 1f, lean?.snowX ?: 0f, lean?.snowY ?: 1f, towards
+        )
 
         lightning?.advance(timeSeconds, frame, gridW.toInt(), gridH.toInt(), flow.clouds, isStill)
-        val sky = skyFor(headroom > 1f)
-        val shader = sky.shader
-        sky.setStars(field)
-
+        val isHdr = headroom > 1f
+        val sky = skyFor(isHdr, withStrikes = lightning?.isLit == true)
         preparedFrame.copyFrom(frame)
         preparedW = gridW
         preparedH = gridH
@@ -686,6 +687,34 @@ class WeatherSkyShaderHolder(
         // A storm has more room than other weather, and it is lightning's alone
         val calm = if (!frame.hasLightning) headroom
             else minOf(headroom, if (frame.discIsSun) LightLevel.BRIGHT_HEADROOM else LightLevel.NIGHT_HEADROOM)
+        fill(sky, field, gridW, gridH, timeSeconds, calm, headroom, pixelSizePx, lean, towards)
+        val i = if (isHdr) 1 else 0
+        if (lightning != null && !areStrikesWarm[i]) {
+            areStrikesWarm[i] = true
+            toWarm = skyFor(isHdr, withStrikes = true).takeIf { it !== sky }
+                ?.also { fill(it, field, gridW, gridH, timeSeconds, calm, headroom, pixelSizePx, lean, towards) }
+        }
+        prepared = sky
+    }
+
+    /** Hands [sky] everything there is to know of [preparedFrame]. */
+    private fun fill(
+        sky: SkyProgram,
+        field: StarField,
+        gridW: Float,
+        gridH: Float,
+        timeSeconds: Float,
+        calm: Float,
+        headroom: Float,
+        pixelSizePx: Float,
+        lean: FallLean?,
+        towards: Float
+    ) {
+        val frame = preparedFrame
+        val (flareA, flareB) = events.flares
+        val fall = events.fallingStar
+        val shader = sky.shader
+        sky.setStars(field)
         shader.setFloatUniform(
             "uEmission",
             LightLevel.shown(if (frame.discIsSun) LightLevel.SUN else LightLevel.MOON, calm),
@@ -706,8 +735,8 @@ class WeatherSkyShaderHolder(
         shader.setFloatUniform("uCloudFlow", flow.clouds)
         shader.setFloatUniform("uRainFlow", flow.rainDown, flow.rainTogether, flow.rainAcross)
         shader.setFloatUniform("uSnowFlow", flow.snowDown, flow.snowAcross, flow.snowWind)
-        shader.setFloatUniform("uRainLean", rainX, rainY)
-        shader.setFloatUniform("uSnowLean", snowX, snowY)
+        shader.setFloatUniform("uRainLean", lean?.rainX ?: 0f, lean?.rainY ?: 1f)
+        shader.setFloatUniform("uSnowLean", lean?.snowX ?: 0f, lean?.snowY ?: 1f)
         shader.setFloatUniform("uRainTowards", towards, flow.rainNearer)
         shader.setFloatUniform("uSolarElev", frame.solarElevationDeg)
         shader.setFloatUniform("uCloudCover", frame.cloudCover)
@@ -721,6 +750,5 @@ class WeatherSkyShaderHolder(
         shader.setFloatUniform("uSkyGlow", frame.glowTop, frame.glowBottom, frame.glowCurve)
         shader.setFloatUniform("uRamp", frame.ramp)
         shader.setFloatUniform("uPlainRamp", frame.plainRamp)
-        prepared = sky
     }
 }
