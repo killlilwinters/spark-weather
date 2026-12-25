@@ -20,7 +20,7 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.pixelweather.app.detail.MISSING
+import com.pixelweather.app.detail.NO_VALUE
 import com.pixelweather.app.detail.UnitFormat
 import com.pixelweather.core.designsystem.PixelTheme
 import com.pixelweather.core.designsystem.PixelWeatherPalette
@@ -63,7 +63,7 @@ internal fun AveragesBentoCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = when {
-                            delta == null -> MISSING
+                            delta == null -> NO_VALUE
                             delta > 0 -> "+$delta°"
                             delta < 0 -> "−${abs(delta)}°"
                             else -> "0°"

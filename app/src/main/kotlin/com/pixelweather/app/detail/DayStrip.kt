@@ -88,7 +88,7 @@ private fun DayCell(day: DetailDay, selected: Boolean, modifier: Modifier, onCli
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = date?.dayOfMonth?.toString() ?: MISSING,
+                text = date?.dayOfMonth?.toString() ?: NO_VALUE,
                 style = PixelTheme.typography.metricValue.copy(
                     color = when {
                         selected -> Color(0xFF12161C)

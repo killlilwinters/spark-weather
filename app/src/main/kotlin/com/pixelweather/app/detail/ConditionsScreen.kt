@@ -34,7 +34,7 @@ internal fun SheetContext.conditionsPage(day: DetailDay, feelsLike: Boolean): Ho
         indexOfMax(shown, count)?.let { ChartMarker(it.toFloat(), shown[it], "H") }
     )
 
-    fun temp(value: Float?) = value?.let { "${it.roundToInt()}°" } ?: MISSING
+    fun temp(value: Float?) = value?.let { "${it.roundToInt()}°" } ?: NO_VALUE
     val high = indexOfMax(shown, count)?.let { shown[it] }
     val low = indexOfMin(shown, count)?.let { shown[it] }
     val current = current(day)

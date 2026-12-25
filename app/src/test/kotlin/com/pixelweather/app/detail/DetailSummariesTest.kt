@@ -197,7 +197,7 @@ class DetailSummariesTest {
         listOf(
             units.temp(null), units.speed(null), units.precipAmount(null), units.snowDepth(null),
             units.pressureText(null), units.distanceText(null)
-        ).forEach { assertEquals(MISSING, it) }
+        ).forEach { assertEquals(NO_VALUE, it) }
         assertEquals("0 mm", units.precipAmount(0f))
         assertEquals("<1 mm", units.precipAmount(0.3f))
         assertEquals("0.04 in", UnitFormat(precip = PrecipUnit.INCH).precipAmount(1f))

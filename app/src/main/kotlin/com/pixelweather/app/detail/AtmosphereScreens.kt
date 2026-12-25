@@ -23,7 +23,7 @@ internal fun SheetContext.uvPage(day: DetailDay): HourlyPage {
     val peak = indexOfMax(values, day.hours.size)
 
     fun headline(value: Float?, caption: String) = Headline(
-        value = value?.roundToInt()?.toString() ?: MISSING,
+        value = value?.roundToInt()?.toString() ?: NO_VALUE,
         secondary = value?.let { uvCategory(it.roundToInt()) },
         caption = caption
     )
@@ -70,7 +70,7 @@ internal fun UvSections(ctx: SheetContext, day: DetailDay) {
             sentence = ctx.summaries.comparison("The peak UV index", today, yesterday, 1f),
             today = today,
             yesterday = yesterday,
-            format = { it?.roundToInt()?.toString() ?: MISSING }
+            format = { it?.roundToInt()?.toString() ?: NO_VALUE }
         )
     }
     TextSection(
@@ -91,7 +91,7 @@ internal fun SheetContext.humidityPage(day: DetailDay): HourlyPage {
         Headline(value = "${current.humidityPct}%", caption = "Dew point: ${units.temp(current.dewPointC)}")
     } else {
         Headline(
-            value = mean?.let { "${it.roundToInt()}%" } ?: MISSING,
+            value = mean?.let { "${it.roundToInt()}%" } ?: NO_VALUE,
             secondary = "average",
             caption = "Dew point: ${units.temp(dew?.min?.value)} to ${units.temp(dew?.max?.value)}"
         )
@@ -111,7 +111,7 @@ internal fun SheetContext.humidityPage(day: DetailDay): HourlyPage {
         scrubbed = { i ->
             val hour = day.hours.getOrNull(i)
             Headline(
-                value = hour?.humidityPct?.let { "$it%" } ?: MISSING,
+                value = hour?.humidityPct?.let { "$it%" } ?: NO_VALUE,
                 caption = "${timeAt(day, i)} · Dew point ${units.temp(hour?.dewPointC)}"
             )
         },
@@ -146,7 +146,7 @@ internal fun HumiditySections(ctx: SheetContext, day: DetailDay) {
             sentence = ctx.summaries.comparison("Average humidity", today, yesterday, 3f),
             today = today,
             yesterday = yesterday,
-            format = { value -> value?.let { "${it.roundToInt()}%" } ?: MISSING }
+            format = { value -> value?.let { "${it.roundToInt()}%" } ?: NO_VALUE }
         )
     }
     TextSection(
@@ -184,7 +184,7 @@ internal fun SheetContext.visibilityPage(day: DetailDay): HourlyPage {
                 "${visibilityWord(span.min.value).capitalised()} to ${visibilityWord(span.max.value)}"
             }
         )
-        else -> Headline(value = MISSING, caption = "")
+        else -> Headline(value = NO_VALUE, caption = "")
     }
 
     return HourlyPage(

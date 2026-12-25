@@ -35,7 +35,7 @@ internal fun SheetContext.airQualityPage(day: DetailDay): HourlyPage {
     val shown = current?.europeanAqi?.toFloat() ?: peak
 
     fun headline(value: Float?, caption: String) = Headline(
-        value = value?.roundToInt()?.toString() ?: MISSING,
+        value = value?.roundToInt()?.toString() ?: NO_VALUE,
         secondary = value?.let { aqiCategory(it.roundToInt()) },
         caption = caption
     )
@@ -98,7 +98,7 @@ internal fun AirQualitySections(ctx: SheetContext, day: DetailDay) {
             sentence = ctx.summaries.comparison("The peak air quality index", peak, yesterday, 5f),
             today = peak,
             yesterday = yesterday,
-            format = { it?.roundToInt()?.toString() ?: MISSING }
+            format = { it?.roundToInt()?.toString() ?: NO_VALUE }
         )
     }
     TextSection(

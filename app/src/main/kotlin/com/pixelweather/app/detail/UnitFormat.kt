@@ -9,7 +9,7 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 /** Shown wherever the source has no value. */
-internal const val MISSING = "--"
+internal const val NO_VALUE = "--"
 
 /**
  * Every measurement on screen goes through here. Inputs are in the data contract's units
@@ -24,7 +24,7 @@ internal data class UnitFormat(
 ) {
     fun tempValue(celsius: Float): Float = if (useFahrenheit) celsius * 9f / 5f + 32f else celsius
 
-    fun temp(celsius: Float?): String = celsius?.let { "${tempValue(it).roundToInt()}°" } ?: MISSING
+    fun temp(celsius: Float?): String = celsius?.let { "${tempValue(it).roundToInt()}°" } ?: NO_VALUE
 
     /** A difference between two temperatures, which has no 32° offset. */
     fun tempDelta(celsius: Float): Int = (if (useFahrenheit) celsius * 9f / 5f else celsius).roundToInt()
@@ -37,15 +37,15 @@ internal data class UnitFormat(
         WindUnit.MPH -> ms * 2.23694f
     }
 
-    fun speedNumber(ms: Float?): String = ms?.let { speedValue(it).roundToInt().toString() } ?: MISSING
+    fun speedNumber(ms: Float?): String = ms?.let { speedValue(it).roundToInt().toString() } ?: NO_VALUE
 
-    fun speed(ms: Float?): String = ms?.let { "${speedNumber(it)} ${wind.label}" } ?: MISSING
+    fun speed(ms: Float?): String = ms?.let { "${speedNumber(it)} ${wind.label}" } ?: NO_VALUE
 
     fun precipValue(mm: Float): Float = if (precip == PrecipUnit.INCH) mm / MM_PER_INCH else mm
 
     /** Trace amounts read "<1 mm" rather than rounding down to a dry "0 mm". */
     fun precipAmount(mm: Float?): String {
-        if (mm == null) return MISSING
+        if (mm == null) return NO_VALUE
         if (precip == PrecipUnit.INCH) {
             val inches = mm / MM_PER_INCH
             return when {
@@ -63,7 +63,7 @@ internal data class UnitFormat(
 
     /** Snow depth, which follows the precipitation unit: cm beside mm, inches beside inches. */
     fun snowDepth(cm: Float?): String {
-        if (cm == null) return MISSING
+        if (cm == null) return NO_VALUE
         val inches = precip == PrecipUnit.INCH
         val value = if (inches) cm / CM_PER_INCH else cm
         val unit = if (inches) "in" else "cm"
@@ -82,22 +82,22 @@ internal data class UnitFormat(
     }
 
     fun pressureNumber(hpa: Float?): String = when {
-        hpa == null -> MISSING
+        hpa == null -> NO_VALUE
         pressure == PressureUnit.INHG -> decimals(pressureValue(hpa), 2)
         else -> pressureValue(hpa).roundToInt().toString()
     }
 
-    fun pressureText(hpa: Float?): String = hpa?.let { "${pressureNumber(it)} ${pressure.label}" } ?: MISSING
+    fun pressureText(hpa: Float?): String = hpa?.let { "${pressureNumber(it)} ${pressure.label}" } ?: NO_VALUE
 
     fun distanceValue(km: Float): Float = if (distance == DistanceUnit.MI) km * 0.621371f else km
 
     fun distanceNumber(km: Float?): String {
-        if (km == null) return MISSING
+        if (km == null) return NO_VALUE
         val value = distanceValue(km)
         return if (value < 10f) decimals(value, 1).removeSuffix(".0") else value.roundToInt().toString()
     }
 
-    fun distanceText(km: Float?): String = km?.let { "${distanceNumber(it)} ${distance.label}" } ?: MISSING
+    fun distanceText(km: Float?): String = km?.let { "${distanceNumber(it)} ${distance.label}" } ?: NO_VALUE
 
     companion object {
         private const val MM_PER_INCH = 25.4f

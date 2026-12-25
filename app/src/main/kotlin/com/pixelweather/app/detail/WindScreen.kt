@@ -36,7 +36,7 @@ internal fun SheetContext.windPage(day: DetailDay): HourlyPage {
     } else {
         Headline(
             value = if (speeds == null) {
-                MISSING
+                NO_VALUE
             } else {
                 "${units.speedNumber(speeds.min.value)}–${units.speed(speeds.max.value)}"
             },

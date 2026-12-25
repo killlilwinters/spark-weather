@@ -77,6 +77,7 @@ import com.pixelweather.app.detail.WeatherDetailHost
 import com.pixelweather.app.detail.unitFormat
 import com.pixelweather.app.detail.visibleWhen
 import com.pixelweather.app.map.WeatherMapHost
+import com.pixelweather.app.widget.WidgetSync
 import com.pixelweather.core.data.PreferencesRepository
 import com.pixelweather.core.data.WeatherRepository
 import com.pixelweather.core.designsystem.PixelTheme
@@ -111,7 +112,10 @@ import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
 
 @Composable
-fun Phase1ShowcaseScreen() {
+fun Phase1ShowcaseScreen(
+    launchCityId: String? = null,
+    onLaunchCityShown: () -> Unit = {}
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val repository = remember(context) { WeatherRepository(context.applicationContext) }
@@ -134,6 +138,7 @@ fun Phase1ShowcaseScreen() {
     var detailCovering by remember { mutableStateOf(false) }
     val detailStore = remember(context) { DetailStore.get(context) }
     var isRefreshing by remember { mutableStateOf(false) }
+    var locationsLoaded by remember { mutableStateOf(false) }
     val statusNotes = remember { mutableStateMapOf<String, String>() }
 
     val transitionState = rememberWeatherTransitionState(DefaultLocations.MY_LOCATION_ID)
@@ -191,6 +196,7 @@ fun Phase1ShowcaseScreen() {
     LaunchedEffect(Unit) {
         val loaded = repository.getSavedLocations()
         savedLocations = loaded
+        locationsLoaded = true
         loaded.forEach { loc ->
             val cached = repository.loadCachedOrFallback(loc)
             snapshotsById[loc.id] = cached
@@ -200,6 +206,22 @@ fun Phase1ShowcaseScreen() {
         }
         refreshAllLocations(checkGps = true)
     }
+
+    LaunchedEffect(launchCityId, locationsLoaded) {
+        val id = launchCityId ?: return@LaunchedEffect
+        if (!locationsLoaded) return@LaunchedEffect
+        val index = savedLocations.indexOfFirst { it.id == id }
+        if (index >= 0) {
+            openDetail = null
+            showMap = false
+            showTuningDrawer = false
+            pagerState.scrollToPage(index)
+            if (transitionState.isShowingLocations) transitionState.openFromCard(id)
+        }
+        onLaunchCityShown()
+    }
+
+    WidgetSync(prefs = prefs, locations = savedLocations, snapshots = snapshotsById)
 
     val safePage = pagerState.currentPage.coerceIn(0, savedLocations.lastIndex.coerceAtLeast(0))
     val activeLocation = savedLocations.getOrNull(safePage) ?: DefaultLocations.losAngeles

@@ -33,7 +33,7 @@ import kotlin.math.roundToInt
 /** The sun's path today, the light times and how sunrise and sunset move over the year. */
 @Composable
 internal fun SunScreen(sun: SunDetails, summaries: DetailSummaries, is24Hour: Boolean, nowSec: Long) {
-    fun time(epoch: Long?) = epoch?.let(summaries::time) ?: MISSING
+    fun time(epoch: Long?) = epoch?.let(summaries::time) ?: NO_VALUE
 
     // The curve runs from local midnight to the next, in equal steps
     val dayStart = sun.curve.first().epochSec
@@ -148,7 +148,7 @@ private fun MonthRow(month: MonthSunTimes, is24Hour: Boolean) {
     val cell = LocalPixelCell.current
     val style = PixelTheme.typography.metricValue
     fun clock(minute: Int?): String {
-        if (minute == null) return MISSING
+        if (minute == null) return NO_VALUE
         val hour = minute / 60
         val rest = minute % 60
         if (is24Hour) return String.format(Locale.US, "%02d:%02d", hour, rest)

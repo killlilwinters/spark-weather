@@ -66,7 +66,7 @@ private fun TemperatureAverages(
     val delta = todayHighC?.let { units.tempDelta(it - normals.avgHighC) }
     BigFigure(
         value = when {
-            delta == null -> MISSING
+            delta == null -> NO_VALUE
             delta == 0 -> "Right on average"
             else -> "${if (delta > 0) "+" else "−"}${abs(delta)}° ${if (delta > 0) "above" else "below"} average"
         },
@@ -175,7 +175,7 @@ private fun PrecipitationAverages(normals: ClimateNormals, units: UnitFormat, su
     val average = normals.average30DaysMm.lastOrNull()
     BigFigure(
         value = if (actual == null || average == null) {
-            MISSING
+            NO_VALUE
         } else {
             val diff = actual - average
             val amount = units.precipAmount(abs(diff))

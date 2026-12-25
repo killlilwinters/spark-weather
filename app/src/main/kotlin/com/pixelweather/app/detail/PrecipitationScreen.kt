@@ -95,9 +95,9 @@ internal fun ChanceOfPrecipitationSection(ctx: SheetContext, day: DetailDay) {
     SectionTitle("Chance of Precipitation")
     Text(
         text = if (index >= 0) {
-            "${ctx.timeAt(day, index)}: ${day.hours.getOrNull(index)?.precipChancePct?.let { "$it%" } ?: MISSING}"
+            "${ctx.timeAt(day, index)}: ${day.hours.getOrNull(index)?.precipChancePct?.let { "$it%" } ?: NO_VALUE}"
         } else {
-            "$name's chance: ${chance?.let { "$it%" } ?: MISSING}"
+            "$name's chance: ${chance?.let { "$it%" } ?: NO_VALUE}"
         },
         style = PixelTheme.typography.caption.copy(color = DetailColors.Muted),
         modifier = Modifier.padding(horizontal = 16.dp)
