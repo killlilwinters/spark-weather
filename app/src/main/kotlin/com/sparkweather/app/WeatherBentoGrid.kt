@@ -1,15 +1,11 @@
 package com.sparkweather.app
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -19,8 +15,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -39,14 +33,9 @@ import com.sparkweather.core.model.DailyForecastItem
 import com.sparkweather.core.model.DetailMetric
 import com.sparkweather.core.model.SunEvent
 import com.sparkweather.core.model.WindUnit
-import com.sparkweather.core.shaders.LocalGlassBackdrop
 import com.sparkweather.core.shaders.PinnedCardColumn
 import com.sparkweather.core.shaders.PixelLiquidGlassCard
 import java.util.Locale
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.floor
-import kotlin.math.sin
 
 @Composable
 internal fun WeatherBentoGrid(
@@ -83,7 +72,7 @@ internal fun WeatherBentoGrid(
                 units = units,
                 modifier = Modifier.weight(1f).opens(DetailMetric.CONDITIONS)
             )
-            WindCompassBentoCard(
+            WindBentoCard(
                 metrics = metrics,
                 windUnit = windUnit,
                 modifier = Modifier.weight(1f).opens(DetailMetric.WIND)
@@ -210,94 +199,6 @@ private fun AirQualityBentoCard(aqi: AirQualityInfo, modifier: Modifier = Modifi
                     style = typo.caption.copy(color = PixelWeatherPalette.TextMuted)
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun WindCompassBentoCard(
-    metrics: CurrentWeatherMetrics,
-    windUnit: WindUnit,
-    modifier: Modifier = Modifier
-) {
-    val typo = PixelTheme.typography
-    val px = LocalGlassBackdrop.current?.pixelSizePx ?: 2f
-
-    PixelLiquidGlassCard(
-        cornerRadius = 28.dp,
-        modifier = modifier.aspectRatio(1f)
-    ) {
-        PinnedCardColumn(
-            header = { BentoHeader(iconType = "wind", title = "WIND") },
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            fillBody = true
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                contentAlignment = Alignment.Center
-            ) {
-                Canvas(modifier = Modifier.fillMaxSize().padding(4.dp)) {
-                    val cell = px.coerceAtLeast(2f)
-                    val cx = size.width * 0.5f
-                    val cy = size.height * 0.5f
-                    val radius = minOf(size.width, size.height) * 0.44f
-                    val stepCount = 36
-                    for (i in 0 until stepCount) {
-                        val a = i * (2.0 * PI / stepCount)
-                        val isCardinal = i % 9 == 0
-                        val rx = floor((cx + cos(a).toFloat() * radius) / cell) * cell
-                        val ry = floor((cy + sin(a).toFloat() * radius) / cell) * cell
-                        val sz = if (isCardinal) cell * 2f else cell
-                        drawRect(
-                            color = if (isCardinal) Color(0xCCFFFFFF) else Color(0x4DFFFFFF),
-                            topLeft = Offset(rx - sz * 0.5f, ry - sz * 0.5f),
-                            size = Size(sz, sz)
-                        )
-                    }
-
-                    // Pixelated wind direction pointer (pointing FROM windDirDeg toward center/outward)
-                    val rad = (metrics.windDirDeg - 90f) * (PI / 180.0)
-                    val tipX = cx + cos(rad).toFloat() * (radius * 0.88f)
-                    val tipY = cy + sin(rad).toFloat() * (radius * 0.88f)
-                    val tailX = cx - cos(rad).toFloat() * (radius * 0.84f)
-                    val tailY = cy - sin(rad).toFloat() * (radius * 0.84f)
-                    val segs = 12
-                    for (s in 0..segs) {
-                        val f = s.toFloat() / segs.toFloat()
-                        if (f in 0.30f..0.70f) continue // leave clean room for speed label
-                        val pxX = floor((tailX + (tipX - tailX) * f) / cell) * cell
-                        val pxY = floor((tailY + (tipY - tailY) * f) / cell) * cell
-                        val isTip = s >= segs - 1
-                        val sz = if (isTip) cell * 2.5f else cell * 1.25f
-                        drawRect(
-                            color = if (isTip) Color(0xFF7CD4FF) else Color(0xCCEAF4FF),
-                            topLeft = Offset(pxX - sz * 0.5f, pxY - sz * 0.5f),
-                            size = Size(sz, sz)
-                        )
-                    }
-                }
-
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = windUnit.formatSpeedValue(metrics.windSpeedMs),
-                        style = typo.metricValueLarge.copy(fontSize = 22.sp)
-                    )
-                    Text(
-                        text = windUnit.label,
-                        style = typo.caption.copy(fontSize = 10.sp)
-                    )
-                }
-            }
-            Text(
-                text = "Gusts ${windUnit.formatSpeed(metrics.windGustMs)} · ${metrics.windCardinal}",
-                style = typo.caption,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
         }
     }
 }

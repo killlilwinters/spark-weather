@@ -147,7 +147,7 @@ private val CardPadding = 16.dp
 private const val NEEDLE_CLEARANCE_DEG = 4f
 
 /** Places the middle of the content at [x], [y] of the parent. */
-private fun Modifier.centredAt(x: Dp, y: Dp): Modifier = offset(x, y).layout { measurable, constraints ->
+internal fun Modifier.centredAt(x: Dp, y: Dp): Modifier = offset(x, y).layout { measurable, constraints ->
     val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
     layout(0, 0) { placeable.place(-placeable.width / 2, -placeable.height / 2) }
 }

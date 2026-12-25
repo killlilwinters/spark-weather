@@ -256,7 +256,7 @@ private fun HourlyHeader(
             itemLabel = { ForecastTab.entries[it].title.replace(" · ", " and ") }
         ) { index, isSelected ->
             val type = when (index) {
-                0 -> "cloud"
+                0 -> if (isSelected) "cloud_sun" else "cloud"
                 1 -> if (isSelected) "drop_blue" else "drop"
                 else -> "wind"
             }

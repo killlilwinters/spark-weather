@@ -374,23 +374,24 @@ fun PixelTinyIcon(
             "....................",
             "...................."
         )
-        "cloud" -> listOf(
+        // The sun stands clear of the cloud, so the pair still reads in one colour
+        "cloud", "cloud_sun" -> listOf(
             "....................",
             "....................",
             "....................",
             "....................",
-            ".......WWWWWW.......",
-            ".....WWWWWWWWWW.....",
-            "....WWWWWWWWWWWW....",
-            "...WWWWWWWWWWWWWW...",
-            "..WWWWWWWWWWWWWWWW..",
-            ".WWWWWWWWWWWWWWWWWW.",
-            ".WWWWWWWWWWWWWWWWWW.",
-            "WWWWWWWWWWWWWWWWWWWW",
-            "WWWWWWWWWWWWWWWWWWWW",
-            ".WWWWWWWWWWWWWWWWWW.",
-            "..WWWWWWWWWWWWWWWW..",
-            "....................",
+            ".............YYYY...",
+            "............YYYYYY..",
+            "...........YYYYYYYY.",
+            ".....WWWWW..YYYYYYY.",
+            "....WWWWWWW..YYYYYY.",
+            "...WWWWWWWWW.YYYYYY.",
+            "..WWWWWWWWWW...YYY..",
+            ".WWWWWWWWWWWWW..Y...",
+            "WWWWWWWWWWWWWWW.....",
+            "WWWWWWWWWWWWWWWW....",
+            "WWWWWWWWWWWWWWWW....",
+            ".WWWWWWWWWWWWWW.....",
             "....................",
             "....................",
             "....................",
@@ -1250,6 +1251,7 @@ fun PixelTinyIcon(
     } else {
         mapOf(
             'W' to tint,
+            'Y' to if (type == "cloud_sun") Color(0xFFFFCC2E) else tint,
             'C' to tint.copy(alpha = 0.72f)
         )
     }
