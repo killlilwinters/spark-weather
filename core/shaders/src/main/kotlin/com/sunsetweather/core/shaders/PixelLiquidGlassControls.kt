@@ -327,6 +327,9 @@ object GlassControlStyle {
 /**
  * A slider whose thumb is a solid bead at rest. Touched, it lifts into a clear lens like the
  * segmented pill's: the bar keeps its size in the middle and flares out to a rainbow at the caps.
+ *
+ * It may lie in scrolling content: until the finger has moved sideways or lifted nothing is reported,
+ * and if a parent starts to scroll the thumb goes back to where it was.
  */
 @Composable
 fun PixelLiquidGlassSlider(
@@ -370,7 +373,6 @@ fun PixelLiquidGlassSlider(
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown()
-                    down.consume()
                     val inset = SliderThumbWidth.toPx() / 2f
                     val usable = (size.width - 2f * inset).coerceAtLeast(1f)
                     val fingerValue = (down.position.x - inset) / usable
@@ -378,15 +380,22 @@ fun PixelLiquidGlassSlider(
                     val grab = if (abs(fingerValue - current) * usable < inset * 1.4f) current - fingerValue else 0f
                     held = (fingerValue + grab).coerceIn(0f, 1f)
                     isHeld = true
+                    var isDragging = false
                     try {
                         while (true) {
                             val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                            if (change.isConsumed) break
+                            val moved = change.position - down.position
+                            if (abs(moved.x) > viewConfiguration.touchSlop / 2f && abs(moved.x) > abs(moved.y)) {
+                                isDragging = true
+                            }
+                            if (isDragging) held = ((change.position.x - inset) / usable + grab).coerceIn(0f, 1f)
+                            if (isDragging || !change.pressed) {
+                                change.consume()
+                                onChange(held)
+                            }
                             if (!change.pressed) break
-                            held = ((change.position.x - inset) / usable + grab).coerceIn(0f, 1f)
-                            change.consume()
-                            onChange(held)
                         }
-                        onChange(held)
                     } finally {
                         isHeld = false
                     }

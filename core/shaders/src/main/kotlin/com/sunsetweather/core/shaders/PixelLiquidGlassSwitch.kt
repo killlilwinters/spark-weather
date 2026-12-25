@@ -137,11 +137,12 @@ fun PixelLiquidGlassSwitch(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     onColor: Color = GlassSwitchStyle.On,
-    pixelSizePxOverride: Float? = null
+    pixelSizePxOverride: Float? = null,
+    tintAmountOverride: Float? = null
 ) {
     val backdrop = LocalGlassBackdrop.current
     val cell = (pixelSizePxOverride ?: backdrop?.pixelSizePx ?: 2f).coerceAtLeast(1f)
-    val tintAmount = (backdrop?.tintAmount ?: 0.5f).coerceIn(0f, 1f)
+    val tintAmount = (tintAmountOverride ?: backdrop?.tintAmount ?: 0.5f).coerceIn(0f, 1f)
     val style = LocalAccessibilityStyle.current
     val view = LocalView.current
     val shader = remember { RuntimeShader(GLASS_SWITCH_AGSL) }

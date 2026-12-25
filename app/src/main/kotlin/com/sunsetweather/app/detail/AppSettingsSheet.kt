@@ -3,8 +3,6 @@ package com.sunsetweather.app.detail
 import android.graphics.RenderEffect
 import android.graphics.Shader
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -40,38 +38,29 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asComposeRenderEffect
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.sunsetweather.core.data.PreferencesRepository
 import com.sunsetweather.core.designsystem.PixelTheme
 import com.sunsetweather.core.designsystem.PixelTinyIcon
-import com.sunsetweather.core.designsystem.PixelWeatherPalette
 import com.sunsetweather.core.model.AppPreferences
 import com.sunsetweather.core.model.TypographyMode
 import com.sunsetweather.core.model.WeatherSceneState
@@ -79,7 +68,9 @@ import com.sunsetweather.core.shaders.LiquidGlassBackdropState
 import com.sunsetweather.core.shaders.LocalGlassBackdrop
 import com.sunsetweather.core.shaders.PixelLiquidGlassCard
 import com.sunsetweather.core.shaders.PixelLiquidGlassCircleButton
+import com.sunsetweather.core.shaders.PixelLiquidGlassSlider
 import com.sunsetweather.core.shaders.PixelLiquidGlassSurface
+import com.sunsetweather.core.shaders.PixelLiquidGlassSwitch
 import com.sunsetweather.core.shaders.WeatherSkyShaderHolder
 import kotlin.math.ceil
 import kotlin.math.roundToInt
@@ -238,20 +229,14 @@ private fun AppSettingsContent(
                         )
                     }
                     Spacer(Modifier.width(10.dp))
-                    SettingsSwitch(
-                        selectedIndex = if (easierText) 1 else 0,
-                        onSelect = { onEasierText(it == 1) },
-                        itemCount = 2,
-                        pixelSizePx = prefs.pixelSizePx,
-                        tintAmount = tint,
-                        trackTint = if (easierText) SwitchOnTrack else DetailColors.CardRaised,
-                        // The row is the switch as far as accessibility goes
-                        modifier = Modifier.width(96.dp).clearAndSetSemantics { }
-                    ) { index ->
-                        Text(
-                            text = if (index == 1) "On" else "Off",
-                            style = typo.caption.copy(color = PixelWeatherPalette.TextPrimary),
-                            maxLines = 1
+                    // The row is the switch as far as accessibility goes
+                    Box(Modifier.clearAndSetSemantics { }) {
+                        PixelLiquidGlassSwitch(
+                            checked = easierText,
+                            onCheckedChange = onEasierText,
+                            onColor = SwitchOnTrack,
+                            pixelSizePxOverride = prefs.pixelSizePx,
+                            tintAmountOverride = tint
                         )
                     }
                 }
@@ -272,7 +257,7 @@ private fun AppSettingsContent(
                 val currentCommit by rememberUpdatedState(onTintCommit)
                 val currentChange by rememberUpdatedState(onTintChange)
                 val touch = remember { BooleanArray(1) }
-                SettingsSlider(
+                PixelLiquidGlassSlider(
                     value = tint,
                     onValueChange = {
                         currentChange(it)
@@ -430,139 +415,6 @@ private fun GlassPreview(scene: WeatherSceneState, pixelSizePx: Float, tintAmoun
     }
 }
 
-/**
- * A plain two position switch with the parameters of PixelLiquidGlassToggle, which can replace it.
- */
-@Composable
-private fun SettingsSwitch(
-    selectedIndex: Int,
-    onSelect: (Int) -> Unit,
-    itemCount: Int,
-    pixelSizePx: Float,
-    tintAmount: Float,
-    trackTint: Color,
-    modifier: Modifier = Modifier,
-    height: Dp = 36.dp,
-    label: @Composable (index: Int) -> Unit
-) {
-    val position by animateFloatAsState(
-        targetValue = selectedIndex.toFloat(),
-        animationSpec = spring(dampingRatio = 0.82f, stiffness = 500f),
-        label = "switch"
-    )
-    Row(
-        modifier = modifier
-            .heightIn(min = height)
-            .drawBehind {
-                val cell = pixelSizePx.coerceAtLeast(1f)
-                val inset = cell * 2
-                val segment = (size.width - 2 * inset) / itemCount
-                steppedPill(trackTint, Offset.Zero, size, cell)
-                steppedPill(
-                    Color.White.copy(alpha = 0.22f + 0.16f * tintAmount),
-                    Offset(inset + ((position * segment) / cell).roundToInt() * cell, inset),
-                    Size(segment, size.height - 2 * inset),
-                    cell
-                )
-            }
-    ) {
-        repeat(itemCount) { index ->
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = height)
-                    .clickable(interactionSource = null, indication = null) { onSelect(index) }
-            ) { label(index) }
-        }
-    }
-}
-
-/** A plain slider with the parameters of PixelLiquidGlassSlider, which can replace it. */
-@Composable
-private fun SettingsSlider(
-    value: Float,
-    onValueChange: (Float) -> Unit,
-    modifier: Modifier = Modifier,
-    height: Dp = 28.dp,
-    trackColor: Color = Color(0x5C05090E),
-    startColor: Color = Color(0xFF5DC4FF),
-    endColor: Color = Color(0xFF7CD4FF),
-    pixelSizePxOverride: Float? = null
-) {
-    val cell = (pixelSizePxOverride ?: LocalPixelCell.current).coerceAtLeast(1f)
-    val change by rememberUpdatedState(onValueChange)
-    Spacer(
-        modifier = modifier
-            .height(height)
-            .semantics {
-                progressBarRangeInfo = ProgressBarRangeInfo(value, 0f..1f)
-                setProgress { goal ->
-                    change(goal.coerceIn(0f, 1f))
-                    true
-                }
-            }
-            .pointerInput(Unit) {
-                awaitEachGesture {
-                    val down = awaitFirstDown()
-                    val inset = ThumbWidth.toPx() / 2f
-                    val usable = (size.width - 2f * inset).coerceAtLeast(1f)
-                    fun report(x: Float) = change(((x - inset) / usable).coerceIn(0f, 1f))
-                    var isDragging = false
-                    while (true) {
-                        val event = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                        // The sheet started scrolling
-                        if (event.isConsumed) break
-                        if (!event.pressed) {
-                            event.consume()
-                            report(event.position.x)
-                            break
-                        }
-                        val moved = event.position - down.position
-                        if (!isDragging && kotlin.math.abs(moved.x) > viewConfiguration.touchSlop / 2 &&
-                            kotlin.math.abs(moved.x) > kotlin.math.abs(moved.y)
-                        ) isDragging = true
-                        if (isDragging) {
-                            event.consume()
-                            report(event.position.x)
-                        }
-                    }
-                }
-            }
-            .drawBehind {
-                fun snap(px: Float) = (px / cell).roundToInt() * cell
-                val thumb = Size(snap(ThumbWidth.toPx()), snap(22.dp.toPx()))
-                val barHeight = snap(8.dp.toPx())
-                val barTop = snap((size.height - barHeight) / 2f)
-                val thumbLeft = snap((size.width - thumb.width) * value.coerceIn(0f, 1f))
-                steppedPill(trackColor, Offset(0f, barTop), Size(snap(size.width), barHeight), cell)
-                var x = cell * 2
-                val end = thumbLeft + thumb.width / 2f
-                while (x < end) {
-                    drawRect(lerp(startColor, endColor, x / size.width), Offset(x, barTop), Size(cell, barHeight))
-                    x += cell
-                }
-                steppedPill(Color.White, Offset(thumbLeft, snap((size.height - thumb.height) / 2f)), thumb, cell)
-            }
-    )
-}
-
-/** A capsule cut to the virtual pixel grid. */
-private fun DrawScope.steppedPill(color: Color, topLeft: Offset, size: Size, cell: Float) {
-    val insets = cornerInsets(minOf(size.width, size.height) / 2f, cell)
-    // No row is filled twice, which a translucent colour would show as a seam
-    val rows = minOf(insets.size, (size.height / cell / 2f).toInt())
-    for (row in 0 until rows) {
-        val inset = insets[row]
-        val width = Size(size.width - 2 * inset, cell)
-        drawRect(color, topLeft + Offset(inset, row * cell), width)
-        drawRect(color, topLeft + Offset(inset, size.height - (row + 1) * cell), width)
-    }
-    val middle = size.height - 2 * rows * cell
-    if (middle > 0f) drawRect(color, topLeft + Offset(0f, rows * cell), Size(size.width, middle))
-}
-
-private val ThumbWidth = 34.dp
 private val SwitchOnTrack = Color(0xFF2F9E5B)
 private const val BLUR_DOWNSCALE = 6f
 private const val PREVIEW_SKY_SECONDS = 12f
