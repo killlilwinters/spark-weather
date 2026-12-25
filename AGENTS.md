@@ -80,6 +80,7 @@ How it works:
 - Glass outside that host needs a backdrop: `RecordedBackdropProvider` with `recordBackdropOnce`. Several small controls side by side share one blur (`FrostedBackdrop`, `rememberSoftBackdrop`), since the number of blurs costs more than their size.
 - Glass must never sample itself.
 - The resting edge of cards and of the selector's track is only ever light. A dark contour there reads as a black outline on a bright sky.
+- Buttons, capsules and menus are told from what is behind them by their lighter body (`clearGlass`, the curve measured on the iPhone), not by a bright border: their edge (`glassEdge`) is only a faint glint.
 - A rainbow appears only at the edges of a lifted lens, not on resting glass.
 - Touched glass lights up evenly as if from behind, and gives elastically towards the finger (`TouchShine.kt`).
 - Whatever depends on how the phone is held asks the one `ScreenGravity` (`rememberScreenGravity`): `listen(this, true)` only while it is needed, then `read(frameNanos)` once a frame. Don't register sensors yourself. The Display Lab sets a pose in place of the sensor.
