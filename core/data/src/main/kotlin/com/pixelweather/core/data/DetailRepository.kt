@@ -41,6 +41,9 @@ import java.util.concurrent.ConcurrentHashMap
  * [loadClimate], so call that only when the Averages card or sheet is shown. After an HTTP 429 the
  * host is left alone for a while and loads fail with [OpenMeteoHttpException].
  *
+ * Cancelling a load cancels its requests. Call [loadClimate] from a scope that outlives the sheet, so
+ * that closing it does not throw away a download whose quota is already spent.
+ *
  * The data is CC BY 4.0 and the free API is for non-commercial use: the app must credit Open-Meteo.
  */
 class DetailRepository internal constructor(
