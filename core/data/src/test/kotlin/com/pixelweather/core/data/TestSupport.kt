@@ -5,6 +5,7 @@ import kotlinx.serialization.json.Json
 import okhttp3.HttpUrl
 import java.io.IOException
 import java.time.Instant
+import java.util.concurrent.ConcurrentSkipListMap
 
 /** When the fixtures were captured: 2026-12-25, early morning in Kyiv. */
 internal val CAPTURED_AT_MS = Instant.parse("2026-12-25T02:44:16Z").toEpochMilli()
@@ -19,16 +20,19 @@ internal fun fixture(name: String): String =
 
 internal val kyiv = SavedLocation("kyiv_ua", "Kyiv", latitude = 50.4501, longitude = 30.5234, timezoneId = "Europe/Kyiv")
 
+/** Thread-safe like the database: history blocks are written in parallel. */
 internal class MemoryStore : DetailCacheStore {
-    val entries = LinkedHashMap<Pair<String, String>, ByteArray>()
+    val entries = ConcurrentSkipListMap<String, ByteArray>()
 
-    override suspend fun read(key: String, kind: String) = entries[key to kind]
+    private fun path(key: String, kind: String) = "$key|$kind"
+
+    override suspend fun read(key: String, kind: String) = entries[path(key, kind)]
 
     override suspend fun readAll(key: String, kindPrefix: String) =
-        entries.filterKeys { it.first == key && it.second.startsWith(kindPrefix) }.values.toList()
+        entries.filterKeys { it.startsWith(path(key, kindPrefix)) }.values.toList()
 
     override suspend fun write(key: String, kind: String, payload: ByteArray, savedAtMs: Long) {
-        entries[key to kind] = payload
+        entries[path(key, kind)] = payload
     }
 }
 

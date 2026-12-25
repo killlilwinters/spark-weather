@@ -155,7 +155,7 @@ class DetailRepositoryTest {
         val repository = repository(http)
         val failure = repository.loadClimate(kyiv).exceptionOrNull()
         assertEquals(429, (failure as OpenMeteoHttpException).code)
-        assertEquals(2, store.entries.keys.count { it.second.startsWith("history:") })
+        assertEquals(2, store.entries.keys.count { "|history:" in it })
 
         // Within the minute nothing more is sent to the limited host.
         limited = false
