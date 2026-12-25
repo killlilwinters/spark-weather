@@ -161,7 +161,7 @@ internal fun HumiditySections(ctx: SheetContext, day: DetailDay) {
             "of it. The higher it is, the muggier it feels; below about 10 degrees Celsius the air " +
             "feels dry."
     )
-    OptionsSection(ctx.openMenu, ctx.pickers.temperature())
+    OptionsSection(ctx.menus, ctx.pickers.temperature())
 }
 
 internal fun SheetContext.visibilityPage(day: DetailDay): HourlyPage {
@@ -235,7 +235,7 @@ internal fun VisibilitySections(ctx: SheetContext, day: DetailDay) {
             "snow, smoke and haze, and says nothing about how dark it is. Ten kilometres or more " +
             "counts as a clear view."
     )
-    OptionsSection(ctx.openMenu, ctx.pickers.distance())
+    OptionsSection(ctx.menus, ctx.pickers.distance())
 }
 
 internal fun SheetContext.pressurePage(day: DetailDay): HourlyPage {
@@ -311,7 +311,7 @@ internal fun PressureSections(ctx: SheetContext, day: DetailDay) {
             "be compared. A quick fall often comes before wind and rain; a steady rise usually " +
             "means calmer, drier weather."
     )
-    OptionsSection(ctx.openMenu, ctx.pickers.pressure())
+    OptionsSection(ctx.menus, ctx.pickers.pressure())
 }
 
 private fun everySecond(day: DetailDay, label: (com.sparkweather.core.model.HourPoint) -> String?): List<String?> =

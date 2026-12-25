@@ -6,13 +6,14 @@ import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
@@ -35,7 +36,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,17 +43,22 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -61,6 +66,14 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
+import com.sparkweather.app.detail.GlassMenus
+import com.sparkweather.app.detail.MenuHost
+import com.sparkweather.app.detail.MenuItem
+import com.sparkweather.app.detail.MenuSpec
+import com.sparkweather.app.detail.SheetGlass
+import com.sparkweather.app.detail.opensMenu
+import com.sparkweather.app.detail.rememberMenuTrigger
+import com.sparkweather.app.detail.turnsIntoMenu
 import com.sparkweather.core.designsystem.PixelTinyIcon
 import com.sparkweather.core.model.AppPreferences
 import com.sparkweather.core.model.SavedLocation
@@ -71,11 +84,11 @@ import com.sparkweather.core.shaders.LocalAccessibilityStyle
 import com.sparkweather.core.shaders.PixelLiquidGlassCircleButton
 import com.sparkweather.core.shaders.glassButtonTint
 import com.sparkweather.core.shaders.rememberSoftBackdrop
+import kotlin.math.abs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import kotlin.math.abs
 
-private enum class MapPanel { NONE, LAYERS, LOCATIONS, SOURCES }
+private enum class MapPanel { NONE, LOCATIONS, SOURCES }
 
 /**
  * Full-screen weather map above the whole app, growing out of [MapMorph.origin].
@@ -149,7 +162,7 @@ private fun WeatherMapScreen(
     val reduceMotion = LocalAccessibilityStyle.current.reduceMotion
     motion.reduceMotion = reduceMotion
     val recording = rememberGraphicsLayer()
-    val softened = rememberSoftBackdrop(shrink = 2f, blur = 1.5f + 5f * prefs.tintAmount)
+    val softened = rememberSoftBackdrop(SOFT_SHRINK, softBlur(prefs.tintAmount))
     val glass = remember(recording, softened, prefs.pixelSizePx, prefs.tintAmount) {
         MapGlass(recording, softened.layer, prefs.pixelSizePx, prefs.tintAmount)
     }
@@ -162,6 +175,10 @@ private fun WeatherMapScreen(
     // A second press while it closes is one press too many, not a wish to leave the app
     BackHandler { if (panel != MapPanel.NONE) panel = MapPanel.NONE else if (isOpen) onDismiss() }
     if (!isOpen && panel != MapPanel.NONE) panel = MapPanel.NONE
+    val menus = remember { MenuHost() }
+    if (!isOpen) menus.clear()
+    val listPicture = rememberGraphicsLayer()
+    var listOrigin by remember { mutableStateOf(Offset.Zero) }
     val home = remember(state) { state.camera }
     var glides by remember(state) { mutableStateOf(false) }
     LaunchedEffect(state) {
@@ -286,14 +303,44 @@ private fun WeatherMapScreen(
         }
 
         Column(buttonsFade.align(Alignment.TopEnd).padding(end = 14.dp, top = statusBar + 8.dp)) {
-            MapGlassPanel(glass, Modifier.width(48.dp).height(98.dp), corner = 24.dp, holdsText = false) {
+            // The whole capsule turns into the menu, as on the iPhone, though only one half opens it
+            val layers = rememberMenuTrigger(menus, glass.iconPillAtRest, { CapsuleIcons() }) {
+                MenuSpec(
+                    items = WeatherMapLayer.entries.map { MenuItem(it.title, icon = it.icon) },
+                    selected = state.layer.ordinal,
+                    onSelect = {
+                        val layer = WeatherMapLayer.entries[it]
+                        if (layer != state.layer) {
+                            state.layer = layer
+                            isPlaying = layer == WeatherMapLayer.PRECIPITATION && !reduceMotion
+                            seek(0f)
+                        }
+                        onLayerChange(layer)
+                    }
+                )
+            }
+            MapGlassPanel(
+                glass,
+                Modifier.width(48.dp).height(98.dp).turnsIntoMenu(layers),
+                corner = 24.dp,
+                holdsText = false
+            ) {
                 Column {
-                    MapIconTarget("layers", "Choose layer, now ${state.layer.title}", { panel = MapPanel.LAYERS }, Modifier.size(48.dp, 49.dp))
+                    MapIconTarget(
+                        "layers", "Choose layer, now ${state.layer.title}", layers::open,
+                        Modifier.size(48.dp, 49.dp).opensMenu(layers)
+                    )
                     MapIconTarget("nav", "Centre on ${selected.mapName}", { motion.flyTo(selected) }, Modifier.size(48.dp, 49.dp))
                 }
             }
             Spacer(Modifier.height(12.dp))
-            GlassButton(glass, "list", "Your locations") { panel = MapPanel.LOCATIONS }
+            GlassButton(
+                glass, "list", "Your locations", { panel = MapPanel.LOCATIONS },
+                Modifier.onGloballyPositioned { listOrigin = it.positionInRoot() }.drawWithContent {
+                    listPicture.record { this@drawWithContent.drawContent() }
+                    drawLayer(listPicture)
+                }
+            )
         }
 
         Column(
@@ -337,42 +384,41 @@ private fun WeatherMapScreen(
             }
         }
 
-        if (panel != MapPanel.NONE) {
-            Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { panel = MapPanel.NONE } })
-        }
-        AnimatedVisibility(
-            visible = panel == MapPanel.LAYERS,
-            enter = if (reduceMotion) {
-                fadeIn(tween(120))
-            } else {
-                fadeIn(tween(120)) + scaleIn(tween(180), 0.6f, TransformOrigin(1f, 0f))
-            },
-            exit = if (reduceMotion) {
-                fadeOut(tween(110))
-            } else {
-                fadeOut(tween(110)) + scaleOut(tween(140), 0.7f, TransformOrigin(1f, 0f))
-            },
-            modifier = Modifier.align(Alignment.TopEnd).padding(end = 14.dp, top = statusBar + 8.dp)
-        ) {
-            MapGlassPanel(glass, Modifier.width(236.dp).height(200.dp)) {
-                LayerMenu(state.layer, onSelect = {
-                    if (it != state.layer) {
-                        state.layer = it
-                        isPlaying = it == WeatherMapLayer.PRECIPITATION && !reduceMotion
-                        seek(0f)
+        if (menus.menus.isNotEmpty()) {
+            // The menu grows over the button below, which shows through its glass like the map does
+            val behindMenu = rememberGraphicsLayer()
+            Spacer(
+                Modifier.fillMaxSize().drawBehind {
+                    behindMenu.record {
+                        drawLayer(recording)
+                        translate(listOrigin.x, listOrigin.y) { drawLayer(listPicture) }
                     }
-                    onLayerChange(it)
-                    panel = MapPanel.NONE
-                })
-            }
+                }
+            )
+            GlassMenus(menus, SheetGlass(behindMenu, { Offset.Zero }, prefs.pixelSizePx, prefs.tintAmount))
         }
+
+        // The iPhone's sheets come up from below the screen over a dimmed map, and their button stays
+        AnimatedVisibility(
+            visible = panel != MapPanel.NONE,
+            enter = fadeIn(if (reduceMotion) tween(140) else sheetSpring()),
+            exit = fadeOut(if (reduceMotion) tween(140) else sheetOut())
+        ) {
+            Box(
+                Modifier.fillMaxSize().background(SheetDim).then(
+                    if (panel == MapPanel.NONE) Modifier
+                    else Modifier.pointerInput(Unit) { detectTapGestures { panel = MapPanel.NONE } }
+                )
+            )
+        }
+        val below = with(LocalDensity.current) { (navigationBar + 8.dp).roundToPx() }
         val bottomPanel = Modifier
             .align(Alignment.BottomCenter)
             .padding(start = 10.dp, end = 10.dp, bottom = navigationBar + 8.dp)
         AnimatedVisibility(
             visible = panel == MapPanel.LOCATIONS,
-            enter = sheetEnter(reduceMotion),
-            exit = sheetExit(reduceMotion),
+            enter = sheetEnter(reduceMotion, below),
+            exit = sheetExit(reduceMotion, below),
             modifier = bottomPanel
         ) {
             MapGlassPanel(glass, Modifier.fillMaxWidth(), corner = 30.dp) {
@@ -384,8 +430,8 @@ private fun WeatherMapScreen(
         }
         AnimatedVisibility(
             visible = panel == MapPanel.SOURCES,
-            enter = sheetEnter(reduceMotion),
-            exit = sheetExit(reduceMotion),
+            enter = sheetEnter(reduceMotion, below),
+            exit = sheetExit(reduceMotion, below),
             modifier = bottomPanel
         ) {
             MapGlassPanel(glass, Modifier.fillMaxWidth(), corner = 30.dp) {
@@ -402,14 +448,37 @@ private fun TurnRound(isOpen: Boolean, onReopen: () -> Unit) {
     Box(Modifier.fillMaxSize().pointerInput(isOpen) { detectTapGestures { if (!isOpen) onReopen() } })
 }
 
-private fun sheetEnter(reduceMotion: Boolean): EnterTransition =
-    if (reduceMotion) fadeIn(tween(140)) else fadeIn(tween(140)) + slideInVertically(tween(240)) { it / 2 }
+private fun sheetEnter(reduceMotion: Boolean, below: Int): EnterTransition =
+    if (reduceMotion) fadeIn(tween(140)) else slideInVertically(sheetSpring()) { it + below }
 
-private fun sheetExit(reduceMotion: Boolean): ExitTransition =
-    if (reduceMotion) fadeOut(tween(140)) else fadeOut(tween(140)) + slideOutVertically(tween(180)) { it / 2 }
+private fun sheetExit(reduceMotion: Boolean, below: Int): ExitTransition =
+    if (reduceMotion) fadeOut(tween(140)) else slideOutVertically(sheetOut()) { it + below }
+
+// Both read off frames of the iPhone's "Your Locations" sheet
+private fun <T> sheetSpring() = spring<T>(Spring.DampingRatioNoBouncy, stiffness = 361f)
+private fun <T> sheetOut() = tween<T>(400, easing = CubicBezierEasing(0.45f, 0f, 0.7f, 0.85f))
+private val SheetDim = Color(0x73000000)
+
+/** What lies on the glass of the capsule, for the menu to draw while it is out. */
+@Composable
+private fun CapsuleIcons() {
+    Column {
+        listOf("layers", "nav").forEach {
+            Box(Modifier.size(48.dp, 49.dp), contentAlignment = Alignment.Center) {
+                PixelTinyIcon(type = it, modifier = Modifier.size(22.dp))
+            }
+        }
+    }
+}
 
 @Composable
-private fun GlassButton(glass: MapGlass, icon: String, label: String, onClick: () -> Unit) {
+private fun GlassButton(
+    glass: MapGlass,
+    icon: String,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     PixelLiquidGlassCircleButton(
         onClick = onClick,
         size = 48.dp,
@@ -418,7 +487,7 @@ private fun GlassButton(glass: MapGlass, icon: String, label: String, onClick: (
         pixelSizePxOverride = glass.pixelSizePx,
         tintAmountOverride = glass.iconTintAmount,
         customTint = glassButtonTint(glass.tintAmount),
-        modifier = Modifier.semantics { contentDescription = label }
+        modifier = modifier.semantics { contentDescription = label }
     ) {
         PixelTinyIcon(type = icon, modifier = Modifier.size(22.dp))
     }

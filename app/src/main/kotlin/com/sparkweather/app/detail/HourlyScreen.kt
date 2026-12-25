@@ -24,15 +24,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
-import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -44,8 +45,8 @@ import com.sparkweather.core.model.DetailDay
 import com.sparkweather.core.model.DetailMetric
 import com.sparkweather.core.shaders.ControlPanelGlass
 import com.sparkweather.core.shaders.PixelGlassControlPanel
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 private val HeadlineHeight = 78.dp
 
@@ -152,7 +153,7 @@ internal fun HourlyScreen(
                 .align(Alignment.TopEnd)
                 .padding(top = 16.dp, end = SheetMargin)
                 .visibleWhen { !scrub.isActive },
-            openMenu = ctx.openMenu,
+            menus = ctx.menus,
             onMetric = onMetric
         )
     }
@@ -286,11 +287,28 @@ private fun MetricSwitcher(
     backdrop: GraphicsLayer,
     backdropOrigin: () -> Offset,
     modifier: Modifier,
-    openMenu: (MenuSpec) -> Unit,
+    menus: MenuHost,
     onMetric: (DetailMetric) -> Unit
 ) {
-    var bounds by remember { mutableStateOf(Rect.Zero) }
     val tintAmount = LocalGlassTint.current
+    val style = remember(tintAmount) { switcherGlass(tintAmount) }
+    val label: @Composable () -> Unit = {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+            PixelTinyIcon(type = metric.icon, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            PixelTinyIcon(type = "chevron_down", tint = DetailColors.Muted, modifier = Modifier.size(12.dp))
+        }
+    }
+    val trigger = rememberMenuTrigger(menus, TriggerGlass(18.dp, style.tint, tintAmount, style.maxLuma), { label() }) {
+        val items = SwitchableMetrics.map {
+            MenuItem(
+                label = it.title,
+                subtitle = "Actual · Feels Like".takeIf { _ -> it == DetailMetric.CONDITIONS },
+                icon = it.icon
+            )
+        }
+        MenuSpec(items, SwitchableMetrics.indexOf(metric)) { onMetric(SwitchableMetrics[it]) }
+    }
     PixelGlassControlPanel(
         cornerRadius = 18.dp,
         backdropLayer = backdrop,
@@ -298,30 +316,14 @@ private fun MetricSwitcher(
         backdropFill = DetailColors.Sheet,
         pixelSizePx = LocalPixelCell.current,
         tintAmount = tintAmount,
-        style = remember(tintAmount) { switcherGlass(tintAmount) },
-        modifier = modifier.onGloballyPositioned { bounds = Rect(it.positionInRoot(), it.size.toSize()) }
+        style = style,
+        modifier = modifier.turnsIntoMenu(trigger).opensMenu(trigger)
     ) {
-        Row(
-            modifier = Modifier
-                .clickable(interactionSource = null, indication = null) {
-                    val items = SwitchableMetrics.map {
-                        MenuItem(
-                            label = it.title,
-                            subtitle = "Actual · Feels Like".takeIf { _ -> it == DetailMetric.CONDITIONS },
-                            icon = it.icon
-                        )
-                    }
-                    openMenu(
-                        MenuSpec(bounds, items, SwitchableMetrics.indexOf(metric)) { onMetric(SwitchableMetrics[it]) }
-                    )
-                }
-                .padding(horizontal = 12.dp, vertical = 9.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            PixelTinyIcon(type = metric.icon, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
-            PixelTinyIcon(type = "chevron_down", tint = DetailColors.Muted, modifier = Modifier.size(12.dp))
-        }
+        Box(
+            Modifier
+                .clickable(interactionSource = null, indication = null, role = Role.Button) { trigger.open() }
+                .semantics { contentDescription = "Showing ${metric.title}, choose another" }
+        ) { label() }
     }
 }
 

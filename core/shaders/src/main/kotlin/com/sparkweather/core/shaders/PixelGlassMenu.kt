@@ -5,17 +5,14 @@ import android.graphics.Shader
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -31,6 +28,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlin.math.ceil
 import kotlin.math.floor
+import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -44,8 +42,18 @@ data class GlassMenuPlace(val button: Rect, val menu: Rect, val stage: IntRect) 
         /** Room for the overshoot and the shadow. */
         private val Margin = 40.dp
 
-        /** Moves [menu] on to the grid of [cell] px that starts at the corner of [button]. */
-        fun of(button: Rect, menu: Rect, bounds: IntSize, cell: Float, density: Float): GlassMenuPlace {
+        /**
+         * Moves [menu] on to the grid of [cell] px that starts at the corner of [button]. A menu that
+         * [isPulled] gets room to be stretched away from its button.
+         */
+        fun of(
+            button: Rect,
+            menu: Rect,
+            bounds: IntSize,
+            cell: Float,
+            density: Float,
+            isPulled: Boolean = false
+        ): GlassMenuPlace {
             val dx = button.left + ((menu.left - button.left) / cell).roundToInt() * cell
             val dy = button.top + ((menu.top - button.top) / cell).roundToInt() * cell
             val placed = Rect(Offset(dx, dy), menu.size)
@@ -53,10 +61,19 @@ data class GlassMenuPlace(val button: Rect, val menu: Rect, val stage: IntRect) 
             // By whole dither tiles, so the button's rim keeps its pattern when it is swapped for this
             val tile = 8f * cell
             fun gridDown(from: Float, to: Float) = from - floor((from - to.coerceAtLeast(0f)) / tile) * tile
-            val left = gridDown(button.left, min(button.left, placed.left) - margin)
-            val top = gridDown(button.top, min(button.top, placed.top) - margin)
-            val right = maxOf(button.right, placed.right) + margin
-            val bottom = maxOf(button.bottom, placed.bottom) + margin
+            val room = if (isPulled) placed.size * GlassMenuStretch.Room else Size.Zero
+            val holdsRight = button.center.x >= placed.center.x
+            val holdsTop = button.center.y <= placed.center.y
+            val left = gridDown(
+                button.left,
+                min(button.left, placed.left - if (holdsRight) room.width else 0f) - margin
+            )
+            val top = gridDown(
+                button.top,
+                min(button.top, placed.top - if (holdsTop) 0f else room.height) - margin
+            )
+            val right = maxOf(button.right, placed.right + if (holdsRight) 0f else room.width) + margin
+            val bottom = maxOf(button.bottom, placed.bottom + if (holdsTop) room.height else 0f) + margin
             return GlassMenuPlace(
                 button = button,
                 menu = placed,
@@ -101,12 +118,15 @@ fun rememberGlassMenuLayers(): GlassMenuLayers {
     }
 }
 
-/** The finger on an open menu, in px of the overlay. */
-@Stable
-class GlassMenuTouch {
-    var position by mutableStateOf(Offset.Zero)
-    var glow by mutableFloatStateOf(0f)
-}
+/** The glass button a menu grows out of, as it looks at rest. */
+class MenuButtonGlass(
+    val radiusPx: Float,
+    val tint: Color,
+    val tintAmount: Float,
+    val maxLuma: Float,
+    /** Blur in the button's own backdrop that the menu's does not have. */
+    val softnessPx: Float
+)
 
 /**
  * The glass of [morph], drawn once per change: at rest nothing here is redrawn. Give it the size of
@@ -122,14 +142,14 @@ fun PixelGlassMenuStage(
     backdrop: GraphicsLayer,
     pixelSizePx: Float,
     tintAmount: Float,
-    /** Corner radius of the glass button, or null if the menu grows out of something else. */
-    buttonRadiusPx: Float?,
-    buttonTint: Color,
+    /** Null if the menu grows out of something without glass. */
+    button: MenuButtonGlass?,
     modifier: Modifier = Modifier
 ) {
     val shader = remember { createGlassMenuShader() }
     val frame = remember { GlassMenuFrame() }
     val tint = tintAmount.coerceIn(0f, 1f)
+    val buttonTint = (button?.tintAmount ?: tint).coerceIn(0f, 1f)
     val accessibility = LocalAccessibilityStyle.current
     val isSolid = accessibility.reduceTransparency
     val hdr = LocalHdrLight.current
@@ -146,16 +166,20 @@ fun PixelGlassMenuStage(
             }
             .graphicsLayer {
                 morph.revision
+                touch.revision
                 val now = place() ?: return@graphicsLayer
                 val stage = now.stage
                 val corner = Offset(stage.left.toFloat(), stage.top.toFloat())
+                val menu = now.menu.translate(-corner)
+                // The glass itself is another shape then, so its rim and what it bends stay on the grid
+                val pulled = GlassMenuStretch.stretched(menu, now.button.translate(-corner), touch.pull)
                 morph.shape(
                     frame = frame,
                     from = now.button.translate(-corner),
-                    fromRadius = buttonRadiusPx ?: (now.button.minDimension / 2f),
-                    to = now.menu.translate(-corner),
+                    fromRadius = button?.radiusPx ?: (now.button.minDimension / 2f),
+                    to = if (pulled == menu) menu else pulled.onGrid(menu.topLeft, pixelSizePx),
                     toRadius = MenuCorner.toPx(),
-                    hasGlassButton = buttonRadiusPx != null,
+                    hasGlassButton = button != null,
                     cell = pixelSizePx,
                     density = density
                 )
@@ -181,6 +205,21 @@ fun PixelGlassMenuStage(
                     setFloatUniform("uVisibility", frame.visibility)
                     setFloatUniform("uFlush", frame.flush)
                     setFloatUniform("uRowShift", frame.rowShift.x, frame.rowShift.y)
+                    val shrink = Size(menu.width / pulled.width, menu.height / pulled.height)
+                    setFloatUniform("uRowScale", shrink.width, shrink.height)
+                    setFloatUniform(
+                        "uRowOrigin",
+                        menu.left - pulled.left * shrink.width,
+                        menu.top - pulled.top * shrink.height
+                    )
+                    val light = touch.light
+                    val isLit = light != null && touch.glow > 0.004f
+                    setFloatUniform("uLight", if (isLit) LightOnRow * touch.glow else 0f)
+                    if (light != null) {
+                        setFloatUniform("uLightCenter", menu.left + light.center.x, menu.top + light.center.y)
+                        setFloatUniform("uLightHalf", light.width / 2f, light.height / 2f)
+                        setFloatUniform("uLightRadius", min(LightCorner.toPx(), light.height / 2f))
+                    }
                     setFloatUniform("uRows", frame.rows)
                     setFloatUniform("uRowBlur", frame.rowBlur)
                     setFloatUniform("uWarp", if (isSolid) 0f else frame.warp)
@@ -190,17 +229,18 @@ fun PixelGlassMenuStage(
                     setFloatUniform("uGlow", GlassPanelStyle.Glow * touch.glow)
                     setFloatUniform("uShineMost", GlassGlow.ICON_FILL)
                     setShinePeak(hdr, isLit = touch.glow > 0f || frame.flush > 0.01f)
-                    setFloatUniform("uButtonSoft", GlassClearStyle.softness(tint))
+                    setFloatUniform("uButtonSoft", GlassClearStyle.softness(buttonTint))
                     // The atlas has the menu's own frost, which is stronger until both meet at 1
-                    val share = GlassClearStyle.frost(tint) / GlassPanelStyle.frost(tint)
-                    setFloatUniform("uButtonFrost", share * share)
-                    setFloatUniform("uButtonMilk", GlassClearStyle.milk(tint))
-                    setFloatUniform("uButtonLuma", GlassClearStyle.maxLuma(0.58f, tint))
+                    val share = hypot(GlassClearStyle.frost(buttonTint).toPx(), button?.softnessPx ?: 0f) /
+                        GlassPanelStyle.frost(tint).toPx()
+                    setFloatUniform("uButtonFrost", (share * share).coerceAtMost(1f))
+                    setFloatUniform("uButtonMilk", GlassClearStyle.milk(buttonTint))
+                    setFloatUniform("uButtonLuma", GlassClearStyle.maxLuma(button?.maxLuma ?: 0.58f, buttonTint))
                     setFloatUniform("uSolid", if (isSolid) 1f else 0f)
                     setFloatUniform("uEdge", if (accessibility.increaseContrast) 1f else 0f)
                     setFloatUniform("uMaxLuma", GlassPanelStyle.maxLuma(tint))
                     setColorUniform("uMenuTint", GlassPanelStyle.tint(tint).toArgb())
-                    setColorUniform("uButtonTint", GlassClearStyle.tint(buttonTint, tint).toArgb())
+                    setColorUniform("uButtonTint", GlassClearStyle.tint(button?.tint ?: Color.Transparent, buttonTint).toArgb())
                 }
                 renderEffect = RenderEffect.createRuntimeShaderEffect(shader, "uAtlas").asComposeRenderEffect()
                 clip = true
@@ -233,7 +273,7 @@ fun PixelGlassMenuStage(
                     translate(0f, h) { drawLayer(layers.frost) }
                     translate(menuAt.x, 2 * h + menuAt.y) { drawLayer(layers.rows) }
                     translate(menuAt.x, 3 * h + menuAt.y) { drawLayer(layers.softRows) }
-                    if (buttonRadiusPx != null) translate(0f, 4 * h) { drawLayer(layers.glyph) }
+                    if (button != null) translate(0f, 4 * h) { drawLayer(layers.glyph) }
                 }
             }
     ) }
@@ -241,3 +281,13 @@ fun PixelGlassMenuStage(
 
 /** Corner radius of an open menu. */
 private val MenuCorner = 32.dp
+
+/** Corners and strength of the light on the row under the finger. */
+private val LightCorner = 19.dp
+private const val LightOnRow = 0.15f
+
+/** With its edges on whole cells of [cell] px, counted from [corner]. */
+private fun Rect.onGrid(corner: Offset, cell: Float): Rect {
+    fun snap(v: Float, from: Float) = from + ((v - from) / cell).roundToInt() * cell
+    return Rect(snap(left, corner.x), snap(top, corner.y), snap(right, corner.x), snap(bottom, corner.y))
+}
