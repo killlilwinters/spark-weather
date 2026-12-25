@@ -58,6 +58,7 @@ import com.sparkweather.core.designsystem.PixelWeatherPalette
 import com.sparkweather.core.model.DetailDay
 import com.sparkweather.core.model.DetailMetric
 import com.sparkweather.core.shaders.ControlPanelGlass
+import com.sparkweather.core.shaders.GlassClearStyle
 import com.sparkweather.core.shaders.PixelGlassControlPanel
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
@@ -410,6 +411,6 @@ private fun switcherGlass(tintAmount: Float) = ControlPanelGlass(
     isFrosted = false,
     tint = Color(0xFF5A6675).copy(alpha = 0.14f + 0.32f * tintAmount),
     maxLuma = 0.58f,
-    foldStrength = 0.30f,
+    foldStrength = GlassClearStyle.FOLD,
     glow = 1f
 )

@@ -25,23 +25,37 @@ float3 sdRoundBoxGrad(float2 p, float2 b, float r) {
  * Crystal follows the curve measured on the iPhone's dark glass, black to 32 and white to 185 of 255:
  * on a dark card the whole button is a shade lighter, which is what shows its shape there. The lift
  * keeps the colour of what is behind, or it would look grey; a bright sky has colour enough.
+ *
+ * What is bright comes ever closer to `most`, the brightness that white icons can stand, and never
+ * all alike: clouds keep their shapes in the glass.
  */
 internal const val CLEAR_GLASS_AGSL = """
-float3 clearGlass(float3 lin, float y, float milk) {
+float3 easedUnder(float3 col, float most) {
+    float y = dot(col, float3(0.212639, 0.715169, 0.072192));
+    float knee = 0.6 * most;
+    if (y <= knee) return col;
+    return col * ((knee + (most - knee) * (1.0 - exp(-(y - knee) / (most - knee)))) / y);
+}
+
+float3 clearGlass(float3 lin, float y, float milk, float most) {
     float chroma = mix(1.35, 0.95, smoothstep(0.15, 0.40, y));
     float3 crystal = float3(0.1244 + y * (0.9976 - 0.3961 * y)) + chroma * (lin - float3(y));
     float3 milky = float3(mix(0.20, 0.52, y)) + float3(-0.012, 0.002, 0.022) + 0.80 * (lin - float3(y));
-    return clamp(mix(crystal, milky, milk), 0.0, 1.0);
+    return easedUnder(clamp(mix(crystal, milky, milk), 0.0, 1.0), most);
 }
 """
 
 /**
- * The edge of buttons, capsules, panels and menus: a faint glint at the top left and bottom right,
- * and a slightly darker line between them. [CLEAR_GLASS_AGSL] shows the shape, the edge only finishes
+ * The edge of buttons, capsules, panels and menus: a faint glint along the top and the bottom, alike,
+ * as measured on the iPhone, and a slightly darker line at the sides. [CLEAR_GLASS_AGSL] shows the shape, the edge only finishes
  * it. `c0` and `c1` are its outer and inner line, `lobe` how much it faces the light, `lobeQ` the same
  * in steps.
  */
 internal const val GLASS_EDGE_AGSL = """
+float edgeLight(float2 n) {
+    return pow(abs(n.y), 2.5);
+}
+
 float3 glassEdge(float3 col, float c0, float c1, float lobe, float lobeQ, float dark) {
     col *= 1.0 - (c0 + 0.5 * c1) * (1.0 - clamp(lobe * 2.5, 0.0, 1.0)) * mix(0.08, 0.20, dark);
     return col + float3(0.92, 0.96, 1.0) * (c0 * (0.015 + 0.15 * lobeQ) + c1 * 0.04 * lobeQ);
@@ -284,7 +298,7 @@ half4 main(float2 fragCoord) {
         float eased = mix(0.105, uMaxLumaSDR, y * (1.7 - 0.7 * y));
         col = clamp(float3(eased) + 0.95 * (lin - float3(y)), 0.0, 1.0);
     } else if (uIsClear > 0.5) {
-        col = clearGlass(lin, y, uMilk);
+        col = clearGlass(lin, y, uMilk, uMaxLumaSDR);
     } else {
         float mappedY = (1.0 - 0.34) * y + (28.0 / 255.0);
         mappedY = min(mappedY, uMaxLumaSDR);
@@ -303,10 +317,8 @@ half4 main(float2 fragCoord) {
     // SDR luma ceiling before rim & finger glow so foreground glyphs stay high-contrast
     col *= min(1.0, uMaxLumaSDR / max(dot(col, LUMA_709), 0.001));
 
-    // 7. 8x8 Bayer-stepped opposing +45° / -135° specular rim + dark flank contour
-    float2 L1 = float2(-0.70710678, -0.70710678);
-    float2 L2 = float2( 0.70710678,  0.70710678);
-    float lobe = pow(max(dot(n, L1), 0.0), 6.0) + 0.55 * pow(max(dot(n, L2), 0.0), 6.0);
+    // 7. 8x8 Bayer-stepped rim, lit from above and below
+    float lobe = edgeLight(n);
     float lobeQ = floor(lobe * 4.0 + bayer8(cell)) / 4.0;
     float c0 = step(depthPx, max(px * 1.35, uDensity * 0.9));
     float c1 = step(depthPx, max(px * 2.6, uDensity * 1.8)) - c0;
@@ -314,7 +326,7 @@ half4 main(float2 fragCoord) {
 
     // Subtle inner glass bevel sheen
     float bevelBand = smoothstep(uBevelPx * 0.85, 0.0, depthPx) * (1.0 - c0);
-    col += float3(0.020, 0.028, 0.036) * bevelBand * max(0.0, -dot(n, L1) * 0.35 + 0.65);
+    col += float3(0.020, 0.028, 0.036) * bevelBand * (0.65 + 0.35 * n.y);
 
     col = clamp(col + ignDither(cell) / 255.0, 0.0, 1.0);
 

@@ -161,7 +161,7 @@ half4 main(float2 fragCoord) {
         float t = length(toTouch) / (84.0 * uDensity);
         bend -= toTouch * exp(-1.5 * t * t) * 0.08 * uGlow;
     }
-    float shift = -mix(0.62, 0.30, asButton) * inv * inv * inv * bevel;
+    float shift = -mix(0.62, ${GlassClearStyle.FOLD}, asButton) * inv * inv * inv * bevel;
     float2 q = snapped(c + bend + n * shift, px);
     // Light splits only where it is bent and held. The iPhone's moving glass stays neutral, and over
     // a dark gap a split shows as red and green patches
@@ -174,7 +174,7 @@ half4 main(float2 fragCoord) {
             clear.r = entry(snapped(c + bend + n * (shift - split), px), 0.0).r;
             clear.b = entry(snapped(c + bend + n * (shift + split), px), 0.0).b;
         }
-        float r = 0.792 * uDensity;
+        float r = ${GlassClearStyle.SOFT_DP} * uDensity;
         float3 around = 0.25 * float3(entry(q + float2(r, r), 0.0).rgb + entry(q + float2(-r, r), 0.0).rgb
             + entry(q + float2(r, -r), 0.0).rgb + entry(q + float2(-r, -r), 0.0).rgb);
         clear = mix(clear, around, uButtonSoft);
@@ -204,21 +204,20 @@ half4 main(float2 fragCoord) {
         float3 lin = clear;
         if (uButtonFrost > 0.001) lin = mix(clear, entry(q, 1.0).rgb, uButtonFrost);
         float y = clamp(dot(lin, LUMA), 0.0, 1.0);
-        float3 glass = stained(clearGlass(lin, y, uButtonMilk), y, uButtonTint, uButtonLuma);
+        float3 glass = stained(clearGlass(lin, y, uButtonMilk, uButtonLuma), y, uButtonTint, uButtonLuma);
         glass = touchFill(glass, uFlush * lit, uShineMost);
         col = mix(col, glass, asButton);
     }
 
     // Opposing specular rims over a dark contour
-    float lobe = pow(max(dot(n, float2(-0.70710678)), 0.0), 6.0)
-        + 0.55 * pow(max(dot(n, float2(0.70710678)), 0.0), 6.0);
+    float lobe = edgeLight(n);
     float lobeQ = floor(lobe * 4.0 + bayer8(cell)) / 4.0;
     float c0 = step(depth, max(px * 1.35, uDensity * 0.9));
     float c1 = step(depth, max(px * 2.6, uDensity * 1.8)) - c0;
     float shine = lobeQ * mix(0.8, 1.0, asButton);
     float sheen = smoothstep(bevel * 0.85, 0.0, depth) * (1.0 - c0);
     col = glassEdge(col, c0, c1, lobe, shine, 1.0)
-        + float3(0.020, 0.028, 0.036) * sheen * max(0.0, -dot(n, float2(-0.70710678)) * 0.35 + 0.65);
+        + float3(0.020, 0.028, 0.036) * sheen * (0.65 + 0.35 * n.y);
 
     col = mix(col, float3(0.86, 0.91, 0.96), 0.75 * uEdge * (c0 + c1));
 

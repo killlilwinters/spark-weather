@@ -730,7 +730,7 @@ fun PixelLiquidGlassSurface(
             shader.setFloatUniform("uShineBody", if (contentShines) 1f else 0f)
             shader.setFloatUniform("uSpecularBoost", specularBoost)
             shader.setFloatUniform("uBlurScale", blurScale)
-            shader.setFloatUniform("uSoftness", GlassClearStyle.softness(tintAmount))
+            shader.setFloatUniform("uSoftness", GlassClearStyle.softness(tintAmount, pixelSizePx / density))
             shader.setFloatUniform("uMilk", GlassClearStyle.milk(tintAmount))
             shader.setColorUniform("uCustomTint", tintArgb)
 
@@ -1121,7 +1121,7 @@ fun PixelLiquidGlassCircleButton(
         maxLumaSdrOverride = 0.58f,
         isClear = isClear,
         isCompactPill = true,
-        foldStrength = 0.30f + 0.45f * pressProg + 0.10f * tPull,
+        foldStrength = GlassClearStyle.FOLD + (0.75f - GlassClearStyle.FOLD) * pressProg + 0.10f * tPull,
         // The iPhone's button splits no light, neither pressed nor pulled
         dispersion = 0f,
         pressProgress = glow.amount,
@@ -1131,7 +1131,7 @@ fun PixelLiquidGlassCircleButton(
         contentShines = true,
         visualOffset = transOffset,
         specularBoost = 1.0f + 0.45f * tPull,
-        blurScale = 0.22f,
+        blurScale = GlassClearStyle.BLUR_SCALE,
         customTint = customTint,
         modifier = modifier
             .size(width, size)
@@ -1307,7 +1307,7 @@ fun PixelLiquidGlassCapsule(
         maxLumaSdrOverride = maxLumaSdr,
         isClear = isClear,
         isCompactPill = true,
-        foldStrength = 0.30f + 0.25f * pressProg,
+        foldStrength = GlassClearStyle.FOLD + 0.25f * pressProg,
         dispersion = 0f,
         pressProgress = glow.amount,
         touchPos = lastTouch,
@@ -1315,7 +1315,7 @@ fun PixelLiquidGlassCapsule(
         contentShines = true,
         visualOffset = transOffset,
         specularBoost = 1.0f + 0.45f * pressProg,
-        blurScale = 0.22f,
+        blurScale = GlassClearStyle.BLUR_SCALE,
         customTint = customTint,
         modifier = modifier
             .graphicsLayer {

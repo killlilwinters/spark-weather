@@ -376,8 +376,25 @@ object GlassPanelStyle {
  * all the way, as the brightness of the glass is capped.
  */
 object GlassClearStyle {
-    /** Share of the four taps in the shader, which only take the edge off pixels behind the glass. */
-    fun softness(tintAmount: Float) = 0.04f + 0.28f * tintAmount
+    /** How strongly a resting button bends what lies under its rim: letters curl along it, as on the iPhone. */
+    const val FOLD = 0.60f
+
+    /** How far the four soft taps of the shader reach, in dp, and [softness], their share. */
+    const val SOFT_DP = 1f
+    const val BLUR_SCALE = SOFT_DP / 3.6f
+
+    /**
+     * On the iPhone clear glass softens text, too: thin lines nearly disappear in it, letters do not.
+     * The coarser the pixels, the less of it, as [cellDp] wide ones are soft enough and letters would
+     * run into one another.
+     */
+    fun softness(tintAmount: Float, cellDp: Float): Float {
+        val fine = ((COARSE_CELL_DP - cellDp) / (COARSE_CELL_DP - FINE_CELL_DP)).coerceIn(0f, 1f)
+        return 0.04f + 0.28f * tintAmount + 0.41f * (1f - tintAmount) * fine
+    }
+
+    private const val FINE_CELL_DP = 0.6f
+    private const val COARSE_CELL_DP = 1.4f
 
     /** A real blur: none in the clear third, just felt at 0.5, as strong as a menu's at 1. */
     fun frost(tintAmount: Float) = 13.dp * ((tintAmount - 0.35f) / 0.65f).coerceIn(0f, 1f).pow(1.5f)

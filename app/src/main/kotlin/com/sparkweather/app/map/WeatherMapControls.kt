@@ -12,6 +12,7 @@ import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
+import com.sparkweather.core.shaders.GlassClearStyle
 import com.sparkweather.core.shaders.PixelLiquidGlassSegmentedPill
 import kotlin.math.abs
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -111,7 +112,7 @@ internal class MapGlass(
         isFrosted = false,
         tint = glassButtonTint(tintAmount),
         maxLuma = 0.46f,
-        foldStrength = 0.30f,
+        foldStrength = GlassClearStyle.FOLD,
         glow = 0.75f
     )
 
