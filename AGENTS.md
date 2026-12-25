@@ -171,7 +171,12 @@ It must finish with no Kotlin warnings and all tests passing. `LiveEndpointsTest
 
 - It may be a personal phone. Touch only Spark. Before each tap, check that Spark is in front and no notification covers it.
 - Force-stop Spark when you finish; its animated sky heats the phone.
-- If several agents share a phone, only one may use it at a time, from install to force-stop.
+- If several agents share a phone, only one may use it at a time, because every branch installs the same package. Each phone has a lock: a folder outside the repository that all agents agree on, for example `~/.spark-phones/<phone>.lock`.
+  - **Take it** before installing: `mkdir <lock>`, which works for only one agent even if two try at once. Then write your task into `<lock>/owner`.
+  - **If it exists**, someone else has the phone. Do other work, or wait in the background until `mkdir` succeeds.
+  - **Hold it** for one short session, about five minutes. Before every install, launch, tap or force-stop, cleanup scripts included, check that `owner` still names you.
+  - **Give it back:** force-stop Spark, close your device session, then delete the folder.
+  - Never delete someone else's lock. If one is older than 20 minutes, report it.
 - Stop only processes you started, by process ID. Never use `pkill` or `killall`.
 
 ### Git
