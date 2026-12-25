@@ -31,6 +31,12 @@ uniform float uVisibility;     // Dissolves the glass
 uniform float uShineMost;      // Luminance the pressed button stops at, as in PIXEL_LIQUID_GLASS_AGSL
 uniform float uFlush;          // Light left over from the press
 uniform float2 uRowShift;
+uniform float2 uRowScale;      // From a stretched menu back to the rows as they were laid out
+uniform float2 uRowOrigin;
+uniform float uLight;          // The row under the finger, in the same place as the rows
+uniform float2 uLightCenter;
+uniform float2 uLightHalf;
+uniform float uLightRadius;
 uniform float uRows;
 uniform float uRowBlur;
 uniform float uWarp;           // How strongly the rim bends the rows
@@ -83,6 +89,10 @@ float3 stained(float3 col, float y, half4 tint, float ceiling) {
     float mixBy = (a > 0.75) ? a : a * (0.45 + 0.55 * smoothstep(0.98, 0.15, y));
     col = mix(col, float3(tint.rgb), mixBy);
     return col * min(1.0, ceiling / max(dot(col, LUMA), 0.001));
+}
+
+float2 toRows(float2 p) {
+    return (p - uRowShift) * uRowScale + uRowOrigin;
 }
 
 half4 rowsAt(float2 p) {
@@ -221,6 +231,11 @@ half4 main(float2 fragCoord) {
     }
     col = clamp(col + ign(cell) / 255.0, 0.0, 1.0);
 
+    if (uLight > 0.001 && isButton < 0.5) {
+        float held = sdRoundBoxGrad(toRows(c) - uLightCenter, uLightHalf, uLightRadius).x;
+        col = mix(col, float3(0.941, 0.965, 1.0), uLight * uRows * step(held, 0.0));
+    }
+
     // Text in the glass: the growing rim stretches it and folds it back on itself
     if (uRows > 0.004) {
         float reach = min(36.0 * uDensity, 0.8 * min(uMenuHalf.x, uMenuHalf.y));
@@ -228,9 +243,9 @@ half4 main(float2 fragCoord) {
         float pull = 0.62 * reach * ri * ri * ri * uWarp;
         half4 text;
         if (pull < 0.5) {
-            text = rowsAt(fragCoord - uRowShift);
+            text = rowsAt(toRows(fragCoord));
         } else {
-            text = rowsAt(c - uRowShift - n * pull);
+            text = rowsAt(toRows(c - n * pull));
         }
         text *= half(uRows * (1.0 - isButton));
         col = float3(text.rgb) + col * (1.0 - float(text.a));

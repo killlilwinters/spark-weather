@@ -39,7 +39,6 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -73,6 +72,7 @@ import com.sparkweather.core.shaders.LocalAccessibilityStyle
 import com.sparkweather.core.shaders.MenuButtonGlass
 import com.sparkweather.core.shaders.PixelGlassMenuStage
 import com.sparkweather.core.shaders.rememberGlassMenuLayers
+import kotlin.math.max
 import kotlin.math.roundToInt
 
 internal class MenuItem(
@@ -140,6 +140,19 @@ internal fun GlassMenuOverlay(
     val density = LocalDensity.current.density
     val layers = rememberGlassMenuLayers()
     val touch = remember { GlassMenuTouch() }
+    touch.isCalm = accessibility.reduceMotion
+    LaunchedEffect(touch, density) {
+        snapshotFlow { touch.isMoving }.collect { isMoving ->
+            if (!isMoving) return@collect
+            var last = withFrameNanos { it }
+            while (touch.isMoving) {
+                withFrameNanos { now ->
+                    touch.advance(((now - last) / 1e9f).coerceAtMost(GlassMenuMotion.LongestStepSeconds), density)
+                    last = now
+                }
+            }
+        }
+    }
     var place by remember { mutableStateOf<GlassMenuPlace?>(null) }
     val held = remember { HeldPlace() }
     val choose = { index: Int ->
@@ -221,8 +234,10 @@ internal fun GlassMenuOverlay(
             menu = Rect(anchor.topRight + held.fromCorner, Size(rows.width.toFloat(), rows.height.toFloat())),
             bounds = bounds,
             cell = glass.pixelSizePx,
-            density = density
+            density = density,
+            isPulled = touch.needsRoom
         )
+        touch.place = now
         if (now != place) place = now
         val stage = measurables[2].measure(Constraints.fixed(now.atlasSize.width, now.atlasSize.height))
 
@@ -262,31 +277,53 @@ private fun MenuRows(
     val choose by rememberUpdatedState(onChoose)
     val currentOverlay by rememberUpdatedState(overlayOrigin)
     val view = LocalView.current
+    val lightInset = with(LocalDensity.current) { RowInset.toPx() }
 
-    fun rowAt(position: Offset) = rows.indexOfFirst { it?.contains(position) == true }
+    /** The row at [position], or the nearest one over a gap: the light never goes out on its way down. */
+    fun rowAt(position: Offset): Int {
+        val menu = touch.place?.menu ?: return -1
+        if (!menu.contains(position)) return -1
+        val y = position.y - (columnOrigin - currentOverlay).y
+        return rows.indices.minByOrNull { rows[it]?.let { row -> max(row.top - y, y - row.bottom) } ?: Float.MAX_VALUE } ?: -1
+    }
+
+    /** The finger is at [position], in px of the overlay. */
     fun hold(position: Offset, announce: Boolean) {
-        touch.position = columnOrigin - currentOverlay + position
-        val row = rowAt(position)
+        touch.moveTo(position)
+        // Rows are found where they are seen, so in a stretched menu they lie elsewhere
+        val row = rowAt(touch.atRest(position))
         if (announce && row != held && row >= 0) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+        val bounds = rows.getOrNull(row)
+        val menu = touch.place?.menu
+        if (row != held && bounds != null && menu != null) {
+            touch.lightUp(bounds.translate(columnOrigin - currentOverlay - menu.topLeft).deflated(across = lightInset))
+        }
         held = row
+    }
+    fun letGo() {
+        touch.release()
+        held = -1
     }
 
     // The press that opened the menu goes on here once it has left where it started
     val slop = with(LocalDensity.current) { SlideSlop.toPx() }
     LaunchedEffect(spec, gesture, isEnabled) {
-        if (!isEnabled) return@LaunchedEffect
+        if (!isEnabled) {
+            touch.release()
+            return@LaunchedEffect
+        }
         var start: Offset? = null
         var hasSlid = false
         snapshotFlow { gesture.finger }.collect { finger ->
             if (finger != null) {
                 val from = start ?: finger.also { start = it }
                 if (!hasSlid) hasSlid = (finger - from).getDistance() > slop
-                if (hasSlid) hold(finger - columnOrigin, announce = true)
+                if (hasSlid) hold(finger - currentOverlay, announce = true)
             } else {
                 if (hasSlid && held >= 0) choose(held)
                 start = null
                 hasSlid = false
-                held = -1
+                letGo()
             }
         }
     }
@@ -307,7 +344,7 @@ private fun MenuRows(
                     awaitEachGesture {
                         val down = awaitFirstDown()
                         down.consume()
-                        hold(down.position, announce = false)
+                        hold(columnOrigin - currentOverlay + down.position, announce = false)
                         try {
                             while (true) {
                                 val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
@@ -320,12 +357,12 @@ private fun MenuRows(
                                 if (scroll.maxValue > 0) {
                                     if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) break
                                 } else {
-                                    hold(change.position, announce = true)
+                                    hold(columnOrigin - currentOverlay + change.position, announce = true)
                                     change.consume()
                                 }
                             }
                         } finally {
-                            held = -1
+                            letGo()
                         }
                     }
                 }
@@ -339,7 +376,6 @@ private fun MenuRows(
             MenuRow(
                 item = item,
                 isSelected = index == spec.selected,
-                isHeld = index == held,
                 modifier = Modifier
                     // Measured within the column, so the whole width counts as the row
                     .onPlaced { rows[index] = it.boundsInParent() }
@@ -357,14 +393,12 @@ private fun MenuRows(
 }
 
 @Composable
-private fun MenuRow(item: MenuItem, isSelected: Boolean, isHeld: Boolean, modifier: Modifier = Modifier) {
+private fun MenuRow(item: MenuItem, isSelected: Boolean, modifier: Modifier = Modifier) {
     val typo = PixelTheme.typography
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 9.dp)
-            .then(if (isHeld) Modifier.pixelBackground(HeldRow, 19.dp) else Modifier)
-            .padding(horizontal = 11.dp, vertical = 9.dp),
+            .padding(horizontal = RowInset + 11.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(Modifier.size(14.dp)) {
@@ -389,7 +423,10 @@ private fun MenuRow(item: MenuItem, isSelected: Boolean, isHeld: Boolean, modifi
     }
 }
 
-private val HeldRow = Color(0x26F0F6FF)
+private fun Rect.deflated(across: Float) = Rect(left + across, top, right - across, bottom)
+
+/** From the edge of the menu to the light on a row. */
+private val RowInset = 9.dp
 private val MenuWidth = 236.dp
 
 /** How far the opening press must move before it starts to choose. */
