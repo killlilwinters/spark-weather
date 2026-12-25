@@ -4,13 +4,18 @@ import android.Manifest
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.background
@@ -89,6 +94,7 @@ import com.sunsetweather.app.detail.DetailStore
 import com.sunsetweather.app.detail.UnitFormat
 import com.sunsetweather.app.detail.WeatherDetailHost
 import com.sunsetweather.app.detail.unitFormat
+import com.sunsetweather.app.detail.UnitsSheet
 import com.sunsetweather.app.detail.visibleWhen
 import com.sunsetweather.app.map.WeatherMapCard
 import com.sunsetweather.app.map.WeatherMapHost
@@ -114,6 +120,8 @@ import com.sunsetweather.core.model.TypographyMode
 import com.sunsetweather.core.model.WeatherCondition
 import com.sunsetweather.core.model.WeatherMapLayer
 import com.sunsetweather.core.model.WeatherSnapshot
+import com.sunsetweather.core.data.shortAirportName
+import com.sunsetweather.core.model.LocationList
 import com.sunsetweather.core.model.WindUnit
 import com.sunsetweather.core.model.formatTemp
 import com.sunsetweather.core.shaders.CardPinLine
@@ -154,6 +162,7 @@ fun Phase1ShowcaseScreen(
     var demoOverride by remember { mutableStateOf<WeatherCondition?>(null) }
     var forecastTab by remember { mutableStateOf(ForecastTab.CONDITIONS) }
     var showTuningDrawer by remember { mutableStateOf(false) }
+    var showUnits by remember { mutableStateOf(false) }
     var openDetail by remember { mutableStateOf<DetailRequest?>(null) }
     var showMap by remember { mutableStateOf(false) }
     var detailCovering by remember { mutableStateOf(false) }
@@ -180,6 +189,11 @@ fun Phase1ShowcaseScreen(
             savedLocations = savedLocations.map { if (it.id == resolved.id) resolved else it }
         }
         repository.refresh(resolved).onSuccess { liveSnap ->
+            // An airport arrives without a time zone; the forecast is what knows it
+            val zone = liveSnap.location.timezoneId
+            if (savedLocations.any { it.id == resolved.id && it.timezoneId != zone }) {
+                savedLocations = savedLocations.map { if (it.id == resolved.id) it.copy(timezoneId = zone) else it }
+            }
             snapshotsById[liveSnap.location.id] = liveSnap
             statusNotes[liveSnap.location.id] = "Live · ${formatEpochTime(liveSnap.fetchedAtEpochMs)}"
         }.onFailure {
@@ -238,6 +252,7 @@ fun Phase1ShowcaseScreen(
             openDetail = null
             showMap = false
             showTuningDrawer = false
+            showUnits = false
             pagerState.scrollToPage(index)
             if (transitionState.isShowingLocations) transitionState.openFromCard(id)
         }
@@ -296,21 +311,23 @@ fun Phase1ShowcaseScreen(
                         transitionState.openFromCard(locId)
                     }
                 },
-                onDeleteLocation = { id ->
-                    if (savedLocations.size <= 1) return@WeatherMorphHost
-                    val updated = savedLocations.filterNot { it.id == id }
+                onEditLocations = edit@{ updated ->
+                    if (!locationsLoaded) return@edit
+                    val old = savedLocations
+                    val page = LocationList.pageAfterChange(old, updated, pagerState.currentPage)
                     savedLocations = updated
-                    snapshotsById.remove(id)
-                    statusNotes.remove(id)
-                    scope.launch {
-                        repository.deleteLocation(id)
-                        val clamped = pagerState.currentPage.coerceIn(0, updated.lastIndex)
-                        if (clamped != pagerState.currentPage) pagerState.scrollToPage(clamped)
+                    (old.map { it.id } - updated.mapTo(HashSet()) { it.id }).forEach { id ->
+                        snapshotsById.remove(id)
+                        statusNotes.remove(id)
                     }
+                    pagerState.requestScrollToPage(page)
+                    scope.launch { repository.saveLocationList(updated) }
                 },
-                onSearchCities = { query -> repository.searchCities(query) },
+                onSearch = repository::search,
+                onSelectFahrenheit = { scope.launch { prefsRepo.setUseFahrenheit(it) } },
+                onOpenUnits = { showUnits = true },
                 onAddCity = { geo ->
-                    val newId = "geo_${geo.id}"
+                    val newId = geo.locationId
                     val existingIdx = savedLocations.indexOfFirst { it.id == newId }
                     if (existingIdx >= 0) {
                         scope.launch {
@@ -321,7 +338,8 @@ fun Phase1ShowcaseScreen(
                         val nextOrder = (savedLocations.maxOfOrNull { it.sortOrder } ?: 0) + 1
                         val newLoc = SavedLocation(
                             id = newId,
-                            name = geo.name,
+                            name = if (geo.isAirport) shortAirportName(geo.name) else geo.name,
+                            airportCode = geo.iata,
                             admin1 = geo.admin1,
                             country = geo.country,
                             latitude = geo.latitude,
@@ -394,13 +412,13 @@ fun Phase1ShowcaseScreen(
                                     scrollState = pageScrollState,
                                     pinLine = pinLine,
                                     placement = HeaderPlacement(
-                                        restTop = statusBarPad + 18.dp,
+                                        restTop = statusBarPad + 18.dp + HeroPadding,
                                         pinnedTop = statusBarPad + 6.dp,
                                         cardGap = 18.dp
                                     )
                                 )
 
-                                Spacer(modifier = Modifier.height(18.dp))
+                                Spacer(modifier = Modifier.height(14.dp))
 
                                 HourlyForecastCard(
                                     selectedTab = forecastTab,
@@ -655,6 +673,13 @@ fun Phase1ShowcaseScreen(
                 onCoveringChange = { mapCovering = it }
             )
 
+            UnitsSheet(
+                visible = showUnits,
+                prefs = prefs,
+                prefsRepository = prefsRepo,
+                onDismiss = { showUnits = false }
+            )
+
             // Shader, Units & Font Lab drawer rendered ABOVE both detail & locations screens
             AnimatedVisibility(
                 visible = showTuningDrawer,
@@ -741,14 +766,12 @@ private fun HourlyForecastCard(
     windUnit: WindUnit
 ) {
     val typo = PixelTheme.typography
-    val headerIcon = when (selectedTab) {
-        ForecastTab.CONDITIONS -> "cloud"
-        ForecastTab.PRECIPITATION -> "drop"
-        ForecastTab.WIND -> "wind"
-    }
+    val tabTransition = updateTransition(targetState = selectedTab, label = "hourlyTab")
+    val hourlyScrollState = rememberScrollState()
 
     PixelLiquidGlassCard(
         cornerRadius = 30.dp,
+        participatesInWeatherPhysics = true,
         modifier = Modifier.fillMaxWidth()
     ) {
         PinnedCardColumn(
@@ -761,27 +784,38 @@ private fun HourlyForecastCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
+                tabTransition.AnimatedContent(
+                    transitionSpec = {
+                        fadeIn(tween(300, easing = FastOutSlowInEasing)) togetherWith
+                            fadeOut(tween(240, easing = FastOutSlowInEasing)) using
+                            SizeTransform(clip = false)
+                    },
                     modifier = Modifier.weight(1f).padding(end = 8.dp)
-                ) {
-                    PixelTinyIcon(
-                        type = headerIcon,
-                        tint = PixelWeatherPalette.TextSecondary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = if (selectedTab == ForecastTab.CONDITIONS) {
-                            "${selectedTab.title} / °${if (useFahrenheit) "F" else "C"}"
-                        } else {
-                            selectedTab.title
-                        },
-                        style = typo.sectionLabel,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.semantics { heading() }
-                    )
+                ) { tab ->
+                    val headerIcon = when (tab) {
+                        ForecastTab.CONDITIONS -> "cloud"
+                        ForecastTab.PRECIPITATION -> "drop"
+                        ForecastTab.WIND -> "wind"
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        PixelTinyIcon(
+                            type = headerIcon,
+                            tint = PixelWeatherPalette.TextSecondary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = if (tab == ForecastTab.CONDITIONS) {
+                                "${tab.title} / °${if (useFahrenheit) "F" else "C"}"
+                            } else {
+                                tab.title
+                            },
+                            style = typo.sectionLabel,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.semantics { heading() }
+                        )
+                    }
                 }
 
                 PixelLiquidGlassSegmentedPill(
@@ -818,7 +852,7 @@ private fun HourlyForecastCard(
                         onClickLabel = "open the details",
                         onClick = onOpenDetail
                     )
-                    .horizontalScroll(rememberScrollState()),
+                    .horizontalScroll(hourlyScrollState),
                 horizontalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 items.forEach { item ->
@@ -844,34 +878,55 @@ private fun HourlyForecastCard(
                             modifier = Modifier.size(30.dp)
                         )
                         Spacer(modifier = Modifier.height(7.dp))
-                        when (selectedTab) {
-                            ForecastTab.CONDITIONS -> {
-                                Text(
-                                    text = formatTemp(item.tempC, useFahrenheit),
-                                    style = typo.metricValue
-                                )
-                            }
-                            ForecastTab.PRECIPITATION -> {
-                                Text(
-                                    text = item.intensityLabel,
-                                    style = typo.caption.copy(color = PixelWeatherPalette.TextPrimary),
-                                    maxLines = 1
-                                )
-                                Text(
-                                    text = "${item.precipChancePct}%",
-                                    style = typo.precipAccent
-                                )
-                            }
-                            ForecastTab.WIND -> {
-                                Text(
-                                    text = windUnit.formatSpeedValue(item.windMs.toFloat()),
-                                    style = typo.caption.copy(color = PixelWeatherPalette.TextPrimary),
-                                    maxLines = 1
-                                )
-                                Text(
-                                    text = "G:${windUnit.formatSpeedValue(item.gustMs.toFloat())}",
-                                    style = typo.caption.copy(color = PixelWeatherPalette.WindBarEnd)
-                                )
+                        // Fixed height keeps HourlyForecastCard stationary across Conditions / Precip / Wind
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(34.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            tabTransition.AnimatedContent(
+                                transitionSpec = {
+                                    fadeIn(tween(300, easing = FastOutSlowInEasing)) togetherWith
+                                        fadeOut(tween(240, easing = FastOutSlowInEasing)) using
+                                        SizeTransform(clip = false)
+                                },
+                                contentAlignment = Alignment.Center
+                            ) { tab ->
+                                when (tab) {
+                                    ForecastTab.CONDITIONS -> {
+                                        Text(
+                                            text = formatTemp(item.tempC, useFahrenheit),
+                                            style = typo.metricValue
+                                        )
+                                    }
+                                    ForecastTab.PRECIPITATION -> {
+                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                            Text(
+                                                text = item.intensityLabel,
+                                                style = typo.caption.copy(color = PixelWeatherPalette.TextPrimary),
+                                                maxLines = 1
+                                            )
+                                            Text(
+                                                text = "${item.precipChancePct}%",
+                                                style = typo.precipAccent
+                                            )
+                                        }
+                                    }
+                                    ForecastTab.WIND -> {
+                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                            Text(
+                                                text = windUnit.formatSpeedValue(item.windMs.toFloat()),
+                                                style = typo.caption.copy(color = PixelWeatherPalette.TextPrimary),
+                                                maxLines = 1
+                                            )
+                                            Text(
+                                                text = "G:${windUnit.formatSpeedValue(item.gustMs.toFloat())}",
+                                                style = typo.caption.copy(color = PixelWeatherPalette.WindBarEnd)
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -891,6 +946,7 @@ private fun TenDayForecastCard(
     units: UnitFormat
 ) {
     val typo = PixelTheme.typography
+    val tabTransition = updateTransition(targetState = selectedTab, label = "tenDayTab")
     val minLow = items.minOfOrNull { it.lowC } ?: 0
     val maxHigh = (items.maxOfOrNull { it.highC } ?: 1).coerceAtLeast(minLow + 1)
     val maxWind = (items.maxOfOrNull { it.windMaxMs } ?: 12).coerceAtLeast(10)
@@ -980,72 +1036,86 @@ private fun TenDayForecastCard(
 
                     Spacer(modifier = Modifier.width(12.dp))
 
-                    when (selectedTab) {
-                        ForecastTab.CONDITIONS -> {
-                            Text(
-                                text = formatTemp(day.lowC, useFahrenheit),
-                                style = typo.metricValue.copy(color = PixelWeatherPalette.TextMuted),
-                                modifier = Modifier.shiftByEm(typo.metricValue, textLiftEm).width(36.dp),
-                                textAlign = TextAlign.End
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            val startFrac = (day.lowC - minLow).toFloat() / (maxHigh - minLow)
-                            val endFrac = (day.highC - minLow).toFloat() / (maxHigh - minLow)
-                            PixelRangeBar(
-                                startFraction = startFrac,
-                                endFraction = endFrac.coerceAtLeast(startFrac + 0.14f),
-                                startColor = PixelWeatherPalette.TempBarStart,
-                                endColor = PixelWeatherPalette.TempBarEnd,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(8.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = formatTemp(day.highC, useFahrenheit),
-                                style = typo.metricValue,
-                                modifier = Modifier.shiftByEm(typo.metricValue, textLiftEm).width(36.dp),
-                                textAlign = TextAlign.End
-                            )
-                        }
-                        ForecastTab.PRECIPITATION -> {
-                            Text(
-                                text = units.precipAmount(day.precipMm.toFloat()),
-                                style = typo.metricValue.copy(color = PixelWeatherPalette.RainBlue),
-                                modifier = Modifier.shiftByEm(typo.metricValue, textLiftEm).width(62.dp),
-                                textAlign = TextAlign.End
-                            )
-                            Spacer(modifier = Modifier.width(10.dp))
-                            PixelRangeBar(
-                                startFraction = 0.04f,
-                                endFraction = (0.08f + day.intensityFraction * 0.90f).coerceIn(0.10f, 1f),
-                                startColor = PixelWeatherPalette.TempBarStart,
-                                endColor = PixelWeatherPalette.TempBarEnd,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(8.dp)
-                            )
-                        }
-                        ForecastTab.WIND -> {
-                            val startFrac = (day.windMinMs.toFloat() / maxWind).coerceIn(0f, 0.85f)
-                            val endFrac = (day.windMaxMs.toFloat() / maxWind).coerceIn(startFrac + 0.12f, 1f)
-                            PixelRangeBar(
-                                startFraction = startFrac,
-                                endFraction = endFrac,
-                                startColor = PixelWeatherPalette.WindBarStart,
-                                endColor = PixelWeatherPalette.WindBarEnd,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(8.dp)
-                            )
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Text(
-                                text = "${windUnit.formatSpeedValue(day.windMinMs.toFloat())}–${windUnit.formatSpeedValue(day.windMaxMs.toFloat())} ${windUnit.label}",
-                                style = typo.caption.copy(color = PixelWeatherPalette.TextPrimary),
-                                modifier = Modifier.shiftByEm(typo.caption, textLiftEm).width(74.dp),
-                                textAlign = TextAlign.End,
-                                maxLines = 1
-                            )
+                    tabTransition.AnimatedContent(
+                        transitionSpec = {
+                            fadeIn(tween(300, easing = FastOutSlowInEasing)) togetherWith
+                                fadeOut(tween(240, easing = FastOutSlowInEasing)) using
+                                SizeTransform(clip = false)
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) { tab ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            when (tab) {
+                                ForecastTab.CONDITIONS -> {
+                                    Text(
+                                        text = formatTemp(day.lowC, useFahrenheit),
+                                        style = typo.metricValue.copy(color = PixelWeatherPalette.TextMuted),
+                                        modifier = Modifier.shiftByEm(typo.metricValue, textLiftEm).width(36.dp),
+                                        textAlign = TextAlign.End
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    val startFrac = (day.lowC - minLow).toFloat() / (maxHigh - minLow)
+                                    val endFrac = (day.highC - minLow).toFloat() / (maxHigh - minLow)
+                                    PixelRangeBar(
+                                        startFraction = startFrac,
+                                        endFraction = endFrac.coerceAtLeast(startFrac + 0.14f),
+                                        startColor = PixelWeatherPalette.TempBarStart,
+                                        endColor = PixelWeatherPalette.TempBarEnd,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(8.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = formatTemp(day.highC, useFahrenheit),
+                                        style = typo.metricValue,
+                                        modifier = Modifier.shiftByEm(typo.metricValue, textLiftEm).width(36.dp),
+                                        textAlign = TextAlign.End
+                                    )
+                                }
+                                ForecastTab.PRECIPITATION -> {
+                                    Text(
+                                        text = units.precipAmount(day.precipMm.toFloat()),
+                                        style = typo.metricValue.copy(color = PixelWeatherPalette.RainBlue),
+                                        modifier = Modifier.shiftByEm(typo.metricValue, textLiftEm).width(62.dp),
+                                        textAlign = TextAlign.End
+                                    )
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    PixelRangeBar(
+                                        startFraction = 0.04f,
+                                        endFraction = (0.08f + day.intensityFraction * 0.90f).coerceIn(0.10f, 1f),
+                                        startColor = PixelWeatherPalette.TempBarStart,
+                                        endColor = PixelWeatherPalette.TempBarEnd,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(8.dp)
+                                    )
+                                }
+                                ForecastTab.WIND -> {
+                                    val startFrac = (day.windMinMs.toFloat() / maxWind).coerceIn(0f, 0.85f)
+                                    val endFrac = (day.windMaxMs.toFloat() / maxWind).coerceIn(startFrac + 0.12f, 1f)
+                                    PixelRangeBar(
+                                        startFraction = startFrac,
+                                        endFraction = endFrac,
+                                        startColor = PixelWeatherPalette.WindBarStart,
+                                        endColor = PixelWeatherPalette.WindBarEnd,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(8.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Text(
+                                        text = "${windUnit.formatSpeedValue(day.windMinMs.toFloat())}–${windUnit.formatSpeedValue(day.windMaxMs.toFloat())} ${windUnit.label}",
+                                        style = typo.caption.copy(color = PixelWeatherPalette.TextPrimary),
+                                        modifier = Modifier.shiftByEm(typo.caption, textLiftEm).width(74.dp),
+                                        textAlign = TextAlign.End,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
                         }
                     }
                 }

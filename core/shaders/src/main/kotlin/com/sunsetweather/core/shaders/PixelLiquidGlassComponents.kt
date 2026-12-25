@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.CompositingStrategy
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
@@ -74,16 +75,20 @@ import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.exp
 import kotlin.math.hypot
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
  * Shared triple-layer hoisted rendering state (zero CPU readback, zero glass recursion):
  *  - [skyLowResLayer]: virtual pixel grid resolution (e.g. 540x1080 at 2px)
- *  - [skyBlurLayer]:   fixed compact 180x360 hardware-blurred sky (0.3ms constant cost!)
+ *  - [skyBlurLayer]:   fixed compact 180x360 blurred sky, kept as a texture
  *  - [sceneLayer]:     composited sky + scrollable foreground UI (cards, text, bars),
  *                      sampled by the floating bottom circular Liquid Glass dock buttons
  *                      so they genuinely magnify, bend & refract everything scrolling behind them!
+ *
+ * Whoever draws one of these layers only holds a reference to it. The renderer repaints all users
+ * when a layer gets new content, so a sky tick records the sky and nothing else.
  */
 @Stable
 class LiquidGlassBackdropState(
@@ -97,14 +102,17 @@ class LiquidGlassBackdropState(
     val lowResScale: Float get() = pixelSizePx
     var blurScaleX by mutableFloatStateOf(6f)
     var blurScaleY by mutableFloatStateOf(6f)
-    var revision by mutableLongStateOf(0L)
     var rootOrigin by mutableStateOf(Offset.Zero)
 }
 
 val LocalGlassBackdrop = staticCompositionLocalOf<LiquidGlassBackdropState?> { null }
 
 /** Live root-space bounds of one card. Mutated in place during layout; never observed by Compose. */
-class CardWeatherBounds(var rectInRoot: Rect, var cornerRadiusPx: Float)
+class CardWeatherBounds(
+    var rectInRoot: Rect,
+    var cornerRadiusPx: Float,
+    var collidesWithWeather: Boolean = false
+)
 
 /**
  * Cards that rain and snow can land on. Deliberately plain, main-thread-only state: scrolling
@@ -150,6 +158,9 @@ fun HoistedBackdropHost(
     overlayChrome: @Composable BoxScope.() -> Unit
 ) {
     val skyLowResLayer = rememberGraphicsLayer()
+    // The renderer repeats a RenderEffect for every place a layer is drawn with another clip, which
+    // is every card. Drawing the blur into a compact 180x360 texture first runs it once per sky tick.
+    val skyBlurSource = rememberGraphicsLayer()
     val skyBlurLayer = rememberGraphicsLayer()
     val sceneLayer = rememberGraphicsLayer()
     val skyHolder = remember { WeatherSkyShaderHolder() }
@@ -158,8 +169,12 @@ fun HoistedBackdropHost(
     val blurComposeEffect = remember {
         RenderEffect.createBlurEffect(5.0f, 5.0f, Shader.TileMode.CLAMP).asComposeRenderEffect()
     }
-    LaunchedEffect(skyBlurLayer, blurComposeEffect) {
-        skyBlurLayer.renderEffect = blurComposeEffect
+    remember(skyBlurSource, skyBlurLayer, sceneLayer, blurComposeEffect) {
+        skyBlurSource.renderEffect = blurComposeEffect
+        skyBlurLayer.compositingStrategy = CompositingStrategy.Offscreen
+        // Kept as a texture: drawn to screen and refracted by the dock buttons without replaying
+        // the sky, cards, or text; also stays cached on frames where only rain or a sheet moves.
+        sceneLayer.compositingStrategy = CompositingStrategy.Offscreen
     }
 
     val safePx = pixelSizePx.coerceAtLeast(2f)
@@ -174,11 +189,7 @@ fun HoistedBackdropHost(
         )
     }
 
-    val upscaleEffect = remember(safePx) {
-        skyHolder.upscaleShader.setFloatUniform("uPixelSize", safePx)
-        RenderEffect.createRuntimeShaderEffect(skyHolder.upscaleShader, "uLowRes")
-            .asComposeRenderEffect()
-    }
+    val upscaleCache = remember { UpscaleEffectCache() }
 
     val timeSecondsState = remember { mutableStateOf(0f) }
     val skyRevisionState = remember { mutableLongStateOf(0L) }
@@ -192,13 +203,14 @@ fun HoistedBackdropHost(
                 if (startNanos < 0L) startNanos = frameNanos - (timeSecondsState.value * 1e9).toLong()
                 timeSecondsState.value = (frameNanos - startNanos) / 1_000_000_000f
                 skyRevisionState.longValue = frameNanos
-                state.revision = frameNanos
             }
             delay(38L)
         }
     }
 
-    var lastRecordedKey by remember { mutableStateOf("") }
+    // Plain, not snapshot state: it is written while drawing, and an observed write there would
+    // invalidate the node it was drawn from and double every sky frame.
+    val lastRecordedKey = remember { arrayOf("") }
 
     CompositionLocalProvider(
         LocalGlassBackdrop provides state,
@@ -214,8 +226,6 @@ fun HoistedBackdropHost(
                 modifier = Modifier
                     .fillMaxSize()
                     .drawWithContent {
-                        @Suppress("UNUSED_EXPRESSION")
-                        state.revision
                         state.sceneLayer.record {
                             this@drawWithContent.drawContent()
                         }
@@ -227,14 +237,21 @@ fun HoistedBackdropHost(
                     modifier = Modifier
                         .fillMaxSize()
                         .graphicsLayer {
-                            renderEffect = upscaleEffect
+                            val gridW = ceil(size.width / safePx).coerceAtLeast(1f)
+                            val gridH = ceil(size.height / safePx).coerceAtLeast(1f)
+                            renderEffect = upscaleCache.getOrCreate(
+                                shader = skyHolder.upscaleShader,
+                                pixelSizePx = safePx,
+                                gridW = gridW,
+                                gridH = gridH
+                            )
                             clip = true
                         }
                         .drawBehind {
                             val skyRev = skyRevisionState.longValue
                             val key = "$skyRev|${scene.condition.ordinal}|$safePx|$transitionProgress|${size.width}|${size.height}|$isStill"
-                            if (key != lastRecordedKey) {
-                                lastRecordedKey = key
+                            if (key != lastRecordedKey[0]) {
+                                lastRecordedKey[0] = key
                                 // Time zero has no lightning, so a still sky never freezes mid-flash
                                 val t = if (isStill) 0f else timeSecondsState.value
                                 val gridW = ceil(size.width / safePx).toInt().coerceAtLeast(1)
@@ -259,7 +276,7 @@ fun HoistedBackdropHost(
                                     )
                                 }
 
-                                skyBlurLayer.record(
+                                skyBlurSource.record(
                                     density = this,
                                     layoutDirection = layoutDirection,
                                     size = IntSize(blurW, blurH)
@@ -271,6 +288,13 @@ fun HoistedBackdropHost(
                                     ) {
                                         drawLayer(skyLowResLayer)
                                     }
+                                }
+                                skyBlurLayer.record(
+                                    density = this,
+                                    layoutDirection = layoutDirection,
+                                    size = IntSize(blurW, blurH)
+                                ) {
+                                    drawLayer(skyBlurSource)
                                 }
                             }
 
@@ -311,17 +335,77 @@ fun PixelQuantizedBox(
     val backdrop = LocalGlassBackdrop.current
     val pixelSizePx = backdrop?.pixelSizePx ?: 2f
     val shader = remember { createPixelTextQuantizeShader() }
-    val quantizeEffect = remember(pixelSizePx) {
-        shader.setFloatUniform("uPixelSize", pixelSizePx)
-        RenderEffect.createRuntimeShaderEffect(shader, "uContent").asComposeRenderEffect()
-    }
+    val effectCache = remember { QuantizeEffectCache() }
     Box(
         modifier = modifier.graphicsLayer {
-            renderEffect = quantizeEffect
-            clip = false
+            renderEffect = if (size.width > 0.5f && size.height > 0.5f) {
+                effectCache.getOrCreate(
+                    shader = shader,
+                    width = size.width,
+                    height = size.height,
+                    pixelSizePx = pixelSizePx
+                )
+            } else {
+                null
+            }
+            clip = true
         },
         content = content
     )
+}
+
+private class UpscaleEffectCache {
+    private var lastPx = -1f
+    private var lastGridW = -1f
+    private var lastGridH = -1f
+    private var cached: androidx.compose.ui.graphics.RenderEffect? = null
+
+    fun getOrCreate(
+        shader: android.graphics.RuntimeShader,
+        pixelSizePx: Float,
+        gridW: Float,
+        gridH: Float
+    ): androidx.compose.ui.graphics.RenderEffect {
+        val current = cached
+        if (current != null && lastPx == pixelSizePx && lastGridW == gridW && lastGridH == gridH) {
+            return current
+        }
+        lastPx = pixelSizePx
+        lastGridW = gridW
+        lastGridH = gridH
+        shader.setFloatUniform("uPixelSize", pixelSizePx)
+        shader.setFloatUniform("uGridSize", gridW, gridH)
+        return RenderEffect.createRuntimeShaderEffect(shader, "uLowRes")
+            .asComposeRenderEffect()
+            .also { cached = it }
+    }
+}
+
+private class QuantizeEffectCache {
+    private var lastW = -1f
+    private var lastH = -1f
+    private var lastPx = -1f
+    private var cached: androidx.compose.ui.graphics.RenderEffect? = null
+
+    fun getOrCreate(
+        shader: android.graphics.RuntimeShader,
+        width: Float,
+        height: Float,
+        pixelSizePx: Float
+    ): androidx.compose.ui.graphics.RenderEffect {
+        val current = cached
+        if (current != null && lastW == width && lastH == height && lastPx == pixelSizePx) {
+            return current
+        }
+        lastW = width
+        lastH = height
+        lastPx = pixelSizePx
+        shader.setFloatUniform("uSize", width, height)
+        shader.setFloatUniform("uPixelSize", pixelSizePx)
+        return RenderEffect.createRuntimeShaderEffect(shader, "uContent")
+            .asComposeRenderEffect()
+            .also { cached = it }
+    }
 }
 
 /**
@@ -451,13 +535,9 @@ fun PixelLiquidGlassSurface(
                     .matchParentSize()
                     .graphicsLayer {
                         renderEffect = cachedEffect
-                        clip = false
+                        clip = true
                     }
                     .drawBehind {
-                        if (customBackdropLayer == null) {
-                            @Suppress("UNUSED_EXPRESSION")
-                            backdrop?.revision
-                        }
                         @Suppress("UNUSED_EXPRESSION")
                         backdropRevision
                         if (customBackdropLayer != null) {
@@ -533,8 +613,9 @@ private fun RuntimeShader.setCardUniforms(
  * (pixelated rounded silhouette + opposing +45°/-135° specular rims + dark inner flank contour)
  * with ZERO RenderEffect FBO allocations!
  *
- * While [participatesInWeatherPhysics] is true the card collects rain splashes, snow and glass
- * droplets. [weatherPhysicsKey] optionally identifies it in the [WeatherCardBoundsRegistry].
+ * All cards register their bounds so precipitation falls cleanly behind them. Only cards with
+ * [participatesInWeatherPhysics] set to true collect rain splashes and snow caps.
+ * [weatherPhysicsKey] optionally identifies the card in [WeatherCardBoundsRegistry].
  */
 @Composable
 fun PixelLiquidGlassCard(
@@ -543,7 +624,7 @@ fun PixelLiquidGlassCard(
     customTint: Color = Color(0x281B2936),
     specularBoost: Float = 1.0f,
     weatherPhysicsKey: Any? = null,
-    participatesInWeatherPhysics: Boolean = true,
+    participatesInWeatherPhysics: Boolean = false,
     content: @Composable BoxScope.() -> Unit
 ) {
     val backdrop = LocalGlassBackdrop.current
@@ -557,10 +638,13 @@ fun PixelLiquidGlassCard(
     val weatherRegistry = LocalWeatherCardRegistry.current
     val autoPhysicsKey = remember { Any() }
     val physicsKey = weatherPhysicsKey ?: autoPhysicsKey
-    val weatherBounds = remember { CardWeatherBounds(Rect.Zero, cornerRadiusPx) }
+    val weatherBounds = remember {
+        CardWeatherBounds(Rect.Zero, cornerRadiusPx, collidesWithWeather = participatesInWeatherPhysics)
+    }
     DisposableEffect(weatherRegistry, physicsKey, participatesInWeatherPhysics, cornerRadiusPx) {
         weatherBounds.cornerRadiusPx = cornerRadiusPx
-        if (participatesInWeatherPhysics) weatherRegistry?.register(physicsKey, weatherBounds)
+        weatherBounds.collidesWithWeather = participatesInWeatherPhysics
+        weatherRegistry?.register(physicsKey, weatherBounds)
         onDispose { weatherRegistry?.unregister(physicsKey, weatherBounds) }
     }
 
@@ -590,8 +674,6 @@ fun PixelLiquidGlassCard(
             .cutAtPinLine(pin, cornerRadius)
             .drawBehind {
                 if (backdrop != null && size.width > 2f && size.height > 2f) {
-                    @Suppress("UNUSED_EXPRESSION")
-                    backdrop.revision
                     val dx = -(originInRoot.x - backdrop.rootOrigin.x)
                     val dy = -(originInRoot.y - backdrop.rootOrigin.y)
                     translate(left = dx, top = dy) {
@@ -609,12 +691,63 @@ fun PixelLiquidGlassCard(
                         tintAmount, specularBoost, fillTint,
                         top = pin.cut, fill = true, edge = isDense
                     )
-                    drawRect(brush = overlayBrush)
+                    drawFrost(
+                        overlayBrush,
+                        frostFill(isDark, tintAmount, fillTint),
+                        cornerRadiusPx,
+                        pixelSizePx,
+                        top = pin.cut
+                    )
                 }
             }
     ) {
         CompositionLocalProvider(LocalCardPin provides pin) { content() }
     }
+}
+
+/** What [FROSTED_GLASS_AGSL] gives everywhere further in than its rim and contour. */
+private fun frostFill(isDark: Boolean, tintAmount: Float, tint: Color): Color {
+    val base = if (isDark) Color(0.10f, 0.14f, 0.19f) else Color(0.88f, 0.92f, 0.96f)
+    val alpha = 0.20f + 0.38f * tintAmount.coerceIn(0f, 1f)
+    if (tint.alpha <= 0.001f) return base.copy(alpha = alpha)
+    val mix = tint.alpha * 0.82f
+    return Color(
+        red = base.red + (tint.red - base.red) * mix,
+        green = base.green + (tint.green - base.green) * mix,
+        blue = base.blue + (tint.blue - base.blue) * mix,
+        alpha = (alpha + tint.alpha * 0.36f).coerceIn(0f, 0.92f)
+    )
+}
+
+/**
+ * The card overlay with its shader run only where it varies: the corners and a thin band along the
+ * edges. The rest, some nine tenths of a card, is one flat colour.
+ */
+private fun DrawScope.drawFrost(shader: ShaderBrush, fill: Color, radiusPx: Float, pixelSizePx: Float, top: Float) {
+    fun wholeCells(px: Float) = ceil(px / pixelSizePx) * pixelSizePx
+    val edge = ceil(wholeCells(max(2.6f * density, 2.5f * pixelSizePx)) + pixelSizePx)
+    val corner = ceil(max(wholeCells(radiusPx), edge))
+    val w = size.width
+    val h = size.height
+    // [top] is where a pinned header cuts the card, so its upper corners are there
+    if (w <= 2 * corner || h - top <= 2 * corner) {
+        drawRect(shader)
+        return
+    }
+    val innerW = w - 2 * corner
+    val innerH = h - top - 2 * corner
+    val cornerSize = Size(corner, corner)
+    drawRect(shader, Offset(0f, top), cornerSize)
+    drawRect(shader, Offset(w - corner, top), cornerSize)
+    drawRect(shader, Offset(0f, h - corner), cornerSize)
+    drawRect(shader, Offset(w - corner, h - corner), cornerSize)
+    drawRect(shader, Offset(corner, top), Size(innerW, edge))
+    drawRect(shader, Offset(corner, h - edge), Size(innerW, edge))
+    drawRect(shader, Offset(0f, top + corner), Size(edge, innerH))
+    drawRect(shader, Offset(w - edge, top + corner), Size(edge, innerH))
+    drawRect(fill, Offset(corner, top + edge), Size(innerW, corner - edge))
+    drawRect(fill, Offset(edge, top + corner), Size(w - 2 * edge, innerH))
+    drawRect(fill, Offset(corner, h - corner), Size(innerW, corner - edge))
 }
 
 /**
@@ -978,21 +1111,21 @@ fun PixelLiquidGlassSegmentedPill(
     val lensFraction = animateFloatAsState(
         targetValue = if (isDragging) dragFraction else selectedIndex.toFloat(),
         animationSpec = if (isDragging) {
-            spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessHigh)
+            spring(dampingRatio = 0.88f, stiffness = 900f)
         } else {
-            spring(dampingRatio = 0.64f, stiffness = Spring.StiffnessMedium)
+            spring(dampingRatio = 0.82f, stiffness = 240f, visibilityThreshold = 0.001f)
         },
         label = "lensFraction"
     )
     // Stays lifted while it travels to another tab, so a tap refracts the icons it passes over
     val isLifted by remember {
         derivedStateOf {
-            isPressed || isDragging || abs(lensFraction.value - currentSelected) > 0.2f
+            isPressed || isDragging || abs(lensFraction.value - currentSelected) > 0.14f
         }
     }
     val lensLift = animateFloatAsState(
         targetValue = if (isLifted) 1f else 0f,
-        animationSpec = spring(dampingRatio = 0.60f, stiffness = Spring.StiffnessMedium),
+        animationSpec = spring(dampingRatio = 0.78f, stiffness = 280f, visibilityThreshold = 0.001f),
         label = "lensLift"
     )
     val activeDisplayIdx by remember(maxIdx) {
@@ -1130,6 +1263,7 @@ fun PixelLiquidGlassSegmentedPill(
                     // RenderEffect snapshots the uniforms, so a new one is needed per lens move
                     renderEffect = RenderEffect.createRuntimeShaderEffect(lensShader, "uIcons")
                         .asComposeRenderEffect()
+                    clip = true
                 }
                 .padding(with(LocalDensity.current) { overhangPx.toDp() })
                 .padding(horizontal = LENS_TRACK_INSET),

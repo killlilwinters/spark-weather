@@ -99,9 +99,32 @@ class WeatherCacheDatabase(context: Context) :
         )
     }
 
-    suspend fun deleteLocation(id: String) = withContext(Dispatchers.IO) {
-        writableDatabase.delete("saved_locations", "id = ?", arrayOf(id))
-        writableDatabase.delete("weather_snapshots", "location_id = ?", arrayOf(id))
+    /** Refreshes a saved place's details, keeping its position; does nothing if it was removed. */
+    suspend fun updateLocation(location: SavedLocation) = withContext(Dispatchers.IO) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.rawQuery("SELECT sort_order FROM saved_locations WHERE id = ?", arrayOf(location.id))
+                .use { if (it.moveToFirst()) it.getInt(0) else null }
+                ?.let { upsertLocationLocked(location.copy(sortOrder = it)) }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    /** Replaces the saved list, dropping the cached weather of places no longer in it. */
+    suspend fun replaceLocations(locations: List<SavedLocation>) = withContext(Dispatchers.IO) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete("saved_locations", null, null)
+            locations.forEachIndexed { index, location -> upsertLocationLocked(location.copy(sortOrder = index)) }
+            db.execSQL("DELETE FROM weather_snapshots WHERE location_id NOT IN (SELECT id FROM saved_locations)")
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
     }
 
     suspend fun getSnapshot(locationId: String): WeatherSnapshot? = withContext(Dispatchers.IO) {

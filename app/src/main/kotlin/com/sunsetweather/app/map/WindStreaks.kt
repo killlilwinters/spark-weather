@@ -1,7 +1,7 @@
 package com.sunsetweather.app.map
 
 import android.graphics.Canvas
-import android.graphics.Paint
+import com.sunsetweather.core.shaders.PixelQuadBatch
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -26,11 +26,7 @@ internal class WindStreaks(private val random: Random = Random.Default) {
     private var cellsPerWorld = 0.0
     private val bands = Array(BANDS) { FloatArray(1024) }
     private val bandSize = IntArray(BANDS)
-    private val paint = Paint().apply {
-        isAntiAlias = false
-        style = Paint.Style.STROKE
-        strokeCap = Paint.Cap.SQUARE
-    }
+    private val batch = PixelQuadBatch()
 
     private fun resize(wanted: Int) {
         if (wanted == count) return
@@ -131,16 +127,19 @@ internal class WindStreaks(private val random: Random = Random.Default) {
                     points = points.copyOf(points.size * 2)
                     bands[band] = points
                 }
-                points[bandSize[band]++] = originX + (trailX[base + k] - plate.firstCellX + 0.5f) * cellPx
-                points[bandSize[band]++] = originY + (trailY[base + k] - plate.firstCellY + 0.5f) * cellPx
+                points[bandSize[band]++] = originX + (trailX[base + k] - plate.firstCellX) * cellPx
+                points[bandSize[band]++] = originY + (trailY[base + k] - plate.firstCellY) * cellPx
             }
         }
-        paint.strokeWidth = cellPx
+        // One mesh: the renderer would otherwise take thousands of points one by one
+        batch.begin(canvas)
         for (band in 0 until BANDS) {
-            if (bandSize[band] == 0) continue
-            paint.color = COLORS[band]
-            canvas.drawPoints(bands[band], 0, bandSize[band], paint)
+            val points = bands[band]
+            for (i in 0 until bandSize[band] step 2) {
+                batch.quad(points[i], points[i + 1], points[i] + cellPx, points[i + 1] + cellPx, COLORS[band])
+            }
         }
+        batch.end()
     }
 
     private companion object {

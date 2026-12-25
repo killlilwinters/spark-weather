@@ -43,9 +43,6 @@ private const val FLING_FRICTION = 2.6f
 private const val FLING_DRAG = 3f
 private const val MAX_FLING_TICKS_PER_SEC = 260f
 
-/** Perigee of the closest Moons; the disc fills its box there. */
-private const val NEAREST_MOON_KM = 356_400f
-
 /**
  * The moment shown by the Moon sheet, as a position on the dial: one unit per tick, 0 at midnight
  * starting the day the sheet was opened. Positions count local wall-clock time.
@@ -129,9 +126,10 @@ internal class MoonTimeline(val astronomy: MoonAstronomy, private val haptics: M
         pose.lightX = a.lightX + f * (b.lightX - a.lightX)
         pose.lightY = a.lightY + f * (b.lightY - a.lightY)
         pose.lightZ = a.lightZ + f * (b.lightZ - a.lightZ)
-        pose.librationLon = a.librationLon + f * (b.librationLon - a.librationLon)
-        pose.librationLat = a.librationLat + f * (b.librationLat - a.librationLat)
-        pose.scale = (NEAREST_MOON_KM / day.distanceKmAt(tick)).coerceAtMost(1f)
+        // Keep the globe fixed in place and at a constant size while scrubbing (only the phase shadow moves)
+        pose.librationLon = 0f
+        pose.librationLat = 0f
+        pose.scale = 1f
         return true
     }
 

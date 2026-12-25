@@ -3,11 +3,18 @@ package com.sunsetweather.core.data
 import android.content.Context
 import android.util.Log
 import com.sunsetweather.core.model.DefaultLocations
-import com.sunsetweather.core.model.GeocodingResult
 import com.sunsetweather.core.model.SavedLocation
 import com.sunsetweather.core.model.WeatherSnapshot
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 class WeatherRepository(
     context: Context,
@@ -16,11 +23,19 @@ class WeatherRepository(
     private val sunCalc: SunCalcService = SunCalcService(),
     val locationProvider: DeviceLocationProvider = DeviceLocationProvider(context)
 ) {
+    private val assets = context.applicationContext.assets
+    private val listWrites = Mutex()
+    private val airportIndex by lazy {
+        assets.open("airports.tsv").bufferedReader().useLines { AirportIndex(it) }
+    }
+
     suspend fun getSavedLocations(): List<SavedLocation> = cache.getSavedLocations()
 
     suspend fun upsertLocation(location: SavedLocation) = cache.upsertLocation(location)
 
-    suspend fun deleteLocation(id: String) = cache.deleteLocation(id)
+    /** Makes the stored list exactly [locations], in this order. */
+    suspend fun saveLocationList(locations: List<SavedLocation>) =
+        listWrites.withLock { cache.replaceLocations(locations) }
 
     suspend fun loadCachedOrFallback(location: SavedLocation): WeatherSnapshot {
         val cached = cache.getSnapshot(location.id)
@@ -55,7 +70,8 @@ class WeatherRepository(
                 fetchedAtEpochMs = System.currentTimeMillis()
             )
             cache.saveSnapshot(snapshot)
-            cache.upsertLocation(snapshot.location)
+            // The list may have been reordered, or this place removed, while the request ran
+            cache.updateLocation(snapshot.location)
             Log.i(
                 TAG,
                 "Live update ${snapshot.location.name}: ${snapshot.current.tempC}°C " +
@@ -74,10 +90,33 @@ class WeatherRepository(
         return gps
     }
 
-    suspend fun searchCities(query: String): List<GeocodingResult> =
-        runCatching { client.searchLocations(query) }.getOrDefault(emptyList())
+    /**
+     * Airports straight from the bundled list, then the same merged with Open-Meteo's cities.
+     * Without a network the airports remain and the result says cities are unavailable.
+     */
+    fun search(query: String): Flow<SearchResults> = flow {
+        val airports = airportIndex.search(query)
+        emit(SearchResults(AirportIndex.merge(query, emptyList(), airports), isLoading = true))
+        delay(SEARCH_DEBOUNCE_MS)
+        val cities = try {
+            client.searchLocations(query)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "City search failed: ${e.message}")
+            null
+        }
+        emit(
+            SearchResults(
+                items = AirportIndex.merge(query, cities.orEmpty(), airports),
+                isLoading = false,
+                citiesUnavailable = cities == null
+            )
+        )
+    }.flowOn(Dispatchers.Default)
 
     companion object {
         private const val TAG = "SunsetData"
+        private const val SEARCH_DEBOUNCE_MS = 200L
     }
 }

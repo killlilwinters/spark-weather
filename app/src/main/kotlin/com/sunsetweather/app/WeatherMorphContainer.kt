@@ -52,9 +52,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import com.sunsetweather.core.model.DefaultLocations
+import com.sunsetweather.core.data.SearchResults
 import com.sunsetweather.core.model.GeocodingResult
 import com.sunsetweather.core.model.SavedLocation
 import com.sunsetweather.core.model.WeatherSnapshot
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
@@ -329,9 +331,11 @@ internal fun WeatherMorphHost(
     tintAmount: Float = 0.5f,
     modifier: Modifier = Modifier,
     onSelectLocation: (Int, String) -> Unit,
-    onDeleteLocation: (String) -> Unit,
-    onSearchCities: suspend (String) -> List<GeocodingResult>,
+    onEditLocations: (List<SavedLocation>) -> Unit,
+    onSearch: (String) -> Flow<SearchResults>,
     onAddCity: (GeocodingResult) -> Unit,
+    onSelectFahrenheit: (Boolean) -> Unit,
+    onOpenUnits: () -> Unit,
     onOpenLab: () -> Unit,
     detailContent: @Composable (morphTProvider: () -> Float) -> Unit
 ) {
@@ -393,9 +397,7 @@ internal fun WeatherMorphHost(
                 location = activeLocation,
                 snapshot = snapshots[activeLocation.id],
                 useFahrenheit = useFahrenheit,
-                epochMinute = epochMinute,
-                showRemoveButton = !activeLocation.isCurrentLocation,
-                onRemove = NoOp
+                epochMinute = epochMinute
             )
         }
 
@@ -424,9 +426,11 @@ internal fun WeatherMorphHost(
                     searchBarMorphProvider = { if (transitionState.isFading) 1f else transitionState.morphT },
                     onCardBoundsChanged = onCardBoundsChanged,
                     onSelectLocation = onSelectLocation,
-                    onDeleteLocation = onDeleteLocation,
-                    onSearchCities = onSearchCities,
+                    onEditLocations = onEditLocations,
+                    onSearch = onSearch,
                     onAddCity = onAddCity,
+                    onSelectFahrenheit = onSelectFahrenheit,
+                    onOpenUnits = onOpenUnits,
                     onOpenLab = onOpenLab
                 )
             }
@@ -728,4 +732,3 @@ private const val DegToRad = (PI / 180.0).toFloat()
 private const val WarmUpDelayMs = 900L
 private const val WarmUpFrames = 12
 private val SheetColor = Color(0xFF253243)
-private val NoOp: () -> Unit = {}

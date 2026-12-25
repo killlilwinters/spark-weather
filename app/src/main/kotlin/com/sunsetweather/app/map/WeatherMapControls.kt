@@ -129,7 +129,7 @@ internal fun MapLegend(layer: WeatherMapLayer, prefs: AppPreferences, cellPx: In
     // Dry has no colour of its own, so the precipitation scale starts with the first visible step
     val hidden = if (isPrecipitation) 1 else 0
     val every = if (ramp.values.size > 8) 2 else 1
-    val labels = remember(layer, prefs.useFahrenheit, prefs.windUnit) {
+    val labels = remember(layer, prefs.useFahrenheit, prefs.windUnit, prefs.precipUnit) {
         val stops = ramp.values.drop(hidden)
         stops.mapIndexedNotNull { i, value ->
             if (i % every == 0) legendLabel(layer, value, prefs) to 1f - i.toFloat() / stops.lastIndex else null

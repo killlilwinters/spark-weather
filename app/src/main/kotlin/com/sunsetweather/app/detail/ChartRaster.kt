@@ -49,7 +49,8 @@ internal class ChartRaster(private val spec: ChartSpec, val width: Int, val heig
 
     private fun blend(x: Int, y: Int, argb: Int, alphaScale: Float = 1f) {
         if (x < 0 || y < 0 || x >= width || y >= height) return
-        val srcA = ((argb ushr 24) * alphaScale).roundToInt().coerceIn(0, 255)
+        val rawA = argb ushr 24
+        val srcA = if (alphaScale == 1f) rawA else (rawA * alphaScale).roundToInt().coerceIn(0, 255)
         if (srcA == 0) return
         val index = y * width + x
         val dst = pixels[index]
@@ -60,9 +61,10 @@ internal class ChartRaster(private val spec: ChartSpec, val width: Int, val heig
         }
         val rest = dstA * (255 - srcA) / 255
         val outA = srcA + rest
-        fun channel(shift: Int) =
-            (((argb ushr shift) and 0xFF) * srcA + ((dst ushr shift) and 0xFF) * rest) / outA
-        pixels[index] = (outA shl 24) or (channel(16) shl 16) or (channel(8) shl 8) or channel(0)
+        val outR = (((argb ushr 16) and 0xFF) * srcA + ((dst ushr 16) and 0xFF) * rest) / outA
+        val outG = (((argb ushr 8) and 0xFF) * srcA + ((dst ushr 8) and 0xFF) * rest) / outA
+        val outB = ((argb and 0xFF) * srcA + (dst and 0xFF) * rest) / outA
+        pixels[index] = (outA shl 24) or (outR shl 16) or (outG shl 8) or outB
     }
 
     private fun dim(x: Int): Float = if (x < nowColumn) PAST_ALPHA else 1f
@@ -93,52 +95,84 @@ internal class ChartRaster(private val spec: ChartSpec, val width: Int, val heig
         }
     }
 
-    /** Ordered dithering between quantised steps of the gradient, so bands read as pixel art. */
-    private fun gradientAt(fill: ChartFill, t: Float, x: Int, y: Int): Int {
-        val threshold = (Bayer[(y and 7) * 8 + (x and 7)] + 0.5f) / 64f
+    /** Precomputed ordered-dither LUT matching [gradientAt] for every discrete step between stops. */
+    private fun gradientLut(fill: ChartFill): IntArray {
         val stops = fill.stops
-        if (stops.size == 1) return stops[0]
-        val scaled = t.coerceIn(0f, 1f) * (stops.size - 1)
-        val index = scaled.toInt().coerceAtMost(stops.size - 2)
-        val between = (floor((scaled - index) * DITHER_STEPS + threshold) / DITHER_STEPS).coerceIn(0f, 1f)
-        val a = stops[index]
-        val b = stops[index + 1]
-        fun channel(shift: Int): Int {
-            val from = (a ushr shift) and 0xFF
-            val to = (b ushr shift) and 0xFF
-            return (from + (to - from) * between).roundToInt()
+        if (stops.size <= 1) return intArrayOf(stops[0])
+        val stepsPerSeg = DITHER_STEPS.toInt() + 1
+        val lut = IntArray((stops.size - 1) * stepsPerSeg)
+        for (i in 0 until stops.size - 1) {
+            val a = stops[i]
+            val b = stops[i + 1]
+            val aA = a ushr 24
+            val aR = (a ushr 16) and 0xFF
+            val aG = (a ushr 8) and 0xFF
+            val aB = a and 0xFF
+            val dA = (b ushr 24) - aA
+            val dR = ((b ushr 16) and 0xFF) - aR
+            val dG = ((b ushr 8) and 0xFF) - aG
+            val dB = (b and 0xFF) - aB
+            val base = i * stepsPerSeg
+            for (s in 0 until stepsPerSeg) {
+                val between = s / DITHER_STEPS
+                lut[base + s] = ((aA + dA * between).roundToInt() shl 24) or
+                    ((aR + dR * between).roundToInt() shl 16) or
+                    ((aG + dG * between).roundToInt() shl 8) or
+                    (aB + dB * between).roundToInt()
+            }
         }
-        return (channel(24) shl 24) or (channel(16) shl 16) or (channel(8) shl 8) or channel(0)
+        return lut
+    }
+
+    /** Ordered dithering between quantised steps of the gradient, so bands read as pixel art. */
+    private fun gradientAt(lut: IntArray, segCount: Int, t: Float, x: Int, y: Int): Int {
+        if (segCount == 0) return lut[0]
+        val threshold = (Bayer[(y and 7) * 8 + (x and 7)] + 0.5f) / 64f
+        val scaled = t.coerceIn(0f, 1f) * segCount
+        val index = scaled.toInt().coerceAtMost(segCount - 1)
+        val step = floor((scaled - index) * DITHER_STEPS + threshold).toInt().coerceIn(0, 6)
+        return lut[index * 7 + step]
     }
 
     private fun drawFill(values: FloatArray, fill: ChartFill) {
         // The gradient spans the line's own extent, so a flat line still gets all of its colours
+        val topRows = IntArray(width)
         var highest = height
         for (x in 0 until width) {
             val value = sample(values, x)
-            if (!value.isNaN()) highest = min(highest, rowOf(value))
+            if (value.isNaN()) {
+                topRows[x] = -1
+            } else {
+                val r = rowOf(value)
+                topRows[x] = r
+                if (r < highest) highest = r
+            }
         }
         if (highest >= height) return
-        val span = (height - 1 - highest).coerceAtLeast(1).toFloat()
+        val lut = gradientLut(fill)
+        val segCount = (fill.stops.size - 1).coerceAtLeast(0)
+        val invSpan = 1f / (height - 1 - highest).coerceAtLeast(1).toFloat()
         for (x in 0 until width) {
-            val value = sample(values, x)
-            if (value.isNaN()) continue
+            val startY = topRows[x]
+            if (startY < 0) continue
             val alpha = dim(x)
-            for (y in rowOf(value) until height) {
-                blend(x, y, gradientAt(fill, (y - highest) / span, x, y), alpha)
+            for (y in startY until height) {
+                blend(x, y, gradientAt(lut, segCount, (y - highest) * invSpan, x, y), alpha)
             }
         }
     }
 
     private fun drawBand(band: ChartBand) {
+        val lut = gradientLut(band.fill)
+        val segCount = (band.fill.stops.size - 1).coerceAtLeast(0)
         for (x in 0 until width) {
             val low = sample(band.lower, x)
             val high = sample(band.upper, x)
             if (low.isNaN() || high.isNaN()) continue
             val from = rowOf(max(low, high))
             val to = rowOf(min(low, high))
-            val span = (to - from).coerceAtLeast(1).toFloat()
-            for (y in from..to) blend(x, y, gradientAt(band.fill, (y - from) / span, x, y))
+            val invSpan = 1f / (to - from).coerceAtLeast(1).toFloat()
+            for (y in from..to) blend(x, y, gradientAt(lut, segCount, (y - from) * invSpan, x, y))
         }
     }
 

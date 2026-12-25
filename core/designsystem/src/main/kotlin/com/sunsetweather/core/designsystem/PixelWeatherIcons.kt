@@ -1,50 +1,62 @@
 package com.sunsetweather.core.designsystem
 
-import androidx.compose.foundation.Canvas
+import android.graphics.Bitmap
+import android.util.LruCache
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
 import com.sunsetweather.core.model.HourlyIconKind
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
+private data class IconKey(val rows: List<String>, val palette: Map<Char, Color>, val width: Int, val height: Int)
+
+private val iconImages = LruCache<IconKey, ImageBitmap>(192)
+
 /**
  * Draws a string grid centred in the canvas. Cell edges sit on whole pixels and neighbours share
  * them, so filled shapes have no anti-aliased seams and translucent colours never overlap.
+ *
+ * The cells are painted once into a shared bitmap. An icon has over a hundred of them, and as
+ * separate rectangles they took the renderer most of a frame on a screen full of icons.
  */
-private fun DrawScope.drawPixelMatrix(
-    rows: List<String>,
-    palette: Map<Char, Color>
-) {
+private fun Modifier.pixelMatrix(rows: List<String>, palette: Map<Char, Color>): Modifier = drawWithCache {
     val h = rows.size
-    val w = rows.firstOrNull()?.length ?: return
-    val fit = minOf(size.width / w, size.height / h)
+    val w = rows.firstOrNull()?.length ?: 0
+    val fit = if (w == 0) 0f else minOf(size.width / w, size.height / h)
     // Use whole-pixel cells, which all come out equal, when that barely changes the icon size.
     val whole = fit.roundToInt()
     val cell = if (whole > 0 && abs(whole - fit) <= fit * 0.05f) whole.toFloat() else fit
     val spanX = (cell * w * 0.5f).roundToInt() * 2
     val spanY = (cell * h * 0.5f).roundToInt() * 2
-    val startX = floor((size.width - spanX) * 0.5f)
-    val startY = floor((size.height - spanY) * 0.5f)
+    if (spanX <= 0 || spanY <= 0) return@drawWithCache onDrawBehind { }
+    val image = iconImages[IconKey(rows, palette, spanX, spanY)]
+        ?: paintMatrix(rows, palette, spanX, spanY).also { iconImages.put(IconKey(rows, palette, spanX, spanY), it) }
+    val start = Offset(floor((size.width - spanX) * 0.5f), floor((size.height - spanY) * 0.5f))
+    onDrawBehind { drawImage(image, topLeft = start) }
+}
 
+private fun paintMatrix(rows: List<String>, palette: Map<Char, Color>, spanX: Int, spanY: Int): ImageBitmap {
+    val pixels = IntArray(spanX * spanY)
+    val h = rows.size
+    val w = rows.first().length
     for (y in 0 until h) {
-        val row = rows[y]
-        val top = startY + pixelEdge(y, h, spanY)
-        val height = startY + pixelEdge(y + 1, h, spanY) - top
-        for (x in 0 until row.length) {
-            val col = palette[row[x]] ?: continue
-            val left = startX + pixelEdge(x, w, spanX)
-            drawRect(
-                color = col,
-                topLeft = Offset(left, top),
-                size = Size(startX + pixelEdge(x + 1, w, spanX) - left, height)
-            )
+        for (x in 0 until minOf(w, rows[y].length)) {
+            val argb = palette[rows[y][x]]?.toArgb() ?: continue
+            for (py in pixelEdge(y, h, spanY) until pixelEdge(y + 1, h, spanY)) {
+                val at = py * spanX
+                pixels.fill(argb, at + pixelEdge(x, w, spanX), at + pixelEdge(x + 1, w, spanX))
+            }
         }
     }
+    return Bitmap.createBitmap(pixels, spanX, spanY, Bitmap.Config.ARGB_8888).asImageBitmap()
 }
 
 /** Pixel position of edge [i] of [n] cells across [span], mirrored so symmetric art stays symmetric. */
@@ -77,9 +89,7 @@ fun PixelWeatherIcon(
     modifier: Modifier = Modifier
 ) {
     val grid = pixelWeatherIconGrid(kind)
-    Canvas(modifier = modifier) {
-        drawPixelMatrix(grid, PixelWeatherIconPalette)
-    }
+    Spacer(modifier.pixelMatrix(grid, PixelWeatherIconPalette))
 }
 
 /** The art behind [PixelWeatherIcon], one string per row. */
@@ -686,6 +696,138 @@ fun PixelTinyIcon(
             "....................",
             "...................."
         )
+        "pencil" -> listOf(
+            "....................",
+            "....................",
+            "....................",
+            ".............WW.....",
+            "............WWWW....",
+            "...........W.WWW....",
+            "..........WWW.W.....",
+            ".........WWWWW......",
+            "........WWWWW.......",
+            ".......WWWWW........",
+            "......WWWWW.........",
+            ".....WWWWW..........",
+            "....WWWWW...........",
+            "...WWWWW............",
+            "...WWWW.............",
+            "...WWW..............",
+            "...WW...............",
+            "....................",
+            "....................",
+            "...................."
+        )
+        "units" -> listOf(
+            "....................",
+            "....................",
+            "....................",
+            "..............WWWW..",
+            "..............W..W..",
+            "..............W..W..",
+            "........WWWW..W..W..",
+            "........W..W..W..W..",
+            "........W..W..W..W..",
+            "..WWWW..W..W..W..W..",
+            "..W..W..W..W..W..W..",
+            "..W..W..W..W..W..W..",
+            "..W..W..W..W..W..W..",
+            "..W..W..W..W..W..W..",
+            "..W..W..W..W..W..W..",
+            "..W..W..W..W..W..W..",
+            "..WWWW..WWWW..WWWW..",
+            "....................",
+            "....................",
+            "...................."
+        )
+        "sliders" -> listOf(
+            "....................",
+            "....................",
+            "....................",
+            ".....WWW............",
+            "..WWWW.WWWWWWWWWWW..",
+            ".....WWW............",
+            "....................",
+            "....................",
+            "............WWW.....",
+            "..WWWWWWWWWW.WWWWW..",
+            "............WWW.....",
+            "....................",
+            "....................",
+            ".......WWW..........",
+            "..WWWWWW.WWWWWWWWW..",
+            ".......WWW..........",
+            "....................",
+            "....................",
+            "....................",
+            "...................."
+        )
+        "plane" -> listOf(
+            "....................",
+            "....................",
+            "....................",
+            ".........WW.........",
+            "........WWWW........",
+            "........WWWW........",
+            "........WWWW........",
+            "......WWWWWWWW......",
+            "....WWWWWWWWWWWW....",
+            "..WWWWWWWWWWWWWWWW..",
+            ".WWWWW..WWWW..WWWWW.",
+            "........WWWW........",
+            "........WWWW........",
+            ".........WW.........",
+            ".......WWWWWW.......",
+            ".....WWWWWWWWWW.....",
+            ".....WW..WW..WW.....",
+            "....................",
+            "....................",
+            "...................."
+        )
+        "minus" -> listOf(
+            "....................",
+            "....................",
+            "....................",
+            "....................",
+            "....................",
+            "....................",
+            "....................",
+            "....................",
+            "....................",
+            "....WWWWWWWWWWWW....",
+            "....WWWWWWWWWWWW....",
+            "....................",
+            "....................",
+            "....................",
+            "....................",
+            "....................",
+            "....................",
+            "....................",
+            "....................",
+            "...................."
+        )
+        "drag" -> listOf(
+            "....................",
+            "....................",
+            "....................",
+            "....................",
+            "....................",
+            "..WWWWWWWWWWWWWWWW..",
+            "..WWWWWWWWWWWWWWWW..",
+            "....................",
+            "....................",
+            "..WWWWWWWWWWWWWWWW..",
+            "..WWWWWWWWWWWWWWWW..",
+            "....................",
+            "....................",
+            "..WWWWWWWWWWWWWWWW..",
+            "..WWWWWWWWWWWWWWWW..",
+            "....................",
+            "....................",
+            "....................",
+            "....................",
+            "...................."
+        )
         "more" -> listOf(
             "....................",
             "....................",
@@ -928,6 +1070,50 @@ fun PixelTinyIcon(
             "....................",
             "...................."
         )
+        "mic" -> listOf(
+            "....................",
+            "....................",
+            "........WWWW........",
+            ".......WWWWWW.......",
+            ".......WWWWWW.......",
+            ".......WWWWWW.......",
+            ".......WWWWWW.......",
+            ".......WWWWWW.......",
+            "....WW.WWWWWW.WW....",
+            "....WW.WWWWWW.WW....",
+            "....WW..WWWW..WW....",
+            "....WW........WW....",
+            ".....WWW....WWW.....",
+            "......WWWWWWWW......",
+            ".........WW.........",
+            ".........WW.........",
+            "......WWWWWWWW......",
+            "......WWWWWWWW......",
+            "....................",
+            "...................."
+        )
+        "issue" -> listOf(
+            "....................",
+            "....................",
+            ".......WWWWWW.......",
+            ".....WWWWWWWWWW.....",
+            "....WWW......WWW....",
+            "...WW..........WW...",
+            "...WW....WW....WW...",
+            "..WW.....WW.....WW..",
+            "..WW.....WW.....WW..",
+            "..WW.....WW.....WW..",
+            "..WW.....WW.....WW..",
+            "..WW.....WW.....WW..",
+            "..WW............WW..",
+            "...WW....WW....WW...",
+            "...WW....WW....WW...",
+            "....WWW......WWW....",
+            ".....WWWWWWWWWW.....",
+            ".......WWWWWW.......",
+            "....................",
+            "...................."
+        )
         else -> listOf(
             "....WWWW....",
             "..WW....WW..",
@@ -958,7 +1144,5 @@ fun PixelTinyIcon(
         )
     }
 
-    Canvas(modifier = modifier) {
-        drawPixelMatrix(grid, palette)
-    }
+    Spacer(modifier.pixelMatrix(grid, palette))
 }

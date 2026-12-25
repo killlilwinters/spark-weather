@@ -37,7 +37,9 @@ data class SavedLocation(
     val longitude: Double,
     val timezoneId: String = "Europe/Kyiv",
     val isCurrentLocation: Boolean = false,
-    val sortOrder: Int = 0
+    val sortOrder: Int = 0,
+    /** IATA code when the place was added as an airport, else empty. */
+    val airportCode: String = ""
 )
 
 @Serializable
@@ -48,8 +50,16 @@ data class GeocodingResult(
     val country: String,
     val latitude: Double,
     val longitude: Double,
-    val timezoneId: String
-)
+    /** Empty for airports: the forecast reports the zone once the place has been fetched. */
+    val timezoneId: String,
+    val iata: String = "",
+    val icao: String = ""
+) {
+    val isAirport: Boolean get() = iata.isNotEmpty()
+
+    /** The id a saved location made from this result gets. */
+    val locationId: String get() = if (isAirport) "air_$iata" else "geo_$id"
+}
 
 @Serializable
 data class AstronomyInfo(

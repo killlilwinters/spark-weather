@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -60,6 +61,9 @@ internal object HeaderCollapse {
         (gap / span).coerceIn(0f, 1f)
     }
 }
+
+/** Room above and below the hero, so that quantising it clips no glyph or shadow. */
+internal val HeroPadding = 4.dp
 
 /** Where the header sits, measured from the top of the screen. */
 internal class HeaderPlacement(
@@ -148,14 +152,14 @@ internal fun CollapsingWeatherHeader(
     val compactFade = with(density) { 24.dp.toPx() }
 
     // The title is what stays on screen, so it speaks for the whole hero and the rest is silent
-    Box(contentAlignment = Alignment.TopCenter, modifier = Modifier.fillMaxWidth()) {
+    Box(contentAlignment = Alignment.TopCenter, modifier = Modifier.fillMaxWidth().padding(vertical = HeroPadding)) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
             QuantizedPart(
+                onHeight = {
+                    heights.title = it
+                    updatePinLine()
+                },
                 modifier = Modifier
-                    .onSizeChanged {
-                        heights.title = it.height
-                        updatePinLine()
-                    }
                     .follows()
                     .clearAndSetSemantics {
                         heading()
@@ -167,8 +171,8 @@ internal fun CollapsingWeatherHeader(
                 CityName(snapshot.location.name, typo.cityTitle.copy(shadow = shadow))
             }
             QuantizedPart(
+                onHeight = { heights.temperature = it },
                 modifier = Modifier
-                    .onSizeChanged { heights.temperature = it.height }
                     .follows { HeaderCollapse.fade(gapBelow(heights.title + heights.temperature), temperatureFade) }
                     .clearAndSetSemantics { }
             ) {
@@ -180,8 +184,8 @@ internal fun CollapsingWeatherHeader(
                 Text(text = condLabel, style = typo.heroCondition.copy(shadow = shadow))
             }
             QuantizedPart(
+                onHeight = { heights.details = it },
                 modifier = Modifier
-                    .onSizeChanged { heights.details = it.height }
                     .follows { HeaderCollapse.fade(gapBelow(heights.hero), detailFade) }
                     .clearAndSetSemantics { }
             ) {
@@ -198,15 +202,15 @@ internal fun CollapsingWeatherHeader(
         }
         // Takes the temperature's place under the title once that has faded out
         QuantizedPart(
+            onHeight = {
+                heights.compact = it
+                updatePinLine()
+            },
             modifier = Modifier
                 .graphicsLayer {
                     translationY = heights.title + scrollState.value - shift()
                     // Starts as the card passes the temperature's last line, never over it
                     alpha = HeaderCollapse.fade(-gapBelow(heights.title + heights.temperature), compactFade)
-                }
-                .onSizeChanged {
-                    heights.compact = it.height
-                    updatePinLine()
                 }
                 .clearAndSetSemantics { }
         ) {
@@ -226,16 +230,32 @@ internal fun CollapsingWeatherHeader(
     }
 }
 
-/** One part of the hero, quantised to the pixel grid on its own layer so it can move and fade. */
+/**
+ * One part of the hero, quantised to the pixel grid on its own layer so it can move and fade.
+ * [onHeight] reports the height of the content, which is also the room the part takes.
+ */
 @Composable
-private fun QuantizedPart(modifier: Modifier, content: @Composable () -> Unit) {
-    Box(modifier = modifier.fillMaxWidth()) {
+private fun QuantizedPart(onHeight: (Int) -> Unit, modifier: Modifier, content: @Composable () -> Unit) {
+    Box(modifier = Modifier.fillMaxWidth().bleed(HeroPadding).then(modifier)) {
         PixelQuantizedBox(modifier = Modifier.fillMaxWidth()) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = HeroPadding)
+                    .onSizeChanged { onHeight(it.height) }
+            ) {
                 content()
             }
         }
     }
+}
+
+/** Lets a node draw [room] above and below the space it takes in its parent. */
+private fun Modifier.bleed(room: Dp): Modifier = layout { measurable, constraints ->
+    val px = room.roundToPx()
+    val placeable = measurable.measure(constraints)
+    layout(placeable.width, (placeable.height - 2 * px).coerceAtLeast(0)) { placeable.place(0, -px) }
 }
 
 /** One line. A name too long for the display size is set smaller, and only then cut short. */
