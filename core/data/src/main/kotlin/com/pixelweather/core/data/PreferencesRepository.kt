@@ -10,6 +10,9 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.pixelweather.core.model.AppPreferences
 import com.pixelweather.core.model.DefaultLocations
+import com.pixelweather.core.model.DistanceUnit
+import com.pixelweather.core.model.PrecipUnit
+import com.pixelweather.core.model.PressureUnit
 import com.pixelweather.core.model.TypographyMode
 import com.pixelweather.core.model.WindUnit
 import kotlinx.coroutines.flow.Flow
@@ -25,6 +28,9 @@ class PreferencesRepository(private val context: Context) {
     private val keyPixelSize = floatPreferencesKey("pixel_size_px")
     private val keyUseFahrenheit = booleanPreferencesKey("use_fahrenheit")
     private val keyWindUnit = stringPreferencesKey("wind_unit")
+    private val keyPrecipUnit = stringPreferencesKey("precip_unit")
+    private val keyPressureUnit = stringPreferencesKey("pressure_unit")
+    private val keyDistanceUnit = stringPreferencesKey("distance_unit")
     private val keySelectedLoc = stringPreferencesKey("selected_location_id")
 
     val preferences: Flow<AppPreferences> = context.applicationContext.weatherPrefsStore.data.map { p ->
@@ -41,6 +47,9 @@ class PreferencesRepository(private val context: Context) {
             pixelSizePx = (p[keyPixelSize] ?: 2f).coerceIn(2f, 4f),
             useFahrenheit = p[keyUseFahrenheit] ?: false,
             windUnit = wind,
+            precipUnit = PrecipUnit.entries.firstOrNull { it.name == p[keyPrecipUnit] } ?: PrecipUnit.MM,
+            pressureUnit = PressureUnit.entries.firstOrNull { it.name == p[keyPressureUnit] } ?: PressureUnit.HPA,
+            distanceUnit = DistanceUnit.entries.firstOrNull { it.name == p[keyDistanceUnit] } ?: DistanceUnit.KM,
             selectedLocationId = p[keySelectedLoc] ?: DefaultLocations.MY_LOCATION_ID
         )
     }
@@ -63,6 +72,18 @@ class PreferencesRepository(private val context: Context) {
 
     suspend fun setWindUnit(unit: WindUnit) {
         context.applicationContext.weatherPrefsStore.edit { it[keyWindUnit] = unit.name }
+    }
+
+    suspend fun setPrecipUnit(unit: PrecipUnit) {
+        context.applicationContext.weatherPrefsStore.edit { it[keyPrecipUnit] = unit.name }
+    }
+
+    suspend fun setPressureUnit(unit: PressureUnit) {
+        context.applicationContext.weatherPrefsStore.edit { it[keyPressureUnit] = unit.name }
+    }
+
+    suspend fun setDistanceUnit(unit: DistanceUnit) {
+        context.applicationContext.weatherPrefsStore.edit { it[keyDistanceUnit] = unit.name }
     }
 
     suspend fun setSelectedLocationId(id: String) {

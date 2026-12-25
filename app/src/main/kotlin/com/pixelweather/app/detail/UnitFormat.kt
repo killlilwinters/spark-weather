@@ -1,0 +1,116 @@
+package com.pixelweather.app.detail
+
+import com.pixelweather.core.model.AppPreferences
+import com.pixelweather.core.model.DistanceUnit
+import com.pixelweather.core.model.PrecipUnit
+import com.pixelweather.core.model.PressureUnit
+import com.pixelweather.core.model.WindUnit
+import java.util.Locale
+import kotlin.math.roundToInt
+
+/** Shown wherever the source has no value. */
+internal const val MISSING = "--"
+
+/**
+ * Every measurement on screen goes through here. Inputs are in the data contract's units
+ * (°C, m/s, mm, cm, hPa, km); outputs follow the user's preferences.
+ */
+internal data class UnitFormat(
+    val useFahrenheit: Boolean = false,
+    val wind: WindUnit = WindUnit.MS,
+    val precip: PrecipUnit = PrecipUnit.MM,
+    val pressure: PressureUnit = PressureUnit.HPA,
+    val distance: DistanceUnit = DistanceUnit.KM
+) {
+    fun tempValue(celsius: Float): Float = if (useFahrenheit) celsius * 9f / 5f + 32f else celsius
+
+    fun temp(celsius: Float?): String = celsius?.let { "${tempValue(it).roundToInt()}°" } ?: MISSING
+
+    /** A difference between two temperatures, which has no 32° offset. */
+    fun tempDelta(celsius: Float): Int = (if (useFahrenheit) celsius * 9f / 5f else celsius).roundToInt()
+
+    val tempName: String get() = if (useFahrenheit) "Fahrenheit (°F)" else "Celsius (°C)"
+
+    fun speedValue(ms: Float): Float = when (wind) {
+        WindUnit.MS -> ms
+        WindUnit.KMH -> ms * 3.6f
+        WindUnit.MPH -> ms * 2.23694f
+    }
+
+    fun speedNumber(ms: Float?): String = ms?.let { speedValue(it).roundToInt().toString() } ?: MISSING
+
+    fun speed(ms: Float?): String = ms?.let { "${speedNumber(it)} ${wind.label}" } ?: MISSING
+
+    fun precipValue(mm: Float): Float = if (precip == PrecipUnit.INCH) mm / MM_PER_INCH else mm
+
+    /** Trace amounts read "<1 mm" rather than rounding down to a dry "0 mm". */
+    fun precipAmount(mm: Float?): String {
+        if (mm == null) return MISSING
+        if (precip == PrecipUnit.INCH) {
+            val inches = mm / MM_PER_INCH
+            return when {
+                mm <= 0f -> "0 in"
+                inches < 0.01f -> "<0.01 in"
+                else -> "${decimals(inches, 2)} in"
+            }
+        }
+        return when {
+            mm <= 0f -> "0 mm"
+            mm < 1f -> "<1 mm"
+            else -> "${mm.roundToInt()} mm"
+        }
+    }
+
+    /** Snow depth, which follows the precipitation unit: cm beside mm, inches beside inches. */
+    fun snowDepth(cm: Float?): String {
+        if (cm == null) return MISSING
+        val inches = precip == PrecipUnit.INCH
+        val value = if (inches) cm / CM_PER_INCH else cm
+        val unit = if (inches) "in" else "cm"
+        return when {
+            cm <= 0f -> "0 $unit"
+            value < 0.1f -> "<0.1 $unit"
+            value < 10f -> "${decimals(value, 1)} $unit"
+            else -> "${value.roundToInt()} $unit"
+        }
+    }
+
+    fun pressureValue(hpa: Float): Float = when (pressure) {
+        PressureUnit.HPA, PressureUnit.MBAR -> hpa
+        PressureUnit.MMHG -> hpa * 0.750062f
+        PressureUnit.INHG -> hpa * 0.02953f
+    }
+
+    fun pressureNumber(hpa: Float?): String = when {
+        hpa == null -> MISSING
+        pressure == PressureUnit.INHG -> decimals(pressureValue(hpa), 2)
+        else -> pressureValue(hpa).roundToInt().toString()
+    }
+
+    fun pressureText(hpa: Float?): String = hpa?.let { "${pressureNumber(it)} ${pressure.label}" } ?: MISSING
+
+    fun distanceValue(km: Float): Float = if (distance == DistanceUnit.MI) km * 0.621371f else km
+
+    fun distanceNumber(km: Float?): String {
+        if (km == null) return MISSING
+        val value = distanceValue(km)
+        return if (value < 10f) decimals(value, 1).removeSuffix(".0") else value.roundToInt().toString()
+    }
+
+    fun distanceText(km: Float?): String = km?.let { "${distanceNumber(it)} ${distance.label}" } ?: MISSING
+
+    companion object {
+        private const val MM_PER_INCH = 25.4f
+        private const val CM_PER_INCH = 2.54f
+
+        fun decimals(value: Float, places: Int): String = String.format(Locale.US, "%.${places}f", value)
+    }
+}
+
+internal fun AppPreferences.unitFormat() = UnitFormat(
+    useFahrenheit = useFahrenheit,
+    wind = windUnit,
+    precip = precipUnit,
+    pressure = pressureUnit,
+    distance = distanceUnit
+)

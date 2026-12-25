@@ -71,7 +71,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.pixelweather.app.detail.UnitFormat
 import com.pixelweather.app.detail.WeatherDetailHost
+import com.pixelweather.app.detail.unitFormat
+import com.pixelweather.app.detail.visibleWhen
 import com.pixelweather.app.map.WeatherMapHost
 import com.pixelweather.core.data.PreferencesRepository
 import com.pixelweather.core.data.WeatherRepository
@@ -128,6 +131,8 @@ fun Phase1ShowcaseScreen() {
     var showTuningDrawer by remember { mutableStateOf(false) }
     var openDetail by remember { mutableStateOf<DetailRequest?>(null) }
     var showMap by remember { mutableStateOf(false) }
+    var detailCovering by remember { mutableStateOf(false) }
+    val detailSource = DevelopmentDetailSource
     var isRefreshing by remember { mutableStateOf(false) }
     val statusNotes = remember { mutableStateMapOf<String, String>() }
 
@@ -227,6 +232,8 @@ fun Phase1ShowcaseScreen() {
     PixelWeatherTheme(typographyMode = prefs.typographyMode) {
         Box(modifier = Modifier.fillMaxSize()) {
             WeatherMorphHost(
+                // Not drawn at all behind a fully open sheet, so the sky and rain cost no GPU time
+                modifier = Modifier.visibleWhen { !detailCovering },
                 transitionState = transitionState,
                 locations = savedLocations,
                 snapshots = snapshotsById,
@@ -347,7 +354,8 @@ fun Phase1ShowcaseScreen() {
                                     onOpenDay = { openDetail = DetailRequest(forecastTab.detailMetric, it) },
                                     items = dailyItems,
                                     useFahrenheit = prefs.useFahrenheit,
-                                    windUnit = prefs.windUnit
+                                    windUnit = prefs.windUnit,
+                                    units = prefs.unitFormat()
                                 )
 
                                 Spacer(modifier = Modifier.height(14.dp))
@@ -358,6 +366,9 @@ fun Phase1ShowcaseScreen() {
                                     airQuality = snap.airQuality,
                                     useFahrenheit = prefs.useFahrenheit,
                                     windUnit = prefs.windUnit,
+                                    units = prefs.unitFormat(),
+                                    normals = rememberClimateNormals(detailSource, snap),
+                                    todayHighC = snap.current.highC.toFloat().takeIf { snap.fetchedAtEpochMs > 0L },
                                     isSouthernHemisphere = loc.latitude < 0.0,
                                     onOpenDetail = { openDetail = DetailRequest(it) }
                                 )
@@ -514,10 +525,11 @@ fun Phase1ShowcaseScreen() {
             WeatherDetailHost(
                 request = openDetail,
                 snapshot = activeSnapshot,
-                source = DevelopmentDetailSource,
+                source = detailSource,
                 prefs = prefs,
                 prefsRepository = prefsRepo,
-                onDismiss = { openDetail = null }
+                onDismiss = { openDetail = null },
+                onCoveringChange = { detailCovering = it }
             )
 
             // Shader, Units & Font Lab drawer rendered ABOVE both detail & locations screens
@@ -780,7 +792,8 @@ private fun TenDayForecastCard(
     onOpenDay: (dayOffset: Int) -> Unit,
     items: List<DailyForecastItem>,
     useFahrenheit: Boolean,
-    windUnit: WindUnit
+    windUnit: WindUnit,
+    units: UnitFormat
 ) {
     val typo = PixelTheme.typography
     val minLow = items.minOfOrNull { it.lowC } ?: 0
@@ -891,7 +904,7 @@ private fun TenDayForecastCard(
                         }
                         ForecastTab.PRECIPITATION -> {
                             Text(
-                                text = "${day.precipMm} mm",
+                                text = units.precipAmount(day.precipMm.toFloat()),
                                 style = typo.metricValue.copy(color = PixelWeatherPalette.RainBlue),
                                 modifier = Modifier.shiftByEm(typo.metricValue, textLiftEm).width(62.dp),
                                 textAlign = TextAlign.End
