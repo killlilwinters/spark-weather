@@ -113,6 +113,7 @@ internal class WeatherMapState(
     private var tileRevision by mutableIntStateOf(0)
 
     val timeSec: Double get() = nowSec + hourOffset * 3600.0
+    val pixelsPerDp: Float get() = density
     val camera: MapCamera get() = MapCamera(centerX, centerY, zoom)
     val pixelsPerWorld: Double get() = pixelsPerWorld(zoom, density)
 

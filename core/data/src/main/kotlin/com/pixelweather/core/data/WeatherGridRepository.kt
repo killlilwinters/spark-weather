@@ -19,15 +19,13 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
-import okhttp3.OkHttpClient
-import okhttp3.Request
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.File
 import java.io.IOException
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 import kotlin.math.roundToLong
 
@@ -74,12 +72,9 @@ sealed interface GridStatus {
  */
 class WeatherGridRepository(
     context: Context,
-    private val httpClient: OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(8, TimeUnit.SECONDS)
-        .callTimeout(20, TimeUnit.SECONDS)
-        .build(),
     private val now: () -> Long = System::currentTimeMillis
 ) {
+    private val http: HttpText = OkHttpText()
     private val directory = File(context.applicationContext.cacheDir, "map_grid")
     private val points = GridSource.entries.associateWith { ConcurrentHashMap<Long, PointSeries>() }
     private val loadedFiles = ConcurrentHashMap.newKeySet<String>()
@@ -189,28 +184,20 @@ class WeatherGridRepository(
             append("&past_hours=").append(PAST_HOURS)
             append("&forecast_hours=").append(HOURS - PAST_HOURS)
         }
-        val request = Request.Builder().url(url).header("User-Agent", "PixelWeather-Android/0.2").build()
         requestCount++
         pointCount += wanted.size
         return try {
-            httpClient.newCall(request).execute().use { response ->
-                val body = response.body?.string().orEmpty()
-                when {
-                    response.code == 429 -> {
-                        blockedUntilMs = retryTime(body, nowMs)
-                        Log.w(TAG, "Rate limited until $blockedUntilMs: ${body.take(120)}")
-                        GridStatus.RateLimited(blockedUntilMs)
-                    }
-                    !response.isSuccessful -> {
-                        Log.w(TAG, "Grid request failed: HTTP ${response.code} ${body.take(160)}")
-                        GridStatus.Failed(response.code)
-                    }
-                    else -> {
-                        store(source, wanted, parse(body), nowMs)
-                        Log.i(TAG, "$source: ${wanted.size} points, ${body.length / 1024} KB in ${now() - nowMs} ms")
-                        GridStatus.Complete
-                    }
-                }
+            val body = http.get(url.toHttpUrl())
+            store(source, wanted, parse(body), nowMs)
+            Log.i(TAG, "$source: ${wanted.size} points, ${body.length / 1024} KB in ${now() - nowMs} ms")
+            GridStatus.Complete
+        } catch (e: OpenMeteoHttpException) {
+            Log.w(TAG, "Grid request refused: ${e.message}")
+            if (e.code == 429) {
+                blockedUntilMs = retryTime(e.message.orEmpty(), nowMs)
+                GridStatus.RateLimited(blockedUntilMs)
+            } else {
+                GridStatus.Failed(e.code)
             }
         } catch (e: IOException) {
             Log.w(TAG, "Grid request failed: ${e.message}")
