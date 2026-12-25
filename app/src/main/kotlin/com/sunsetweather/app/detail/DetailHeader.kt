@@ -97,7 +97,7 @@ internal fun DetailHeader(
         ) {
             PixelTinyIcon(type = icon, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
-            Text(text = title, style = PixelTheme.typography.metricValueLarge, maxLines = 1)
+            Text(text = title, style = PixelTheme.typography.heading, maxLines = 1)
         }
         PixelLiquidGlassCircleButton(
             onClick = onClose,
