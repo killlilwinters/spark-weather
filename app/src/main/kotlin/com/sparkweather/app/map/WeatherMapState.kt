@@ -177,6 +177,9 @@ internal class WeatherMapState(
         private set
     var field by mutableStateOf<MapField?>(null)
         private set
+    /** Where the forecast on screen has thunderstorms. Null if it has none, or on another layer. */
+    var storms by mutableStateOf<Thunderstorms?>(null)
+        private set
     var places by mutableStateOf<Map<String, PointSeries>>(emptyMap())
         private set
     var status by mutableStateOf<MapDataStatus>(MapDataStatus.Loading)
@@ -367,6 +370,13 @@ internal class WeatherMapState(
 
     private suspend fun showCached(layer: WeatherMapLayer, source: GridSource, window: GridWindow) {
         val grid = assets.grids.cached(source, window)
+        // Thunder is only in the hourly forecast; the short span reads it from what is saved of that
+        val hourly = when {
+            layer != WeatherMapLayer.PRECIPITATION -> null
+            source == GridSource.WEATHER -> grid
+            else -> assets.grids.cached(GridSource.WEATHER, window)
+        }
+        storms = hourly?.let(::Thunderstorms)?.takeIf { it.isForecast }
         when {
             grid.covers -> field = MapField.build(layer, grid)
             // Another layer's colours would be read with the wrong legend, and another span's times

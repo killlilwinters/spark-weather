@@ -19,6 +19,9 @@ import kotlin.math.roundToInt
 
 private const val REFINE = 4
 
+/** Precipitation is drawn in full from the second stop of its scale: this times a ramp position is 1 there. */
+internal val COVER_SCALE: Float = MapRamps.rainMm.values.size - 1f
+
 /** The colours a scale is drawn with, on the map and in the legend: a few dithered steps from stop to stop. */
 internal fun MapRamp.mapSteps(): IntArray = steps((values.size - 1) * stepsPerStop + 1)
 
@@ -97,7 +100,9 @@ internal class MapField(val layer: WeatherMapLayer, val grid: WeatherGrid, priva
                 ((plate.left - grid.left) * texelsPerWorld + texelsPerCell / 2 + 0.5).toFloat(),
                 ((plate.top - grid.top) * texelsPerWorld + texelsPerCell / 2 + 0.5).toFloat()
             ),
-            texelsPerCell = texelsPerCell.toFloat()
+            texelsPerCell = texelsPerCell.toFloat(),
+            hasSnow = hasSnow,
+            coverScale = COVER_SCALE
         )
     }
 

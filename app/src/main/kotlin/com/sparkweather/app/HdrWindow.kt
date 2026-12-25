@@ -98,7 +98,7 @@ internal class TouchHold {
  * how bright they may be.
  *
  * The sky's light counts only while nothing opaque [isCovered] it. The light of a finger counts
- * everywhere. Under a sky with light the room for it is there already; elsewhere the first touch asks
+ * everywhere, and so does lightning on the weather map, which asks through [HdrLight.mapRequest]. Under a sky with light the room for it is there already; elsewhere the first touch asks
  * for it, so the glow of that touch grows into HDR only if it is held, and the ones after it have it
  * at once. Off when [isEnabled] is false, in the background, in power saver, and wherever
  * [isHdrLightSupported] is false; everything is then drawn in SDR.
@@ -117,7 +117,13 @@ internal fun rememberHdrLight(isEnabled: Boolean, scene: WeatherSceneState, isCo
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(activity, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            runHdrWindow(activity, light, forSky = { forSky }, isTouched = { isAllowed && light.isGlassLit }, isAllowed = { isAllowed })
+            runHdrWindow(
+                activity, light,
+                forSky = { forSky },
+                forMap = { if (isAllowed) light.mapRequest else 1f },
+                isTouched = { isAllowed && light.isGlassLit },
+                isAllowed = { isAllowed }
+            )
         }
     }
     return light
@@ -146,6 +152,7 @@ private suspend fun runHdrWindow(
     activity: Activity,
     light: HdrLight,
     forSky: () -> Float,
+    forMap: () -> Float,
     isTouched: () -> Boolean,
     isAllowed: () -> Boolean
 ) {
@@ -168,6 +175,7 @@ private suspend fun runHdrWindow(
     fun leave() {
         light.headroom = 1f
         light.touchHeadroom = 1f
+        light.mapHeadroom = 1f
         ask(1f)
         if (isHdr) window.colorMode = ActivityInfo.COLOR_MODE_DEFAULT
         isHdr = false
@@ -177,13 +185,14 @@ private suspend fun runHdrWindow(
     display.registerHdrSdrRatioChangedListener(activity.mainExecutor, listener)
     try {
         coroutineScope {
-            launch { snapshotFlow { Triple(forSky(), isTouched(), isAllowed()) }.collect { wake.trySend(Unit) } }
+            launch { snapshotFlow { listOf(forSky(), forMap(), isTouched(), isAllowed()) }.collect { wake.trySend(Unit) } }
             var last = SystemClock.uptimeMillis()
             while (true) {
                 val now = SystemClock.uptimeMillis()
                 val sky = forSky()
+                val map = forMap()
                 val touch = if (hold.update(isTouched(), now) && isAllowed()) LightLevel.TOUCH_HEADROOM else 1f
-                val desired = maxOf(sky, touch)
+                val desired = maxOf(sky, map, touch)
                 val target = if (desired > 1f) {
                     if (!isHdr) window.colorMode = ActivityInfo.COLOR_MODE_HDR
                     isHdr = true
@@ -200,9 +209,12 @@ private suspend fun runHdrWindow(
                 val touchTarget = minOf(target, LightLevel.TOUCH_HEADROOM)
                 light.headroom = HeadroomTracker.ease(light.headroom, skyTarget, elapsed)
                 light.touchHeadroom = HeadroomTracker.ease(light.touchHeadroom, touchTarget, elapsed)
+                val mapTarget = minOf(target, map)
+                light.mapHeadroom = HeadroomTracker.ease(light.mapHeadroom, mapTarget, elapsed)
 
                 val isLit = desired > 1f
-                val isEasing = light.headroom != skyTarget || light.touchHeadroom != touchTarget
+                val isEasing = light.headroom != skyTarget || light.touchHeadroom != touchTarget ||
+                    light.mapHeadroom != mapTarget
                 if (isEasing || isLit && tracker.isSettling) {
                     withFrameNanos { }
                     continue

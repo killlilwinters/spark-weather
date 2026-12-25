@@ -12,8 +12,11 @@ enum class WeatherMapLayer(val title: String) {
     WIND("Wind")
 }
 
-/** Wind is kept as a vector: averaging angles breaks at north, where 350 and 10 degrees meet. */
-enum class GridVariable { TEMPERATURE_C, PRECIPITATION_MM, SNOW_FRACTION, WIND_U, WIND_V, EUROPEAN_AQI }
+/**
+ * Wind is kept as a vector: averaging angles breaks at north, where 350 and 10 degrees meet.
+ * [THUNDER] is 1 where the forecast names a thunderstorm and 0 where it does not.
+ */
+enum class GridVariable { TEMPERATURE_C, PRECIPITATION_MM, SNOW_FRACTION, WIND_U, WIND_V, EUROPEAN_AQI, THUNDER }
 
 /** Position between two samples. [next] equals [index] on the last one. */
 data class TimeSample(val index: Int, val next: Int, val fraction: Float) {
@@ -44,6 +47,19 @@ fun snowFraction(precipMm: Float, snowfallCm: Float): Float = when {
     snowfallCm <= 0f -> 0f
     precipMm <= 0f -> 1f
     else -> min(1f, snowfallCm / 0.7f / precipMm)
+}
+
+/**
+ * Whether a WMO weather code is a thunderstorm: 95 and 97 without hail, 96 and 99 with it. Like
+ * precipitation, Open-Meteo's code for an hour describes the hour before it.
+ */
+fun isThunderstormCode(wmoCode: Int): Boolean = wmoCode in 95..99
+
+/** [GridVariable.THUNDER] for a weather code. Missing stays missing: no code is not "no thunder". */
+fun thunderOf(wmoCode: Float): Float = when {
+    wmoCode.isNaN() -> Float.NaN
+    isThunderstormCode(wmoCode.toInt()) -> 1f
+    else -> 0f
 }
 
 /** Direction is where the wind comes from, clockwise from north. u points east, v points north. */
@@ -119,6 +135,19 @@ class WeatherGrid(
         val size = columns * rows
         return values.copyOfRange(step * size, (step + 1) * size)
     }
+
+    /** The value at one lattice point of this grid, linear in time. NaN where there is none. */
+    fun at(variable: GridVariable, column: Int, row: Int, epochSec: Double): Float {
+        val values = data[variable] ?: return Float.NaN
+        val t = timeAt(epochSec) ?: return Float.NaN
+        if (column !in 0 until columns || row !in 0 until rows) return Float.NaN
+        val cell = row * columns + column
+        val a = values[t.index * columns * rows + cell]
+        return if (t.fraction == 0f) a else a + (values[t.next * columns * rows + cell] - a) * t.fraction
+    }
+
+    /** Whether [variable] is above [threshold] at any point and step. */
+    fun exceeds(variable: GridVariable, threshold: Float): Boolean = data[variable]?.any { it > threshold } == true
 
     /** Bilinear in space, linear in time. NaN outside the grid or next to a missing point. */
     fun sample(variable: GridVariable, x: Double, y: Double, epochSec: Double): Float {

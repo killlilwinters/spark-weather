@@ -23,13 +23,21 @@ import android.view.FrameMetrics
 import android.view.PixelCopy
 import android.view.Window
 import androidx.annotation.RequiresApi
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import com.sparkweather.core.data.PreferencesRepository
+import com.sparkweather.core.model.MapRamps
 import com.sparkweather.core.model.WeatherCondition
 import com.sparkweather.core.shaders.HDR_MIN_SDK
+import com.sparkweather.core.shaders.MapEffects
+import com.sparkweather.core.shaders.MapFieldSlice
+import com.sparkweather.core.shaders.MapFlash
+import com.sparkweather.core.shaders.MapGround
+import com.sparkweather.core.shaders.MapPalette
+import com.sparkweather.core.shaders.WeatherMapShader
 import com.sparkweather.core.shaders.WeatherSkyShaderHolder
 import com.sparkweather.core.shaders.hdrAwareShader
 import kotlinx.coroutines.flow.first
@@ -104,6 +112,8 @@ class HdrCheck : Instrumentation() {
             say("Android's renderer, headroom 1: ${renderOffScreen(activity, 1f, isLayered = false)}")
             say("Android's renderer, headroom 2: ${renderOffScreen(activity, 2f, isLayered = false)}")
             say("   the same in layers not made for HDR: ${renderOffScreen(activity, 2f, isLayered = true)}")
+            say("lightning on the map, headroom 1: ${renderMapFlash(activity, 1f)}")
+            say("lightning on the map, headroom 2: ${renderMapFlash(activity, 2f)}")
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) say("highest ratio: ${display.highestHdrSdrRatio}")
         say("wide colour gamut: ${activity.resources.configuration.isScreenWideColorGamut}")
@@ -158,6 +168,49 @@ class HdrCheck : Instrumentation() {
         val glass = hdrAwareShader("uniform shader uScene; half4 main(float2 p) { return uScene.eval(p); }")
         val root = node("glass", width, height, RenderEffect.createRuntimeShaderEffect(glass, "uScene")) { it.drawRenderNode(scene) }
 
+        return brightnessOf(activity, root, width, height)
+    }
+
+    /**
+     * One flash at its brightest in heavy rain, drawn by the weather map's own shader. Without
+     * headroom nothing of it may be above white; with it, only its middle is.
+     */
+    @RequiresApi(HDR_MIN_SDK)
+    private fun renderMapFlash(activity: Activity, headroom: Float): String {
+        val cells = 64
+        val cellPx = 4f
+        val shader = WeatherMapShader()
+        val plate = Bitmap.createBitmap(IntArray(cells * cells) { MapGround.LAND.plateColor }, cells, cells, Bitmap.Config.ARGB_8888)
+        // 8 mm an hour everywhere, none of it snow
+        val position = (MapRamps.rainMm.position(8f) * 255f + 0.5f).toInt()
+        val rain = Bitmap.createBitmap(IntArray(4) { (0xFF shl 24) or (position shl 16) or 0xFF }, 2, 2, Bitmap.Config.ARGB_8888)
+        val steps = MapRamps.rainMm.steps(15) + MapRamps.snowMm.steps(15)
+        val palette = MapPalette(Bitmap.createBitmap(steps, 15, 2, Bitmap.Config.ARGB_8888))
+        val effects = MapEffects().apply {
+            addFlash(cells / 2f, cells / 2f, 14f, 1f)
+            flashPeak = MapFlash.peakGain(headroom)
+        }
+        val side = (cells * cellPx).toInt()
+        val root = RenderNode("map").apply {
+            setPosition(0, 0, side, OVER_TEXTURE_SIZE)
+            val canvas = beginRecording()
+            CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(canvas), Size(side.toFloat(), side.toFloat())) {
+                with(shader) {
+                    drawMap(
+                        plate, Offset.Zero, cellPx,
+                        MapFieldSlice(rain, rain, 0f, Offset(1f, 1f), 0f, hasSnow = false, coverScale = MapRamps.rainMm.values.size - 1f),
+                        palette, effects = effects
+                    )
+                }
+            }
+            endRecording()
+        }
+        return brightnessOf(activity, root, side, side)
+    }
+
+    /** Draws [root] into a half-float buffer, which keeps what is above white. */
+    @RequiresApi(HDR_MIN_SDK)
+    private fun brightnessOf(activity: Activity, root: RenderNode, width: Int, height: Int): String {
         val target = HardwareBuffer.create(
             width, height, HardwareBuffer.RGBA_FP16, 1,
             HardwareBuffer.USAGE_GPU_COLOR_OUTPUT or HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE
