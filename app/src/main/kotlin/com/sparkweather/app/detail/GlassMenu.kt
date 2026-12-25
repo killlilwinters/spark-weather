@@ -242,7 +242,9 @@ internal fun GlassMenuOverlay(
         val stage = measurables[2].measure(Constraints.fixed(now.atlasSize.width, now.atlasSize.height))
 
         layout(bounds.width, bounds.height) {
-            rows.place(now.menu.left.roundToInt(), now.menu.top.roundToInt())
+            // While it closes only their picture is needed, and they would take the touches of the button
+            // below, which open the menu again
+            rows.place(if (isClosing) -2 * rows.width else now.menu.left.roundToInt(), now.menu.top.roundToInt())
             glyph.place(anchor.left.roundToInt(), anchor.top.roundToInt())
             stage.place(now.stage.left, now.stage.top)
         }
@@ -278,6 +280,7 @@ private fun MenuRows(
     val currentOverlay by rememberUpdatedState(overlayOrigin)
     val view = LocalView.current
     val lightInset = with(LocalDensity.current) { RowInset.toPx() }
+    val endPadding = with(LocalDensity.current) { EndPadding.toPx() }
 
     /** The row at [position], or the nearest one over a gap: the light never goes out on its way down. */
     fun rowAt(position: Offset): Int {
@@ -367,7 +370,7 @@ private fun MenuRows(
                     }
                 }
             )
-            .padding(vertical = 9.dp)
+            .padding(vertical = EndPadding)
     ) {
         spec.items.forEachIndexed { index, item ->
             if (item.dividerBefore) {
@@ -377,8 +380,9 @@ private fun MenuRows(
                 item = item,
                 isSelected = index == spec.selected,
                 modifier = Modifier
-                    // Measured within the column, so the whole width counts as the row
-                    .onPlaced { rows[index] = it.boundsInParent() }
+                    // Measured within the column, so the whole width counts as the row. Its parent starts
+                    // below the padding, the finger and the light above it
+                    .onPlaced { rows[index] = it.boundsInParent().translate(0f, endPadding) }
                     .semantics(mergeDescendants = true) {
                         role = Role.Button
                         selected = index == spec.selected
@@ -427,6 +431,9 @@ private fun Rect.deflated(across: Float) = Rect(left + across, top, right - acro
 
 /** From the edge of the menu to the light on a row. */
 private val RowInset = 9.dp
+
+/** Above the first row and below the last. */
+private val EndPadding = 9.dp
 private val MenuWidth = 236.dp
 
 /** How far the opening press must move before it starts to choose. */
