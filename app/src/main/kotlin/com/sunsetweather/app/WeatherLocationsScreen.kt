@@ -9,19 +9,19 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.zIndex
-import com.sunsetweather.app.detail.GlassMenuOverlay
-import com.sunsetweather.app.detail.LocalPixelCell
+import com.sunsetweather.app.detail.GlassMenus
+import com.sunsetweather.app.detail.MenuHost
 import com.sunsetweather.app.detail.MenuItem
-import com.sunsetweather.app.detail.MenuGesture
 import com.sunsetweather.app.detail.MenuSpec
-import com.sunsetweather.app.detail.MenuTrigger
-import com.sunsetweather.app.detail.opensMenu
 import com.sunsetweather.app.detail.SheetGlass
+import com.sunsetweather.app.detail.TriggerGlass
+import com.sunsetweather.app.detail.opensMenu
+import com.sunsetweather.app.detail.rememberMenuTrigger
+import com.sunsetweather.app.detail.turnsIntoMenu
 import com.sunsetweather.core.data.SearchResults
 import com.sunsetweather.core.model.LocationList
 import kotlinx.coroutines.flow.Flow
@@ -176,16 +176,14 @@ internal fun WeatherLocationsScreen(
     modifier: Modifier = Modifier
 ) {
     var isEditing by remember { mutableStateOf(false) }
-    var menu by remember { mutableStateOf<MenuSpec?>(null) }
-    var moreBounds by remember { mutableStateOf(Rect.Zero) }
-    val menuGesture = remember { MenuGesture() }
+    val menus = remember { MenuHost() }
     val reorder = rememberReorderState(listState)
     // Leaving the list, for instance from a widget, leaves edit mode and closes the menu
     LaunchedEffect(isActive) {
         snapshotFlow { isActive() }.collect { active ->
             if (!active) {
                 isEditing = false
-                menu = null
+                menus.clear()
             }
         }
     }
@@ -237,9 +235,16 @@ internal fun WeatherLocationsScreen(
         )
 
         val context = LocalContext.current
-        val openMenu = {
-            menu = MenuSpec(
-                anchor = moreBounds,
+        val moreTint = if (isEditing) DoneBlue else Color(0x1C263442)
+        val moreGlyph: @Composable BoxScope.() -> Unit = {
+            PixelTinyIcon(
+                type = if (isEditing) "check" else "more",
+                tint = PixelWeatherPalette.TextPrimary,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        val more = rememberMenuTrigger(menus, TriggerGlass(24.dp, moreTint, tintAmount), moreGlyph) {
+            MenuSpec(
                 items = listOf(
                     MenuItem("Edit List", icon = "pencil"),
                     MenuItem("Celsius", glyph = "°C", dividerBefore = true),
@@ -270,21 +275,14 @@ internal fun WeatherLocationsScreen(
                 }
             )
         }
-        val moreTint = if (isEditing) DoneBlue else Color(0x1C263442)
-        val moreGlyph: @Composable BoxScope.() -> Unit = {
-            PixelTinyIcon(
-                type = if (isEditing) "check" else "more",
-                tint = PixelWeatherPalette.TextPrimary,
-                modifier = Modifier.size(20.dp)
-            )
-        }
         PixelLiquidGlassCircleButton(
             size = 48.dp,
             onClick = {
                 when {
-                    menuGesture.hasOpened -> Unit
+                    // The press has opened the menu itself, and may have chosen "Edit List" since
+                    more.gesture.hasOpened -> Unit
                     isEditing -> isEditing = false
-                    else -> openMenu()
+                    else -> more.open()
                 }
             },
             customBackdropLayer = sceneLayer,
@@ -298,11 +296,9 @@ internal fun WeatherLocationsScreen(
                 .align(Alignment.TopEnd)
                 .statusBarsPadding()
                 .padding(top = 10.dp, end = 16.dp)
-                .onGloballyPositioned { moreBounds = Rect(it.positionInRoot(), it.size.toSize()) }
                 .semantics { contentDescription = if (isEditing) "Done" else "More options" }
-                .opensMenu(menuGesture, enabled = !isEditing) { openMenu() }
-                // The menu draws the button while it grows out of it and shrinks back
-                .graphicsLayer { alpha = if (menu != null) 0f else 1f },
+                .turnsIntoMenu(more)
+                .opensMenu(more, enabled = !isEditing),
             content = moreGlyph
         )
 
@@ -320,17 +316,7 @@ internal fun WeatherLocationsScreen(
             )
         }
 
-        menu?.let { spec ->
-            CompositionLocalProvider(LocalPixelCell provides pixelSizePx) {
-                GlassMenuOverlay(
-                    spec = spec,
-                    glass = SheetGlass(sceneLayer, { sceneOriginInRoot }, pixelSizePx, tintAmount),
-                    trigger = MenuTrigger(cornerRadius = 24.dp, tint = moreTint, glyph = moreGlyph),
-                    gesture = menuGesture,
-                    onDismiss = { menu = null }
-                )
-            }
-        }
+        GlassMenus(menus, SheetGlass(sceneLayer, { sceneOriginInRoot }, pixelSizePx, tintAmount))
     }
 }
 

@@ -226,6 +226,16 @@ class GlassMenuMorph {
     /** 0 = button, 1 = menu; runs a little past 1 while opening. */
     val openness: Float get() = size.value
 
+    /**
+     * How much of its button a menu has replaced, 0..1. All of it from the start where the button is
+     * glass, as the menu then draws that too; without glass, or in a calm fade, bit by bit.
+     */
+    fun coverage(hasGlassButton: Boolean): Float {
+        if (hasGlassButton && !isCalm) return 1f
+        revision
+        return if (isCalm) fade else smooth(GlassMenuMotion.Dissolve, size.value)
+    }
+
     fun open() {
         if (!isClosing) return
         revision++

@@ -105,7 +105,7 @@ internal fun ConditionsSections(ctx: SheetContext, day: DetailDay) {
         "Feels Like is an estimate of how warm or cold the air is on your skin. Wind carries heat away " +
             "and makes it colder; humidity slows sweat from drying and direct sun adds warmth."
     )
-    OptionsSection(ctx.openMenu, ctx.pickers.temperature(), ctx.pickers.precipitation())
+    OptionsSection(ctx.menus, ctx.pickers.temperature(), ctx.pickers.precipitation())
 }
 
 internal fun DetailDay.high(): Float? = highC ?: hours.span { it.tempC }?.max?.value

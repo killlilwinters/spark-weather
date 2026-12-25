@@ -89,8 +89,7 @@ internal fun MetricDetailSheet(
     val scroll = rememberScrollState()
     val contentLayer = rememberGraphicsLayer()
     var origin by remember { mutableStateOf(Offset.Zero) }
-    var menu by remember { mutableStateOf<MenuSpec?>(null) }
-    val openMenu = remember { { spec: MenuSpec -> menu = spec } }
+    val menus = remember { MenuHost() }
     val glass = remember(contentLayer, prefs.pixelSizePx, prefs.tintAmount) {
         SheetGlass(contentLayer, { origin }, prefs.pixelSizePx, prefs.tintAmount)
     }
@@ -101,7 +100,7 @@ internal fun MetricDetailSheet(
     val forecast = store.forecast(location)
     val sheetContext = forecast.value?.takeIf { it.days.isNotEmpty() }?.let { data ->
         remember(data, snapshot, units, zone, is24Hour, nowSec, pickers) {
-            SheetContext(data, snapshot, units, zone, is24Hour, nowSec, pickers, openMenu)
+            SheetContext(data, snapshot, units, zone, is24Hour, nowSec, pickers, menus)
         }
     }
 
@@ -160,7 +159,7 @@ internal fun MetricDetailSheet(
                                 units = units,
                                 summaries = summaries,
                                 todayHighC = todayHigh,
-                                openMenu = openMenu,
+                                menus = menus,
                                 pickers = pickers
                             )
                         }
@@ -212,7 +211,7 @@ internal fun MetricDetailSheet(
             DataCredit()
         }
         DetailHeader(metric.icon, metric.title, glass, { scroll.value }, onDismiss)
-        menu?.let { spec -> GlassMenuOverlay(spec, glass) { menu = null } }
+        GlassMenus(menus, glass)
     }
 }
 

@@ -33,7 +33,7 @@ internal class SheetContext(
     val is24Hour: Boolean,
     val nowSec: Long,
     val pickers: UnitPickers,
-    val openMenu: (MenuSpec) -> Unit
+    val menus: MenuHost
 ) {
     val summaries = DetailSummaries(units, zone, is24Hour)
 
@@ -172,7 +172,7 @@ internal class UnitPickers(
 
 @Composable
 internal fun OptionsSection(
-    openMenu: (MenuSpec) -> Unit,
+    menus: MenuHost,
     vararg options: UnitOption,
     title: String? = "Options"
 ) {
@@ -180,8 +180,8 @@ internal fun OptionsSection(
     DetailCard(padding = androidx.compose.ui.unit.Dp(0f)) {
         options.forEachIndexed { index, option ->
             if (index > 0) PixelDivider()
-            OptionRow(option.label, option.choices[option.selected]) { anchor ->
-                openMenu(MenuSpec(anchor, option.choices.map { MenuItem(it) }, option.selected, option.onSelect))
+            OptionRow(menus, option.label, option.choices[option.selected]) {
+                MenuSpec(option.choices.map { MenuItem(it) }, option.selected, option.onSelect)
             }
         }
     }

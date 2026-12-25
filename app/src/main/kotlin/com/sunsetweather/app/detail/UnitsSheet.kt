@@ -72,7 +72,7 @@ private fun UnitsContent(prefs: AppPreferences, prefsRepository: PreferencesRepo
     val scope = rememberCoroutineScope()
     val units = remember(prefs) { prefs.unitFormat() }
     val pickers = remember(units, prefsRepository) { UnitPickers(units, prefsRepository, scope) }
-    var menu by remember { mutableStateOf<MenuSpec?>(null) }
+    val menus = remember { MenuHost() }
     val layer = rememberGraphicsLayer()
     var origin by remember { mutableStateOf(Offset.Zero) }
 
@@ -95,7 +95,7 @@ private fun UnitsContent(prefs: AppPreferences, prefsRepository: PreferencesRepo
                 Text(text = "Units", style = PixelTheme.typography.heading)
             }
             OptionsSection(
-                { menu = it },
+                menus,
                 pickers.temperature(),
                 pickers.wind(),
                 pickers.precipitation(),
@@ -119,12 +119,6 @@ private fun UnitsContent(prefs: AppPreferences, prefsRepository: PreferencesRepo
         ) {
             PixelTinyIcon(type = "close", modifier = Modifier.align(Alignment.Center).size(20.dp))
         }
-        menu?.let { spec ->
-            GlassMenuOverlay(
-                spec = spec,
-                glass = SheetGlass(layer, { origin }, prefs.pixelSizePx, prefs.tintAmount),
-                onDismiss = { menu = null }
-            )
-        }
+        GlassMenus(menus, SheetGlass(layer, { origin }, prefs.pixelSizePx, prefs.tintAmount))
     }
 }

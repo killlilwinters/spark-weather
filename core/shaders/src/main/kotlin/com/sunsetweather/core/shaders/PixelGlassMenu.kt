@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlin.math.ceil
 import kotlin.math.floor
+import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -101,6 +102,16 @@ fun rememberGlassMenuLayers(): GlassMenuLayers {
     }
 }
 
+/** The glass button a menu grows out of, as it looks at rest. */
+class MenuButtonGlass(
+    val radiusPx: Float,
+    val tint: Color,
+    val tintAmount: Float,
+    val maxLuma: Float,
+    /** Blur in the button's own backdrop that the menu's does not have. */
+    val softnessPx: Float
+)
+
 /** The finger on an open menu, in px of the overlay. */
 @Stable
 class GlassMenuTouch {
@@ -122,14 +133,14 @@ fun PixelGlassMenuStage(
     backdrop: GraphicsLayer,
     pixelSizePx: Float,
     tintAmount: Float,
-    /** Corner radius of the glass button, or null if the menu grows out of something else. */
-    buttonRadiusPx: Float?,
-    buttonTint: Color,
+    /** Null if the menu grows out of something without glass. */
+    button: MenuButtonGlass?,
     modifier: Modifier = Modifier
 ) {
     val shader = remember { createGlassMenuShader() }
     val frame = remember { GlassMenuFrame() }
     val tint = tintAmount.coerceIn(0f, 1f)
+    val buttonTint = (button?.tintAmount ?: tint).coerceIn(0f, 1f)
     val accessibility = LocalAccessibilityStyle.current
     val isSolid = accessibility.reduceTransparency
     val hdr = LocalHdrLight.current
@@ -152,10 +163,10 @@ fun PixelGlassMenuStage(
                 morph.shape(
                     frame = frame,
                     from = now.button.translate(-corner),
-                    fromRadius = buttonRadiusPx ?: (now.button.minDimension / 2f),
+                    fromRadius = button?.radiusPx ?: (now.button.minDimension / 2f),
                     to = now.menu.translate(-corner),
                     toRadius = MenuCorner.toPx(),
-                    hasGlassButton = buttonRadiusPx != null,
+                    hasGlassButton = button != null,
                     cell = pixelSizePx,
                     density = density
                 )
@@ -190,17 +201,18 @@ fun PixelGlassMenuStage(
                     setFloatUniform("uGlow", GlassPanelStyle.Glow * touch.glow)
                     setFloatUniform("uShineMost", GlassGlow.ICON_FILL)
                     setShinePeak(hdr, isLit = touch.glow > 0f || frame.flush > 0.01f)
-                    setFloatUniform("uButtonSoft", GlassClearStyle.softness(tint))
+                    setFloatUniform("uButtonSoft", GlassClearStyle.softness(buttonTint))
                     // The atlas has the menu's own frost, which is stronger until both meet at 1
-                    val share = GlassClearStyle.frost(tint) / GlassPanelStyle.frost(tint)
-                    setFloatUniform("uButtonFrost", share * share)
-                    setFloatUniform("uButtonMilk", GlassClearStyle.milk(tint))
-                    setFloatUniform("uButtonLuma", GlassClearStyle.maxLuma(0.58f, tint))
+                    val share = hypot(GlassClearStyle.frost(buttonTint).toPx(), button?.softnessPx ?: 0f) /
+                        GlassPanelStyle.frost(tint).toPx()
+                    setFloatUniform("uButtonFrost", (share * share).coerceAtMost(1f))
+                    setFloatUniform("uButtonMilk", GlassClearStyle.milk(buttonTint))
+                    setFloatUniform("uButtonLuma", GlassClearStyle.maxLuma(button?.maxLuma ?: 0.58f, buttonTint))
                     setFloatUniform("uSolid", if (isSolid) 1f else 0f)
                     setFloatUniform("uEdge", if (accessibility.increaseContrast) 1f else 0f)
                     setFloatUniform("uMaxLuma", GlassPanelStyle.maxLuma(tint))
                     setColorUniform("uMenuTint", GlassPanelStyle.tint(tint).toArgb())
-                    setColorUniform("uButtonTint", GlassClearStyle.tint(buttonTint, tint).toArgb())
+                    setColorUniform("uButtonTint", GlassClearStyle.tint(button?.tint ?: Color.Transparent, buttonTint).toArgb())
                 }
                 renderEffect = RenderEffect.createRuntimeShaderEffect(shader, "uAtlas").asComposeRenderEffect()
                 clip = true
@@ -233,7 +245,7 @@ fun PixelGlassMenuStage(
                     translate(0f, h) { drawLayer(layers.frost) }
                     translate(menuAt.x, 2 * h + menuAt.y) { drawLayer(layers.rows) }
                     translate(menuAt.x, 3 * h + menuAt.y) { drawLayer(layers.softRows) }
-                    if (buttonRadiusPx != null) translate(0f, 4 * h) { drawLayer(layers.glyph) }
+                    if (button != null) translate(0f, 4 * h) { drawLayer(layers.glyph) }
                 }
             }
     ) }

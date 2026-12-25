@@ -27,7 +27,7 @@ uniform float uMenuRadius;
 uniform float uNeck;           // Reach of the smooth union, px
 uniform float uPlatter;        // 0 = button glass, 1 = menu glass
 uniform float uFrost;          // 0 = sharp backdrop, 1 = frosted
-uniform float uVisibility;     // Dissolves the glass into what is behind it
+uniform float uVisibility;     // Dissolves the glass
 uniform float uShineMost;      // Luminance the pressed button stops at, as in PIXEL_LIQUID_GLASS_AGSL
 uniform float uFlush;          // Light left over from the press
 uniform float2 uRowShift;
@@ -264,8 +264,8 @@ half4 main(float2 fragCoord) {
         col = touchBoost(col, light, c0 * (0.25 + 0.45 * clamp(lobeQ, 0.0, 1.0)), mix(0.4, 1.0, asButton));
     }
 
-    if (uVisibility < 0.999) col = mix(entry(c, 0.0).rgb, col, uVisibility);
-    return half4(half3(col), 1.0);
+    // Really see-through: the button it trades places with may not be in the backdrop
+    return half4(half3(col * uVisibility), half(uVisibility));
 }
 """
 
