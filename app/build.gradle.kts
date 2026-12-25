@@ -28,7 +28,13 @@ android {
             buildConfigField("boolean", "HAS_DISPLAY_LAB", "true")
         }
         release {
-            isMinifyEnabled = false
+            // Not for the size alone: a phone runs a fresh install without compiling it, and code that R8
+            // has shrunk and inlined gets the first screens done in far less of that slow time
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // A build for one's own phone, installable as it comes. Real releases are signed elsewhere
+            if (labInRelease) signingConfig = signingConfigs.getByName("debug")
             buildConfigField("boolean", "HAS_DISPLAY_LAB", "$labInRelease")
         }
     }

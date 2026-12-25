@@ -92,6 +92,12 @@ ios-weather-pixelated/
   adb install -r app/build/outputs/apk/debug/app-debug.apk
   adb shell am start -n com.sparkweather.app/.MainActivity
   ```
+- **For everyday use, a fast build** (debug builds stutter for seconds after every start):
+  ```bash
+  ./gradlew :app:assembleRelease -PdisplayLab=true
+  adb install -r app/build/outputs/apk/release/app-release.apk
+  adb shell cmd package compile -m speed -f com.sparkweather.app
+  ```
 
 ---
 
