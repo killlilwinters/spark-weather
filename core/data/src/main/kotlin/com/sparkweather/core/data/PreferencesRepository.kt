@@ -39,6 +39,7 @@ class PreferencesRepository(private val context: Context) {
     private val keyIncreaseContrast = booleanPreferencesKey("increase_contrast")
     private val keyHdrEnabled = booleanPreferencesKey("hdr_enabled")
     private val keyFrozenGlass = booleanPreferencesKey("frozen_glass")
+    private val keyWaterDroplets = booleanPreferencesKey("water_droplets")
 
     val preferences: Flow<AppPreferences> = context.applicationContext.weatherPrefsStore.data.map { p ->
         val typo = p[keyTypography]
@@ -65,7 +66,8 @@ class PreferencesRepository(private val context: Context) {
             reduceMotion = p[keyReduceMotion] ?: false,
             increaseContrast = p[keyIncreaseContrast] ?: false,
             hdrEnabled = p[keyHdrEnabled] ?: false,
-            frozenGlass = p[keyFrozenGlass] ?: true
+            frozenGlass = p[keyFrozenGlass] ?: true,
+            waterDroplets = p[keyWaterDroplets] ?: true
         )
     }
 
@@ -138,6 +140,10 @@ class PreferencesRepository(private val context: Context) {
 
     suspend fun setFrozenGlass(enabled: Boolean) {
         context.applicationContext.weatherPrefsStore.edit { it[keyFrozenGlass] = enabled }
+    }
+
+    suspend fun setWaterDroplets(enabled: Boolean) {
+        context.applicationContext.weatherPrefsStore.edit { it[keyWaterDroplets] = enabled }
     }
 
     suspend fun setSelectedLocationId(id: String) {

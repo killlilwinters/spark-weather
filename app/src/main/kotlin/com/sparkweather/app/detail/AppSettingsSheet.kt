@@ -147,6 +147,7 @@ internal fun AppSettingsSheet(
                 scope.launch {
                     prefsRepository.setTypographyMode(defaults.typographyMode)
                     prefsRepository.setFrozenGlass(defaults.frozenGlass)
+                    prefsRepository.setWaterDroplets(defaults.waterDroplets)
                     prefsRepository.setHdrEnabled(defaults.hdrEnabled)
                 }
             },
@@ -396,6 +397,14 @@ private fun ImmersiveEffects(
             caption = "Buttons ice over in cities below freezing. Pull one hard to break the ice.",
             checked = prefs.frozenGlass,
             onCheckedChange = { on -> onStore { setFrozenGlass(on) } },
+            pixelSizePx = prefs.pixelSizePx,
+            tint = tint
+        )
+        SwitchRow(
+            title = "Water Droplets",
+            caption = "Hold the phone above you, screen down, and rain and snow land on the glass.",
+            checked = prefs.waterDroplets,
+            onCheckedChange = { on -> onStore { setWaterDroplets(on) } },
             pixelSizePx = prefs.pixelSizePx,
             tint = tint
         )
