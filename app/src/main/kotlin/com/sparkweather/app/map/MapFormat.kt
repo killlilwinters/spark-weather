@@ -5,7 +5,7 @@ import com.sparkweather.app.R
 import com.sparkweather.app.aqiMapRes
 import com.sparkweather.app.compassShortRes
 import com.sparkweather.app.detail.unitFormat
-import com.sparkweather.app.formatFullDate
+import com.sparkweather.app.fullDate
 import com.sparkweather.app.formatShortWeekday
 import com.sparkweather.app.labelRes
 import com.sparkweather.core.model.AppPreferences
@@ -165,7 +165,7 @@ internal fun zoneOf(location: SavedLocation): ZoneId =
 private val CLOCK = DateTimeFormatter.ofPattern("HH:mm", Locale.US)
 
 internal fun localTime(epochSec: Double, zone: ZoneId): ZonedDateTime = Instant.ofEpochSecond(epochSec.toLong()).atZone(zone)
-internal fun dateLabel(time: ZonedDateTime, locale: Locale): String = formatFullDate(time.toLocalDate(), locale)
+internal fun dateLabel(time: ZonedDateTime, strings: AppStrings): String = strings.fullDate(time.toLocalDate())
 internal fun clockLabel(epochMs: Long, zone: ZoneId): String = CLOCK.format(Instant.ofEpochMilli(epochMs).atZone(zone))
 
 internal fun hourLabel(time: ZonedDateTime, is24Hour: Boolean = false): String {

@@ -228,8 +228,8 @@ class DetailSummariesTest {
     fun humidityAndVisibilityReadTheWholeDay() {
         assertEquals("Today, the average humidity is 90%. The dew point is -1°.", summaries.humidity(fullDay()))
         assertEquals(
-            "On Saturday, the lowest visibility will be perfectly clear at 24 km, and the highest will be " +
-                "perfectly clear at 24 km.",
+            "On Saturday, the lowest visibility will be perfectly clear (24 km), and the highest will be " +
+                "perfectly clear (24 km).",
             summaries.visibility(fullDay(offset = 1))
         )
     }

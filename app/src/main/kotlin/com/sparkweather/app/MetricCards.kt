@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -91,6 +92,8 @@ internal object MetricText {
             fontSize = 15.sp,
             lineHeight = 18.sp,
             lineHeightStyle = exactLines,
+            // Japanese and Korean break between phrases and not inside a word
+            lineBreak = LineBreak.Simple.copy(wordBreak = LineBreak.WordBreak.Phrase),
             color = PixelWeatherPalette.TextPrimary
         )
 }
@@ -106,6 +109,21 @@ internal fun TextStyle.fittedTo(text: String, room: Dp): TextStyle {
         if (width <= roomPx) this else copy(fontSize = fontSize * scale, letterSpacing = if (letterSpacing.isSp) letterSpacing * scale else letterSpacing)
     }
 }
+
+/** The same for text of several lines: in small steps, until all of it stands on [maxLines]. */
+@Composable
+internal fun TextStyle.fittedTo(text: String, room: Dp, maxLines: Int): TextStyle {
+    val measurer = rememberTextMeasurer()
+    val width = with(LocalDensity.current) { Constraints(maxWidth = room.roundToPx()) }
+    return remember(text, this, width, maxLines) {
+        NoteScales.map { copy(fontSize = fontSize * it) }
+            .firstOrNull { measurer.measure(text, it, constraints = width).lineCount <= maxLines }
+            ?: copy(fontSize = fontSize * NoteScales.last())
+    }
+}
+
+/** Below four fifths a note would be hard to read, and is cut off instead. */
+private val NoteScales = listOf(1f, 0.95f, 0.9f, 0.85f, 0.8f)
 
 /** Takes away what Compose adds above and below text whose lines are closer than the font's own. */
 @Composable
@@ -152,8 +170,30 @@ private fun CardNumber(text: AnnotatedString) {
 internal fun CardNumber(text: String) = CardNumber(AnnotatedString(text))
 
 @Composable
-private fun CardNote(text: String, modifier: Modifier = MetricCardStyle.Inset, maxLines: Int = 2) =
-    Text(text = text, style = MetricText.note, maxLines = maxLines, overflow = TextOverflow.Ellipsis, modifier = modifier.snug(MetricText.note))
+private fun CardNote(text: String, maxLines: Int = 2) =
+    BoxWithConstraints(MetricCardStyle.Inset) {
+        Text(
+            text = text,
+            style = MetricText.note.fittedTo(text, maxWidth, maxLines),
+            maxLines = maxLines,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.snug(MetricText.note)
+        )
+    }
+
+/** "Sunset: 9:01 PM" on one line, whose time must never be cut off. */
+@Composable
+private fun EventNote(text: String, modifier: Modifier = Modifier, textAlign: TextAlign = TextAlign.Start) =
+    BoxWithConstraints(MetricCardStyle.Inset.then(modifier)) {
+        Text(
+            text = withSmallPeriod(text),
+            style = MetricText.note.fittedTo(text, maxWidth),
+            maxLines = 1,
+            softWrap = false,
+            textAlign = textAlign,
+            modifier = modifier.snug(MetricText.note)
+        )
+    }
 
 @Composable
 internal fun FeelsLikeBentoCard(metrics: CurrentWeatherMetrics, units: UnitFormat, modifier: Modifier = Modifier) {
@@ -291,7 +331,7 @@ internal fun PrecipitationBentoCard(
 internal fun HumidityBentoCard(metrics: CurrentWeatherMetrics, units: UnitFormat, modifier: Modifier = Modifier) {
     val strings = rememberAppStrings()
     MetricCard(icon = "humidity", title = stringResource(R.string.card_humidity_title), modifier = modifier) {
-        CardNumber(metrics.humidityPct?.let { "$it%" } ?: NO_VALUE)
+        CardNumber(metrics.humidityPct?.let(strings::percent) ?: NO_VALUE)
         Spacer(Modifier.weight(1f))
         CardNote(MetricNotes.dewPoint(metrics.dewPointC, units, strings))
     }
@@ -330,12 +370,10 @@ internal fun MoonPhaseBentoCard(
             showAtmosphereGlow = true,
             modifier = MetricCardStyle.Inset.fillMaxWidth().weight(1f)
         )
-        Text(
-            text = withSmallPeriod(moonEventText(astronomy, zoneOf(timezoneId), is24Hour, strings)),
-            style = MetricText.note,
-            maxLines = 1,
-            textAlign = TextAlign.Center,
-            modifier = MetricCardStyle.Inset.fillMaxWidth().snug(MetricText.note)
+        EventNote(
+            moonEventText(astronomy, zoneOf(timezoneId), is24Hour, strings),
+            Modifier.fillMaxWidth(),
+            TextAlign.Center
         )
     }
 }
@@ -368,13 +406,7 @@ internal fun SunPathBentoCard(
         CardNumber(withSmallPeriod(card.time))
         // From edge to edge of the card
         CellPicture(Modifier.fillMaxWidth().weight(1f), card) { sunPath(card) }
-        Text(
-            text = withSmallPeriod(card.note),
-            style = MetricText.note,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = MetricCardStyle.Inset.snug(MetricText.note)
-        )
+        EventNote(card.note)
     }
 }
 
@@ -508,7 +540,8 @@ internal object MetricNotes {
     fun precipitation(tomorrowMm: Float?, units: UnitFormat, strings: AppStrings): String = when {
         tomorrowMm == null -> ""
         tomorrowMm <= 0f -> strings.get(R.string.note_precip_none_tomorrow)
-        else -> strings.get(R.string.note_precip_expected_tomorrow, units.precipAmount(tomorrowMm))
+        // The unit stays on the line of its number
+        else -> strings.get(R.string.note_precip_expected_tomorrow, units.precipAmount(tomorrowMm).replace(' ', '\u00a0'))
     }
 
     fun visibility(km: Float?, strings: AppStrings): String = when {

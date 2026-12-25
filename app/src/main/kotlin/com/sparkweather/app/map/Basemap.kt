@@ -119,7 +119,7 @@ internal class BasemapTiles(private val source: MapTileSource, private val scope
     private val loading = HashMap<TileKey, Deferred<BasemapTile?>>()
     private var cachedLanguage = currentLanguage()
 
-    private fun currentLanguage(): String = ShownLanguage.locale.language
+    private fun currentLanguage(): String = ShownLanguage.ofPlaceNames
 
     private fun syncLanguage(): String {
         val language = currentLanguage()

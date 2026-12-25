@@ -22,6 +22,7 @@ import java.io.ByteArrayOutputStream
 import kotlin.math.floor
 import kotlin.math.roundToInt
 import com.sparkweather.core.designsystem.R as DesignR
+import java.text.BreakIterator
 
 /** Everything a widget can show: a forecast, or an honest reason why there is none. */
 internal sealed interface WidgetContent {
@@ -43,7 +44,7 @@ private const val IconW = 20
 internal class WidgetRenderer(context: Context) {
     private val strings = ContextStrings(context)
     private val noHourlyText = strings.get(R.string.widget_no_hourly)
-    private val todayLabel = strings.get(R.string.today)
+    private val todayLabel = strings.get(R.string.today_short)
     private val font = context.resources.getFont(DesignR.font.dotgothic16_regular)
     private val textPaint = Paint().apply {
         typeface = font
@@ -263,12 +264,19 @@ internal class WidgetRenderer(context: Context) {
     }
 
     private fun wrap(value: String, maxWidth: Int): List<String> {
+        // Not at spaces alone: Chinese and Japanese have none
+        val breaks = BreakIterator.getLineInstance(strings.locale).apply { setText(value) }
         val lines = mutableListOf<String>()
-        value.split(' ').forEach { word ->
-            val joined = lines.lastOrNull()?.let { "$it $word" }
-            if (joined != null && measure(joined, Small) <= maxWidth) lines[lines.lastIndex] = joined else lines += word
+        var from = breaks.first()
+        var to = breaks.next()
+        while (to != BreakIterator.DONE) {
+            val word = value.substring(from, to)
+            val joined = lines.lastOrNull()?.plus(word)
+            if (joined != null && measure(joined.trimEnd(), Small) <= maxWidth) lines[lines.lastIndex] = joined else lines += word
+            from = to
+            to = breaks.next()
         }
-        return lines
+        return lines.map { it.trimEnd() }
     }
 
     private fun temperature(tempC: Int?, useF: Boolean) = tempC?.let { formatTemp(it, useF) } ?: "--°"

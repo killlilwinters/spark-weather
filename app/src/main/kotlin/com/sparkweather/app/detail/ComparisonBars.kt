@@ -46,7 +46,7 @@ internal fun ComparisonSection(
             remember(figures, style) { figures.maxOf { measurer.measure(it, style, maxLines = 1).size.width } }.toDp()
         } + 6.dp
         Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(vertical = 16.dp)) {
-            ComparisonBar(stringResource(R.string.today), (today ?: 0f) / top, figures[0], room, Color.White, DetailColors.Sheet)
+            ComparisonBar(stringResource(R.string.today_short), (today ?: 0f) / top, figures[0], room, Color.White, DetailColors.Sheet)
             ComparisonBar(
                 stringResource(R.string.yesterday), (before ?: 0f) / top, figures[1], room, DetailColors.CardRaised,
                 PixelWeatherPalette.TextPrimary
@@ -106,7 +106,7 @@ internal fun RangeComparisonSection(
         val low = listOfNotNull(today?.first, yesterday?.first, now).minOrNull() ?: 0f
         val high = listOfNotNull(today?.second, yesterday?.second, now).maxOrNull() ?: 1f
         Column(Modifier.padding(vertical = 8.dp)) {
-            RangeRow(stringResource(R.string.today), today, low, high, units, now)
+            RangeRow(stringResource(R.string.today_short), today, low, high, units, now)
             RangeRow(stringResource(R.string.yesterday), yesterday, low, high, units, null)
         }
     }

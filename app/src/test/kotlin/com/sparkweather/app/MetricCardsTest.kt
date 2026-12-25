@@ -109,10 +109,10 @@ class MetricCardsTest {
         assertEquals("Low levels all day.", MetricNotes.uv(0.5f, 0.9f, en))
         assertEquals("Peak today: 3", MetricNotes.uv(0.5f, 2.6f, en))
         assertEquals("Peak today: 6", MetricNotes.uv(6.4f, 6f, en))
-        assertEquals("<1 mm expected tomorrow.", MetricNotes.precipitation(0.2f, UnitFormat(en), en))
+        assertEquals("<1\u00a0mm expected tomorrow.", MetricNotes.precipitation(0.2f, UnitFormat(en), en))
         assertEquals("None expected tomorrow.", MetricNotes.precipitation(0f, UnitFormat(en), en))
         assertEquals("", MetricNotes.precipitation(null, UnitFormat(en), en))
-        assertEquals("0.20 in expected tomorrow.", MetricNotes.precipitation(5f, UnitFormat(en, precip = PrecipUnit.INCH), en))
+        assertEquals("0.20\u00a0in expected tomorrow.", MetricNotes.precipitation(5f, UnitFormat(en, precip = PrecipUnit.INCH), en))
     }
 
     @Test

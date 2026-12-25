@@ -1,0 +1,964 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- =================================================================== -->
+    <!-- Common, dates and time                                              -->
+    <!-- =================================================================== -->
+    <!-- The language of this file, for dates and for names of places. Not a text -->
+    <string name="language_tag" translatable="true">sv</string>
+    <!-- How dates are written: java.time patterns, not texts. Change the order and add words as the
+         language needs them, with letters that are not a pattern in single quotes, written \' here -->
+    <string name="date_full">EEEE d MMMM yyyy</string>
+    <string name="date_weekday_month">EEEE d MMMM</string>
+    <string name="date_weekday_month_short">EEE d MMM</string>
+    <string name="date_day_month">d MMMM</string>
+    <string name="date_short">d MMM</string>
+    <string name="date_short_year">d MMM yyyy</string>
+    <string name="date_month_year">LLLL yyyy</string>
+    <string name="today">Idag</string>
+    <!-- The same where there is room for about 8 letters -->
+    <string name="today_short">Idag</string>
+    <string name="yesterday">Igår</string>
+    <string name="tomorrow">Imorgon</string>
+    <!-- Short label for the current hour in forecast strips, map timeline and widgets -->
+    <string name="time_now">Nu</string>
+    <string name="this_day">Den här dagen</string>
+    <string name="this_date">aktuella dagen</string>
+    <string name="action_close">Stäng</string>
+    <string name="action_done">Klar</string>
+    <string name="action_retry">Försök igen</string>
+    <string name="action_try_again">Försök igen</string>
+    <string name="state_loading">Laddar…</string>
+    <string name="state_updating">Uppdaterar</string>
+    <!-- Shown until the phone's own location is known -->
+    <string name="default_city">Los Angeles</string>
+    <string name="my_location">Min plats</string>
+    <!-- Small uppercase kicker above the current city name -->
+    <string name="my_location_kicker">MIN PLATS</string>
+    <string name="no_weather_data">Inga väderdata</string>
+    <string name="no_data_yet">Inga data ännu</string>
+    <string name="not_available">Inte tillgängligt</string>
+    <string name="unknown">okänt</string>
+
+    <!-- Opening phrase for a weekday in summary sentences ("On Monday, ...") -->
+    <string name="weekday_on_mon">På måndag</string>
+    <string name="weekday_on_tue">På tisdag</string>
+    <string name="weekday_on_wed">På onsdag</string>
+    <string name="weekday_on_thu">På torsdag</string>
+    <string name="weekday_on_fri">På fredag</string>
+    <string name="weekday_on_sat">På lördag</string>
+    <string name="weekday_on_sun">På söndag</string>
+
+    <!-- A percentage by itself. Keep the sign next to the number, on the side your language wants -->
+    <string name="percent">%1$d%%</string>
+
+    <!-- Two sentences of one paragraph. Leave out the space where your language has none -->
+    <string name="sentence_after_sentence">%1$s %2$s</string>
+
+    <!-- Opening phrase for a month in climate average summaries ("For January, ...") -->
+    <string name="month_for_1">I januari</string>
+    <string name="month_for_2">I februari</string>
+    <string name="month_for_3">I mars</string>
+    <string name="month_for_4">I april</string>
+    <string name="month_for_5">I maj</string>
+    <string name="month_for_6">I juni</string>
+    <string name="month_for_7">I juli</string>
+    <string name="month_for_8">I augusti</string>
+    <string name="month_for_9">I september</string>
+    <string name="month_for_10">I oktober</string>
+    <string name="month_for_11">I november</string>
+    <string name="month_for_12">I december</string>
+
+    <!-- Spoken temperature for TalkBack -->
+    <string name="spoken_temp_minus">minus %1$s</string>
+    <plurals name="spoken_temp_degrees">
+        <item quantity="one">%1$d grad</item>
+        <item quantity="other">%1$d grader</item>
+    </plurals>
+
+    <!-- =================================================================== -->
+    <!-- Units and compass directions                                        -->
+    <!-- =================================================================== -->
+    <!-- Keep unit abbreviations short: they appear in narrow cards, pins and chart axes -->
+    <string name="unit_ms">m/s</string>
+    <string name="unit_kmh">km/h</string>
+    <string name="unit_mph">mph</string>
+    <string name="unit_mm">mm</string>
+    <string name="unit_cm">cm</string>
+    <string name="unit_in">tum</string>
+    <string name="unit_mm_cm">mm, cm</string>
+    <string name="unit_mm_per_hour">mm/h</string>
+    <string name="unit_in_per_hour">tum/h</string>
+    <string name="unit_hpa">hPa</string>
+    <string name="unit_mbar">mbar</string>
+    <string name="unit_mmhg">mmHg</string>
+    <string name="unit_inhg">inHg</string>
+    <string name="unit_km">km</string>
+    <string name="unit_mi">mi</string>
+    <string name="unit_ug_m3">µg/m³</string>
+    <string name="unit_celsius_full">Celsius (°C)</string>
+    <string name="unit_fahrenheit_full">Fahrenheit (°F)</string>
+    <string name="unit_system_setting">Enligt systemet (%1$s)</string>
+    <!-- Replaces leading "<" in a sentence: "<1 mm" -> "less than 1 mm" -->
+    <string name="unit_less_than">mindre än %1$s</string>
+
+    <!-- Short compass directions (1–3 chars, used on the wind dial and map pins) -->
+    <string name="compass_short_n">N</string>
+    <string name="compass_short_nne">NNO</string>
+    <string name="compass_short_ne">NO</string>
+    <string name="compass_short_ene">ONO</string>
+    <string name="compass_short_e">O</string>
+    <string name="compass_short_ese">OSO</string>
+    <string name="compass_short_se">SO</string>
+    <string name="compass_short_sse">SSO</string>
+    <string name="compass_short_s">S</string>
+    <string name="compass_short_ssw">SSV</string>
+    <string name="compass_short_sw">SV</string>
+    <string name="compass_short_wsw">VSV</string>
+    <string name="compass_short_w">V</string>
+    <string name="compass_short_wnw">VNV</string>
+    <string name="compass_short_nw">NV</string>
+    <string name="compass_short_nnw">NNV</string>
+
+    <!-- Full compass directions used inside wind summary sentences -->
+    <string name="compass_long_n">nord</string>
+    <string name="compass_long_nne">nordnordost</string>
+    <string name="compass_long_ne">nordost</string>
+    <string name="compass_long_ene">ostnordost</string>
+    <string name="compass_long_e">ost</string>
+    <string name="compass_long_ese">ostsydost</string>
+    <string name="compass_long_se">sydost</string>
+    <string name="compass_long_sse">sydsydost</string>
+    <string name="compass_long_s">syd</string>
+    <string name="compass_long_ssw">sydsydväst</string>
+    <string name="compass_long_sw">sydväst</string>
+    <string name="compass_long_wsw">västsydväst</string>
+    <string name="compass_long_w">väst</string>
+    <string name="compass_long_wnw">västnordväst</string>
+    <string name="compass_long_nw">nordväst</string>
+    <string name="compass_long_nnw">nordnordväst</string>
+
+    <!-- =================================================================== -->
+    <!-- Weather conditions, levels, Beaufort scale and Moon phases          -->
+    <!-- =================================================================== -->
+    <string name="condition_clear">Klart</string>
+    <string name="condition_clear_night">Klar natt</string>
+    <string name="condition_sunny">Soligt</string>
+    <string name="condition_mainly_clear">Mestadels klart</string>
+    <string name="condition_partly_cloudy">Halvklart</string>
+    <string name="condition_cloudy">Molnigt</string>
+    <string name="condition_cloudy_night">Molnig natt</string>
+    <string name="condition_overcast">Mulet</string>
+    <string name="condition_sunrise">Soluppgång</string>
+    <string name="condition_sunset">Solnedgång</string>
+    <string name="condition_fog">Dimma</string>
+    <string name="condition_rime_fog">Rimfrostdimma</string>
+    <string name="condition_morning_mist">Morgondis</string>
+    <string name="condition_drizzle">Duggregn</string>
+    <string name="condition_dense_drizzle">Tätt duggregn</string>
+    <string name="condition_freezing_drizzle">Underkylt duggregn</string>
+    <string name="condition_light_rain">Lätt regn</string>
+    <string name="condition_rain">Regn</string>
+    <string name="condition_heavy_rain">Kraftigt regn</string>
+    <string name="condition_freezing_rain">Underkylt regn</string>
+    <string name="condition_heavy_freezing_rain">Kraftigt underkylt regn</string>
+    <string name="condition_light_snow">Lätt snöfall</string>
+    <string name="condition_snow">Snöfall</string>
+    <string name="condition_heavy_snow">Kraftigt snöfall</string>
+    <string name="condition_snow_grains">Kornsnö</string>
+    <string name="condition_thunderstorm">Åska</string>
+    <string name="condition_severe_storm">Kraftig åska</string>
+    <string name="condition_out_of_date">Inaktuellt</string>
+
+    <!-- TalkBack names for weather icons -->
+    <string name="icon_spoken_sun">soligt</string>
+    <string name="icon_spoken_partly_cloudy_night">halvklart</string>
+    <string name="icon_spoken_cloudy">molnigt</string>
+    <string name="icon_spoken_light_rain">lätt regn</string>
+    <string name="icon_spoken_mod_rain">regn</string>
+    <string name="icon_spoken_heavy_rain">kraftigt regn</string>
+    <string name="icon_spoken_thunderstorm">åska</string>
+    <string name="icon_spoken_snow">snöfall</string>
+    <string name="icon_spoken_fog">dimma</string>
+    <string name="icon_spoken_clear_night">klart</string>
+
+    <!-- Hourly precipitation intensity (TalkBack) -->
+    <string name="precip_intensity_heavy">Kraftig</string>
+    <string name="precip_intensity_mod">Måttlig</string>
+    <string name="precip_intensity_light">Lätt</string>
+    <string name="precip_intensity_chance">Risk</string>
+    <string name="precip_intensity_none">Ingen</string>
+    <string name="precip_intensity_flurry">Snöby</string>
+    <string name="precip_intensity_cloudy">Molnigt</string>
+
+    <!-- UV levels (also drawn on the UV chart) -->
+    <string name="uv_low">Lågt</string>
+    <string name="uv_moderate">Måttligt</string>
+    <string name="uv_high">Högt</string>
+    <string name="uv_very_high">Mycket högt</string>
+    <string name="uv_extreme">Extremt</string>
+
+    <!-- Air quality levels (European AQI) -->
+    <string name="aqi_good">God</string>
+    <string name="aqi_fair">Ganska god</string>
+    <string name="aqi_moderate">Måttlig</string>
+    <string name="aqi_poor">Dålig</string>
+    <string name="aqi_very_poor">Mycket dålig</string>
+    <string name="aqi_extremely_poor">Extremt dålig</string>
+    <string name="aqi_hazardous">Hälsofarlig</string>
+    <!-- Lowercase / sentence-case AQI names used in map pin descriptions and sentences -->
+    <string name="aqi_map_very_poor">Mycket dålig</string>
+    <string name="aqi_map_extremely_poor">Extremt dålig</string>
+    <string name="aqi_inline_good">god</string>
+    <string name="aqi_inline_fair">ganska god</string>
+    <string name="aqi_inline_moderate">måttlig</string>
+    <string name="aqi_inline_poor">dålig</string>
+    <string name="aqi_inline_very_poor">mycket dålig</string>
+    <string name="aqi_inline_extremely_poor">extremt dålig</string>
+
+    <!-- Barometric pressure trend -->
+    <string name="pressure_trend_rising">Stigande</string>
+    <string name="pressure_trend_steady">Stabilt</string>
+    <string name="pressure_trend_falling">Fallande</string>
+    <string name="pressure_trend_inline_rising">stigande</string>
+    <string name="pressure_trend_inline_steady">stabilt</string>
+    <string name="pressure_trend_inline_falling">fallande</string>
+
+    <!-- Visibility descriptions: lowercase in sentences, title-case in headlines -->
+    <string name="visibility_very_poor">mycket dålig</string>
+    <string name="visibility_poor">dålig</string>
+    <string name="visibility_fairly_clear">ganska god</string>
+    <string name="visibility_clear">god</string>
+    <string name="visibility_perfectly_clear">mycket god</string>
+    <string name="visibility_title_very_poor">Mycket dålig</string>
+    <string name="visibility_title_poor">Dålig</string>
+    <string name="visibility_title_fairly_clear">Ganska god</string>
+    <string name="visibility_title_clear">God</string>
+    <string name="visibility_title_perfectly_clear">Mycket god</string>
+
+    <!-- Beaufort wind scale forces 0 to 12 -->
+    <string name="beaufort_0">Stiltje</string>
+    <string name="beaufort_1">Nästan stiltje</string>
+    <string name="beaufort_2">Lätt bris</string>
+    <string name="beaufort_3">God bris</string>
+    <string name="beaufort_4">Frisk bris</string>
+    <string name="beaufort_5">Styv bris</string>
+    <string name="beaufort_6">Hård bris</string>
+    <string name="beaufort_7">Styv kuling</string>
+    <string name="beaufort_8">Hård kuling</string>
+    <string name="beaufort_9">Halv storm</string>
+    <string name="beaufort_10">Storm</string>
+    <string name="beaufort_11">Svår storm</string>
+    <string name="beaufort_12">Orkan</string>
+
+    <!-- Moon phases (keep short: shown as a square card title in uppercase) -->
+    <string name="moon_phase_new">Nymåne</string>
+    <string name="moon_phase_waxing_crescent">Tilltagande skära</string>
+    <string name="moon_phase_first_quarter">Första kvarteret</string>
+    <string name="moon_phase_waxing_gibbous">Tilltagande måne</string>
+    <string name="moon_phase_full">Fullmåne</string>
+    <string name="moon_phase_waning_gibbous">Avtagande måne</string>
+    <string name="moon_phase_last_quarter">Sista kvarteret</string>
+    <string name="moon_phase_waning_crescent">Avtagande skära</string>
+
+    <!-- =================================================================== -->
+    <!-- Main screen: hero header, status notes, dock and footer             -->
+    <!-- =================================================================== -->
+    <string name="header_feels_like">Känns som: %1$s</string>
+    <!-- High and low temperature pair on the hero header and city cards -->
+    <string name="header_high_low">H:%1$s  L:%2$s</string>
+    <string name="header_spoken_missing">%1$s, %2$s. %3$s</string>
+    <string name="header_spoken_with_feels">%1$s, %2$s. %3$s, %4$s. Känns som %5$s. Högst %6$s, lägst %7$s.</string>
+    <string name="header_spoken_no_feels">%1$s, %2$s. %3$s, %4$s. Högst %5$s, lägst %6$s.</string>
+
+    <string name="status_cached_at">Sparat · %1$s</string>
+    <string name="status_live_at">Live · %1$s</string>
+    <string name="status_cached_offline">Sparat · Offline</string>
+    <string name="status_updating_open_meteo">Uppdaterar från Open-Meteo…</string>
+    <string name="status_demo_preview">Demo · %1$s  ·  Tryck på Live i Lab</string>
+    <string name="status_saved_forecast">Visar den sparade prognosen från %1$s.</string>
+
+    <string name="dock_weather_map_cd">Väderkarta</string>
+    <string name="dock_pages_cd">Stad %1$d av %2$d, %3$s. Min plats och uppdatera</string>
+    <string name="dock_your_cities_cd">Dina städer</string>
+
+    <string name="footer_report_issue_title">Rapportera ett problem</string>
+    <string name="footer_report_issue_body">Krånglar appen? Öppna ett ärende på vår GitHub och hjälp oss att göra Spark bättre.</string>
+    <string name="footer_open_in_maps">Öppna i Kartor</string>
+    <!-- Credits sentence: [prefix][Open-Meteo][middle][SunCalc] -->
+    <string name="footer_credits_prefix">Väderdata från\u0020</string>
+    <string name="footer_credits_middle">\u0020· Astronomi från\u0020</string>
+    <string name="footer_credits_detail">Väderdata från Open-Meteo.com</string>
+
+    <!-- =================================================================== -->
+    <!-- Hourly and 10-day forecast cards                                    -->
+    <!-- =================================================================== -->
+    <string name="tab_conditions">Väder</string>
+    <string name="tab_precipitation">Nederbörd</string>
+    <string name="tab_wind">Vind</string>
+    <string name="tab_wind_gusts">Vind · Byar</string>
+    <string name="tab_wind_gusts_spoken">Vind och byar</string>
+
+    <!-- Keep short: sits beside the 3-icon selector pill when pinned -->
+    <string name="hourly_title_pinned">TIMPROGNOS</string>
+    <string name="hourly_subtitle_temp">Temperatur (°%1$s)</string>
+    <string name="hourly_subtitle_precip">Intensitet · Regnrisk</string>
+    <string name="hourly_subtitle_wind">Hastighet (%1$s) · Byar</string>
+    <string name="hourly_header_cd">Timprognos, %1$s. %2$s</string>
+    <string name="hourly_open_details_action">öppna detaljerna</string>
+    <string name="hourly_empty">Den sparade timprognosen har tagit slut.</string>
+    <!-- Keep short: sits inside a 56 dp strip column -->
+    <string name="hourly_strip_sunrise">Sol upp</string>
+    <string name="hourly_strip_sunset">Sol ned</string>
+    <string name="hourly_hour_conditions_cd">%1$s, %2$s, %3$s</string>
+    <string name="hourly_hour_sun_cd">%1$s, %2$s</string>
+    <string name="hourly_hour_precip_rain_cd">%1$s, %2$s, %3$d procents risk för regn</string>
+    <string name="hourly_hour_precip_snow_cd">%1$s, %2$s, %3$d procents risk för snö</string>
+    <string name="hourly_hour_wind_cd">%1$s, vind %2$s, byar %3$s</string>
+
+    <string name="ten_day_heading_cd">10-dygnsprognos</string>
+    <string name="ten_day_reading_conditions_cd">lägst %1$s, högst %2$s</string>
+    <string name="ten_day_reading_wind_cd">vind %1$s till %2$s</string>
+    <string name="ten_day_row_rain_cd">%1$s, %2$s, %3$d procents risk för regn, %4$s</string>
+    <string name="ten_day_row_snow_cd">%1$s, %2$s, %3$d procents risk för snö, %4$s</string>
+
+    <!-- =================================================================== -->
+    <!-- Metric cards (bento grid)                                           -->
+    <!-- =================================================================== -->
+    <string name="card_air_quality_title">LUFTKVALITET</string>
+    <string name="card_aqi_detail_good">Luften är ren med låga partikelhalter.</string>
+    <string name="card_aqi_detail_fair">Ganska god luftkvalitet som passar för aktiviteter utomhus.</string>
+    <string name="card_aqi_detail_moderate">Måttliga partikelhalter i området.</string>
+    <string name="card_aqi_detail_poor">Förhöjda partikelhalter – överväg att begränsa långvarig ansträngning.</string>
+    <string name="card_aqi_particles">PM2.5 %1$s · PM10 %2$s %3$s</string>
+    <string name="card_aqi_us">US %1$d</string>
+
+    <string name="card_feels_like_title">KÄNNS SOM</string>
+    <!-- Keep short: sits on one 20 sp line inside a square card -->
+    <string name="card_feels_like_actual">Faktisk: %1$s</string>
+
+    <string name="card_uv_title">UV-INDEX</string>
+    <string name="card_precip_title">NEDERBÖRD</string>
+    <string name="card_humidity_title">LUFTFUKTIGHET</string>
+    <string name="card_visibility_title">SIKT</string>
+    <string name="card_sunrise_title">SOLUPPGÅNG</string>
+    <string name="card_sunset_title">SOLNEDGÅNG</string>
+    <string name="card_sun_up_all_day">Uppe hela dygnet</string>
+    <string name="card_sun_down_all_day">Nere hela dygnet</string>
+    <string name="card_sun_sunrise_note">Soluppgång: %1$s</string>
+    <string name="card_sun_sunset_note">Solnedgång: %1$s</string>
+    <string name="card_moon_rise_note">Månuppgång: %1$s</string>
+    <string name="card_moon_set_note">Månnedgång: %1$s</string>
+
+    <string name="card_averages_title">GENOMSNITT</string>
+    <string name="card_averages_loading">Läser tidigare år…</string>
+    <string name="card_averages_none">Ingen jämförelse än</string>
+    <string name="card_averages_above">över snittet för dygnsmax</string>
+    <string name="card_averages_below">under snittet för dygnsmax</string>
+    <string name="card_averages_same">som snittet för dygnsmax</string>
+    <string name="card_averages_row_average">Snitt</string>
+    <string name="card_averages_high">H:%1$s</string>
+
+    <string name="card_wind_title">VIND</string>
+    <string name="card_wind_gusts">Byar: %1$s</string>
+    <string name="card_wind_gusts_dir">Byar: %1$s %2$s</string>
+    <string name="card_wind_cd">Vind %1$s, byar %2$s</string>
+    <string name="card_wind_dir_cd">Vind %1$s från %2$s, byar %3$s</string>
+
+    <string name="card_pressure_title">LUFTTRYCK</string>
+    <!-- Short labels at the bottom ends of the barometer arc -->
+    <string name="card_pressure_low">Lågt</string>
+    <string name="card_pressure_high">Högt</string>
+    <string name="card_pressure_cd">Lufttryck %1$s</string>
+    <string name="card_pressure_trend_cd">Lufttryck %1$s, %2$s</string>
+
+    <string name="card_wind_map_title">VINDKARTA</string>
+
+    <!-- Short sentences at the foot of the square metric cards -->
+    <string name="note_not_saved">Saknas i den sparade prognosen.</string>
+    <string name="note_feels_wind_colder">Vinden gör att det känns kallare.</string>
+    <string name="note_feels_colder">Det känns kallare än det är.</string>
+    <string name="note_feels_humidity_warmer">Fukten gör att det känns varmare.</string>
+    <string name="note_feels_warmer">Det känns varmare än det är.</string>
+    <string name="note_feels_similar">Nära den faktiska temperaturen.</string>
+    <string name="note_dew_point">Daggpunkten är %1$s just nu.</string>
+    <string name="note_uv_low_all_day">Låga nivåer hela dagen.</string>
+    <string name="note_uv_peak_today">Högst idag: %1$d</string>
+    <string name="note_precip_none_tomorrow">Ingen väntas imorgon.</string>
+    <string name="note_precip_expected_tomorrow">%1$s väntas imorgon.</string>
+    <string name="note_visibility_perfect">Mycket god sikt.</string>
+    <string name="note_visibility_clear">God sikt.</string>
+    <string name="note_visibility_light_haze">Lätt dis försämrar sikten.</string>
+    <string name="note_visibility_haze_rain">Dis eller regn försämrar sikten.</string>
+    <string name="note_visibility_fog">Dimma försämrar sikten.</string>
+
+    <!-- =================================================================== -->
+    <!-- City list, search, editing and menus                                -->
+    <!-- =================================================================== -->
+    <string name="locations_title">Väder</string>
+    <string name="locations_more_cd">Fler alternativ</string>
+    <string name="locations_search_hint">Sök stad eller flygplats</string>
+    <string name="locations_clear_search_cd">Rensa sökningen</string>
+    <string name="locations_voice_search_cd">Röstsökning</string>
+    <string name="locations_searching">Söker…</string>
+    <string name="locations_search_offline">Det går inte att söka efter städer. Kontrollera anslutningen.</string>
+    <string name="locations_search_airports_only">Det går inte att söka efter städer. Visar bara flygplatser.</string>
+    <string name="locations_search_empty">Inga städer eller flygplatser hittades</string>
+    <string name="locations_airport_cd">Flygplats</string>
+    <string name="locations_reorder_cd">Flytta %1$s</string>
+    <string name="locations_move_up">Flytta upp</string>
+    <string name="locations_move_down">Flytta ned</string>
+    <string name="locations_remove_cd">Ta bort %1$s</string>
+    <string name="locations_delete_cd">Radera %1$s</string>
+
+    <string name="menu_close_cd">Stäng menyn</string>
+    <string name="menu_edit_list">Redigera lista</string>
+    <string name="menu_celsius">Celsius</string>
+    <string name="menu_fahrenheit">Fahrenheit</string>
+    <string name="menu_units">Enheter</string>
+    <string name="menu_settings">Inställningar</string>
+    <string name="menu_report_issue">Rapportera ett problem</string>
+
+    <!-- =================================================================== -->
+    <!-- Settings and Units sheets                                           -->
+    <!-- =================================================================== -->
+    <string name="settings_title">Inställningar</string>
+    <string name="settings_easier_text_title">Lättläst text</string>
+    <string name="settings_easier_text_summary">Använder ett vanligt typsnitt för liten text. Rubrikerna behåller pixlarna.</string>
+    <string name="settings_hdr_title">HDR (experimentellt)</string>
+    <string name="settings_hdr_summary">Solen, månen, stjärnorna och glas som du rör vid lyser starkare än vitt.</string>
+    <string name="settings_hdr_unavailable">Inte tillgängligt: den här telefonen låter inte appar använda HDR-ljusstyrka.</string>
+    <string name="settings_vibrations_title">Vibrationer</string>
+    <string name="settings_vibrations_summary">Allt i appen som du kan känna.</string>
+    <string name="settings_section_immersive">Levande effekter</string>
+    <string name="settings_frozen_glass_title">Fruset glas</string>
+    <string name="settings_frozen_glass_summary">Knapparna fryser till is i kylan. Dra hårt i en för att bryta isen.</string>
+    <string name="settings_gravity_title">Tyngdkraftseffekter</string>
+    <string name="settings_gravity_summary">Regn och snö faller åt det håll du lutar telefonen. Håll den ovanför dig så landar de på skärmen.</string>
+    <string name="settings_section_appearance">Utseende</string>
+    <string name="settings_preview_cd">Förhandsvisning av glaset</string>
+    <string name="settings_preview_title">Förhandsvisning</string>
+    <string name="settings_preview_caption">Glas mot himlen</string>
+    <string name="settings_glass_opacity">Glasets opacitet</string>
+    <string name="settings_percent_spoken">%1$d procent</string>
+    <string name="settings_opacity_clear">Klart</string>
+    <string name="settings_opacity_frosted">Frostat</string>
+    <string name="settings_reduce_transparency_note">Minska genomskinlighet är på, så glaset förblir täckande.</string>
+    <string name="settings_pixel_size">Pixelstorlek</string>
+    <string name="settings_pixel_scale_spoken">%1$s gånger</string>
+    <string name="settings_pixel_fine">Fina</string>
+    <string name="settings_pixel_bold">Grova</string>
+    <string name="settings_reset">Återställ standard</string>
+
+    <string name="units_title">Enheter</string>
+    <string name="units_temperature">Temperatur</string>
+    <string name="units_other">Andra enheter</string>
+    <string name="units_wind">Vind</string>
+    <string name="units_precipitation">Nederbörd</string>
+    <string name="units_pressure">Lufttryck</string>
+    <string name="units_distance">Avstånd</string>
+    <string name="units_single_label">Enhet</string>
+    <string name="units_options_title">Alternativ</string>
+    <string name="units_restore_defaults">Återställ standard</string>
+    <string name="units_restore_defaults_note">Ställ in alla väderenheter på standard för din region.</string>
+
+    <!-- =================================================================== -->
+    <!-- Detail sheets: titles, controls, headlines and errors               -->
+    <!-- =================================================================== -->
+    <string name="detail_metric_conditions">Väder</string>
+    <string name="detail_metric_uv">UV-index</string>
+    <string name="detail_metric_wind">Vind</string>
+    <string name="detail_metric_precipitation">Nederbörd</string>
+    <string name="detail_metric_humidity">Luftfuktighet</string>
+    <string name="detail_metric_visibility">Sikt</string>
+    <string name="detail_metric_pressure">Lufttryck</string>
+    <string name="detail_metric_air_quality">Luftkvalitet</string>
+    <string name="detail_metric_averages">Genomsnitt</string>
+    <string name="detail_metric_sunrise">Soluppgång</string>
+    <string name="detail_metric_sunset">Solnedgång</string>
+    <string name="detail_metric_moon">Månen</string>
+    <string name="detail_switcher_conditions_subtitle">Faktisk · Känns som</string>
+    <string name="detail_switcher_cd">Visar %1$s, välj något annat</string>
+
+    <string name="detail_section_forecast">Prognos</string>
+    <string name="detail_section_daily_summary">Dagen i korthet</string>
+    <string name="detail_section_summary">I korthet</string>
+    <string name="detail_section_daily_comparison">Jämfört med igår</string>
+    <string name="detail_section_map">Karta</string>
+
+    <string name="detail_stale_failed">Det gick inte att uppdatera. Visar den sparade prognosen från %1$s.</string>
+    <string name="detail_stale_saved">Visar den sparade prognosen från %1$s.</string>
+    <string name="detail_climate_stale">Det gick inte att uppdatera historiken. %1$s</string>
+    <string name="detail_climate_failed_title">Det gick inte att ladda klimathistoriken</string>
+    <string name="detail_climate_loading">Läser in flera årtiondens historik. Första gången kan det ta någon minut…</string>
+    <string name="detail_forecast_failed_title">Det gick inte att ladda prognosen</string>
+    <string name="error_rate_limit">Gränsen för kostnadsfria förfrågningar till Open-Meteo är nådd. Försök igen senare.</string>
+    <string name="error_server">Open-Meteo kunde inte svara just nu. Försök igen om en stund.</string>
+    <string name="error_network">Kontrollera anslutningen och försök igen.</string>
+    <string name="error_generic">Det gick inte att läsa data. Försök igen om en stund.</string>
+
+    <!-- Conditions sheet -->
+    <string name="conditions_toggle_actual">Faktisk</string>
+    <string name="conditions_toggle_feels_like">Känns som</string>
+    <string name="conditions_footnote_actual">Den faktiska temperaturen.</string>
+    <string name="conditions_footnote_feels_like">Hur luften känns när luftfuktighet, sol och vind räknas in.</string>
+    <string name="conditions_actual_caption">Faktisk: %1$s</string>
+    <string name="conditions_high_low_caption">H:%1$s L:%2$s</string>
+    <string name="conditions_feels_like_caption">Känns som</string>
+    <!-- Single-letter or very short high/low markers on the temperature curve -->
+    <string name="chart_marker_high">H</string>
+    <string name="chart_marker_low">L</string>
+    <string name="conditions_empty">Inga temperaturdata för den här dagen</string>
+    <string name="about_feels_like_title">Om hur temperaturen känns</string>
+    <string name="about_feels_like_body">”Känns som” är en uppskattning av hur varm eller kall luften känns mot huden. Vinden för bort värme och gör det kallare. Fuktig luft gör att svett torkar långsammare, och direkt sol ger extra värme.</string>
+
+    <!-- Precipitation sheet -->
+    <string name="precip_total_day">Totalt under dagen</string>
+    <string name="precip_total_day_snow">Totalt under dagen, delvis snö</string>
+    <string name="precip_scrub_snow">Snö: %1$s</string>
+    <string name="precip_level_heavy">Kraftig</string>
+    <string name="precip_level_moderate">Måttlig</string>
+    <string name="precip_level_light">Lätt</string>
+    <string name="precip_empty">Inga nederbördsdata för den här dagen</string>
+    <string name="precip_chance_title">Risk för nederbörd</string>
+    <string name="precip_chance_subtitle_today">Risk idag: %1$s</string>
+    <string name="precip_chance_subtitle_yesterday">Risk igår: %1$s</string>
+    <string name="precip_chance_subtitle_mon">Risk på måndag: %1$s</string>
+    <string name="precip_chance_subtitle_tue">Risk på tisdag: %1$s</string>
+    <string name="precip_chance_subtitle_wed">Risk på onsdag: %1$s</string>
+    <string name="precip_chance_subtitle_thu">Risk på torsdag: %1$s</string>
+    <string name="precip_chance_subtitle_fri">Risk på fredag: %1$s</string>
+    <string name="precip_chance_subtitle_sat">Risk på lördag: %1$s</string>
+    <string name="precip_chance_subtitle_sun">Risk på söndag: %1$s</string>
+    <string name="precip_chance_subtitle_other">Risk den här dagen: %1$s</string>
+    <string name="precip_chance_footnote">Risken för en hel dag är oftast högre än för varje enskild timme.</string>
+    <string name="precip_totals_title_today">Nederbördsmängder</string>
+    <string name="precip_totals_title_day">Nederbördsmängd</string>
+    <string name="precip_last_24h">SENASTE 24 TIMMARNA</string>
+    <string name="precip_next_24h">KOMMANDE 24 TIMMARNA</string>
+    <string name="precip_row_rain">Regn</string>
+    <string name="precip_row_snow">Snö</string>
+    <string name="about_precip_title">Om nederbördens intensitet</string>
+    <string name="about_precip_body">Varje stapel visar hur mycket vatten som faller på en timme. Upp till %1$s räknas som lätt nederbörd, upp till %2$s som måttlig och allt däröver som kraftig. Snö visas i vitt och mäts som smält vatten, medan snömängderna anger djupet på den snö som lägger sig.</string>
+
+    <!-- UV sheet -->
+    <string name="uv_who_caption">UV-index enligt WHO</string>
+    <string name="uv_empty">Inga UV-data för den här dagen</string>
+    <string name="uv_now_at">Nu, %1$s</string>
+    <string name="uv_scrub_at">%1$s, %2$s</string>
+    <string name="about_uv_title">Om UV-index</string>
+    <string name="about_uv_body">UV-index anger hur stark solens ultravioletta strålning är, på en skala från Världshälsoorganisationen. Ju högre värde, desto snabbare bränner sig oskyddad hud. Från 3 och uppåt bör du söka skugga mitt på dagen och använda solskyddsmedel, hatt och täckande kläder.</string>
+
+    <!-- Wind sheet -->
+    <string name="wind_gusts_caption">Byar: %1$s</string>
+    <string name="wind_gusts_up_to">Byar upp till %1$s</string>
+    <string name="wind_chart_cd">Kurva över vindhastigheten med byarna ovanför. Pilarna pekar åt det håll vinden blåser.</string>
+    <string name="wind_empty">Inga vinddata för den här dagen</string>
+    <string name="about_wind_title">Om vindhastighet och byar</string>
+    <string name="about_wind_body">Vindhastigheten är medelvärdet under några minuter, mätt tio meter över öppen mark. En vindby är en kort ökning långt över medelvärdet och är oftast över på några sekunder.</string>
+    <string name="beaufort_title">Beaufortskalan</string>
+    <string name="beaufort_col_force">bft</string>
+    <string name="beaufort_col_description">Beskrivning</string>
+    <string name="about_beaufort_title">Om Beaufortskalan</string>
+    <string name="about_beaufort_body">Beaufortskalan delar in vinden i tretton styrkor efter vad den gör, från rök som stiger rakt upp till omfattande förödelse.</string>
+
+    <!-- Humidity sheet -->
+    <string name="humidity_dew_point_caption">Daggpunkt: %1$s</string>
+    <string name="humidity_average_caption">Genomsnitt</string>
+    <string name="humidity_empty">Inga data om luftfuktighet för den här dagen</string>
+    <string name="about_humidity_title">Om relativ luftfuktighet</string>
+    <string name="about_humidity_body" formatted="false">Relativ luftfuktighet är hur mycket vattenånga luften innehåller jämfört med det mesta den kan innehålla vid samma temperatur. Varm luft kan innehålla mer. Nära 100 % är dagg eller dimma sannolikt.</string>
+    <string name="about_dew_point_title">Om daggpunkten</string>
+    <string name="about_dew_point_body">Daggpunkten är den temperatur som luften måste kylas till för att vatten ska kondensera ur den. Ju högre den är, desto kvavare känns det. Under ungefär 10 grader Celsius känns luften torr.</string>
+
+    <!-- Visibility sheet -->
+    <string name="visibility_range_value">%1$s till %2$s</string>
+    <string name="visibility_range_caption">%1$s till %2$s</string>
+    <string name="visibility_empty">Inga siktdata för den här dagen</string>
+    <string name="about_visibility_title">Om sikten</string>
+    <string name="about_visibility_body">Sikten är hur långt bort du fortfarande kan urskilja ett stort föremål. Den försämras av dimma, regn, snö, rök och dis, och säger ingenting om hur mörkt det är. Tio kilometer eller mer räknas som god sikt.</string>
+
+    <!-- Pressure sheet -->
+    <string name="pressure_average_caption">Genomsnitt</string>
+    <string name="pressure_empty">Inga lufttrycksdata för den här dagen</string>
+    <string name="about_pressure_title">Om lufttryck</string>
+    <string name="about_pressure_body">Lufttrycket är tyngden av atmosfären ovanför dig, omräknad till havsnivå så att olika platser kan jämföras. Ett snabbt fall kommer ofta före blåst och regn. En jämn ökning betyder oftast lugnare och torrare väder.</string>
+
+    <!-- Air Quality sheet -->
+    <string name="aqi_now_caption">Nu, europeiskt AQI</string>
+    <string name="aqi_peak_caption">Högst, europeiskt AQI</string>
+    <string name="aqi_empty">Ingen luftkvalitetsprognos för den här dagen</string>
+    <string name="aqi_health_advice_title">Hälsoråd</string>
+    <string name="aqi_advice_good">En fin dag att vara utomhus.</string>
+    <string name="aqi_advice_moderate">Bra för de flesta. Om du är känslig bör du dra ned på lång och hård träning utomhus.</string>
+    <string name="aqi_advice_poor">Överväg kortare eller lugnare träning utomhus, särskilt om du har astma eller hjärtproblem.</string>
+    <string name="aqi_advice_very_poor">Begränsa tiden utomhus och håll fönstren stängda där det går.</string>
+    <string name="aqi_pollutants_title">Luftföroreningar nu</string>
+    <string name="aqi_pm25">PM2.5 (fina partiklar)</string>
+    <string name="aqi_pm10">PM10 (grova partiklar)</string>
+    <string name="aqi_no2">Kvävedioxid</string>
+    <string name="aqi_o3">Ozon</string>
+    <string name="about_aqi_title">Om luftkvalitet</string>
+    <string name="about_aqi_body">Det europeiska luftkvalitetsindexet sammanfattar partiklar, kvävedioxid, ozon och svaveldioxid i ett enda tal, som bestäms av den sämsta av dem. Lägre är renare: upp till 20 är god luftkvalitet, och över 60 är luften dålig.</string>
+
+    <!-- Averages sheet -->
+    <string name="averages_tab_temp">Temperatur</string>
+    <string name="averages_tab_precip">Nederbörd</string>
+    <string name="averages_todays_high_figure">Högst idag</string>
+    <string name="averages_normal_range_scrub">Normalt: %1$s till %2$s</string>
+    <string name="averages_on_average">Precis i snitt</string>
+    <string name="averages_above_average">+%1$d° över snittet</string>
+    <string name="averages_below_average">−%1$d° under snittet</string>
+    <string name="averages_avg_high_caption">Dygnsmax i snitt: %1$s</string>
+    <string name="averages_temp_chart_cd">Dagens temperatur mot det normala intervallet. Högst idag %1$s.</string>
+    <string name="averages_legend_normal_range">Normalt (%1$s till %2$s)</string>
+    <string name="averages_monthly_title">Genomsnitt per månad</string>
+    <string name="about_normal_range_title">Om det normala intervallet</string>
+    <string name="about_normal_range_hourly">Det skuggade fältet rymmer ungefär åtta av tio temperaturer som har förekommit vid varje timme kring detta datum från %1$d till %2$d. En linje ovanför fältet är varmare än nio år av tio, och en linje under det är kallare än nio av tio.</string>
+    <string name="about_normal_range_daily">Historik timme för timme är inte tillgänglig just nu, så fältet är platt. Överkanten är varmare än nio av tio dygnsmax kring detta datum från %1$d till %2$d, och underkanten är kallare än nio av tio dygnsmin.</string>
+    <string name="about_avg_temp_title">Om genomsnittstemperaturer</string>
+    <string name="about_avg_temp_body">Dygnsmax i snitt är den typiska högsta temperaturen för detta datum under %1$d–%2$d. Månadsvärdena är genomsnittet av varje dags lägsta och högsta temperatur den månaden under samma år. De kommer från återanalys av tidigare väder, inte från en enskild station.</string>
+    <string name="averages_30d_ago">30 d sedan</string>
+    <string name="averages_precip_scrub_avg">Genomsnitt: %1$s</string>
+    <plurals name="days_ago">
+        <item quantity="one">För %1$d dag sedan</item>
+        <item quantity="other">För %1$d dagar sedan</item>
+    </plurals>
+    <plurals name="in_days">
+        <item quantity="one">Om %1$d dag</item>
+        <item quantity="other">Om %1$d dagar</item>
+    </plurals>
+    <string name="averages_precip_close">Nära snittet</string>
+    <string name="averages_precip_above">+%1$s mot snittet</string>
+    <string name="averages_precip_below">−%1$s mot snittet</string>
+    <string name="averages_30d_avg_caption">Snitt för 30 dagar: %1$s</string>
+    <string name="averages_precip_chart_cd">Regn och snö summerat över 30 dagar. Senaste 30 dagarna %1$s, genomsnitt %2$s.</string>
+    <string name="averages_legend_last_30">Senaste 30 dagarna</string>
+    <string name="averages_legend_average">Genomsnitt</string>
+    <string name="averages_recent_missing">Det gick inte att ladda den senaste tidens regn och snö, så bara genomsnittet visas.</string>
+    <string name="about_avg_precip_title">Om genomsnittlig nederbörd</string>
+    <string name="about_avg_precip_body">Genomsnitten gäller %1$d–%2$d och räknar snö som det vatten den smälter till, inte som djup. Diagrammet summerar regn och snö dag för dag under de senaste 30 dagarna och jämför med vad samma period brukar ge.</string>
+
+    <!-- Sun sheet -->
+    <string name="sun_scrub_above">Solen %1$d° över horisonten</string>
+    <string name="sun_scrub_below">Solen %1$d° under horisonten</string>
+    <string name="sun_stays_up">Solen går inte ned</string>
+    <string name="sun_no_sunrise">Ingen soluppgång</string>
+    <string name="sun_total_daylight_caption">Dagsljus totalt: %1$s</string>
+    <string name="sun_headline_cd">%1$s kl. %2$s. %3$s</string>
+    <string name="sun_chart_cd">Solens höjd under dygnet, med horisonten tvärs över. Håll fingret nedtryckt för att följa solen.</string>
+    <string name="sun_row_first_light">Gryning</string>
+    <string name="sun_row_sunrise_today">Soluppgång idag</string>
+    <string name="sun_row_sunset_today">Solnedgång idag</string>
+    <string name="sun_row_last_light">Skymning</string>
+    <string name="sun_row_total_daylight">Dagsljus totalt</string>
+    <string name="sun_averages_title">Sol upp och ned i snitt</string>
+    <string name="sun_longest_daylight">Längsta dagen: %1$s, %2$s</string>
+    <string name="sun_duration">%1$dTIM %2$dMIN</string>
+    <!-- Short unit tokens for small-caps styling of durations -->
+    <string name="unit_hr_short">TIM</string>
+    <string name="unit_min_short">MIN</string>
+
+    <!-- Moon sheet -->
+    <string name="moon_calendar_title">Kalender</string>
+    <string name="moon_row_illumination">Belysning</string>
+    <string name="moon_row_moonset">Månnedgång</string>
+    <string name="moon_row_moonrise">Månuppgång</string>
+    <string name="moon_row_next_full">Nästa fullmåne</string>
+    <string name="moon_row_distance">Avstånd</string>
+    <string name="moon_compact_illumination">BELYSNING</string>
+    <string name="moon_compact_moonset">MÅNNEDGÅNG</string>
+    <string name="moon_compact_moonrise">MÅNUPPGÅNG</string>
+    <string name="moon_no_rise">Går inte upp</string>
+    <string name="moon_no_set">Går inte ned</string>
+    <string name="moon_up_all_day">Uppe hela dygnet</string>
+    <string name="moon_below_horizon">Under horisonten</string>
+    <string name="moon_date_at_time">%1$s kl. %2$s</string>
+    <plurals name="days_count">
+        <item quantity="one">%1$d dag</item>
+        <item quantity="other">%1$d dagar</item>
+    </plurals>
+    <string name="moon_return_to_now_cd">Tillbaka till nu</string>
+    <string name="moon_dial_cd">Datum och tid</string>
+    <string name="moon_prev_month_cd">Föregående månad</string>
+    <string name="moon_next_month_cd">Nästa månad</string>
+    <string name="moon_phases_in_month_cd">Månfaser, %1$s</string>
+    <string name="about_illumination_title">Om månens belysning</string>
+    <string name="about_illumination_body" formatted="false">Halva månen är alltid solbelyst. Belysningen visar hur stor del av den ljusa halvan som är vänd mot jorden: nära 0 % kring nymåne, 50 % vid kvarteren och 100 % vid fullmåne. Den beskriver själva månen och är därför densamma vare sig månen står över horisonten, under den eller är dold av moln.</string>
+    <string name="about_moon_distance_title">Om avståndet till månen</string>
+    <string name="about_moon_distance_body">Månen rör sig i en lätt utdragen bana och kommer närmare och avlägsnar sig igen ungefär var fjärde vecka. Avståndet här räknas från jordens mitt till månens mitt. Det varierar från ungefär %1$s till %2$s, så de närmaste fullmånarna ser ungefär 14 %% bredare ut än de mest avlägsna.</string>
+
+    <!-- =================================================================== -->
+    <!-- Detail sheet generated summaries                                    -->
+    <!-- =================================================================== -->
+    <!-- Temperature summary -->
+    <string name="summary_temp_empty">Det finns inga temperaturdata för den här dagen.</string>
+    <string name="summary_temp_now_plain">%1$s just nu.</string>
+    <string name="summary_temp_now_sun">%1$s och soligt just nu.</string>
+    <string name="summary_temp_now_clear_night">%1$s och klart just nu.</string>
+    <string name="summary_temp_now_partly_cloudy">%1$s och halvklart just nu.</string>
+    <string name="summary_temp_now_cloudy">%1$s och molnigt just nu.</string>
+    <string name="summary_temp_now_light_rain">%1$s och lätt regn just nu.</string>
+    <string name="summary_temp_now_rain">%1$s och regn just nu.</string>
+    <string name="summary_temp_now_heavy_rain">%1$s och kraftigt regn just nu.</string>
+    <string name="summary_temp_now_thunderstorm">%1$s och åska just nu.</string>
+    <string name="summary_temp_now_snow">%1$s och snöfall just nu.</string>
+    <string name="summary_temp_now_fog">%1$s och dimma just nu.</string>
+
+    <string name="summary_temp_felt_wind_colder">Vinden gör att det känns kallare, omkring %1$s.</string>
+    <string name="summary_temp_felt_colder">Det känns kallare, omkring %1$s.</string>
+    <string name="summary_temp_felt_humidity_warmer">Fukten gör att det känns varmare, omkring %1$s.</string>
+    <string name="summary_temp_felt_warmer">Det känns varmare, omkring %1$s.</string>
+
+    <string name="summary_sky_clear">Klart väder</string>
+    <string name="summary_sky_partly_cloudy">Halvklart väder</string>
+    <string name="summary_sky_cloudy">Molnigt väder</string>
+    <string name="summary_sky_rain">Regn</string>
+    <string name="summary_sky_thunderstorms">Åska</string>
+    <string name="summary_sky_snow">Snöfall</string>
+    <string name="summary_sky_fog">Dimma</string>
+    <string name="summary_outlook_change">%1$s väntas omkring kl. %2$s.</string>
+    <string name="summary_outlook_morning">%1$s nu på morgonen som håller i sig under eftermiddagen.</string>
+    <string name="summary_outlook_afternoon">%1$s i eftermiddag som håller i sig under kvällen.</string>
+    <string name="summary_outlook_evening">%1$s ikväll som håller i sig under natten.</string>
+    <string name="summary_outlook_night">%1$s inatt som håller i sig under morgonen.</string>
+
+    <string name="summary_temp_range_to">%1$s till %2$s</string>
+    <string name="summary_temp_today_stays">Dagens temperatur håller sig omkring %1$s.</string>
+    <string name="summary_temp_today_stays_felt">Dagens temperatur håller sig omkring %1$s och känns som %2$s.</string>
+    <string name="summary_temp_today_range">Dagens temperatur går från %1$s.</string>
+    <string name="summary_temp_today_range_felt">Dagens temperatur går från %1$s och känns som %2$s.</string>
+
+    <!-- Day possessive forms for non-today summaries ("Yesterday's", "Saturday's") -->
+    <string name="day_possessive_today">Idag</string>
+    <string name="day_possessive_yesterday">Igår</string>
+    <string name="day_possessive_mon">På måndag</string>
+    <string name="day_possessive_tue">På tisdag</string>
+    <string name="day_possessive_wed">På onsdag</string>
+    <string name="day_possessive_thu">På torsdag</string>
+    <string name="day_possessive_fri">På fredag</string>
+    <string name="day_possessive_sat">På lördag</string>
+    <string name="day_possessive_sun">På söndag</string>
+    <string name="day_possessive_other">Den här dagen</string>
+
+    <string name="summary_temp_day_past_times">%1$s var det som kallast %2$s mellan kl. %3$s och %4$s, och som varmast %5$s mellan kl. %6$s och %7$s.</string>
+    <string name="summary_temp_day_future_times">%1$s blir det som kallast %2$s mellan kl. %3$s och %4$s, och som varmast %5$s mellan kl. %6$s och %7$s.</string>
+    <string name="summary_temp_day_past_plain">%1$s var det som kallast %2$s och som varmast %3$s.</string>
+    <string name="summary_temp_day_future_plain">%1$s blir det som kallast %2$s och som varmast %3$s.</string>
+    <string name="summary_temp_felt_range_past">Temperaturen kändes som %1$s.</string>
+    <string name="summary_temp_felt_range_future">Temperaturen kommer att kännas som %1$s.</string>
+    <string name="summary_temp_cause_wind_past">Vinden gjorde att det kändes kallare än den faktiska temperaturen.</string>
+    <string name="summary_temp_cause_wind_future">Vinden gör att det kommer att kännas kallare än den faktiska temperaturen.</string>
+    <string name="summary_temp_cause_humidity_past">Fukten gjorde att det kändes varmare än den faktiska temperaturen.</string>
+    <string name="summary_temp_cause_humidity_future">Fukten gör att det kommer att kännas varmare än den faktiska temperaturen.</string>
+
+    <!-- Day subject forms for "dry" sentences ("Today will be dry", "Monday will be dry") -->
+    <string name="day_subject_today">Idag</string>
+    <string name="day_subject_yesterday">Igår</string>
+    <string name="day_subject_mon">På måndag</string>
+    <string name="day_subject_tue">På tisdag</string>
+    <string name="day_subject_wed">På onsdag</string>
+    <string name="day_subject_thu">På torsdag</string>
+    <string name="day_subject_fri">På fredag</string>
+    <string name="day_subject_sat">På lördag</string>
+    <string name="day_subject_sun">På söndag</string>
+    <string name="day_subject_other">Den här dagen</string>
+
+    <!-- Precipitation summary -->
+    <string name="summary_precip_empty">Det finns inga nederbördsdata för den här dagen.</string>
+    <string name="summary_precip_last_24h_none">Det har inte fallit någon nederbörd de senaste 24 timmarna.</string>
+    <string name="summary_precip_last_24h_amount">Det har fallit %1$s nederbörd de senaste 24 timmarna.</string>
+    <string name="summary_precip_dry_past">%1$s var det torrt.</string>
+    <string name="summary_precip_dry_future">%1$s blir det torrt.</string>
+    <string name="summary_precip_total_past">%1$s föll det totalt %2$s nederbörd.</string>
+    <string name="summary_precip_total_future">%1$s väntas totalt %2$s nederbörd.</string>
+    <string name="summary_precip_snow_past">%1$s föll det %2$s snö. Den totala nederbörden var %3$s i smält form.</string>
+    <string name="summary_precip_snow_future">%1$s väntas %2$s snö. Den totala nederbörden blir %3$s i smält form.</string>
+    <string name="summary_precip_next_24h_none">Ingen nederbörd väntas de kommande 24 timmarna.</string>
+    <string name="summary_precip_next_24h_amount">De kommande 24 timmarna väntas %1$s nederbörd.</string>
+    <string name="summary_precip_next_24h_snow">De kommande 24 timmarna väntas %1$s snö. Den totala nederbörden blir %2$s i smält form.</string>
+
+    <!-- Wind summary -->
+    <string name="summary_wind_empty">Det finns inga vinddata för den här dagen.</string>
+    <string name="summary_wind_now_calm">Det är vindstilla just nu.</string>
+    <string name="summary_wind_now">Vinden är just nu %1$s.</string>
+    <string name="summary_wind_now_dir">Vinden är just nu %1$s från %2$s.</string>
+    <string name="summary_wind_range_to">%1$s till %2$s</string>
+    <string name="summary_wind_past">%1$s blåste det %2$s.</string>
+    <string name="summary_wind_today">%1$s blåser det %2$s.</string>
+    <string name="summary_wind_future">%1$s kommer det att blåsa %2$s.</string>
+    <string name="summary_wind_past_gusts">%1$s blåste det %2$s, med byar upp till %3$s.</string>
+    <string name="summary_wind_today_gusts">%1$s blåser det %2$s, med byar upp till %3$s.</string>
+    <string name="summary_wind_future_gusts">%1$s kommer det att blåsa %2$s, med byar upp till %3$s.</string>
+    <string name="summary_wind_gusts_only_past">%1$s nådde vindbyarna upp till %2$s.</string>
+    <string name="summary_wind_gusts_only_today">%1$s når vindbyarna upp till %2$s.</string>
+    <string name="summary_wind_gusts_only_future">%1$s kommer vindbyarna att nå upp till %2$s.</string>
+
+    <!-- UV summary -->
+    <string name="summary_uv_empty">Det finns inga UV-data för den här dagen.</string>
+    <string name="summary_uv_low">Låga nivåer hela dagen.</string>
+    <string name="summary_uv_peak">Som högst %1$d (%2$s) omkring kl. %3$s.</string>
+    <string name="summary_uv_peak_protect">Som högst %1$d (%2$s) omkring kl. %3$s. Solskydd rekommenderas från kl. %4$s till %5$s.</string>
+
+    <!-- Humidity summary -->
+    <string name="summary_humidity_empty">Det finns inga data om luftfuktighet för den här dagen.</string>
+    <string name="summary_humidity_avg_past">%1$s var luftfuktigheten i genomsnitt %2$d %%.</string>
+    <string name="summary_humidity_avg_today">%1$s är luftfuktigheten i genomsnitt %2$d %%.</string>
+    <string name="summary_humidity_avg_future">%1$s blir luftfuktigheten i genomsnitt %2$d %%.</string>
+    <string name="summary_dew_point_past">Daggpunkten var %1$s.</string>
+    <string name="summary_dew_point_today">Daggpunkten är %1$s.</string>
+    <string name="summary_dew_point_future">Daggpunkten blir %1$s.</string>
+
+    <!-- Visibility summary -->
+    <string name="summary_visibility_empty">Det finns inga siktdata för den här dagen.</string>
+    <string name="summary_visibility_past">%1$s var sikten som sämst %2$s (%3$s) och som bäst %4$s (%5$s).</string>
+    <string name="summary_visibility_future">%1$s blir sikten som sämst %2$s (%3$s) och som bäst %4$s (%5$s).</string>
+
+    <!-- Pressure summary -->
+    <string name="summary_pressure_empty">Det finns inga lufttrycksdata för den här dagen.</string>
+    <string name="summary_pressure_now">Lufttrycket är just nu %1$s.</string>
+    <string name="summary_pressure_now_trend">Lufttrycket är just nu %1$s och %2$s.</string>
+    <string name="summary_pressure_day_past">%1$s var lufttrycket i genomsnitt %2$s och som lägst %3$s.</string>
+    <string name="summary_pressure_day_future">%1$s blir lufttrycket i genomsnitt %2$s och som lägst %3$s.</string>
+
+    <!-- Air quality summary -->
+    <string name="summary_aqi_empty">Det finns ingen luftkvalitetsprognos för den här dagen.</string>
+    <string name="summary_aqi_now">Luftkvaliteten är %1$s just nu, med index %2$d.</string>
+    <string name="summary_aqi_peak_past">%1$s nådde luftkvalitetsindex som högst %2$d (%3$s) omkring kl. %4$s.</string>
+    <string name="summary_aqi_peak_future">%1$s når luftkvalitetsindex som högst %2$d (%3$s) omkring kl. %4$s.</string>
+
+    <!-- Daily comparison (whole sentences per metric so gender/agreement stays natural) -->
+    <string name="comparison_missing">Det finns inga data från igår att jämföra med.</string>
+    <string name="comparison_temp_similar">Dagens högsta temperatur är ungefär som gårdagens.</string>
+    <string name="comparison_temp_higher">Dagens högsta temperatur är högre än gårdagens.</string>
+    <string name="comparison_temp_lower">Dagens högsta temperatur är lägre än gårdagens.</string>
+    <string name="comparison_uv_similar">Dagens högsta UV-index är ungefär som gårdagens.</string>
+    <string name="comparison_uv_higher">Dagens högsta UV-index är högre än gårdagens.</string>
+    <string name="comparison_uv_lower">Dagens högsta UV-index är lägre än gårdagens.</string>
+    <string name="comparison_wind_similar">Dagens kraftigaste vindbyar är ungefär som gårdagens.</string>
+    <string name="comparison_wind_higher">Dagens kraftigaste vindbyar är starkare än gårdagens.</string>
+    <string name="comparison_wind_lower">Dagens kraftigaste vindbyar är svagare än gårdagens.</string>
+    <string name="comparison_humidity_similar">Dagens genomsnittliga luftfuktighet är ungefär som gårdagens.</string>
+    <string name="comparison_humidity_higher">Dagens genomsnittliga luftfuktighet är högre än gårdagens.</string>
+    <string name="comparison_humidity_lower">Dagens genomsnittliga luftfuktighet är lägre än gårdagens.</string>
+    <string name="comparison_visibility_similar">Dagens sikt är ungefär som gårdagens.</string>
+    <string name="comparison_visibility_higher">Dagens sikt är bättre än gårdagens.</string>
+    <string name="comparison_visibility_lower">Dagens sikt är sämre än gårdagens.</string>
+    <string name="comparison_aqi_similar">Dagens högsta luftkvalitetsindex är ungefär som gårdagens.</string>
+    <string name="comparison_aqi_higher">Dagens högsta luftkvalitetsindex är högre än gårdagens.</string>
+    <string name="comparison_aqi_lower">Dagens högsta luftkvalitetsindex är lägre än gårdagens.</string>
+
+    <!-- Averages summaries -->
+    <string name="summary_avg_temp">Den %1$s är det normalt %2$s till %3$s, och dygnsmax är i genomsnitt %4$s.</string>
+    <string name="summary_avg_temp_with_today">Den %1$s är det normalt %2$s till %3$s, och dygnsmax är i genomsnitt %4$s. Dagens högsta temperatur är %5$s.</string>
+    <string name="summary_avg_precip_empty">Det finns ingen nederbördshistorik.</string>
+    <string name="summary_avg_precip_history">Historiskt faller det i genomsnitt %3$s nederbörd från den %1$s till den %2$s.</string>
+    <string name="summary_avg_precip_today">Idag är summan för de senaste 30 dagarna %1$s.</string>
+    <string name="summary_monthly_temp">%1$s är dygnsmin i genomsnitt %2$s och dygnsmax i genomsnitt %3$s.</string>
+    <string name="summary_monthly_precip">%1$s faller det i genomsnitt %2$s nederbörd.</string>
+
+    <!-- =================================================================== -->
+    <!-- Weather map                                                         -->
+    <!-- =================================================================== -->
+    <string name="map_layer_precipitation">Nederbörd</string>
+    <string name="map_layer_temperature">Temperatur</string>
+    <string name="map_layer_air_quality">Luftkvalitet</string>
+    <string name="map_layer_wind">Vind</string>
+    <string name="map_timeline_precipitation">Prognos</string>
+    <string name="map_timeline_temperature">Temperatur</string>
+    <string name="map_timeline_wind">Vindhastighet</string>
+    <string name="map_timeline_air_quality">Luftkvalitet</string>
+    <string name="map_legend_precipitation">Nederbörd</string>
+    <string name="map_legend_temp_c">Temp. (°C)</string>
+    <string name="map_legend_temp_f">Temp. (°F)</string>
+    <string name="map_legend_wind">Vind (%1$s)</string>
+    <string name="map_legend_aqi">EU AQI</string>
+    <string name="map_rain_extreme">Extrem</string>
+    <string name="map_rain_heavy">Kraftig</string>
+    <string name="map_rain_moderate">Måttlig</string>
+    <string name="map_rain_light">Lätt</string>
+    <string name="map_reading_dry">Torrt</string>
+    <string name="map_reading_rain">Regn</string>
+    <string name="map_reading_snow">Snö</string>
+    <string name="map_reading_thunderstorm">Åska</string>
+    <string name="map_reading_precip_desc">%1$s, %2$s %3$s</string>
+    <string name="map_reading_wind_desc">%1$s från %2$s</string>
+    <string name="map_span_1h">1h</string>
+    <string name="map_span_12h">12h</string>
+    <string name="map_span_1h_cd">Kommande timme</string>
+    <string name="map_span_12h_cd">Kommande 12 timmar</string>
+    <plurals name="map_card_in_hours">
+        <item quantity="one">Om %1$d timme</item>
+        <item quantity="other">Om %1$d timmar</item>
+    </plurals>
+    <string name="map_loading">Laddar kartan…</string>
+    <string name="map_unavailable">Kartan saknas</string>
+    <string name="map_no_forecast">Ingen prognos</string>
+    <string name="map_card_cd">Karta (%1$s), %2$s: %3$s. Öppnar hela kartan</string>
+    <string name="map_precip_card_cd">Nederbördskarta, %1$s. Öppnar hela kartan</string>
+    <string name="map_precip_card_storms_cd">Nederbördskarta, %1$s. Åska på kartan de kommande 12 timmarna. Öppnar hela kartan</string>
+    <string name="map_pin_cd">%1$s, %2$s: %3$s</string>
+    <string name="map_close_cd">Stäng kartan</string>
+    <string name="map_choose_layer_cd">Välj lager, nu %1$s</string>
+    <string name="map_centre_on_cd">Centrera på %1$s</string>
+    <string name="map_your_locations_cd">Dina platser</string>
+    <string name="map_your_locations_title">Dina platser</string>
+    <string name="map_close_locations_cd">Stäng platser</string>
+    <string name="map_data_link">Kartdata</string>
+    <string name="map_show_sources_action">Visa datakällor</string>
+    <string name="map_close_sources_cd">Stäng kartdata</string>
+    <string name="map_attribution">OpenFreeMap © OpenMapTiles  Data från OpenStreetMap · Open-Meteo</string>
+    <string name="map_sources_body">Väderlagren är en modellprognos, inte radar: timme för timme, eller var 15:e minut där 1h kan väljas. Färgerna mellan prognospunkterna är interpolerade. Streckade områden saknar data.</string>
+    <string name="map_source_open_meteo_role">Prognos och luftkvalitet (CAMS)</string>
+    <string name="map_source_openfreemap_role">Kartrutor</string>
+    <string name="map_source_openmaptiles_role">Schema för kartrutor</string>
+    <string name="map_source_osm_name">© OpenStreetMaps bidragsgivare</string>
+    <string name="map_source_osm_role">Kartdata</string>
+    <string name="map_open_website_action">Öppna webbplats</string>
+    <string name="map_play_cd">Spela upp prognosen</string>
+    <string name="map_pause_cd">Pausa prognosen</string>
+    <string name="map_forecast_time_cd">Prognostid</string>
+    <string name="map_status_loading">Laddar prognosen…</string>
+    <string name="map_status_tiles_unavailable">Kartrutor saknas</string>
+    <string name="map_status_partial">Inga data i streckade områden</string>
+    <string name="map_status_offline_saved">Offline · sparat %1$s</string>
+    <string name="map_status_offline_none">Offline · ingen sparad prognos</string>
+    <plurals name="map_status_rate_limit_sec">
+        <item quantity="one">Datagräns · %1$d s kvar</item>
+        <item quantity="other">Datagräns · %1$d s kvar</item>
+    </plurals>
+    <plurals name="map_status_rate_limit_min">
+        <item quantity="one">Datagräns · %1$d min kvar</item>
+        <item quantity="other">Datagräns · %1$d min kvar</item>
+    </plurals>
+    <string name="map_status_failed">Prognosen saknas</string>
+    <string name="map_legend_rain_cd">Regn</string>
+    <string name="map_legend_snow_cd">Snö</string>
+
+    <!-- =================================================================== -->
+    <!-- Home-screen widgets                                                 -->
+    <!-- =================================================================== -->
+    <string name="widget_small_name">Väder · Liten</string>
+    <string name="widget_small_description">Temperatur, väder och högst/lägst för en stad</string>
+    <string name="widget_medium_name">Väder · Timmar</string>
+    <string name="widget_medium_description">Aktuellt väder och de närmaste timmarna</string>
+    <string name="widget_large_name">Väder · Prognos</string>
+    <string name="widget_large_description">Aktuellt väder, de närmaste timmarna och de kommande dagarna</string>
+    <string name="widget_config_title">Stad för widgeten</string>
+    <string name="widget_app_name">Spark</string>
+    <string name="widget_choose_city">Tryck för att välja stad</string>
+    <string name="widget_city_removed">Staden borttagen</string>
+    <string name="widget_choose_another">Tryck för att välja en annan</string>
+    <string name="widget_location_off">Plats avstängd</string>
+    <string name="widget_location_off_detail">Tillåt platsåtkomst i appen eller välj en stad</string>
+    <string name="widget_no_data_detail">Inga data ännu. Laddas när du är online.</string>
+    <string name="widget_no_hourly">Inga timdata</string>
+    <string name="widget_high_low">H:%1$s L:%2$s</string>
+    <string name="widget_updated_today">Uppdaterat %1$s</string>
+    <string name="widget_updated_day">Uppdaterat %1$s %2$s</string>
+    <string name="widget_cd_summary">%1$s, %2$s, %3$s. Högst %4$s, lägst %5$s.</string>
+    <string name="widget_cd_next_hours">Närmaste timmarna: %1$s.</string>
+    <string name="widget_cd_next_days">Kommande dagar: %1$s.</string>
+    <string name="widget_cd_day_range">%1$s %2$s till %3$s</string>
+
+</resources>

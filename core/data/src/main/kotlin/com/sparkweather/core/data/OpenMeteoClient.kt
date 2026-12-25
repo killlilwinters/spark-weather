@@ -103,7 +103,7 @@ class OpenMeteoClient(
 
     suspend fun searchLocations(
         query: String,
-        language: String = ShownLanguage.locale.language
+        language: String = ShownLanguage.ofPlaceNames
     ): List<GeocodingResult> =
         withContext(Dispatchers.IO) {
             val trimmed = query.trim()

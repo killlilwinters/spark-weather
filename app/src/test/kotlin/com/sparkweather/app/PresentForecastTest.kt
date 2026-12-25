@@ -68,7 +68,7 @@ class PresentForecastTest {
     fun theNoteSaysWhenItWasSaved() {
         val en = TestAppStrings.english()
         val at = fetched.toInstant().toEpochMilli()
-        assertEquals("Showing the forecast saved at 16:05.", savedNote(at, at + 7_200_000L, zone, true, en))
-        assertEquals("Showing the forecast saved at 25 Dec, 4:05PM.", savedNote(at, at + 86_400_000L, zone, false, en))
+        assertEquals("Showing a saved forecast (16:05).", savedNote(at, at + 7_200_000L, zone, true, en))
+        assertEquals("Showing a saved forecast (25 Dec, 4:05PM).", savedNote(at, at + 86_400_000L, zone, false, en))
     }
 }

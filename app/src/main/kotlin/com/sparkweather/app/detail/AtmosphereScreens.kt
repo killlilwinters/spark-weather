@@ -11,6 +11,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.sparkweather.app.R
 import com.sparkweather.app.labelRes
+import com.sparkweather.app.percent
 import com.sparkweather.app.uvCategoryRes
 import com.sparkweather.app.visibilityTitleRes
 import com.sparkweather.core.designsystem.PixelWeatherPalette
@@ -100,17 +101,17 @@ internal fun SheetContext.uvPage(day: DetailDay): HourlyPage {
 @Composable
 internal fun UvSections(ctx: SheetContext, day: DetailDay, scrub: ScrubState) {
     val unitRules = rememberUnitTextRules()
-    val locale = ctx.strings.locale
+    val strings = ctx.strings
     Column(Modifier.padding(horizontal = SheetMargin + 4.dp)) {
         val isToday = day.dayOffset == 0
         val headingText = when {
             scrub.isActive -> stringResource(
                 R.string.uv_scrub_at,
-                if (isToday) stringResource(R.string.today) else shortDate(day.date, locale),
+                if (isToday) stringResource(R.string.today) else shortDate(day.date, strings),
                 ctx.timeAt(day, scrub.position)
             )
             isToday -> stringResource(R.string.uv_now_at, ctx.summaries.time(ctx.nowSec))
-            else -> shortDate(day.date, locale, withYear = true)
+            else -> shortDate(day.date, strings, withYear = true)
         }
         Text(
             unitRules.withSmallPeriods(headingText),
@@ -143,14 +144,15 @@ internal fun SheetContext.humidityPage(day: DetailDay): HourlyPage {
     val mean = day.hours.meanOf { it.humidityPct?.toFloat() }
     val dew = series(day) { hour -> hour.dewPointC?.let(units::tempValue) }
 
-    val headline = if (current?.humidityPct != null) {
+    val nowPct = current?.humidityPct
+    val headline = if (nowPct != null) {
         Headline(
-            value = "${current.humidityPct}%",
+            value = strings.percent(nowPct),
             caption = strings.get(R.string.humidity_dew_point_caption, units.temp(current.dewPointC))
         )
     } else {
         Headline(
-            value = mean?.let { "${it.roundToInt()}%" } ?: NO_VALUE,
+            value = mean?.let { strings.percent(it.roundToInt()) } ?: NO_VALUE,
             caption = strings.get(R.string.humidity_average_caption)
         )
     }
@@ -160,7 +162,7 @@ internal fun SheetContext.humidityPage(day: DetailDay): HourlyPage {
     day.hours.chunked(6).forEachIndexed { quarter, hours ->
         val middle = quarter * 6 + hours.size / 2
         hours.meanOf { it.humidityPct?.toFloat() }?.let {
-            if (middle < quarters.size) quarters[middle] = "${it.roundToInt()}%"
+            if (middle < quarters.size) quarters[middle] = strings.percent(it.roundToInt())
         }
     }
 
@@ -170,7 +172,7 @@ internal fun SheetContext.humidityPage(day: DetailDay): HourlyPage {
             val value = curveAt(values, at)
             val dewPoint = curveAt(dew, at)
             Headline(
-                value = if (value.isNaN()) NO_VALUE else "${value.roundToInt()}%",
+                value = if (value.isNaN()) NO_VALUE else strings.percent(value.roundToInt()),
                 caption = strings.get(
                     R.string.humidity_dew_point_caption,
                     if (dewPoint.isNaN()) NO_VALUE else "${dewPoint.roundToInt()}°"
@@ -187,7 +189,7 @@ internal fun SheetContext.humidityPage(day: DetailDay): HourlyPage {
                     values, ::humidityColor, fill = ChartFill(HumidityFill, absolute = true)
                 )
             ),
-            yTicks = (0..5).map { ChartTick(it * 20f, "${it * 20}%") },
+            yTicks = (0..5).map { ChartTick(it * 20f, strings.percent(it * 20)) },
             xTicks = xTicks(day),
             top = ChartTop.Labels(quarters),
             axisWidth = PercentAxisWidth,
@@ -207,7 +209,7 @@ internal fun HumiditySections(ctx: SheetContext, day: DetailDay) {
             sentence = ctx.summaries.comparison(ComparisonMetric.HUMIDITY, today, yesterday, 3f),
             today = today,
             yesterday = yesterday,
-            format = { value -> value?.let { "${it.roundToInt()}%" } ?: NO_VALUE }
+            format = { value -> value?.let { ctx.strings.percent(it.roundToInt()) } ?: NO_VALUE }
         )
     }
     TextSection(

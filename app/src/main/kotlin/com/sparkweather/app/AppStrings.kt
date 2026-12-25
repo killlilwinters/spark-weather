@@ -34,6 +34,9 @@ internal class ContextStrings(private val context: Context) : AppStrings {
         context.resources.getQuantityString(id, quantity, *args).withSingleStop()
 }
 
+/** Which side the sign stands on is up to the language. */
+internal fun AppStrings.percent(value: Int): String = get(R.string.percent, value)
+
 /** A unit such as "мм рт. ст." at the end of a sentence brings its own full stop. */
 internal fun String.withSingleStop(): String = if (".." in this) replace(DoubledStop, ".") else this
 

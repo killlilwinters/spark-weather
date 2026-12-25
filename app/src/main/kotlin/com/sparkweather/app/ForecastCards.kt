@@ -377,7 +377,14 @@ private fun ConditionsStrip(strip: List<StripItem>, zone: ZoneId, useFahrenheit:
                         tint = SunGold,
                         modifier = at(62.dp).size(26.dp)
                     )
-                    Text(text = name, style = typo.metricValue, maxLines = 1, softWrap = false, modifier = at(105.dp))
+                    // It may stand out a little to both sides, where the hours have nothing at this height
+                    Text(
+                        text = name,
+                        style = typo.metricValue.fittedTo(name, 64.dp),
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = at(105.dp)
+                    )
                 }
             }
         }
@@ -415,7 +422,7 @@ private fun PrecipitationStrip(items: List<HourlyForecastItem>, shown: Int) {
         ) {
             HourLabel(timeLabel)
             Text(
-                text = "${item.precipChancePct}%",
+                text = stringResource(R.string.percent, item.precipChancePct),
                 style = if (item.precipChancePct > 0) {
                     typo.precipAccent
                 } else {
@@ -505,6 +512,9 @@ internal object FirstPicture {
     }
 }
 
+/** What the narrowest tab, the one with the bars, leaves for the name of a day. */
+private val DayNameRoom = 68.dp
+
 private val TallRow = 58.dp
 private val LowRow = 50.dp
 
@@ -582,7 +592,7 @@ internal fun TenDayForecastCard(
                     val typo = PixelTheme.typography
                     Text(
                         text = dayLabel,
-                        style = typo.metricValueLarge,
+                        style = typo.metricValueLarge.fittedTo(dayLabel, DayNameRoom),
                         maxLines = 1,
                         modifier = Modifier.align(Alignment.CenterStart).liftPixelText(typo.metricValueLarge)
                     )
@@ -637,7 +647,7 @@ private fun RowScope.ConditionsDay(
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(48.dp)) {
         PixelWeatherIcon(kind = day.icon, modifier = Modifier.size(28.dp))
         if (day.precipChancePct > 0) {
-            Text(text = "${day.precipChancePct}%", style = typo.precipAccent, maxLines = 1)
+            Text(text = stringResource(R.string.percent, day.precipChancePct), style = typo.precipAccent, maxLines = 1)
         }
     }
     Text(
@@ -694,7 +704,7 @@ private fun RowScope.PrecipitationDay(day: DailyForecastItem, units: UnitFormat,
             Spacer(Modifier.width(3.dp))
         }
         Text(
-            text = "${day.precipChancePct}%",
+            text = stringResource(R.string.percent, day.precipChancePct),
             style = figure.copy(
                 color = if (day.precipChancePct > 0) {
                     PixelWeatherPalette.TextPrimary

@@ -128,7 +128,7 @@ internal fun HourlyScreen(
     Spacer(Modifier.height(9.dp))
     DayStrip(days, pager.currentPage) { scope.launch { pager.animateScrollToPage(it) } }
     Text(
-        text = fullDate(days.getOrNull(pager.currentPage)?.date ?: "", ctx.strings.locale),
+        text = fullDate(days.getOrNull(pager.currentPage)?.date ?: "", ctx.strings),
         style = SheetText.date.copy(color = PixelWeatherPalette.TextPrimary),
         textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 9.dp)

@@ -36,8 +36,8 @@ internal class UnitTextRules(
 ) {
     private val speedUnit: Regex = Regex("(?<=\\d) (${alternation(speedUnits)})$")
     private val measureUnit: Regex = Regex("(?<=\\d)(%| (${alternation(measureUnits)})| ?(AM|PM))$")
-    private val periodInText: Regex = Regex("(?<=\\d) ?(${alternation(listOf("AM", "PM") + durationUnits)})(?![\\p{L}\\p{N}])")
-    private val measureInText: Regex = Regex("(?<=\\d) ?(${alternation(listOf("AM", "PM") + dayWords + measureUnits)})(?![\\p{L}\\p{N}])")
+    private val periodInText: Regex = unitInText(durationUnits)
+    private val measureInText: Regex = unitInText(dayWords + measureUnits)
 
     /**
      * Splits a figure from the unit set small after it, or returns the whole text and an empty unit.
@@ -80,6 +80,10 @@ internal class UnitTextRules(
         if (unit.last().isUpperCase()) unit.trim() else unit.uppercase(locale)
 
     companion object {
+        /** Chinese, Japanese and Korean put the next word right after AM and PM. */
+        private fun unitInText(units: List<String>) =
+            Regex("(?<=\\d) ?(?:(?:AM|PM)(?![A-Za-z0-9])|(?:${alternation(units)})(?![\\p{L}\\p{N}]))")
+
         private fun alternation(tokens: List<String>): String = tokens
             .map { it.trim() }
             .filter { it.isNotEmpty() }

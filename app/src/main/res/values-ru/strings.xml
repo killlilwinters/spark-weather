@@ -1,0 +1,978 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- =================================================================== -->
+    <!-- Common, dates and time                                              -->
+    <!-- =================================================================== -->
+    <!-- The language of this file, for dates and for names of places. Not a text -->
+    <string name="language_tag" translatable="true">ru</string>
+    <!-- How dates are written: java.time patterns, not texts. Change the order and add words as the
+         language needs them, with letters that are not a pattern in single quotes, written \' here -->
+    <string name="date_full">EEEE, d MMMM yyyy</string>
+    <string name="date_weekday_month">EEEE, d MMMM</string>
+    <string name="date_weekday_month_short">EEE, d MMM</string>
+    <string name="date_day_month">d MMMM</string>
+    <string name="date_short">d MMM</string>
+    <string name="date_short_year">d MMM yyyy</string>
+    <string name="date_month_year">LLLL yyyy</string>
+    <string name="today">Сегодня</string>
+    <!-- The same where there is room for about 8 letters -->
+    <string name="today_short">Сегодня</string>
+    <string name="yesterday">Вчера</string>
+    <string name="tomorrow">Завтра</string>
+    <!-- Short label for the current hour in forecast strips, map timeline and widgets -->
+    <string name="time_now">Сейчас</string>
+    <string name="this_day">В этот день</string>
+    <string name="this_date">этой даты</string>
+    <string name="action_close">Закрыть</string>
+    <string name="action_done">Готово</string>
+    <string name="action_retry">Повторить</string>
+    <string name="action_try_again">Повторить попытку</string>
+    <string name="state_loading">Загрузка…</string>
+    <string name="state_updating">Обновление</string>
+    <!-- Shown until the phone's own location is known -->
+    <string name="default_city">Лос-Анджелес</string>
+    <string name="my_location">Моё место</string>
+    <!-- Small uppercase kicker above the current city name -->
+    <string name="my_location_kicker">МОЁ МЕСТО</string>
+    <string name="no_weather_data">Нет данных о погоде</string>
+    <string name="no_data_yet">Данных пока нет</string>
+    <string name="not_available">Недоступно</string>
+    <string name="unknown">неизвестно</string>
+
+    <!-- Opening phrase for a weekday in summary sentences ("On Monday, ...") -->
+    <string name="weekday_on_mon">В понедельник</string>
+    <string name="weekday_on_tue">Во вторник</string>
+    <string name="weekday_on_wed">В среду</string>
+    <string name="weekday_on_thu">В четверг</string>
+    <string name="weekday_on_fri">В пятницу</string>
+    <string name="weekday_on_sat">В субботу</string>
+    <string name="weekday_on_sun">В воскресенье</string>
+
+    <!-- A percentage by itself. Keep the sign next to the number, on the side your language wants -->
+    <string name="percent">%1$d%%</string>
+
+    <!-- Two sentences of one paragraph. Leave out the space where your language has none -->
+    <string name="sentence_after_sentence">%1$s %2$s</string>
+
+    <!-- Opening phrase for a month in climate average summaries ("For January, ...") -->
+    <string name="month_for_1">В январе</string>
+    <string name="month_for_2">В феврале</string>
+    <string name="month_for_3">В марте</string>
+    <string name="month_for_4">В апреле</string>
+    <string name="month_for_5">В мае</string>
+    <string name="month_for_6">В июне</string>
+    <string name="month_for_7">В июле</string>
+    <string name="month_for_8">В августе</string>
+    <string name="month_for_9">В сентябре</string>
+    <string name="month_for_10">В октябре</string>
+    <string name="month_for_11">В ноябре</string>
+    <string name="month_for_12">В декабре</string>
+
+    <!-- Spoken temperature for TalkBack -->
+    <string name="spoken_temp_minus">минус %1$s</string>
+    <plurals name="spoken_temp_degrees">
+        <item quantity="one">%1$d градус</item>
+        <item quantity="few">%1$d градуса</item>
+        <item quantity="many">%1$d градусов</item>
+        <item quantity="other">%1$d градуса</item>
+    </plurals>
+
+    <!-- =================================================================== -->
+    <!-- Units and compass directions                                        -->
+    <!-- =================================================================== -->
+    <!-- Keep unit abbreviations short: they appear in narrow cards, pins and chart axes -->
+    <string name="unit_ms">м/с</string>
+    <string name="unit_kmh">км/ч</string>
+    <string name="unit_mph">миль/ч</string>
+    <string name="unit_mm">мм</string>
+    <string name="unit_cm">см</string>
+    <string name="unit_in">дюйм</string>
+    <string name="unit_mm_cm">мм, см</string>
+    <string name="unit_mm_per_hour">мм/ч</string>
+    <string name="unit_in_per_hour">дюйм/ч</string>
+    <string name="unit_hpa">гПа</string>
+    <string name="unit_mbar">мбар</string>
+    <string name="unit_mmhg">мм рт. ст.</string>
+    <string name="unit_inhg">дюйм рт. ст.</string>
+    <string name="unit_km">км</string>
+    <string name="unit_mi">миль</string>
+    <string name="unit_ug_m3">мкг/м³</string>
+    <string name="unit_celsius_full">Цельсий (°C)</string>
+    <string name="unit_fahrenheit_full">Фаренгейт (°F)</string>
+    <string name="unit_system_setting">Как в системе (%1$s)</string>
+    <!-- Replaces leading "<" in a sentence: "<1 mm" -> "less than 1 mm" -->
+    <string name="unit_less_than">менее %1$s</string>
+
+    <!-- Short compass directions (1–3 chars, used on the wind dial and map pins) -->
+    <string name="compass_short_n">С</string>
+    <string name="compass_short_nne">ССВ</string>
+    <string name="compass_short_ne">СВ</string>
+    <string name="compass_short_ene">ВСВ</string>
+    <string name="compass_short_e">В</string>
+    <string name="compass_short_ese">ВЮВ</string>
+    <string name="compass_short_se">ЮВ</string>
+    <string name="compass_short_sse">ЮЮВ</string>
+    <string name="compass_short_s">Ю</string>
+    <string name="compass_short_ssw">ЮЮЗ</string>
+    <string name="compass_short_sw">ЮЗ</string>
+    <string name="compass_short_wsw">ЗЮЗ</string>
+    <string name="compass_short_w">З</string>
+    <string name="compass_short_wnw">ЗСЗ</string>
+    <string name="compass_short_nw">СЗ</string>
+    <string name="compass_short_nnw">ССЗ</string>
+
+    <!-- Full compass directions used inside wind summary sentences -->
+    <string name="compass_long_n">северный</string>
+    <string name="compass_long_nne">северо-северо-восточный</string>
+    <string name="compass_long_ne">северо-восточный</string>
+    <string name="compass_long_ene">востоко-северо-восточный</string>
+    <string name="compass_long_e">восточный</string>
+    <string name="compass_long_ese">востоко-юго-восточный</string>
+    <string name="compass_long_se">юго-восточный</string>
+    <string name="compass_long_sse">юго-юго-восточный</string>
+    <string name="compass_long_s">южный</string>
+    <string name="compass_long_ssw">юго-юго-западный</string>
+    <string name="compass_long_sw">юго-западный</string>
+    <string name="compass_long_wsw">западо-юго-западный</string>
+    <string name="compass_long_w">западный</string>
+    <string name="compass_long_wnw">западо-северо-западный</string>
+    <string name="compass_long_nw">северо-западный</string>
+    <string name="compass_long_nnw">северо-северо-западный</string>
+
+    <!-- =================================================================== -->
+    <!-- Weather conditions, levels, Beaufort scale and Moon phases          -->
+    <!-- =================================================================== -->
+    <string name="condition_clear">Ясно</string>
+    <string name="condition_clear_night">Ясная ночь</string>
+    <string name="condition_sunny">Солнечно</string>
+    <string name="condition_mainly_clear">В основном ясно</string>
+    <string name="condition_partly_cloudy">Переменная облачность</string>
+    <string name="condition_cloudy">Облачно</string>
+    <string name="condition_cloudy_night">Облачная ночь</string>
+    <string name="condition_overcast">Пасмурно</string>
+    <string name="condition_sunrise">Восход</string>
+    <string name="condition_sunset">Закат</string>
+    <string name="condition_fog">Туман</string>
+    <string name="condition_rime_fog">Туман с изморозью</string>
+    <string name="condition_morning_mist">Утренняя дымка</string>
+    <string name="condition_drizzle">Морось</string>
+    <string name="condition_dense_drizzle">Сильная морось</string>
+    <string name="condition_freezing_drizzle">Ледяная морось</string>
+    <string name="condition_light_rain">Небольшой дождь</string>
+    <string name="condition_rain">Дождь</string>
+    <string name="condition_heavy_rain">Сильный дождь</string>
+    <string name="condition_freezing_rain">Ледяной дождь</string>
+    <string name="condition_heavy_freezing_rain">Сильный ледяной дождь</string>
+    <string name="condition_light_snow">Небольшой снег</string>
+    <string name="condition_snow">Снег</string>
+    <string name="condition_heavy_snow">Сильный снег</string>
+    <string name="condition_snow_grains">Снежные зёрна</string>
+    <string name="condition_thunderstorm">Гроза</string>
+    <string name="condition_severe_storm">Сильная гроза</string>
+    <string name="condition_out_of_date">Устарело</string>
+
+    <!-- TalkBack names for weather icons -->
+    <string name="icon_spoken_sun">солнечно</string>
+    <string name="icon_spoken_partly_cloudy_night">переменная облачность</string>
+    <string name="icon_spoken_cloudy">облачно</string>
+    <string name="icon_spoken_light_rain">небольшой дождь</string>
+    <string name="icon_spoken_mod_rain">дождь</string>
+    <string name="icon_spoken_heavy_rain">сильный дождь</string>
+    <string name="icon_spoken_thunderstorm">гроза</string>
+    <string name="icon_spoken_snow">снег</string>
+    <string name="icon_spoken_fog">туман</string>
+    <string name="icon_spoken_clear_night">ясно</string>
+
+    <!-- Hourly precipitation intensity (TalkBack) -->
+    <string name="precip_intensity_heavy">Сильные</string>
+    <string name="precip_intensity_mod">Умеренные</string>
+    <string name="precip_intensity_light">Слабые</string>
+    <string name="precip_intensity_chance">Возможны</string>
+    <string name="precip_intensity_none">Без осадков</string>
+    <string name="precip_intensity_flurry">Снежок</string>
+    <string name="precip_intensity_cloudy">Облачно</string>
+
+    <!-- UV levels (also drawn on the UV chart) -->
+    <string name="uv_low">Низкий</string>
+    <string name="uv_moderate">Умеренный</string>
+    <string name="uv_high">Высокий</string>
+    <string name="uv_very_high">Очень высокий</string>
+    <string name="uv_extreme">Экстремальный</string>
+
+    <!-- Air quality levels (European AQI) -->
+    <string name="aqi_good">Хорошее</string>
+    <string name="aqi_fair">Приемлемое</string>
+    <string name="aqi_moderate">Умеренное</string>
+    <string name="aqi_poor">Плохое</string>
+    <string name="aqi_very_poor">Очень плохое</string>
+    <string name="aqi_extremely_poor">Крайне плохое</string>
+    <string name="aqi_hazardous">Опасное</string>
+    <!-- Lowercase / sentence-case AQI names used in map pin descriptions and sentences -->
+    <string name="aqi_map_very_poor">Очень плохое</string>
+    <string name="aqi_map_extremely_poor">Крайне плохое</string>
+    <string name="aqi_inline_good">хорошее</string>
+    <string name="aqi_inline_fair">приемлемое</string>
+    <string name="aqi_inline_moderate">умеренное</string>
+    <string name="aqi_inline_poor">плохое</string>
+    <string name="aqi_inline_very_poor">очень плохое</string>
+    <string name="aqi_inline_extremely_poor">крайне плохое</string>
+
+    <!-- Barometric pressure trend -->
+    <string name="pressure_trend_rising">Растёт</string>
+    <string name="pressure_trend_steady">Стабильно</string>
+    <string name="pressure_trend_falling">Падает</string>
+    <string name="pressure_trend_inline_rising">растёт</string>
+    <string name="pressure_trend_inline_steady">стабильно</string>
+    <string name="pressure_trend_inline_falling">падает</string>
+
+    <!-- Visibility descriptions: lowercase in sentences, title-case in headlines -->
+    <string name="visibility_very_poor">очень плохая</string>
+    <string name="visibility_poor">плохая</string>
+    <string name="visibility_fairly_clear">умеренная</string>
+    <string name="visibility_clear">хорошая</string>
+    <string name="visibility_perfectly_clear">отличная</string>
+    <string name="visibility_title_very_poor">Очень плохая</string>
+    <string name="visibility_title_poor">Плохая</string>
+    <string name="visibility_title_fairly_clear">Умеренная</string>
+    <string name="visibility_title_clear">Хорошая</string>
+    <string name="visibility_title_perfectly_clear">Отличная</string>
+
+    <!-- Beaufort wind scale forces 0 to 12 -->
+    <string name="beaufort_0">Штиль</string>
+    <string name="beaufort_1">Тихий ветер</string>
+    <string name="beaufort_2">Лёгкий ветер</string>
+    <string name="beaufort_3">Слабый ветер</string>
+    <string name="beaufort_4">Умеренный ветер</string>
+    <string name="beaufort_5">Свежий ветер</string>
+    <string name="beaufort_6">Сильный ветер</string>
+    <string name="beaufort_7">Крепкий ветер</string>
+    <string name="beaufort_8">Очень крепкий ветер</string>
+    <string name="beaufort_9">Шторм</string>
+    <string name="beaufort_10">Сильный шторм</string>
+    <string name="beaufort_11">Жестокий шторм</string>
+    <string name="beaufort_12">Ураган</string>
+
+    <!-- Moon phases (keep short: shown as a square card title in uppercase) -->
+    <string name="moon_phase_new">Новолуние</string>
+    <string name="moon_phase_waxing_crescent">Растущий серп</string>
+    <string name="moon_phase_first_quarter">Первая четверть</string>
+    <string name="moon_phase_waxing_gibbous">Растущая луна</string>
+    <string name="moon_phase_full">Полнолуние</string>
+    <string name="moon_phase_waning_gibbous">Убывающая луна</string>
+    <string name="moon_phase_last_quarter">Последняя четверть</string>
+    <string name="moon_phase_waning_crescent">Убывающий серп</string>
+
+    <!-- =================================================================== -->
+    <!-- Main screen: hero header, status notes, dock and footer             -->
+    <!-- =================================================================== -->
+    <string name="header_feels_like">По ощущениям: %1$s</string>
+    <!-- High and low temperature pair on the hero header and city cards -->
+    <string name="header_high_low">Макс:%1$s  Мин:%2$s</string>
+    <string name="header_spoken_missing">%1$s, %2$s. %3$s</string>
+    <string name="header_spoken_with_feels">%1$s, %2$s. %3$s, %4$s. По ощущениям %5$s. Максимум %6$s, минимум %7$s.</string>
+    <string name="header_spoken_no_feels">%1$s, %2$s. %3$s, %4$s. Максимум %5$s, минимум %6$s.</string>
+
+    <string name="status_cached_at">Из кэша · %1$s</string>
+    <string name="status_live_at">Онлайн · %1$s</string>
+    <string name="status_cached_offline">Из кэша · Офлайн</string>
+    <string name="status_updating_open_meteo">Обновление из Open-Meteo…</string>
+    <string name="status_demo_preview">Демо · %1$s  ·  Нажмите Live в Lab</string>
+    <string name="status_saved_forecast">Показан сохранённый прогноз (%1$s).</string>
+
+    <string name="dock_weather_map_cd">Карта погоды</string>
+    <string name="dock_pages_cd">Город %1$d из %2$d, %3$s. Моё место и обновление</string>
+    <string name="dock_your_cities_cd">Ваши города</string>
+
+    <string name="footer_report_issue_title">Сообщить о проблеме</string>
+    <string name="footer_report_issue_body">Что-то не работает? Создайте обращение на нашем GitHub и помогите сделать Spark лучше.</string>
+    <string name="footer_open_in_maps">Открыть на карте</string>
+    <!-- Credits sentence: [prefix][Open-Meteo][middle][SunCalc] -->
+    <string name="footer_credits_prefix">Погода:\u0020</string>
+    <string name="footer_credits_middle">\u0020· Астрономия:\u0020</string>
+    <string name="footer_credits_detail">Данные о погоде: Open-Meteo.com</string>
+
+    <!-- =================================================================== -->
+    <!-- Hourly and 10-day forecast cards                                    -->
+    <!-- =================================================================== -->
+    <string name="tab_conditions">Погода</string>
+    <string name="tab_precipitation">Осадки</string>
+    <string name="tab_wind">Ветер</string>
+    <string name="tab_wind_gusts">Ветер · Порывы</string>
+    <string name="tab_wind_gusts_spoken">Ветер и порывы</string>
+
+    <!-- Keep short: sits beside the 3-icon selector pill when pinned -->
+    <string name="hourly_title_pinned">ПО ЧАСАМ</string>
+    <string name="hourly_subtitle_temp">Температура (°%1$s)</string>
+    <string name="hourly_subtitle_precip">Сила · Вероятность</string>
+    <string name="hourly_subtitle_wind">Скорость (%1$s) · Порывы</string>
+    <string name="hourly_header_cd">Почасовой прогноз, %1$s. %2$s</string>
+    <string name="hourly_open_details_action">открыть подробности</string>
+    <string name="hourly_empty">Сохранённый почасовой прогноз закончился.</string>
+    <!-- Keep short: sits inside a 56 dp strip column -->
+    <string name="hourly_strip_sunrise">Восход</string>
+    <string name="hourly_strip_sunset">Закат</string>
+    <string name="hourly_hour_conditions_cd">%1$s, %2$s, %3$s</string>
+    <string name="hourly_hour_sun_cd">%1$s, %2$s</string>
+    <string name="hourly_hour_precip_rain_cd">%1$s, %2$s, вероятность дождя %3$d%%</string>
+    <string name="hourly_hour_precip_snow_cd">%1$s, %2$s, вероятность снега %3$d%%</string>
+    <string name="hourly_hour_wind_cd">%1$s, ветер %2$s, порывы %3$s</string>
+
+    <string name="ten_day_heading_cd">Прогноз на 10 дней</string>
+    <string name="ten_day_reading_conditions_cd">минимум %1$s, максимум %2$s</string>
+    <string name="ten_day_reading_wind_cd">ветер от %1$s до %2$s</string>
+    <string name="ten_day_row_rain_cd">%1$s, %2$s, вероятность дождя %3$d%%, %4$s</string>
+    <string name="ten_day_row_snow_cd">%1$s, %2$s, вероятность снега %3$d%%, %4$s</string>
+
+    <!-- =================================================================== -->
+    <!-- Metric cards (bento grid)                                           -->
+    <!-- =================================================================== -->
+    <string name="card_air_quality_title">КАЧЕСТВО ВОЗДУХА</string>
+    <string name="card_aqi_detail_good">Воздух чистый, частиц в нём мало.</string>
+    <string name="card_aqi_detail_fair">Качество воздуха приемлемое, подходит для активности на улице.</string>
+    <string name="card_aqi_detail_moderate">Умеренное содержание частиц в воздухе.</string>
+    <string name="card_aqi_detail_poor">Повышенное содержание частиц: лучше сократить долгие нагрузки.</string>
+    <string name="card_aqi_particles">PM2.5 %1$s · PM10 %2$s %3$s</string>
+    <string name="card_aqi_us">US %1$d</string>
+
+    <string name="card_feels_like_title">ПО ОЩУЩЕНИЯМ</string>
+    <!-- Keep short: sits on one 20 sp line inside a square card -->
+    <string name="card_feels_like_actual">Воздух: %1$s</string>
+
+    <string name="card_uv_title">УФ-ИНДЕКС</string>
+    <string name="card_precip_title">ОСАДКИ</string>
+    <string name="card_humidity_title">ВЛАЖНОСТЬ</string>
+    <string name="card_visibility_title">ВИДИМОСТЬ</string>
+    <string name="card_sunrise_title">ВОСХОД</string>
+    <string name="card_sunset_title">ЗАКАТ</string>
+    <string name="card_sun_up_all_day">Не заходит весь день</string>
+    <string name="card_sun_down_all_day">Не восходит весь день</string>
+    <string name="card_sun_sunrise_note">Восход: %1$s</string>
+    <string name="card_sun_sunset_note">Закат: %1$s</string>
+    <string name="card_moon_rise_note">Восход: %1$s</string>
+    <string name="card_moon_set_note">Заход: %1$s</string>
+
+    <string name="card_averages_title">В СРЕДНЕМ</string>
+    <string name="card_averages_loading">Изучаем прошлые годы…</string>
+    <string name="card_averages_none">Сравнить пока не с чем</string>
+    <string name="card_averages_above">выше среднего максимума</string>
+    <string name="card_averages_below">ниже среднего максимума</string>
+    <string name="card_averages_same">на уровне среднего</string>
+    <string name="card_averages_row_average">Среднее</string>
+    <string name="card_averages_high">Макс:%1$s</string>
+
+    <string name="card_wind_title">ВЕТЕР</string>
+    <string name="card_wind_gusts">Порывы: %1$s</string>
+    <string name="card_wind_gusts_dir">Порывы: %1$s %2$s</string>
+    <string name="card_wind_cd">Ветер %1$s, порывы %2$s</string>
+    <string name="card_wind_dir_cd">Ветер %2$s, %1$s, порывы %3$s</string>
+
+    <string name="card_pressure_title">ДАВЛЕНИЕ</string>
+    <!-- Short labels at the bottom ends of the barometer arc -->
+    <string name="card_pressure_low">Низ.</string>
+    <string name="card_pressure_high">Выс.</string>
+    <string name="card_pressure_cd">Давление %1$s</string>
+    <string name="card_pressure_trend_cd">Давление %1$s, %2$s</string>
+
+    <string name="card_wind_map_title">КАРТА ВЕТРА</string>
+
+    <!-- Short sentences at the foot of the square metric cards -->
+    <string name="note_not_saved">Нет в сохранённом прогнозе.</string>
+    <string name="note_feels_wind_colder">Из-за ветра кажется холоднее.</string>
+    <string name="note_feels_colder">Кажется холоднее, чем есть.</string>
+    <string name="note_feels_humidity_warmer">Из-за влажности кажется теплее.</string>
+    <string name="note_feels_warmer">Кажется теплее, чем есть.</string>
+    <string name="note_feels_similar">Почти как на самом деле.</string>
+    <string name="note_dew_point">Точка росы сейчас %1$s.</string>
+    <string name="note_uv_low_all_day">Низкий уровень весь день.</string>
+    <string name="note_uv_peak_today">Пик сегодня: %1$d</string>
+    <string name="note_precip_none_tomorrow">Завтра без осадков.</string>
+    <string name="note_precip_expected_tomorrow">Завтра ожидается %1$s.</string>
+    <string name="note_visibility_perfect">Видимость отличная.</string>
+    <string name="note_visibility_clear">Видимость хорошая.</string>
+    <string name="note_visibility_light_haze">Лёгкая дымка ухудшает видимость.</string>
+    <string name="note_visibility_haze_rain">Дымка или дождь ухудшают видимость.</string>
+    <string name="note_visibility_fog">Туман ухудшает видимость.</string>
+
+    <!-- =================================================================== -->
+    <!-- City list, search, editing and menus                                -->
+    <!-- =================================================================== -->
+    <string name="locations_title">Погода</string>
+    <string name="locations_more_cd">Ещё</string>
+    <string name="locations_search_hint">Поиск города или аэропорта</string>
+    <string name="locations_clear_search_cd">Очистить поиск</string>
+    <string name="locations_voice_search_cd">Голосовой поиск</string>
+    <string name="locations_searching">Поиск…</string>
+    <string name="locations_search_offline">Поиск городов недоступен. Проверьте подключение.</string>
+    <string name="locations_search_airports_only">Поиск городов недоступен. Показаны только аэропорты.</string>
+    <string name="locations_search_empty">Города и аэропорты не найдены</string>
+    <string name="locations_airport_cd">Аэропорт</string>
+    <string name="locations_reorder_cd">Переместить: %1$s</string>
+    <string name="locations_move_up">Вверх</string>
+    <string name="locations_move_down">Вниз</string>
+    <string name="locations_remove_cd">Убрать: %1$s</string>
+    <string name="locations_delete_cd">Удалить: %1$s</string>
+
+    <string name="menu_close_cd">Закрыть меню</string>
+    <string name="menu_edit_list">Изменить список</string>
+    <string name="menu_celsius">Цельсий</string>
+    <string name="menu_fahrenheit">Фаренгейт</string>
+    <string name="menu_units">Единицы</string>
+    <string name="menu_settings">Настройки</string>
+    <string name="menu_report_issue">Сообщить о проблеме</string>
+
+    <!-- =================================================================== -->
+    <!-- Settings and Units sheets                                           -->
+    <!-- =================================================================== -->
+    <string name="settings_title">Настройки</string>
+    <string name="settings_easier_text_title">Удобочитаемый текст</string>
+    <string name="settings_easier_text_summary">Обычный шрифт для мелкого текста. Заголовки остаются пиксельными.</string>
+    <string name="settings_hdr_title">HDR (эксперимент)</string>
+    <string name="settings_hdr_summary">Солнце, луна, звёзды и стекло под пальцем светятся ярче белого.</string>
+    <string name="settings_hdr_unavailable">Недоступно: этот телефон не даёт приложениям яркость HDR.</string>
+    <string name="settings_vibrations_title">Вибрация</string>
+    <string name="settings_vibrations_summary">Все отклики в приложении, которые можно почувствовать.</string>
+    <string name="settings_section_immersive">Эффекты погружения</string>
+    <string name="settings_frozen_glass_title">Замёрзшее стекло</string>
+    <string name="settings_frozen_glass_summary">На морозе кнопки покрываются льдом. Потяните кнопку посильнее, чтобы его разбить.</string>
+    <string name="settings_gravity_title">Эффекты гравитации</string>
+    <string name="settings_gravity_summary">Дождь и снег летят туда, куда вы наклоняете телефон. Поднимите его над собой, и они будут падать на экран.</string>
+    <string name="settings_section_appearance">Оформление</string>
+    <string name="settings_preview_cd">Предпросмотр стекла</string>
+    <string name="settings_preview_title">Предпросмотр</string>
+    <string name="settings_preview_caption">Стекло на фоне неба</string>
+    <string name="settings_glass_opacity">Плотность стекла</string>
+    <string name="settings_percent_spoken">%1$d%%</string>
+    <string name="settings_opacity_clear">Прозрачное</string>
+    <string name="settings_opacity_frosted">Матовое</string>
+    <string name="settings_reduce_transparency_note">Включено уменьшение прозрачности, поэтому стекло остаётся сплошным.</string>
+    <string name="settings_pixel_size">Размер пикселей</string>
+    <string name="settings_pixel_scale_spoken">×%1$s</string>
+    <string name="settings_pixel_fine">Мелкие</string>
+    <string name="settings_pixel_bold">Крупные</string>
+    <string name="settings_reset">Сбросить настройки</string>
+
+    <string name="units_title">Единицы</string>
+    <string name="units_temperature">Температура</string>
+    <string name="units_other">Другие единицы</string>
+    <string name="units_wind">Ветер</string>
+    <string name="units_precipitation">Осадки</string>
+    <string name="units_pressure">Давление</string>
+    <string name="units_distance">Расстояние</string>
+    <string name="units_single_label">Единица</string>
+    <string name="units_options_title">Параметры</string>
+    <string name="units_restore_defaults">Вернуть стандартные</string>
+    <string name="units_restore_defaults_note">Вернуть для всех величин единицы, принятые в вашем регионе.</string>
+
+    <!-- =================================================================== -->
+    <!-- Detail sheets: titles, controls, headlines and errors               -->
+    <!-- =================================================================== -->
+    <string name="detail_metric_conditions">Погода</string>
+    <string name="detail_metric_uv">УФ-индекс</string>
+    <string name="detail_metric_wind">Ветер</string>
+    <string name="detail_metric_precipitation">Осадки</string>
+    <string name="detail_metric_humidity">Влажность</string>
+    <string name="detail_metric_visibility">Видимость</string>
+    <string name="detail_metric_pressure">Давление</string>
+    <string name="detail_metric_air_quality">Качество воздуха</string>
+    <string name="detail_metric_averages">В среднем</string>
+    <string name="detail_metric_sunrise">Восход</string>
+    <string name="detail_metric_sunset">Закат</string>
+    <string name="detail_metric_moon">Луна</string>
+    <string name="detail_switcher_conditions_subtitle">Фактически · По ощущениям</string>
+    <string name="detail_switcher_cd">Показано: %1$s. Выбрать другое</string>
+
+    <string name="detail_section_forecast">Прогноз</string>
+    <string name="detail_section_daily_summary">Сводка за день</string>
+    <string name="detail_section_summary">Сводка</string>
+    <string name="detail_section_daily_comparison">Сравнение дней</string>
+    <string name="detail_section_map">Карта</string>
+
+    <string name="detail_stale_failed">Не удалось обновить. Показан сохранённый прогноз (%1$s).</string>
+    <string name="detail_stale_saved">Показан сохранённый прогноз (%1$s).</string>
+    <string name="detail_climate_stale">Не удалось обновить историю. %1$s</string>
+    <string name="detail_climate_failed_title">Не удалось загрузить историю климата</string>
+    <string name="detail_climate_loading">Читаем данные за десятилетия. В первый раз это может занять минуту…</string>
+    <string name="detail_forecast_failed_title">Не удалось загрузить прогноз</string>
+    <string name="error_rate_limit">Достигнут лимит бесплатных запросов Open-Meteo. Попробуйте позже.</string>
+    <string name="error_server">Open-Meteo сейчас не отвечает. Попробуйте немного позже.</string>
+    <string name="error_network">Проверьте подключение и попробуйте ещё раз.</string>
+    <string name="error_generic">Не удалось прочитать данные. Попробуйте немного позже.</string>
+
+    <!-- Conditions sheet -->
+    <string name="conditions_toggle_actual">Фактически</string>
+    <string name="conditions_toggle_feels_like">По ощущениям</string>
+    <string name="conditions_footnote_actual">Фактическая температура воздуха.</string>
+    <string name="conditions_footnote_feels_like">Как ощущается воздух с учётом влажности, солнца и ветра.</string>
+    <string name="conditions_actual_caption">Фактически: %1$s</string>
+    <string name="conditions_high_low_caption">Макс:%1$s Мин:%2$s</string>
+    <string name="conditions_feels_like_caption">По ощущениям</string>
+    <!-- Single-letter or very short high/low markers on the temperature curve -->
+    <string name="chart_marker_high">Макс</string>
+    <string name="chart_marker_low">Мин</string>
+    <string name="conditions_empty">Нет данных о температуре за этот день</string>
+    <string name="about_feels_like_title">О температуре по ощущениям</string>
+    <string name="about_feels_like_body">Это оценка того, насколько тёплым или холодным воздух кажется коже. Ветер уносит тепло, и становится холоднее; влажность мешает поту высыхать, а прямое солнце добавляет тепла.</string>
+
+    <!-- Precipitation sheet -->
+    <string name="precip_total_day">Всего за день</string>
+    <string name="precip_total_day_snow">Всего за день, частично снег</string>
+    <string name="precip_scrub_snow">Снег: %1$s</string>
+    <string name="precip_level_heavy">Сильные</string>
+    <string name="precip_level_moderate">Умеренные</string>
+    <string name="precip_level_light">Слабые</string>
+    <string name="precip_empty">Нет данных об осадках за этот день</string>
+    <string name="precip_chance_title">Вероятность осадков</string>
+    <string name="precip_chance_subtitle_today">Вероятность сегодня: %1$s</string>
+    <string name="precip_chance_subtitle_yesterday">Вероятность вчера: %1$s</string>
+    <string name="precip_chance_subtitle_mon">Вероятность в понедельник: %1$s</string>
+    <string name="precip_chance_subtitle_tue">Вероятность во вторник: %1$s</string>
+    <string name="precip_chance_subtitle_wed">Вероятность в среду: %1$s</string>
+    <string name="precip_chance_subtitle_thu">Вероятность в четверг: %1$s</string>
+    <string name="precip_chance_subtitle_fri">Вероятность в пятницу: %1$s</string>
+    <string name="precip_chance_subtitle_sat">Вероятность в субботу: %1$s</string>
+    <string name="precip_chance_subtitle_sun">Вероятность в воскресенье: %1$s</string>
+    <string name="precip_chance_subtitle_other">Вероятность в этот день: %1$s</string>
+    <string name="precip_chance_footnote">Вероятность за весь день обычно выше, чем за каждый отдельный час.</string>
+    <string name="precip_totals_title_today">Количество осадков</string>
+    <string name="precip_totals_title_day">Всего осадков</string>
+    <string name="precip_last_24h">ПОСЛЕДНИЕ 24 ЧАСА</string>
+    <string name="precip_next_24h">БЛИЖАЙШИЕ 24 ЧАСА</string>
+    <string name="precip_row_rain">Дождь</string>
+    <string name="precip_row_snow">Снег</string>
+    <string name="about_precip_title">Об интенсивности осадков</string>
+    <string name="about_precip_body">Каждый столбик показывает, сколько воды выпадает за час. До %1$s осадки считаются слабыми, до %2$s умеренными, а всё, что выше, — сильными. Снег показан белым и измерен как талая вода, а в итогах по снегу указана толщина выпавшего слоя.</string>
+
+    <!-- UV sheet -->
+    <string name="uv_who_caption">УФ-индекс ВОЗ</string>
+    <string name="uv_empty">Нет данных об УФ за этот день</string>
+    <string name="uv_now_at">Сейчас, %1$s</string>
+    <string name="uv_scrub_at">%1$s, %2$s</string>
+    <string name="about_uv_title">Об УФ-индексе</string>
+    <string name="about_uv_body">УФ-индекс показывает силу ультрафиолетового излучения солнца по шкале Всемирной организации здравоохранения. Чем он выше, тем быстрее обгорает незащищённая кожа. Начиная с 3 держитесь в тени в середине дня, пользуйтесь солнцезащитным кремом, носите головной убор и закрытую одежду.</string>
+
+    <!-- Wind sheet -->
+    <string name="wind_gusts_caption">Порывы: %1$s</string>
+    <string name="wind_gusts_up_to">Порывы до %1$s</string>
+    <string name="wind_chart_cd">Линия скорости ветра, над ней порывы. Стрелки показывают, куда дует ветер.</string>
+    <string name="wind_empty">Нет данных о ветре за этот день</string>
+    <string name="about_wind_title">О скорости ветра и порывах</string>
+    <string name="about_wind_body">Скорость ветра — это среднее значение за несколько минут на высоте десяти метров над открытой местностью. Порыв — короткое усиление намного выше этого среднего, которое обычно стихает за несколько секунд.</string>
+    <string name="beaufort_title">Шкала Бофорта</string>
+    <string name="beaufort_col_force">балл</string>
+    <string name="beaufort_col_description">Описание</string>
+    <string name="about_beaufort_title">О шкале Бофорта</string>
+    <string name="about_beaufort_body">Шкала Бофорта делит ветер на тринадцать ступеней по его действию: от дыма, который поднимается прямо вверх, до обширных разрушений.</string>
+
+    <!-- Humidity sheet -->
+    <string name="humidity_dew_point_caption">Точка росы: %1$s</string>
+    <string name="humidity_average_caption">Среднее</string>
+    <string name="humidity_empty">Нет данных о влажности за этот день</string>
+    <string name="about_humidity_title">Об относительной влажности</string>
+    <string name="about_humidity_body" formatted="false">Относительная влажность показывает, сколько водяного пара содержит воздух по сравнению с максимумом, возможным при этой температуре. Тёплый воздух вмещает больше. Около 100% вероятны роса или туман.</string>
+    <string name="about_dew_point_title">О точке росы</string>
+    <string name="about_dew_point_body">Точка росы — это температура, до которой должен остыть воздух, чтобы влага в нём начала конденсироваться. Чем она выше, тем сильнее духота; ниже примерно 10 градусов Цельсия воздух кажется сухим.</string>
+
+    <!-- Visibility sheet -->
+    <string name="visibility_range_value">%1$s – %2$s</string>
+    <string name="visibility_range_caption">%1$s – %2$s</string>
+    <string name="visibility_empty">Нет данных о видимости за этот день</string>
+    <string name="about_visibility_title">О видимости</string>
+    <string name="about_visibility_body">Видимость — это расстояние, на котором ещё можно различить крупный объект. Она снижается из-за тумана, дождя, снега, дыма и дымки и не говорит о том, насколько темно вокруг. Десять километров и больше считаются хорошей видимостью.</string>
+
+    <!-- Pressure sheet -->
+    <string name="pressure_average_caption">Среднее</string>
+    <string name="pressure_empty">Нет данных о давлении за этот день</string>
+    <string name="about_pressure_title">О давлении</string>
+    <string name="about_pressure_body">Атмосферное давление — это вес воздуха над вами, приведённый к уровню моря, чтобы можно было сравнивать разные места. Быстрое падение часто предвещает ветер и дождь, а плавный рост обычно означает более спокойную и сухую погоду.</string>
+
+    <!-- Air Quality sheet -->
+    <string name="aqi_now_caption">Сейчас, европейский AQI</string>
+    <string name="aqi_peak_caption">Пик, европейский AQI</string>
+    <string name="aqi_empty">Нет прогноза качества воздуха на этот день</string>
+    <string name="aqi_health_advice_title">Советы для здоровья</string>
+    <string name="aqi_advice_good">Хороший день, чтобы побыть на улице.</string>
+    <string name="aqi_advice_moderate">Для большинства людей всё в порядке. Если вы чувствительны к загрязнению, сократите долгие тяжёлые нагрузки на улице.</string>
+    <string name="aqi_advice_poor">Лучше заниматься на улице меньше или легче, особенно при астме или болезнях сердца.</string>
+    <string name="aqi_advice_very_poor">Проводите меньше времени на улице и по возможности держите окна закрытыми.</string>
+    <string name="aqi_pollutants_title">Загрязнители сейчас</string>
+    <string name="aqi_pm25">PM2.5 (мелкие частицы)</string>
+    <string name="aqi_pm10">PM10 (крупные частицы)</string>
+    <string name="aqi_no2">Диоксид азота</string>
+    <string name="aqi_o3">Озон</string>
+    <string name="about_aqi_title">О качестве воздуха</string>
+    <string name="about_aqi_body">Европейский индекс качества воздуха сводит частицы, диоксид азота, озон и диоксид серы в одно число по худшему из показателей. Чем оно меньше, тем чище воздух: до 20 — хорошо, выше 60 — плохо.</string>
+
+    <!-- Averages sheet -->
+    <string name="averages_tab_temp">Температура</string>
+    <string name="averages_tab_precip">Осадки</string>
+    <string name="averages_todays_high_figure">Макс. сегодня</string>
+    <string name="averages_normal_range_scrub">Норма: от %1$s до %2$s</string>
+    <string name="averages_on_average">На уровне среднего</string>
+    <string name="averages_above_average">На %1$d° выше среднего</string>
+    <string name="averages_below_average">На %1$d° ниже среднего</string>
+    <string name="averages_avg_high_caption">Средний максимум: %1$s</string>
+    <string name="averages_temp_chart_cd">Сегодняшняя температура на фоне нормы. Максимум сегодня: %1$s.</string>
+    <string name="averages_legend_normal_range">Норма (от %1$s до %2$s)</string>
+    <string name="averages_monthly_title">Средние по месяцам</string>
+    <string name="about_normal_range_title">О норме температуры</string>
+    <string name="about_normal_range_hourly">Закрашенная полоса охватывает примерно восемь из десяти значений температуры, которые были в каждый час около этой даты с %1$d по %2$d год. Линия выше полосы — теплее, чем в девяти годах из десяти, ниже — холоднее, чем в девяти из десяти.</string>
+    <string name="about_normal_range_daily">Почасовая история сейчас недоступна, поэтому полоса ровная. Её верхняя граница теплее девяти из десяти дневных максимумов около этой даты с %1$d по %2$d год, а нижняя холоднее девяти из десяти суточных минимумов.</string>
+    <string name="about_avg_temp_title">О средней температуре</string>
+    <string name="about_avg_temp_body">Средний максимум — это обычная самая высокая температура для этой даты за %1$d–%2$d годы. Значения по месяцам усредняют минимумы и максимумы каждого дня месяца за те же годы. Они взяты из реанализа погоды прошлых лет, а не с одной станции.</string>
+    <string name="averages_30d_ago">30 дн. назад</string>
+    <string name="averages_precip_scrub_avg">Среднее: %1$s</string>
+    <plurals name="days_ago">
+        <item quantity="one">%1$d день назад</item>
+        <item quantity="few">%1$d дня назад</item>
+        <item quantity="many">%1$d дней назад</item>
+        <item quantity="other">%1$d дня назад</item>
+    </plurals>
+    <plurals name="in_days">
+        <item quantity="one">Через %1$d день</item>
+        <item quantity="few">Через %1$d дня</item>
+        <item quantity="many">Через %1$d дней</item>
+        <item quantity="other">Через %1$d дня</item>
+    </plurals>
+    <string name="averages_precip_close">Близко к среднему</string>
+    <string name="averages_precip_above">+%1$s от среднего</string>
+    <string name="averages_precip_below">−%1$s от среднего</string>
+    <string name="averages_30d_avg_caption">Среднее за 30 дней: %1$s</string>
+    <string name="averages_precip_chart_cd">Сумма дождя и снега за 30 дней. За последние 30 дней %1$s, в среднем %2$s.</string>
+    <string name="averages_legend_last_30">Последние 30 дней</string>
+    <string name="averages_legend_average">Среднее</string>
+    <string name="averages_recent_missing">Не удалось загрузить недавние осадки, поэтому показано только среднее.</string>
+    <string name="about_avg_precip_title">О среднем количестве осадков</string>
+    <string name="about_avg_precip_body">Средние значения взяты за %1$d–%2$d годы, снег в них учтён как талая вода, а не как толщина слоя. График день за днём складывает дождь и снег за последние 30 дней и сравнивает сумму с обычной для этого периода.</string>
+
+    <!-- Sun sheet -->
+    <string name="sun_scrub_above">Солнце на %1$d° выше горизонта</string>
+    <string name="sun_scrub_below">Солнце на %1$d° ниже горизонта</string>
+    <string name="sun_stays_up">Солнце не заходит</string>
+    <string name="sun_no_sunrise">Солнце не восходит</string>
+    <string name="sun_total_daylight_caption">Световой день: %1$s</string>
+    <string name="sun_headline_cd">%1$s в %2$s. %3$s</string>
+    <string name="sun_chart_cd">Высота солнца в течение дня и линия горизонта. Удерживайте, чтобы проследить за солнцем.</string>
+    <string name="sun_row_first_light">Рассвет</string>
+    <string name="sun_row_sunrise_today">Восход сегодня</string>
+    <string name="sun_row_sunset_today">Закат сегодня</string>
+    <string name="sun_row_last_light">Конец сумерек</string>
+    <string name="sun_row_total_daylight">Световой день</string>
+    <string name="sun_averages_title">Восход и закат в среднем</string>
+    <string name="sun_longest_daylight">Самый длинный день: %1$s, %2$s</string>
+    <string name="sun_duration">%1$dЧ %2$dМИН</string>
+    <!-- Short unit tokens for small-caps styling of durations -->
+    <string name="unit_hr_short">Ч</string>
+    <string name="unit_min_short">МИН</string>
+
+    <!-- Moon sheet -->
+    <string name="moon_calendar_title">Календарь</string>
+    <string name="moon_row_illumination">Освещённость</string>
+    <string name="moon_row_moonset">Заход луны</string>
+    <string name="moon_row_moonrise">Восход луны</string>
+    <string name="moon_row_next_full">Следующее полнолуние</string>
+    <string name="moon_row_distance">Расстояние</string>
+    <string name="moon_compact_illumination">ОСВЕЩЁННОСТЬ</string>
+    <string name="moon_compact_moonset">ЗАХОД</string>
+    <string name="moon_compact_moonrise">ВОСХОД</string>
+    <string name="moon_no_rise">Не восходит</string>
+    <string name="moon_no_set">Не заходит</string>
+    <string name="moon_up_all_day">Не заходит весь день</string>
+    <string name="moon_below_horizon">Под горизонтом</string>
+    <string name="moon_date_at_time">%1$s, %2$s</string>
+    <plurals name="days_count">
+        <item quantity="one">%1$d день</item>
+        <item quantity="few">%1$d дня</item>
+        <item quantity="many">%1$d дней</item>
+        <item quantity="other">%1$d дня</item>
+    </plurals>
+    <string name="moon_return_to_now_cd">Вернуться к текущему времени</string>
+    <string name="moon_dial_cd">Дата и время</string>
+    <string name="moon_prev_month_cd">Предыдущий месяц</string>
+    <string name="moon_next_month_cd">Следующий месяц</string>
+    <string name="moon_phases_in_month_cd">Фазы луны: %1$s</string>
+    <string name="about_illumination_title">Об освещённости</string>
+    <string name="about_illumination_body" formatted="false">Половина Луны всегда освещена Солнцем. Освещённость показывает, какая часть этой светлой половины повёрнута к Земле: почти 0% около новолуния, 50% в четвертях и 100% в полнолуние. Она относится к самой Луне и не меняется от того, находится ли Луна над горизонтом, под ним или за облаками.</string>
+    <string name="about_moon_distance_title">О расстоянии до Луны</string>
+    <string name="about_moon_distance_body">Орбита Луны слегка вытянута, поэтому примерно раз в четыре недели Луна приближается и снова отдаляется. Расстояние здесь измеряется от центра Земли до центра Луны. Оно меняется примерно от %1$s до %2$s, и самые близкие полные луны выглядят примерно на 14%% шире самых далёких.</string>
+
+    <!-- =================================================================== -->
+    <!-- Detail sheet generated summaries                                    -->
+    <!-- =================================================================== -->
+    <!-- Temperature summary -->
+    <string name="summary_temp_empty">Данных о температуре за этот день нет.</string>
+    <string name="summary_temp_now_plain">Сейчас %1$s.</string>
+    <string name="summary_temp_now_sun">Сейчас %1$s, солнечно.</string>
+    <string name="summary_temp_now_clear_night">Сейчас %1$s, ясно.</string>
+    <string name="summary_temp_now_partly_cloudy">Сейчас %1$s, переменная облачность.</string>
+    <string name="summary_temp_now_cloudy">Сейчас %1$s, облачно.</string>
+    <string name="summary_temp_now_light_rain">Сейчас %1$s, небольшой дождь.</string>
+    <string name="summary_temp_now_rain">Сейчас %1$s, дождь.</string>
+    <string name="summary_temp_now_heavy_rain">Сейчас %1$s, сильный дождь.</string>
+    <string name="summary_temp_now_thunderstorm">Сейчас %1$s, гроза.</string>
+    <string name="summary_temp_now_snow">Сейчас %1$s, снег.</string>
+    <string name="summary_temp_now_fog">Сейчас %1$s, туман.</string>
+
+    <string name="summary_temp_felt_wind_colder">Из-за ветра кажется холоднее, около %1$s.</string>
+    <string name="summary_temp_felt_colder">Кажется холоднее, около %1$s.</string>
+    <string name="summary_temp_felt_humidity_warmer">Из-за влажности кажется теплее, около %1$s.</string>
+    <string name="summary_temp_felt_warmer">Кажется теплее, около %1$s.</string>
+
+    <string name="summary_sky_clear">Ясно</string>
+    <string name="summary_sky_partly_cloudy">Переменная облачность</string>
+    <string name="summary_sky_cloudy">Облачно</string>
+    <string name="summary_sky_rain">Дождь</string>
+    <string name="summary_sky_thunderstorms">Грозы</string>
+    <string name="summary_sky_snow">Снег</string>
+    <string name="summary_sky_fog">Туман</string>
+    <string name="summary_outlook_change">%1$s примерно с %2$s.</string>
+    <string name="summary_outlook_morning">%1$s этим утром и весь день.</string>
+    <string name="summary_outlook_afternoon">%1$s сегодня днём и весь вечер.</string>
+    <string name="summary_outlook_evening">%1$s сегодня вечером и всю ночь.</string>
+    <string name="summary_outlook_night">%1$s этой ночью и всё утро.</string>
+
+    <string name="summary_temp_range_to">от %1$s до %2$s</string>
+    <string name="summary_temp_today_stays">Сегодня температура держится около %1$s.</string>
+    <string name="summary_temp_today_stays_felt">Сегодня температура держится около %1$s, по ощущениям %2$s.</string>
+    <string name="summary_temp_today_range">Сегодня температура %1$s.</string>
+    <string name="summary_temp_today_range_felt">Сегодня температура %1$s, по ощущениям %2$s.</string>
+
+    <!-- Day possessive forms for non-today summaries ("Yesterday's", "Saturday's") -->
+    <string name="day_possessive_today">Сегодня</string>
+    <string name="day_possessive_yesterday">Вчера</string>
+    <string name="day_possessive_mon">В понедельник</string>
+    <string name="day_possessive_tue">Во вторник</string>
+    <string name="day_possessive_wed">В среду</string>
+    <string name="day_possessive_thu">В четверг</string>
+    <string name="day_possessive_fri">В пятницу</string>
+    <string name="day_possessive_sat">В субботу</string>
+    <string name="day_possessive_sun">В воскресенье</string>
+    <string name="day_possessive_other">В этот день</string>
+
+    <string name="summary_temp_day_past_times">%1$s температура опускалась до %2$s между %3$s и %4$s и поднималась до %5$s между %6$s и %7$s.</string>
+    <string name="summary_temp_day_future_times">%1$s температура опустится до %2$s между %3$s и %4$s и поднимется до %5$s между %6$s и %7$s.</string>
+    <string name="summary_temp_day_past_plain">%1$s температура опускалась до %2$s и поднималась до %3$s.</string>
+    <string name="summary_temp_day_future_plain">%1$s температура опустится до %2$s и поднимется до %3$s.</string>
+    <string name="summary_temp_felt_range_past">По ощущениям было %1$s.</string>
+    <string name="summary_temp_felt_range_future">По ощущениям будет %1$s.</string>
+    <string name="summary_temp_cause_wind_past">Из-за ветра казалось холоднее, чем на самом деле.</string>
+    <string name="summary_temp_cause_wind_future">Из-за ветра будет казаться холоднее, чем на самом деле.</string>
+    <string name="summary_temp_cause_humidity_past">Из-за влажности казалось теплее, чем на самом деле.</string>
+    <string name="summary_temp_cause_humidity_future">Из-за влажности будет казаться теплее, чем на самом деле.</string>
+
+    <!-- Day subject forms for "dry" sentences ("Today will be dry", "Monday will be dry") -->
+    <string name="day_subject_today">Сегодня</string>
+    <string name="day_subject_yesterday">Вчера</string>
+    <string name="day_subject_mon">В понедельник</string>
+    <string name="day_subject_tue">Во вторник</string>
+    <string name="day_subject_wed">В среду</string>
+    <string name="day_subject_thu">В четверг</string>
+    <string name="day_subject_fri">В пятницу</string>
+    <string name="day_subject_sat">В субботу</string>
+    <string name="day_subject_sun">В воскресенье</string>
+    <string name="day_subject_other">В этот день</string>
+
+    <!-- Precipitation summary -->
+    <string name="summary_precip_empty">Данных об осадках за этот день нет.</string>
+    <string name="summary_precip_last_24h_none">За последние 24 часа осадков не было.</string>
+    <string name="summary_precip_last_24h_amount">За последние 24 часа выпало %1$s осадков.</string>
+    <string name="summary_precip_dry_past">%1$s осадков не было.</string>
+    <string name="summary_precip_dry_future">%1$s осадков не будет.</string>
+    <string name="summary_precip_total_past">%1$s за день выпало %2$s осадков.</string>
+    <string name="summary_precip_total_future">%1$s за день выпадет %2$s осадков.</string>
+    <string name="summary_precip_snow_past">%1$s выпало %2$s снега, а всего осадков в пересчёте на воду: %3$s.</string>
+    <string name="summary_precip_snow_future">%1$s выпадет %2$s снега, а всего осадков в пересчёте на воду: %3$s.</string>
+    <string name="summary_precip_next_24h_none">В ближайшие 24 часа осадков не ожидается.</string>
+    <string name="summary_precip_next_24h_amount">В ближайшие 24 часа ожидается %1$s осадков.</string>
+    <string name="summary_precip_next_24h_snow">В ближайшие 24 часа ожидается %1$s снега, а всего осадков в пересчёте на воду: %2$s.</string>
+
+    <!-- Wind summary -->
+    <string name="summary_wind_empty">Данных о ветре за этот день нет.</string>
+    <string name="summary_wind_now_calm">Сейчас штиль.</string>
+    <string name="summary_wind_now">Сейчас ветер %1$s.</string>
+    <string name="summary_wind_now_dir">Сейчас ветер %2$s, %1$s.</string>
+    <string name="summary_wind_range_to">от %1$s до %2$s</string>
+    <string name="summary_wind_past">%1$s скорость ветра была %2$s.</string>
+    <string name="summary_wind_today">%1$s скорость ветра %2$s.</string>
+    <string name="summary_wind_future">%1$s скорость ветра будет %2$s.</string>
+    <string name="summary_wind_past_gusts">%1$s скорость ветра была %2$s, порывы до %3$s.</string>
+    <string name="summary_wind_today_gusts">%1$s скорость ветра %2$s, порывы до %3$s.</string>
+    <string name="summary_wind_future_gusts">%1$s скорость ветра будет %2$s, порывы до %3$s.</string>
+    <string name="summary_wind_gusts_only_past">%1$s порывы ветра достигали %2$s.</string>
+    <string name="summary_wind_gusts_only_today">%1$s порывы ветра достигают %2$s.</string>
+    <string name="summary_wind_gusts_only_future">%1$s порывы ветра будут достигать %2$s.</string>
+
+    <!-- UV summary -->
+    <string name="summary_uv_empty">Данных об УФ за этот день нет.</string>
+    <string name="summary_uv_low">Низкий уровень весь день.</string>
+    <string name="summary_uv_peak">Пик %1$d (%2$s) около %3$s.</string>
+    <string name="summary_uv_peak_protect">Пик %1$d (%2$s) около %3$s. Защита от солнца рекомендуется с %4$s до %5$s.</string>
+
+    <!-- Humidity summary -->
+    <string name="summary_humidity_empty">Данных о влажности за этот день нет.</string>
+    <string name="summary_humidity_avg_past">%1$s средняя влажность была %2$d%%.</string>
+    <string name="summary_humidity_avg_today">%1$s средняя влажность %2$d%%.</string>
+    <string name="summary_humidity_avg_future">%1$s средняя влажность будет %2$d%%.</string>
+    <string name="summary_dew_point_past">Точка росы была %1$s.</string>
+    <string name="summary_dew_point_today">Точка росы сегодня %1$s.</string>
+    <string name="summary_dew_point_future">Точка росы будет %1$s.</string>
+
+    <!-- Visibility summary -->
+    <string name="summary_visibility_empty">Данных о видимости за этот день нет.</string>
+    <string name="summary_visibility_past">%1$s худшая видимость была %3$s (%2$s), а лучшая — %5$s (%4$s).</string>
+    <string name="summary_visibility_future">%1$s худшая видимость будет %3$s (%2$s), а лучшая — %5$s (%4$s).</string>
+
+    <!-- Pressure summary -->
+    <string name="summary_pressure_empty">Данных о давлении за этот день нет.</string>
+    <string name="summary_pressure_now">Давление сейчас %1$s.</string>
+    <string name="summary_pressure_now_trend">Давление сейчас %1$s, %2$s.</string>
+    <string name="summary_pressure_day_past">%1$s среднее давление было %2$s, а самое низкое — %3$s.</string>
+    <string name="summary_pressure_day_future">%1$s среднее давление будет %2$s, а самое низкое — %3$s.</string>
+
+    <!-- Air quality summary -->
+    <string name="summary_aqi_empty">Прогноза качества воздуха на этот день нет.</string>
+    <string name="summary_aqi_now">Качество воздуха сейчас %1$s, индекс %2$d.</string>
+    <string name="summary_aqi_peak_past">%1$s индекс достиг пика около %4$s: %2$d, качество воздуха %3$s.</string>
+    <string name="summary_aqi_peak_future">%1$s пик индекса около %4$s: %2$d, качество воздуха %3$s.</string>
+
+    <!-- Daily comparison (whole sentences per metric so gender/agreement stays natural) -->
+    <string name="comparison_missing">Нет вчерашних данных для сравнения.</string>
+    <string name="comparison_temp_similar">Сегодня максимальная температура примерно такая же, как вчера.</string>
+    <string name="comparison_temp_higher">Сегодня максимальная температура выше, чем вчера.</string>
+    <string name="comparison_temp_lower">Сегодня максимальная температура ниже, чем вчера.</string>
+    <string name="comparison_uv_similar">Сегодня максимальный УФ-индекс примерно такой же, как вчера.</string>
+    <string name="comparison_uv_higher">Сегодня максимальный УФ-индекс выше, чем вчера.</string>
+    <string name="comparison_uv_lower">Сегодня максимальный УФ-индекс ниже, чем вчера.</string>
+    <string name="comparison_wind_similar">Сегодня самые сильные порывы ветра примерно такие же, как вчера.</string>
+    <string name="comparison_wind_higher">Сегодня самые сильные порывы ветра сильнее, чем вчера.</string>
+    <string name="comparison_wind_lower">Сегодня самые сильные порывы ветра слабее, чем вчера.</string>
+    <string name="comparison_humidity_similar">Сегодня средняя влажность примерно такая же, как вчера.</string>
+    <string name="comparison_humidity_higher">Сегодня средняя влажность выше, чем вчера.</string>
+    <string name="comparison_humidity_lower">Сегодня средняя влажность ниже, чем вчера.</string>
+    <string name="comparison_visibility_similar">Сегодня видимость примерно такая же, как вчера.</string>
+    <string name="comparison_visibility_higher">Сегодня видимость лучше, чем вчера.</string>
+    <string name="comparison_visibility_lower">Сегодня видимость хуже, чем вчера.</string>
+    <string name="comparison_aqi_similar">Сегодня максимальный индекс качества воздуха примерно такой же, как вчера.</string>
+    <string name="comparison_aqi_higher">Сегодня максимальный индекс качества воздуха выше, чем вчера.</string>
+    <string name="comparison_aqi_lower">Сегодня максимальный индекс качества воздуха ниже, чем вчера.</string>
+
+    <!-- Averages summaries -->
+    <string name="summary_avg_temp">Для %1$s норма температуры составляет от %2$s до %3$s, а средний максимум равен %4$s.</string>
+    <string name="summary_avg_temp_with_today">Для %1$s норма температуры составляет от %2$s до %3$s, а средний максимум равен %4$s. Сегодня максимум %5$s.</string>
+    <string name="summary_avg_precip_empty">История осадков недоступна.</string>
+    <string name="summary_avg_precip_history">По многолетним данным, с %1$s по %2$s в среднем выпадает %3$s осадков.</string>
+    <string name="summary_avg_precip_today">На сегодня сумма за последние 30 дней составляет %1$s.</string>
+    <string name="summary_monthly_temp">%1$s средний суточный минимум составляет %2$s, а средний суточный максимум равен %3$s.</string>
+    <string name="summary_monthly_precip">%1$s в среднем выпадает %2$s осадков.</string>
+
+    <!-- =================================================================== -->
+    <!-- Weather map                                                         -->
+    <!-- =================================================================== -->
+    <string name="map_layer_precipitation">Осадки</string>
+    <string name="map_layer_temperature">Температура</string>
+    <string name="map_layer_air_quality">Качество воздуха</string>
+    <string name="map_layer_wind">Ветер</string>
+    <string name="map_timeline_precipitation">Прогноз</string>
+    <string name="map_timeline_temperature">Температура</string>
+    <string name="map_timeline_wind">Скорость ветра</string>
+    <string name="map_timeline_air_quality">Качество воздуха</string>
+    <string name="map_legend_precipitation">Осадки</string>
+    <string name="map_legend_temp_c">Темп. (°C)</string>
+    <string name="map_legend_temp_f">Темп. (°F)</string>
+    <string name="map_legend_wind">Ветер (%1$s)</string>
+    <string name="map_legend_aqi">EU AQI</string>
+    <string name="map_rain_extreme">Очень сильные</string>
+    <string name="map_rain_heavy">Сильные</string>
+    <string name="map_rain_moderate">Умеренные</string>
+    <string name="map_rain_light">Слабые</string>
+    <string name="map_reading_dry">Без осадков</string>
+    <string name="map_reading_rain">Дождь</string>
+    <string name="map_reading_snow">Снег</string>
+    <string name="map_reading_thunderstorm">Гроза</string>
+    <string name="map_reading_precip_desc">%1$s, %2$s %3$s</string>
+    <string name="map_reading_wind_desc">%1$s, %2$s</string>
+    <string name="map_span_1h">1 ч</string>
+    <string name="map_span_12h">12 ч</string>
+    <string name="map_span_1h_cd">Ближайший час</string>
+    <string name="map_span_12h_cd">Ближайшие 12 часов</string>
+    <plurals name="map_card_in_hours">
+        <item quantity="one">Через %1$d час</item>
+        <item quantity="few">Через %1$d часа</item>
+        <item quantity="many">Через %1$d часов</item>
+        <item quantity="other">Через %1$d часа</item>
+    </plurals>
+    <string name="map_loading">Загрузка карты…</string>
+    <string name="map_unavailable">Карта недоступна</string>
+    <string name="map_no_forecast">Нет прогноза</string>
+    <string name="map_card_cd">Карта (%1$s), %2$s: %3$s. Открывает полную карту</string>
+    <string name="map_precip_card_cd">Карта осадков, %1$s. Открывает полную карту</string>
+    <string name="map_precip_card_storms_cd">Карта осадков, %1$s. В ближайшие 12 часов на ней есть грозы. Открывает полную карту</string>
+    <string name="map_pin_cd">%1$s, %2$s: %3$s</string>
+    <string name="map_close_cd">Закрыть карту</string>
+    <string name="map_choose_layer_cd">Выбрать слой, сейчас: %1$s</string>
+    <string name="map_centre_on_cd">Показать в центре: %1$s</string>
+    <string name="map_your_locations_cd">Ваши места</string>
+    <string name="map_your_locations_title">Ваши места</string>
+    <string name="map_close_locations_cd">Закрыть места</string>
+    <string name="map_data_link">Данные карты</string>
+    <string name="map_show_sources_action">Показать источники данных</string>
+    <string name="map_close_sources_cd">Закрыть данные карты</string>
+    <string name="map_attribution">OpenFreeMap © OpenMapTiles  Данные: OpenStreetMap · Open-Meteo</string>
+    <string name="map_sources_body">Слои погоды — это прогноз модели, а не радар: почасовой или с шагом 15 минут там, где доступен режим «1 ч». Цвета между точками прогноза интерполированы. В заштрихованных областях данных нет.</string>
+    <string name="map_source_open_meteo_role">Прогноз и качество воздуха (CAMS)</string>
+    <string name="map_source_openfreemap_role">Тайлы карты</string>
+    <string name="map_source_openmaptiles_role">Схема тайлов</string>
+    <string name="map_source_osm_name">© Участники OpenStreetMap</string>
+    <string name="map_source_osm_role">Данные карты</string>
+    <string name="map_open_website_action">Открыть сайт</string>
+    <string name="map_play_cd">Воспроизвести прогноз</string>
+    <string name="map_pause_cd">Приостановить прогноз</string>
+    <string name="map_forecast_time_cd">Время прогноза</string>
+    <string name="map_status_loading">Загрузка прогноза…</string>
+    <string name="map_status_tiles_unavailable">Тайлы карты недоступны</string>
+    <string name="map_status_partial">В заштрихованных областях нет данных</string>
+    <string name="map_status_offline_saved">Офлайн · сохранено %1$s</string>
+    <string name="map_status_offline_none">Офлайн · нет сохранённого прогноза</string>
+    <plurals name="map_status_rate_limit_sec">
+        <item quantity="one">Лимит данных · ещё %1$d с</item>
+        <item quantity="few">Лимит данных · ещё %1$d с</item>
+        <item quantity="many">Лимит данных · ещё %1$d с</item>
+        <item quantity="other">Лимит данных · ещё %1$d с</item>
+    </plurals>
+    <plurals name="map_status_rate_limit_min">
+        <item quantity="one">Лимит данных · ещё %1$d мин</item>
+        <item quantity="few">Лимит данных · ещё %1$d мин</item>
+        <item quantity="many">Лимит данных · ещё %1$d мин</item>
+        <item quantity="other">Лимит данных · ещё %1$d мин</item>
+    </plurals>
+    <string name="map_status_failed">Прогноз недоступен</string>
+    <string name="map_legend_rain_cd">Дождь</string>
+    <string name="map_legend_snow_cd">Снег</string>
+
+    <!-- =================================================================== -->
+    <!-- Home-screen widgets                                                 -->
+    <!-- =================================================================== -->
+    <string name="widget_small_name">Погода · Малый</string>
+    <string name="widget_small_description">Температура, погода и макс./мин. для одного города</string>
+    <string name="widget_medium_name">Погода · По часам</string>
+    <string name="widget_medium_description">Погода сейчас и в ближайшие часы</string>
+    <string name="widget_large_name">Погода · Прогноз</string>
+    <string name="widget_large_description">Погода сейчас, в ближайшие часы и дни</string>
+    <string name="widget_config_title">Город виджета</string>
+    <string name="widget_app_name">Spark</string>
+    <string name="widget_choose_city">Нажмите, чтобы выбрать город</string>
+    <string name="widget_city_removed">Город удалён</string>
+    <string name="widget_choose_another">Нажмите, чтобы выбрать другой</string>
+    <string name="widget_location_off">Геолокация выключена</string>
+    <string name="widget_location_off_detail">Разрешите геолокацию в приложении или выберите город</string>
+    <string name="widget_no_data_detail">Данных пока нет. Загрузятся при подключении.</string>
+    <string name="widget_no_hourly">Нет почасовых данных</string>
+    <string name="widget_high_low">Макс:%1$s Мин:%2$s</string>
+    <string name="widget_updated_today">Обновлено %1$s</string>
+    <string name="widget_updated_day">Обновлено %1$s %2$s</string>
+    <string name="widget_cd_summary">%1$s, %2$s, %3$s. Максимум %4$s, минимум %5$s.</string>
+    <string name="widget_cd_next_hours">Ближайшие часы: %1$s.</string>
+    <string name="widget_cd_next_days">Ближайшие дни: %1$s.</string>
+    <string name="widget_cd_day_range">%1$s от %2$s до %3$s</string>
+
+</resources>

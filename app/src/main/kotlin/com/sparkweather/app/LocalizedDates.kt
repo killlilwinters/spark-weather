@@ -6,33 +6,40 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.Month
 import java.time.YearMonth
-import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
+import java.time.temporal.TemporalAccessor
 import java.util.Locale
 
 internal fun String.titleFirst(locale: Locale): String =
     replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
 
-/** "Saturday, 26 December 2026" / "Субота, 26 грудня 2026". */
-internal fun formatFullDate(date: LocalDate, locale: Locale): String =
-    date.format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", locale)).titleFirst(locale)
+// How a date is written differs from language to language, in its order and in the words between, so
+// the patterns stand with the texts.
+private fun AppStrings.written(date: TemporalAccessor, @StringRes pattern: Int): String =
+    DateTimeFormatter.ofPattern(get(pattern), locale).format(date)
+
+/** "Saturday, 26 December 2026" / "Субота, 26 грудня 2026" / "2026年12月26日土曜日". */
+internal fun AppStrings.fullDate(date: LocalDate): String = written(date, R.string.date_full).titleFirst(locale)
+
+/** "Saturday, 26 December". */
+internal fun AppStrings.weekdayAndDate(date: LocalDate): String =
+    written(date, R.string.date_weekday_month).titleFirst(locale)
 
 /** "26 Dec" or "26 Dec 2026" / "26 груд." or "26 груд. 2026". */
-internal fun formatShortDate(date: LocalDate, locale: Locale, withYear: Boolean = false): String =
-    date.format(DateTimeFormatter.ofPattern(if (withYear) "d MMM yyyy" else "d MMM", locale))
+internal fun AppStrings.shortDate(date: LocalDate, withYear: Boolean = false): String =
+    written(date, if (withYear) R.string.date_short_year else R.string.date_short)
 
 /** "26 December" / "26 грудня" (genitive month form where the language uses one). */
-internal fun formatDayAndMonth(date: LocalDate, locale: Locale): String =
-    date.format(DateTimeFormatter.ofPattern("d MMMM", locale))
+internal fun AppStrings.dayAndMonth(date: LocalDate): String = written(date, R.string.date_day_month)
 
 /** "Sat, 26 Dec" / "Сб, 26 груд.". */
-internal fun formatEventDate(time: ZonedDateTime, locale: Locale): String =
-    time.format(DateTimeFormatter.ofPattern("EEE, d MMM", locale)).titleFirst(locale)
+internal fun AppStrings.eventDate(date: LocalDate): String =
+    written(date, R.string.date_weekday_month_short).titleFirst(locale)
 
 /** Standalone month and year in nominative form: "December 2026" / "Грудень 2026". */
-internal fun formatMonthYear(month: YearMonth, locale: Locale): String =
-    month.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale)).titleFirst(locale)
+internal fun AppStrings.monthAndYear(month: YearMonth): String =
+    written(month, R.string.date_month_year).titleFirst(locale)
 
 /** Standalone short month name: "Dec" / "Гру". */
 internal fun formatShortMonth(month: Month, locale: Locale): String =

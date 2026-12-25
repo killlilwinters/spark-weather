@@ -6,7 +6,18 @@
     <!-- =================================================================== -->
     <!-- The language of this file, for dates and for names of places. Not a text -->
     <string name="language_tag" translatable="true">en</string>
+    <!-- How dates are written: java.time patterns, not texts. Change the order and add words as the
+         language needs them, with letters that are not a pattern in single quotes, written \' here -->
+    <string name="date_full">EEEE, d MMMM yyyy</string>
+    <string name="date_weekday_month">EEEE, d MMMM</string>
+    <string name="date_weekday_month_short">EEE, d MMM</string>
+    <string name="date_day_month">d MMMM</string>
+    <string name="date_short">d MMM</string>
+    <string name="date_short_year">d MMM yyyy</string>
+    <string name="date_month_year">LLLL yyyy</string>
     <string name="today">Today</string>
+    <!-- The same where there is room for about 8 letters -->
+    <string name="today_short">Today</string>
     <string name="yesterday">Yesterday</string>
     <string name="tomorrow">Tomorrow</string>
     <!-- Short label for the current hour in forecast strips, map timeline and widgets -->
@@ -38,6 +49,12 @@
     <string name="weekday_on_sat">On Saturday</string>
     <string name="weekday_on_sun">On Sunday</string>
 
+    <!-- A percentage by itself. Keep the sign next to the number, on the side your language wants -->
+    <string name="percent">%1$d%%</string>
+
+    <!-- Two sentences of one paragraph. Leave out the space where your language has none -->
+    <string name="sentence_after_sentence">%1$s %2$s</string>
+
     <!-- Opening phrase for a month in climate average summaries ("For January, ...") -->
     <string name="month_for_1">For January</string>
     <string name="month_for_2">For February</string>
@@ -55,7 +72,7 @@
     <!-- Spoken temperature for TalkBack -->
     <string name="spoken_temp_minus">minus %1$s</string>
     <plurals name="spoken_temp_degrees">
-        <item quantity="one">%1$d degrees</item>
+        <item quantity="one">%1$d degree</item>
         <item quantity="other">%1$d degrees</item>
     </plurals>
 
@@ -167,7 +184,7 @@
 
     <!-- Hourly precipitation intensity (TalkBack) -->
     <string name="precip_intensity_heavy">Heavy</string>
-    <string name="precip_intensity_mod">Mod.</string>
+    <string name="precip_intensity_mod">Moderate</string>
     <string name="precip_intensity_light">Light</string>
     <string name="precip_intensity_chance">Chance</string>
     <string name="precip_intensity_none">None</string>
@@ -259,7 +276,7 @@
     <string name="status_cached_offline">Cached · Offline</string>
     <string name="status_updating_open_meteo">Updating from Open-Meteo…</string>
     <string name="status_demo_preview">Demo Preview · %1$s  ·  Tap Live in Lab</string>
-    <string name="status_saved_forecast">Showing the forecast saved at %1$s.</string>
+    <string name="status_saved_forecast">Showing a saved forecast (%1$s).</string>
 
     <string name="dock_weather_map_cd">Weather map</string>
     <string name="dock_pages_cd">City %1$d of %2$d, %3$s. My location and refresh</string>
@@ -285,7 +302,7 @@
     <!-- Keep short: sits beside the 3-icon selector pill when pinned -->
     <string name="hourly_title_pinned">HOURLY FORECAST</string>
     <string name="hourly_subtitle_temp">Temperature (°%1$s)</string>
-    <string name="hourly_subtitle_precip">Intensity · Chance of Rain</string>
+    <string name="hourly_subtitle_precip">Intensity · Chance</string>
     <string name="hourly_subtitle_wind">Speed (%1$s) · Gusts</string>
     <string name="hourly_header_cd">Hourly forecast, %1$s. %2$s</string>
     <string name="hourly_open_details_action">open the details</string>
@@ -469,8 +486,8 @@
     <string name="detail_section_daily_comparison">Daily Comparison</string>
     <string name="detail_section_map">Map</string>
 
-    <string name="detail_stale_failed">Couldn\'t update. Showing the forecast saved at %1$s.</string>
-    <string name="detail_stale_saved">Showing the forecast saved at %1$s.</string>
+    <string name="detail_stale_failed">Couldn\'t update. Showing a saved forecast (%1$s).</string>
+    <string name="detail_stale_saved">Showing a saved forecast (%1$s).</string>
     <string name="detail_climate_stale">Couldn\'t update the history. %1$s</string>
     <string name="detail_climate_failed_title">Couldn\'t load climate history</string>
     <string name="detail_climate_loading">Reading decades of history. The first time can take a minute…</string>
@@ -538,7 +555,7 @@
     <string name="wind_chart_cd">Wind speed line with gusts above it. Arrows point the way the wind blows.</string>
     <string name="wind_empty">No wind data for this day</string>
     <string name="about_wind_title">About Wind Speed and Gusts</string>
-    <string name="about_wind_body">Wind speed is the average over a few minutes, measured ten metres above open ground. A gust is a short burst well above that average, usually gone within seconds.</string>
+    <string name="about_wind_body">Wind speed is the average over a few minutes, measured ten meters above open ground. A gust is a short burst well above that average, usually gone within seconds.</string>
     <string name="beaufort_title">Beaufort Scale</string>
     <string name="beaufort_col_force">bft</string>
     <string name="beaufort_col_description">Description</string>
@@ -550,7 +567,7 @@
     <string name="humidity_average_caption">Average</string>
     <string name="humidity_empty">No humidity data for this day</string>
     <string name="about_humidity_title">About Relative Humidity</string>
-    <string name="about_humidity_body" formatted="false">Relative humidity is how much water vapour the air holds compared with the most it could hold at that temperature. Warm air can hold more. Near 100%, dew or fog is likely.</string>
+    <string name="about_humidity_body" formatted="false">Relative humidity is how much water vapor the air holds compared with the most it could hold at that temperature. Warm air can hold more. Near 100%, dew or fog is likely.</string>
     <string name="about_dew_point_title">About Dew Point</string>
     <string name="about_dew_point_body">The dew point is the temperature the air would have to cool to before water condenses out of it. The higher it is, the muggier it feels; below about 10 degrees Celsius the air feels dry.</string>
 
@@ -559,7 +576,7 @@
     <string name="visibility_range_caption">%1$s to %2$s</string>
     <string name="visibility_empty">No visibility data for this day</string>
     <string name="about_visibility_title">About Visibility</string>
-    <string name="about_visibility_body">Visibility is how far away you can still make out a large object. It drops with fog, rain, snow, smoke and haze, and says nothing about how dark it is. Ten kilometres or more counts as a clear view.</string>
+    <string name="about_visibility_body">Visibility is how far away you can still make out a large object. It drops with fog, rain, snow, smoke and haze, and says nothing about how dark it is. Ten kilometers or more counts as a clear view.</string>
 
     <!-- Pressure sheet -->
     <string name="pressure_average_caption">Average</string>
@@ -582,7 +599,7 @@
     <string name="aqi_no2">Nitrogen dioxide</string>
     <string name="aqi_o3">Ozone</string>
     <string name="about_aqi_title">About Air Quality</string>
-    <string name="about_aqi_body">The European Air Quality Index combines particles, nitrogen dioxide, ozone and sulphur dioxide into one number, taking the worst of them. Lower is cleaner: up to 20 is good, and above 60 the air is poor.</string>
+    <string name="about_aqi_body">The European Air Quality Index combines particles, nitrogen dioxide, ozone and sulfur dioxide into one number, taking the worst of them. Lower is cleaner: up to 20 is good, and above 60 the air is poor.</string>
 
     <!-- Averages sheet -->
     <string name="averages_tab_temp">Temperature</string>
@@ -669,7 +686,7 @@
     <string name="about_illumination_title">About Illumination</string>
     <string name="about_illumination_body" formatted="false">Half of the Moon is always in sunlight. Illumination tells you how much of that bright half is turned towards Earth: close to 0% around a new Moon, 50% at the quarters and 100% when it is full. It describes the Moon itself, so it stays the same whether the Moon is above your horizon, below it or hidden by clouds.</string>
     <string name="about_moon_distance_title">About Moon Distance</string>
-    <string name="about_moon_distance_body">The Moon follows a slightly stretched orbit, coming closer and drifting away again about once every four weeks. The distance here runs from the centre of the Earth to the centre of the Moon. It ranges from roughly %1$s to %2$s, which makes the nearest full Moons look about 14%% wider than the farthest ones.</string>
+    <string name="about_moon_distance_body">The Moon follows a slightly stretched orbit, coming closer and drifting away again about once every four weeks. The distance here runs from the center of the Earth to the center of the Moon. It ranges from roughly %1$s to %2$s, which makes the nearest full Moons look about 14%% wider than the farthest ones.</string>
 
     <!-- =================================================================== -->
     <!-- Detail sheet generated summaries                                    -->
@@ -794,8 +811,8 @@
 
     <!-- Visibility summary -->
     <string name="summary_visibility_empty">Visibility data isn\'t available for this day.</string>
-    <string name="summary_visibility_past">%1$s, the lowest visibility was %2$s at %3$s, and the highest was %4$s at %5$s.</string>
-    <string name="summary_visibility_future">%1$s, the lowest visibility will be %2$s at %3$s, and the highest will be %4$s at %5$s.</string>
+    <string name="summary_visibility_past">%1$s, the lowest visibility was %2$s (%3$s), and the highest was %4$s (%5$s).</string>
+    <string name="summary_visibility_future">%1$s, the lowest visibility will be %2$s (%3$s), and the highest will be %4$s (%5$s).</string>
 
     <!-- Pressure summary -->
     <string name="summary_pressure_empty">Pressure data isn\'t available for this day.</string>
@@ -883,7 +900,7 @@
     <string name="map_pin_cd">%1$s, %2$s: %3$s</string>
     <string name="map_close_cd">Close map</string>
     <string name="map_choose_layer_cd">Choose layer, now %1$s</string>
-    <string name="map_centre_on_cd">Centre on %1$s</string>
+    <string name="map_centre_on_cd">Center on %1$s</string>
     <string name="map_your_locations_cd">Your locations</string>
     <string name="map_your_locations_title">Your Locations</string>
     <string name="map_close_locations_cd">Close locations</string>
@@ -891,7 +908,7 @@
     <string name="map_show_sources_action">Show data sources</string>
     <string name="map_close_sources_cd">Close map data</string>
     <string name="map_attribution">OpenFreeMap © OpenMapTiles  Data from OpenStreetMap · Open-Meteo</string>
-    <string name="map_sources_body">Weather layers are a model forecast, not radar: hourly, or every 15 minutes where 1h is offered. Colours between forecast points are interpolated. Hatched areas have no data.</string>
+    <string name="map_sources_body">Weather layers are a model forecast, not radar: hourly, or every 15 minutes where 1h is offered. Colors between forecast points are interpolated. Hatched areas have no data.</string>
     <string name="map_source_open_meteo_role">Forecast and air quality (CAMS)</string>
     <string name="map_source_openfreemap_role">Map tiles</string>
     <string name="map_source_openmaptiles_role">Tile schema</string>

@@ -1,0 +1,971 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- =================================================================== -->
+    <!-- Common, dates and time                                              -->
+    <!-- =================================================================== -->
+    <!-- The language of this file, for dates and for names of places. Not a text -->
+    <string name="language_tag" translatable="true">it</string>
+    <!-- How dates are written: java.time patterns, not texts. Change the order and add words as the
+         language needs them, with letters that are not a pattern in single quotes, written \' here -->
+    <string name="date_full">EEEE d MMMM yyyy</string>
+    <string name="date_weekday_month">EEEE d MMMM</string>
+    <string name="date_weekday_month_short">EEE d MMM</string>
+    <string name="date_day_month">d MMMM</string>
+    <string name="date_short">d MMM</string>
+    <string name="date_short_year">d MMM yyyy</string>
+    <string name="date_month_year">LLLL yyyy</string>
+    <string name="today">Oggi</string>
+    <!-- The same where there is room for about 8 letters -->
+    <string name="today_short">Oggi</string>
+    <string name="yesterday">Ieri</string>
+    <string name="tomorrow">Domani</string>
+    <!-- Short label for the current hour in forecast strips, map timeline and widgets -->
+    <string name="time_now">Ora</string>
+    <string name="this_day">Questo giorno</string>
+    <string name="this_date">in questione</string>
+    <string name="action_close">Chiudi</string>
+    <string name="action_done">Fine</string>
+    <string name="action_retry">Riprova</string>
+    <string name="action_try_again">Riprova</string>
+    <string name="state_loading">Caricamento…</string>
+    <string name="state_updating">Aggiornamento</string>
+    <!-- Shown until the phone's own location is known -->
+    <string name="default_city">Los Angeles</string>
+    <string name="my_location">La mia posizione</string>
+    <!-- Small uppercase kicker above the current city name -->
+    <string name="my_location_kicker">LA MIA POSIZIONE</string>
+    <string name="no_weather_data">Nessun dato meteo</string>
+    <string name="no_data_yet">Ancora nessun dato</string>
+    <string name="not_available">Non disponibile</string>
+    <string name="unknown">non disponibile</string>
+
+    <!-- Opening phrase for a weekday in summary sentences ("On Monday, ...") -->
+    <string name="weekday_on_mon">Lunedì</string>
+    <string name="weekday_on_tue">Martedì</string>
+    <string name="weekday_on_wed">Mercoledì</string>
+    <string name="weekday_on_thu">Giovedì</string>
+    <string name="weekday_on_fri">Venerdì</string>
+    <string name="weekday_on_sat">Sabato</string>
+    <string name="weekday_on_sun">Domenica</string>
+
+    <!-- A percentage by itself. Keep the sign next to the number, on the side your language wants -->
+    <string name="percent">%1$d%%</string>
+
+    <!-- Two sentences of one paragraph. Leave out the space where your language has none -->
+    <string name="sentence_after_sentence">%1$s %2$s</string>
+
+    <!-- Opening phrase for a month in climate average summaries ("For January, ...") -->
+    <string name="month_for_1">A gennaio</string>
+    <string name="month_for_2">A febbraio</string>
+    <string name="month_for_3">A marzo</string>
+    <string name="month_for_4">Ad aprile</string>
+    <string name="month_for_5">A maggio</string>
+    <string name="month_for_6">A giugno</string>
+    <string name="month_for_7">A luglio</string>
+    <string name="month_for_8">Ad agosto</string>
+    <string name="month_for_9">A settembre</string>
+    <string name="month_for_10">A ottobre</string>
+    <string name="month_for_11">A novembre</string>
+    <string name="month_for_12">A dicembre</string>
+
+    <!-- Spoken temperature for TalkBack -->
+    <string name="spoken_temp_minus">meno %1$s</string>
+    <plurals name="spoken_temp_degrees">
+        <item quantity="one">%1$d grado</item>
+        <item quantity="many">%1$d gradi</item>
+        <item quantity="other">%1$d gradi</item>
+    </plurals>
+
+    <!-- =================================================================== -->
+    <!-- Units and compass directions                                        -->
+    <!-- =================================================================== -->
+    <!-- Keep unit abbreviations short: they appear in narrow cards, pins and chart axes -->
+    <string name="unit_ms">m/s</string>
+    <string name="unit_kmh">km/h</string>
+    <string name="unit_mph">mph</string>
+    <string name="unit_mm">mm</string>
+    <string name="unit_cm">cm</string>
+    <string name="unit_in">in</string>
+    <string name="unit_mm_cm">mm, cm</string>
+    <string name="unit_mm_per_hour">mm/h</string>
+    <string name="unit_in_per_hour">in/h</string>
+    <string name="unit_hpa">hPa</string>
+    <string name="unit_mbar">mbar</string>
+    <string name="unit_mmhg">mmHg</string>
+    <string name="unit_inhg">inHg</string>
+    <string name="unit_km">km</string>
+    <string name="unit_mi">mi</string>
+    <string name="unit_ug_m3">µg/m³</string>
+    <string name="unit_celsius_full">Celsius (°C)</string>
+    <string name="unit_fahrenheit_full">Fahrenheit (°F)</string>
+    <string name="unit_system_setting">Come il sistema (%1$s)</string>
+    <!-- Replaces leading "<" in a sentence: "<1 mm" -> "less than 1 mm" -->
+    <string name="unit_less_than">meno di %1$s</string>
+
+    <!-- Short compass directions (1–3 chars, used on the wind dial and map pins) -->
+    <string name="compass_short_n">N</string>
+    <string name="compass_short_nne">NNE</string>
+    <string name="compass_short_ne">NE</string>
+    <string name="compass_short_ene">ENE</string>
+    <string name="compass_short_e">E</string>
+    <string name="compass_short_ese">ESE</string>
+    <string name="compass_short_se">SE</string>
+    <string name="compass_short_sse">SSE</string>
+    <string name="compass_short_s">S</string>
+    <string name="compass_short_ssw">SSO</string>
+    <string name="compass_short_sw">SO</string>
+    <string name="compass_short_wsw">OSO</string>
+    <string name="compass_short_w">O</string>
+    <string name="compass_short_wnw">ONO</string>
+    <string name="compass_short_nw">NO</string>
+    <string name="compass_short_nnw">NNO</string>
+
+    <!-- Full compass directions used inside wind summary sentences -->
+    <string name="compass_long_n">nord</string>
+    <string name="compass_long_nne">nord-nordest</string>
+    <string name="compass_long_ne">nordest</string>
+    <string name="compass_long_ene">est-nordest</string>
+    <string name="compass_long_e">est</string>
+    <string name="compass_long_ese">est-sudest</string>
+    <string name="compass_long_se">sudest</string>
+    <string name="compass_long_sse">sud-sudest</string>
+    <string name="compass_long_s">sud</string>
+    <string name="compass_long_ssw">sud-sudovest</string>
+    <string name="compass_long_sw">sudovest</string>
+    <string name="compass_long_wsw">ovest-sudovest</string>
+    <string name="compass_long_w">ovest</string>
+    <string name="compass_long_wnw">ovest-nordovest</string>
+    <string name="compass_long_nw">nordovest</string>
+    <string name="compass_long_nnw">nord-nordovest</string>
+
+    <!-- =================================================================== -->
+    <!-- Weather conditions, levels, Beaufort scale and Moon phases          -->
+    <!-- =================================================================== -->
+    <string name="condition_clear">Sereno</string>
+    <string name="condition_clear_night">Notte serena</string>
+    <string name="condition_sunny">Soleggiato</string>
+    <string name="condition_mainly_clear">Poco nuvoloso</string>
+    <string name="condition_partly_cloudy">Nubi sparse</string>
+    <string name="condition_cloudy">Nuvoloso</string>
+    <string name="condition_cloudy_night">Notte nuvolosa</string>
+    <string name="condition_overcast">Coperto</string>
+    <string name="condition_sunrise">Alba</string>
+    <string name="condition_sunset">Tramonto</string>
+    <string name="condition_fog">Nebbia</string>
+    <string name="condition_rime_fog">Nebbia con brina</string>
+    <string name="condition_morning_mist">Foschia mattutina</string>
+    <string name="condition_drizzle">Pioviggine</string>
+    <string name="condition_dense_drizzle">Pioviggine intensa</string>
+    <string name="condition_freezing_drizzle">Pioviggine gelata</string>
+    <string name="condition_light_rain">Pioggia leggera</string>
+    <string name="condition_rain">Pioggia</string>
+    <string name="condition_heavy_rain">Pioggia forte</string>
+    <string name="condition_freezing_rain">Pioggia gelata</string>
+    <string name="condition_heavy_freezing_rain">Pioggia gelata forte</string>
+    <string name="condition_light_snow">Neve leggera</string>
+    <string name="condition_snow">Neve</string>
+    <string name="condition_heavy_snow">Neve forte</string>
+    <string name="condition_snow_grains">Neve granulosa</string>
+    <string name="condition_thunderstorm">Temporale</string>
+    <string name="condition_severe_storm">Temporale forte</string>
+    <string name="condition_out_of_date">Non aggiornato</string>
+
+    <!-- TalkBack names for weather icons -->
+    <string name="icon_spoken_sun">soleggiato</string>
+    <string name="icon_spoken_partly_cloudy_night">nubi sparse</string>
+    <string name="icon_spoken_cloudy">nuvoloso</string>
+    <string name="icon_spoken_light_rain">pioggia leggera</string>
+    <string name="icon_spoken_mod_rain">pioggia</string>
+    <string name="icon_spoken_heavy_rain">pioggia forte</string>
+    <string name="icon_spoken_thunderstorm">temporale</string>
+    <string name="icon_spoken_snow">neve</string>
+    <string name="icon_spoken_fog">nebbia</string>
+    <string name="icon_spoken_clear_night">sereno</string>
+
+    <!-- Hourly precipitation intensity (TalkBack) -->
+    <string name="precip_intensity_heavy">Forte</string>
+    <string name="precip_intensity_mod">Moderata</string>
+    <string name="precip_intensity_light">Leggera</string>
+    <string name="precip_intensity_chance">Possibile</string>
+    <string name="precip_intensity_none">Assente</string>
+    <string name="precip_intensity_flurry">Fiocchi</string>
+    <string name="precip_intensity_cloudy">Nuvoloso</string>
+
+    <!-- UV levels (also drawn on the UV chart) -->
+    <string name="uv_low">Basso</string>
+    <string name="uv_moderate">Moderato</string>
+    <string name="uv_high">Alto</string>
+    <string name="uv_very_high">Molto alto</string>
+    <string name="uv_extreme">Estremo</string>
+
+    <!-- Air quality levels (European AQI) -->
+    <string name="aqi_good">Buona</string>
+    <string name="aqi_fair">Discreta</string>
+    <string name="aqi_moderate">Moderata</string>
+    <string name="aqi_poor">Scarsa</string>
+    <string name="aqi_very_poor">Molto scarsa</string>
+    <string name="aqi_extremely_poor">Pessima</string>
+    <string name="aqi_hazardous">Pericolosa</string>
+    <!-- Lowercase / sentence-case AQI names used in map pin descriptions and sentences -->
+    <string name="aqi_map_very_poor">Molto scarsa</string>
+    <string name="aqi_map_extremely_poor">Pessima</string>
+    <string name="aqi_inline_good">buona</string>
+    <string name="aqi_inline_fair">discreta</string>
+    <string name="aqi_inline_moderate">moderata</string>
+    <string name="aqi_inline_poor">scarsa</string>
+    <string name="aqi_inline_very_poor">molto scarsa</string>
+    <string name="aqi_inline_extremely_poor">pessima</string>
+
+    <!-- Barometric pressure trend -->
+    <string name="pressure_trend_rising">In aumento</string>
+    <string name="pressure_trend_steady">Stabile</string>
+    <string name="pressure_trend_falling">In calo</string>
+    <string name="pressure_trend_inline_rising">in aumento</string>
+    <string name="pressure_trend_inline_steady">stabile</string>
+    <string name="pressure_trend_inline_falling">in calo</string>
+
+    <!-- Visibility descriptions: lowercase in sentences, title-case in headlines -->
+    <string name="visibility_very_poor">molto scarsa</string>
+    <string name="visibility_poor">scarsa</string>
+    <string name="visibility_fairly_clear">discreta</string>
+    <string name="visibility_clear">buona</string>
+    <string name="visibility_perfectly_clear">ottima</string>
+    <string name="visibility_title_very_poor">Molto scarsa</string>
+    <string name="visibility_title_poor">Scarsa</string>
+    <string name="visibility_title_fairly_clear">Discreta</string>
+    <string name="visibility_title_clear">Buona</string>
+    <string name="visibility_title_perfectly_clear">Ottima</string>
+
+    <!-- Beaufort wind scale forces 0 to 12 -->
+    <string name="beaufort_0">Calma</string>
+    <string name="beaufort_1">Bava di vento</string>
+    <string name="beaufort_2">Brezza leggera</string>
+    <string name="beaufort_3">Brezza tesa</string>
+    <string name="beaufort_4">Vento moderato</string>
+    <string name="beaufort_5">Vento teso</string>
+    <string name="beaufort_6">Vento fresco</string>
+    <string name="beaufort_7">Vento forte</string>
+    <string name="beaufort_8">Burrasca</string>
+    <string name="beaufort_9">Burrasca forte</string>
+    <string name="beaufort_10">Tempesta</string>
+    <string name="beaufort_11">Tempesta violenta</string>
+    <string name="beaufort_12">Uragano</string>
+
+    <!-- Moon phases (keep short: shown as a square card title in uppercase) -->
+    <string name="moon_phase_new">Luna nuova</string>
+    <string name="moon_phase_waxing_crescent">Falce crescente</string>
+    <string name="moon_phase_first_quarter">Primo quarto</string>
+    <string name="moon_phase_waxing_gibbous">Gibbosa crescente</string>
+    <string name="moon_phase_full">Luna piena</string>
+    <string name="moon_phase_waning_gibbous">Gibbosa calante</string>
+    <string name="moon_phase_last_quarter">Ultimo quarto</string>
+    <string name="moon_phase_waning_crescent">Falce calante</string>
+
+    <!-- =================================================================== -->
+    <!-- Main screen: hero header, status notes, dock and footer             -->
+    <!-- =================================================================== -->
+    <string name="header_feels_like">Percepita: %1$s</string>
+    <!-- High and low temperature pair on the hero header and city cards -->
+    <string name="header_high_low">Max:%1$s  Min:%2$s</string>
+    <string name="header_spoken_missing">%1$s, %2$s. %3$s</string>
+    <string name="header_spoken_with_feels">%1$s, %2$s. %3$s, %4$s. Percepita %5$s. Massima %6$s, minima %7$s.</string>
+    <string name="header_spoken_no_feels">%1$s, %2$s. %3$s, %4$s. Massima %5$s, minima %6$s.</string>
+
+    <string name="status_cached_at">Salvato · %1$s</string>
+    <string name="status_live_at">Live · %1$s</string>
+    <string name="status_cached_offline">Salvato · Offline</string>
+    <string name="status_updating_open_meteo">Aggiornamento da Open-Meteo…</string>
+    <string name="status_demo_preview">Demo · %1$s  ·  Tocca Live nel Lab</string>
+    <string name="status_saved_forecast">Stai vedendo le previsioni salvate (%1$s).</string>
+
+    <string name="dock_weather_map_cd">Mappa meteo</string>
+    <string name="dock_pages_cd">Città %1$d di %2$d, %3$s. La mia posizione e aggiornamento</string>
+    <string name="dock_your_cities_cd">Le tue città</string>
+
+    <string name="footer_report_issue_title">Segnala un problema</string>
+    <string name="footer_report_issue_body">Qualcosa non funziona nell\'app? Apri una segnalazione sul nostro GitHub e aiutaci a migliorare Spark.</string>
+    <string name="footer_open_in_maps">Apri in Mappe</string>
+    <!-- Credits sentence: [prefix][Open-Meteo][middle][SunCalc] -->
+    <string name="footer_credits_prefix">Dati meteo:\u0020</string>
+    <string name="footer_credits_middle">\u0020· Astronomia:\u0020</string>
+    <string name="footer_credits_detail">Dati meteo: Open-Meteo.com</string>
+
+    <!-- =================================================================== -->
+    <!-- Hourly and 10-day forecast cards                                    -->
+    <!-- =================================================================== -->
+    <string name="tab_conditions">Condizioni</string>
+    <string name="tab_precipitation">Precipitazioni</string>
+    <string name="tab_wind">Vento</string>
+    <string name="tab_wind_gusts">Vento · Raffiche</string>
+    <string name="tab_wind_gusts_spoken">Vento e raffiche</string>
+
+    <!-- Keep short: sits beside the 3-icon selector pill when pinned -->
+    <string name="hourly_title_pinned">ORA PER ORA</string>
+    <string name="hourly_subtitle_temp">Temperatura (°%1$s)</string>
+    <string name="hourly_subtitle_precip">Intensità · Probabilità</string>
+    <string name="hourly_subtitle_wind">Velocità (%1$s) · Raffiche</string>
+    <string name="hourly_header_cd">Previsioni orarie, %1$s. %2$s</string>
+    <string name="hourly_open_details_action">apri i dettagli</string>
+    <string name="hourly_empty">Le previsioni orarie salvate sono terminate.</string>
+    <!-- Keep short: sits inside a 56 dp strip column -->
+    <string name="hourly_strip_sunrise">Alba</string>
+    <string name="hourly_strip_sunset">Tramonto</string>
+    <string name="hourly_hour_conditions_cd">%1$s, %2$s, %3$s</string>
+    <string name="hourly_hour_sun_cd">%1$s, %2$s</string>
+    <string name="hourly_hour_precip_rain_cd">%1$s, %2$s, probabilità di pioggia %3$d percento</string>
+    <string name="hourly_hour_precip_snow_cd">%1$s, %2$s, probabilità di neve %3$d percento</string>
+    <string name="hourly_hour_wind_cd">%1$s, vento %2$s, raffiche %3$s</string>
+
+    <string name="ten_day_heading_cd">Previsioni a 10 giorni</string>
+    <string name="ten_day_reading_conditions_cd">minima %1$s, massima %2$s</string>
+    <string name="ten_day_reading_wind_cd">vento da %1$s a %2$s</string>
+    <string name="ten_day_row_rain_cd">%1$s, %2$s, probabilità di pioggia %3$d percento, %4$s</string>
+    <string name="ten_day_row_snow_cd">%1$s, %2$s, probabilità di neve %3$d percento, %4$s</string>
+
+    <!-- =================================================================== -->
+    <!-- Metric cards (bento grid)                                           -->
+    <!-- =================================================================== -->
+    <string name="card_air_quality_title">QUALITÀ ARIA</string>
+    <string name="card_aqi_detail_good">L\'aria è pulita, con poche polveri sottili.</string>
+    <string name="card_aqi_detail_fair">Qualità discreta, adatta alle attività all\'aperto.</string>
+    <string name="card_aqi_detail_moderate">Livelli moderati di polveri sottili nella zona.</string>
+    <string name="card_aqi_detail_poor">Polveri sottili elevate: meglio limitare gli sforzi prolungati.</string>
+    <string name="card_aqi_particles">PM2.5 %1$s · PM10 %2$s %3$s</string>
+    <string name="card_aqi_us">USA %1$d</string>
+
+    <string name="card_feels_like_title">PERCEPITA</string>
+    <!-- Keep short: sits on one 20 sp line inside a square card -->
+    <string name="card_feels_like_actual">Reale: %1$s</string>
+
+    <string name="card_uv_title">INDICE UV</string>
+    <string name="card_precip_title">PRECIPITAZIONI</string>
+    <string name="card_humidity_title">UMIDITÀ</string>
+    <string name="card_visibility_title">VISIBILITÀ</string>
+    <string name="card_sunrise_title">ALBA</string>
+    <string name="card_sunset_title">TRAMONTO</string>
+    <string name="card_sun_up_all_day">Il sole non tramonta</string>
+    <string name="card_sun_down_all_day">Il sole non sorge</string>
+    <string name="card_sun_sunrise_note">Alba: %1$s</string>
+    <string name="card_sun_sunset_note">Tramonto: %1$s</string>
+    <string name="card_moon_rise_note">Sorge: %1$s</string>
+    <string name="card_moon_set_note">Tramonta: %1$s</string>
+
+    <string name="card_averages_title">MEDIE</string>
+    <string name="card_averages_loading">Lettura dello storico…</string>
+    <string name="card_averages_none">Ancora nessun confronto</string>
+    <string name="card_averages_above">sopra la massima media</string>
+    <string name="card_averages_below">sotto la massima media</string>
+    <string name="card_averages_same">pari alla massima media</string>
+    <string name="card_averages_row_average">Media</string>
+    <string name="card_averages_high">Max:%1$s</string>
+
+    <string name="card_wind_title">VENTO</string>
+    <string name="card_wind_gusts">Raffiche: %1$s</string>
+    <string name="card_wind_gusts_dir">Raffiche: %1$s %2$s</string>
+    <string name="card_wind_cd">Vento %1$s, raffiche %2$s</string>
+    <string name="card_wind_dir_cd">Vento %1$s da %2$s, raffiche %3$s</string>
+
+    <string name="card_pressure_title">PRESSIONE</string>
+    <!-- Short labels at the bottom ends of the barometer arc -->
+    <string name="card_pressure_low">Bassa</string>
+    <string name="card_pressure_high">Alta</string>
+    <string name="card_pressure_cd">Pressione %1$s</string>
+    <string name="card_pressure_trend_cd">Pressione %1$s, %2$s</string>
+
+    <string name="card_wind_map_title">MAPPA VENTO</string>
+
+    <!-- Short sentences at the foot of the square metric cards -->
+    <string name="note_not_saved">Non è nelle previsioni salvate.</string>
+    <string name="note_feels_wind_colder">Con il vento sembra più freddo.</string>
+    <string name="note_feels_colder">Sembra più freddo di quanto sia.</string>
+    <string name="note_feels_humidity_warmer">Con l\'umidità sembra più caldo.</string>
+    <string name="note_feels_warmer">Sembra più caldo di quanto sia.</string>
+    <string name="note_feels_similar">Vicina alla temperatura reale.</string>
+    <string name="note_dew_point">Il punto di rugiada ora è di %1$s.</string>
+    <string name="note_uv_low_all_day">Livelli bassi tutto il giorno.</string>
+    <string name="note_uv_peak_today">Picco di oggi: %1$d</string>
+    <string name="note_precip_none_tomorrow">Nessuna prevista per domani.</string>
+    <string name="note_precip_expected_tomorrow">Previsione per domani: %1$s.</string>
+    <string name="note_visibility_perfect">Visuale limpidissima.</string>
+    <string name="note_visibility_clear">Visuale limpida.</string>
+    <string name="note_visibility_light_haze">Una leggera foschia riduce la visibilità.</string>
+    <string name="note_visibility_haze_rain">Foschia o pioggia riducono la visibilità.</string>
+    <string name="note_visibility_fog">La nebbia riduce la visibilità.</string>
+
+    <!-- =================================================================== -->
+    <!-- City list, search, editing and menus                                -->
+    <!-- =================================================================== -->
+    <string name="locations_title">Meteo</string>
+    <string name="locations_more_cd">Altre opzioni</string>
+    <string name="locations_search_hint">Cerca una città o un aeroporto</string>
+    <string name="locations_clear_search_cd">Cancella ricerca</string>
+    <string name="locations_voice_search_cd">Ricerca vocale</string>
+    <string name="locations_searching">Ricerca…</string>
+    <string name="locations_search_offline">La ricerca delle città non è disponibile. Controlla la connessione.</string>
+    <string name="locations_search_airports_only">La ricerca delle città non è disponibile. Vengono mostrati solo gli aeroporti.</string>
+    <string name="locations_search_empty">Nessuna città o aeroporto trovato</string>
+    <string name="locations_airport_cd">Aeroporto</string>
+    <string name="locations_reorder_cd">Riordina %1$s</string>
+    <string name="locations_move_up">Sposta su</string>
+    <string name="locations_move_down">Sposta giù</string>
+    <string name="locations_remove_cd">Rimuovi %1$s</string>
+    <string name="locations_delete_cd">Elimina %1$s</string>
+
+    <string name="menu_close_cd">Chiudi menu</string>
+    <string name="menu_edit_list">Modifica elenco</string>
+    <string name="menu_celsius">Celsius</string>
+    <string name="menu_fahrenheit">Fahrenheit</string>
+    <string name="menu_units">Unità</string>
+    <string name="menu_settings">Impostazioni</string>
+    <string name="menu_report_issue">Segnala un problema</string>
+
+    <!-- =================================================================== -->
+    <!-- Settings and Units sheets                                           -->
+    <!-- =================================================================== -->
+    <string name="settings_title">Impostazioni</string>
+    <string name="settings_easier_text_title">Testo più leggibile</string>
+    <string name="settings_easier_text_summary">Usa un carattere normale per i testi piccoli. I titoli restano in pixel.</string>
+    <string name="settings_hdr_title">HDR (sperimentale)</string>
+    <string name="settings_hdr_summary">Il sole, la luna, le stelle e il vetro che tocchi brillano più del bianco.</string>
+    <string name="settings_hdr_unavailable">Non disponibile: questo telefono non offre alle app la luminosità HDR.</string>
+    <string name="settings_vibrations_title">Vibrazioni</string>
+    <string name="settings_vibrations_summary">Tutto ciò che nell\'app si sente al tatto.</string>
+    <string name="settings_section_immersive">Effetti immersivi</string>
+    <string name="settings_frozen_glass_title">Vetro ghiacciato</string>
+    <string name="settings_frozen_glass_summary">Con il gelo i pulsanti si coprono di ghiaccio. Tirane uno con forza per romperlo.</string>
+    <string name="settings_gravity_title">Effetti di gravità</string>
+    <string name="settings_gravity_summary">Pioggia e neve cadono dal lato verso cui inclini il telefono. Tienilo sopra di te e arriveranno sullo schermo.</string>
+    <string name="settings_section_appearance">Aspetto</string>
+    <string name="settings_preview_cd">Anteprima del vetro</string>
+    <string name="settings_preview_title">Anteprima</string>
+    <string name="settings_preview_caption">Vetro sul cielo</string>
+    <string name="settings_glass_opacity">Opacità del vetro</string>
+    <string name="settings_percent_spoken">%1$d percento</string>
+    <string name="settings_opacity_clear">Trasparente</string>
+    <string name="settings_opacity_frosted">Satinato</string>
+    <string name="settings_reduce_transparency_note">La riduzione della trasparenza è attiva, quindi il vetro resta opaco.</string>
+    <string name="settings_pixel_size">Dimensione dei pixel</string>
+    <string name="settings_pixel_scale_spoken">%1$s volte</string>
+    <string name="settings_pixel_fine">Piccoli</string>
+    <string name="settings_pixel_bold">Grandi</string>
+    <string name="settings_reset">Ripristina predefinite</string>
+
+    <string name="units_title">Unità</string>
+    <string name="units_temperature">Temperatura</string>
+    <string name="units_other">Altre unità</string>
+    <string name="units_wind">Vento</string>
+    <string name="units_precipitation">Precipitazioni</string>
+    <string name="units_pressure">Pressione</string>
+    <string name="units_distance">Distanza</string>
+    <string name="units_single_label">Unità</string>
+    <string name="units_options_title">Opzioni</string>
+    <string name="units_restore_defaults">Ripristina predefinite</string>
+    <string name="units_restore_defaults_note">Riporta tutte le unità meteo a quelle predefinite per la tua regione.</string>
+
+    <!-- =================================================================== -->
+    <!-- Detail sheets: titles, controls, headlines and errors               -->
+    <!-- =================================================================== -->
+    <string name="detail_metric_conditions">Condizioni</string>
+    <string name="detail_metric_uv">Indice UV</string>
+    <string name="detail_metric_wind">Vento</string>
+    <string name="detail_metric_precipitation">Precipitazioni</string>
+    <string name="detail_metric_humidity">Umidità</string>
+    <string name="detail_metric_visibility">Visibilità</string>
+    <string name="detail_metric_pressure">Pressione</string>
+    <string name="detail_metric_air_quality">Qualità dell\'aria</string>
+    <string name="detail_metric_averages">Medie</string>
+    <string name="detail_metric_sunrise">Alba</string>
+    <string name="detail_metric_sunset">Tramonto</string>
+    <string name="detail_metric_moon">Luna</string>
+    <string name="detail_switcher_conditions_subtitle">Reale · Percepita</string>
+    <string name="detail_switcher_cd">Dato mostrato: %1$s, scegline un altro</string>
+
+    <string name="detail_section_forecast">Previsioni</string>
+    <string name="detail_section_daily_summary">Riepilogo del giorno</string>
+    <string name="detail_section_summary">Riepilogo</string>
+    <string name="detail_section_daily_comparison">Confronto con ieri</string>
+    <string name="detail_section_map">Mappa</string>
+
+    <string name="detail_stale_failed">Aggiornamento non riuscito. Stai vedendo le previsioni salvate (%1$s).</string>
+    <string name="detail_stale_saved">Stai vedendo le previsioni salvate (%1$s).</string>
+    <string name="detail_climate_stale">Impossibile aggiornare lo storico. %1$s</string>
+    <string name="detail_climate_failed_title">Impossibile caricare lo storico del clima</string>
+    <string name="detail_climate_loading">Lettura di decenni di dati storici. La prima volta può richiedere un minuto…</string>
+    <string name="detail_forecast_failed_title">Impossibile caricare le previsioni</string>
+    <string name="error_rate_limit">È stato raggiunto il limite di richieste gratuite di Open-Meteo. Riprova più tardi.</string>
+    <string name="error_server">Open-Meteo non è riuscito a rispondere. Riprova tra un po\'.</string>
+    <string name="error_network">Controlla la connessione e riprova.</string>
+    <string name="error_generic">Impossibile leggere i dati. Riprova tra un po\'.</string>
+
+    <!-- Conditions sheet -->
+    <string name="conditions_toggle_actual">Reale</string>
+    <string name="conditions_toggle_feels_like">Percepita</string>
+    <string name="conditions_footnote_actual">La temperatura reale.</string>
+    <string name="conditions_footnote_feels_like">La temperatura che si avverte, tenendo conto di umidità, sole e vento.</string>
+    <string name="conditions_actual_caption">Reale: %1$s</string>
+    <string name="conditions_high_low_caption">Max:%1$s Min:%2$s</string>
+    <string name="conditions_feels_like_caption">Percepita</string>
+    <!-- Single-letter or very short high/low markers on the temperature curve -->
+    <string name="chart_marker_high">Max</string>
+    <string name="chart_marker_low">Min</string>
+    <string name="conditions_empty">Nessun dato sulla temperatura per questo giorno</string>
+    <string name="about_feels_like_title">La temperatura percepita</string>
+    <string name="about_feels_like_body">La temperatura percepita è una stima di quanto l\'aria risulta calda o fredda sulla pelle. Il vento porta via calore e fa sentire più freddo; l\'umidità rallenta l\'evaporazione del sudore e il sole diretto aggiunge calore.</string>
+
+    <!-- Precipitation sheet -->
+    <string name="precip_total_day">Totale del giorno</string>
+    <string name="precip_total_day_snow">Totale del giorno, in parte neve</string>
+    <string name="precip_scrub_snow">Neve: %1$s</string>
+    <string name="precip_level_heavy">Forte</string>
+    <string name="precip_level_moderate">Moderata</string>
+    <string name="precip_level_light">Leggera</string>
+    <string name="precip_empty">Nessun dato sulle precipitazioni per questo giorno</string>
+    <string name="precip_chance_title">Probabilità di precipitazioni</string>
+    <string name="precip_chance_subtitle_today">Probabilità di oggi: %1$s</string>
+    <string name="precip_chance_subtitle_yesterday">Probabilità di ieri: %1$s</string>
+    <string name="precip_chance_subtitle_mon">Probabilità di lunedì: %1$s</string>
+    <string name="precip_chance_subtitle_tue">Probabilità di martedì: %1$s</string>
+    <string name="precip_chance_subtitle_wed">Probabilità di mercoledì: %1$s</string>
+    <string name="precip_chance_subtitle_thu">Probabilità di giovedì: %1$s</string>
+    <string name="precip_chance_subtitle_fri">Probabilità di venerdì: %1$s</string>
+    <string name="precip_chance_subtitle_sat">Probabilità di sabato: %1$s</string>
+    <string name="precip_chance_subtitle_sun">Probabilità di domenica: %1$s</string>
+    <string name="precip_chance_subtitle_other">Probabilità di questo giorno: %1$s</string>
+    <string name="precip_chance_footnote">La probabilità per l\'intera giornata è di solito più alta di quella di ogni singola ora.</string>
+    <string name="precip_totals_title_today">Precipitazioni totali</string>
+    <string name="precip_totals_title_day">Precipitazioni totali</string>
+    <string name="precip_last_24h">ULTIME 24 ORE</string>
+    <string name="precip_next_24h">PROSSIME 24 ORE</string>
+    <string name="precip_row_rain">Pioggia</string>
+    <string name="precip_row_snow">Neve</string>
+    <string name="about_precip_title">L\'intensità delle precipitazioni</string>
+    <string name="about_precip_body">Ogni barra indica l\'acqua che cade in un\'ora. Fino a %1$s l\'intensità è leggera, fino a %2$s moderata e oltre questo valore forte. La neve è mostrata in bianco e misurata come acqua di fusione, mentre i totali della neve indicano lo spessore che si deposita al suolo.</string>
+
+    <!-- UV sheet -->
+    <string name="uv_who_caption">Indice UV dell\'Organizzazione mondiale della sanità</string>
+    <string name="uv_empty">Nessun dato UV per questo giorno</string>
+    <string name="uv_now_at">Ora, %1$s</string>
+    <string name="uv_scrub_at">%1$s, %2$s</string>
+    <string name="about_uv_title">L\'indice UV</string>
+    <string name="about_uv_body">L\'indice UV misura l\'intensità dei raggi ultravioletti del sole, su una scala stabilita dall\'Organizzazione mondiale della sanità. Più è alto, prima si scotta la pelle non protetta. Da 3 in su, cerca l\'ombra nelle ore intorno a mezzogiorno e usa crema solare, cappello e abiti coprenti.</string>
+
+    <!-- Wind sheet -->
+    <string name="wind_gusts_caption">Raffiche: %1$s</string>
+    <string name="wind_gusts_up_to">Raffiche fino a %1$s</string>
+    <string name="wind_chart_cd">Linea della velocità del vento, con le raffiche al di sopra. Le frecce indicano verso dove soffia il vento.</string>
+    <string name="wind_empty">Nessun dato sul vento per questo giorno</string>
+    <string name="about_wind_title">Velocità del vento e raffiche</string>
+    <string name="about_wind_body">La velocità del vento è la media di alcuni minuti, misurata a dieci metri d\'altezza su terreno aperto. Una raffica è un breve colpo di vento ben più forte di quella media, che di solito si esaurisce in pochi secondi.</string>
+    <string name="beaufort_title">Scala Beaufort</string>
+    <string name="beaufort_col_force">bft</string>
+    <string name="beaufort_col_description">Descrizione</string>
+    <string name="about_beaufort_title">La scala Beaufort</string>
+    <string name="about_beaufort_body">La scala Beaufort suddivide il vento in tredici gradi in base ai suoi effetti, dal fumo che sale dritto fino alle distruzioni su vasta scala.</string>
+
+    <!-- Humidity sheet -->
+    <string name="humidity_dew_point_caption">Punto di rugiada: %1$s</string>
+    <string name="humidity_average_caption">Media</string>
+    <string name="humidity_empty">Nessun dato sull\'umidità per questo giorno</string>
+    <string name="about_humidity_title">L\'umidità relativa</string>
+    <string name="about_humidity_body" formatted="false">L\'umidità relativa indica quanto vapore acqueo contiene l\'aria rispetto al massimo che potrebbe contenere a quella temperatura. L\'aria calda può contenerne di più. Vicino al 100% è probabile che si formi rugiada o nebbia.</string>
+    <string name="about_dew_point_title">Il punto di rugiada</string>
+    <string name="about_dew_point_body">Il punto di rugiada è la temperatura a cui l\'aria dovrebbe raffreddarsi perché il vapore acqueo inizi a condensare. Più è alto, più si avverte l\'afa; sotto i 10 gradi Celsius circa l\'aria risulta secca.</string>
+
+    <!-- Visibility sheet -->
+    <string name="visibility_range_value">%1$s – %2$s</string>
+    <string name="visibility_range_caption">Da %1$s a %2$s</string>
+    <string name="visibility_empty">Nessun dato sulla visibilità per questo giorno</string>
+    <string name="about_visibility_title">La visibilità</string>
+    <string name="about_visibility_body">La visibilità è la distanza a cui si riesce ancora a distinguere un oggetto di grandi dimensioni. Diminuisce con nebbia, pioggia, neve, fumo e foschia, e non dice nulla su quanto sia buio. Da dieci chilometri in su la visuale è considerata limpida.</string>
+
+    <!-- Pressure sheet -->
+    <string name="pressure_average_caption">Media</string>
+    <string name="pressure_empty">Nessun dato sulla pressione per questo giorno</string>
+    <string name="about_pressure_title">La pressione</string>
+    <string name="about_pressure_body">La pressione atmosferica è il peso dell\'atmosfera sopra di te, riportato al livello del mare per poter confrontare luoghi diversi. Un calo rapido precede spesso vento e pioggia; un aumento costante porta di solito un tempo più calmo e asciutto.</string>
+
+    <!-- Air Quality sheet -->
+    <string name="aqi_now_caption">Ora, AQI europeo</string>
+    <string name="aqi_peak_caption">Picco, AQI europeo</string>
+    <string name="aqi_empty">Nessuna previsione sulla qualità dell\'aria per questo giorno</string>
+    <string name="aqi_health_advice_title">Consigli per la salute</string>
+    <string name="aqi_advice_good">Una giornata ideale per stare all\'aperto.</string>
+    <string name="aqi_advice_moderate">Va bene per la maggior parte delle persone. Se sei una persona sensibile, riduci gli sforzi lunghi e intensi all\'aperto.</string>
+    <string name="aqi_advice_poor">Valuta un\'attività all\'aperto più breve o più leggera, soprattutto se soffri di asma o di cuore.</string>
+    <string name="aqi_advice_very_poor">Limita il tempo all\'aperto e, se puoi, tieni chiuse le finestre.</string>
+    <string name="aqi_pollutants_title">Inquinanti ora</string>
+    <string name="aqi_pm25">PM2.5 (particelle fini)</string>
+    <string name="aqi_pm10">PM10 (particelle grossolane)</string>
+    <string name="aqi_no2">Biossido di azoto</string>
+    <string name="aqi_o3">Ozono</string>
+    <string name="about_aqi_title">La qualità dell\'aria</string>
+    <string name="about_aqi_body">L\'indice europeo di qualità dell\'aria riunisce particelle, biossido di azoto, ozono e biossido di zolfo in un solo numero, prendendo il peggiore dei valori. Più è basso, più l\'aria è pulita: fino a 20 è buona, sopra 60 è scarsa.</string>
+
+    <!-- Averages sheet -->
+    <string name="averages_tab_temp">Temperatura</string>
+    <string name="averages_tab_precip">Precipitazioni</string>
+    <string name="averages_todays_high_figure">Massima di oggi</string>
+    <string name="averages_normal_range_scrub">Valori normali: da %1$s a %2$s</string>
+    <string name="averages_on_average">Nella media</string>
+    <string name="averages_above_average">+%1$d° sopra la media</string>
+    <string name="averages_below_average">−%1$d° sotto la media</string>
+    <string name="averages_avg_high_caption">Massima media: %1$s</string>
+    <string name="averages_temp_chart_cd">La temperatura di oggi rispetto ai valori normali. Massima di oggi: %1$s.</string>
+    <string name="averages_legend_normal_range">Valori normali (da %1$s a %2$s)</string>
+    <string name="averages_monthly_title">Medie mensili</string>
+    <string name="about_normal_range_title">I valori normali</string>
+    <string name="about_normal_range_hourly">La fascia colorata comprende circa otto su dieci delle temperature registrate a ogni ora intorno a questa data dal %1$d al %2$d. Una linea al di sopra indica più caldo che in nove anni su dieci; al di sotto, più freddo che in nove su dieci.</string>
+    <string name="about_normal_range_daily">Lo storico ora per ora al momento non è disponibile, quindi la fascia è piatta. Il bordo superiore è più caldo di nove massime giornaliere su dieci intorno a questa data dal %1$d al %2$d, quello inferiore più freddo di nove minime su dieci.</string>
+    <string name="about_avg_temp_title">Le temperature medie</string>
+    <string name="about_avg_temp_body">La massima media è la temperatura più alta tipica di questa data nel periodo %1$d–%2$d. I valori mensili sono la media delle minime e delle massime di ogni giorno del mese negli stessi anni. Provengono da una rianalisi del tempo passato, non da una singola stazione.</string>
+    <string name="averages_30d_ago">30 gg fa</string>
+    <string name="averages_precip_scrub_avg">Media: %1$s</string>
+    <plurals name="days_ago">
+        <item quantity="one">%1$d giorno fa</item>
+        <item quantity="many">%1$d giorni fa</item>
+        <item quantity="other">%1$d giorni fa</item>
+    </plurals>
+    <plurals name="in_days">
+        <item quantity="one">Tra %1$d giorno</item>
+        <item quantity="many">Tra %1$d giorni</item>
+        <item quantity="other">Tra %1$d giorni</item>
+    </plurals>
+    <string name="averages_precip_close">Vicino alla media</string>
+    <string name="averages_precip_above">+%1$s rispetto alla media</string>
+    <string name="averages_precip_below">−%1$s rispetto alla media</string>
+    <string name="averages_30d_avg_caption">Media di 30 giorni: %1$s</string>
+    <string name="averages_precip_chart_cd">Pioggia e neve sommate su 30 giorni. Ultimi 30 giorni: %1$s, media: %2$s.</string>
+    <string name="averages_legend_last_30">Ultimi 30 giorni</string>
+    <string name="averages_legend_average">Media</string>
+    <string name="averages_recent_missing">Impossibile caricare pioggia e neve recenti: è mostrata solo la media.</string>
+    <string name="about_avg_precip_title">Le precipitazioni medie</string>
+    <string name="about_avg_precip_body">Le medie coprono il periodo %1$d–%2$d e contano la neve come l\'acqua che ne deriva sciogliendosi, non come spessore. Il grafico somma pioggia e neve giorno per giorno negli ultimi 30 giorni e le confronta con i valori abituali dello stesso periodo.</string>
+
+    <!-- Sun sheet -->
+    <string name="sun_scrub_above">Sole %1$d° sopra l\'orizzonte</string>
+    <string name="sun_scrub_below">Sole %1$d° sotto l\'orizzonte</string>
+    <string name="sun_stays_up">Non tramonta</string>
+    <string name="sun_no_sunrise">Non sorge</string>
+    <string name="sun_total_daylight_caption">Ore di luce: %1$s</string>
+    <string name="sun_headline_cd">%1$s alle %2$s. %3$s</string>
+    <string name="sun_chart_cd">L\'altezza del sole durante il giorno, attraversata dalla linea dell\'orizzonte. Tieni premuto per seguire il sole.</string>
+    <string name="sun_row_first_light">Prime luci</string>
+    <string name="sun_row_sunrise_today">Alba di oggi</string>
+    <string name="sun_row_sunset_today">Tramonto di oggi</string>
+    <string name="sun_row_last_light">Ultime luci</string>
+    <string name="sun_row_total_daylight">Ore di luce</string>
+    <string name="sun_averages_title">Medie di alba e tramonto</string>
+    <string name="sun_longest_daylight">Giorno più lungo: %1$s, %2$s</string>
+    <string name="sun_duration">%1$dH %2$dMIN</string>
+    <!-- Short unit tokens for small-caps styling of durations -->
+    <string name="unit_hr_short">H</string>
+    <string name="unit_min_short">MIN</string>
+
+    <!-- Moon sheet -->
+    <string name="moon_calendar_title">Calendario</string>
+    <string name="moon_row_illumination">Illuminazione</string>
+    <string name="moon_row_moonset">La Luna tramonta</string>
+    <string name="moon_row_moonrise">La Luna sorge</string>
+    <string name="moon_row_next_full">Prossima luna piena</string>
+    <string name="moon_row_distance">Distanza</string>
+    <string name="moon_compact_illumination">ILLUMINAZIONE</string>
+    <string name="moon_compact_moonset">TRAMONTA</string>
+    <string name="moon_compact_moonrise">SORGE</string>
+    <string name="moon_no_rise">Non sorge</string>
+    <string name="moon_no_set">Non tramonta</string>
+    <string name="moon_up_all_day">Sempre sopra l\'orizzonte</string>
+    <string name="moon_below_horizon">Sotto l\'orizzonte</string>
+    <string name="moon_date_at_time">%1$s alle %2$s</string>
+    <plurals name="days_count">
+        <item quantity="one">%1$d giorno</item>
+        <item quantity="many">%1$d giorni</item>
+        <item quantity="other">%1$d giorni</item>
+    </plurals>
+    <string name="moon_return_to_now_cd">Torna a ora</string>
+    <string name="moon_dial_cd">Data e ora</string>
+    <string name="moon_prev_month_cd">Mese precedente</string>
+    <string name="moon_next_month_cd">Mese successivo</string>
+    <string name="moon_phases_in_month_cd">Fasi lunari: %1$s</string>
+    <string name="about_illumination_title">L\'illuminazione</string>
+    <string name="about_illumination_body" formatted="false">Metà della Luna è sempre illuminata dal Sole. L\'illuminazione indica quanta parte di quella metà luminosa è rivolta verso la Terra: quasi 0% con la luna nuova, 50% ai quarti e 100% con la luna piena. Riguarda la Luna stessa, quindi non cambia se la Luna è sopra l\'orizzonte, sotto o nascosta dalle nuvole.</string>
+    <string name="about_moon_distance_title">La distanza della Luna</string>
+    <string name="about_moon_distance_body">La Luna percorre un\'orbita leggermente allungata: si avvicina e si allontana circa una volta ogni quattro settimane. La distanza indicata va dal centro della Terra al centro della Luna. Varia all\'incirca da %1$s a %2$s, perciò le lune piene più vicine appaiono circa il 14%% più larghe di quelle più lontane.</string>
+
+    <!-- =================================================================== -->
+    <!-- Detail sheet generated summaries                                    -->
+    <!-- =================================================================== -->
+    <!-- Temperature summary -->
+    <string name="summary_temp_empty">I dati sulla temperatura non sono disponibili per questo giorno.</string>
+    <string name="summary_temp_now_plain">Ora %1$s.</string>
+    <string name="summary_temp_now_sun">Ora %1$s con il sole.</string>
+    <string name="summary_temp_now_clear_night">Ora %1$s con cielo sereno.</string>
+    <string name="summary_temp_now_partly_cloudy">Ora %1$s con nubi sparse.</string>
+    <string name="summary_temp_now_cloudy">Ora %1$s con cielo nuvoloso.</string>
+    <string name="summary_temp_now_light_rain">Ora %1$s con pioggia leggera.</string>
+    <string name="summary_temp_now_rain">Ora %1$s con pioggia.</string>
+    <string name="summary_temp_now_heavy_rain">Ora %1$s con pioggia forte.</string>
+    <string name="summary_temp_now_thunderstorm">Ora %1$s con temporali.</string>
+    <string name="summary_temp_now_snow">Ora %1$s con neve.</string>
+    <string name="summary_temp_now_fog">Ora %1$s con nebbia.</string>
+
+    <string name="summary_temp_felt_wind_colder">Con il vento sembra più freddo, circa %1$s.</string>
+    <string name="summary_temp_felt_colder">Sembra più freddo, circa %1$s.</string>
+    <string name="summary_temp_felt_humidity_warmer">Con l\'umidità sembra più caldo, circa %1$s.</string>
+    <string name="summary_temp_felt_warmer">Sembra più caldo, circa %1$s.</string>
+
+    <string name="summary_sky_clear">Cielo sereno</string>
+    <string name="summary_sky_partly_cloudy">Nubi sparse</string>
+    <string name="summary_sky_cloudy">Cielo nuvoloso</string>
+    <string name="summary_sky_rain">Pioggia</string>
+    <string name="summary_sky_thunderstorms">Temporali</string>
+    <string name="summary_sky_snow">Neve</string>
+    <string name="summary_sky_fog">Nebbia</string>
+    <string name="summary_outlook_change">%1$s in arrivo intorno alle %2$s.</string>
+    <string name="summary_outlook_morning">%1$s questa mattina e per tutto il pomeriggio.</string>
+    <string name="summary_outlook_afternoon">%1$s questo pomeriggio e per tutta la sera.</string>
+    <string name="summary_outlook_evening">%1$s questa sera e per tutta la notte.</string>
+    <string name="summary_outlook_night">%1$s questa notte e per tutta la mattina.</string>
+
+    <string name="summary_temp_range_to">da %1$s a %2$s</string>
+    <string name="summary_temp_today_stays">Oggi la temperatura resta intorno a %1$s.</string>
+    <string name="summary_temp_today_stays_felt">Oggi la temperatura resta intorno a %1$s (percepita: %2$s).</string>
+    <string name="summary_temp_today_range">Oggi la temperatura va %1$s.</string>
+    <string name="summary_temp_today_range_felt">Oggi la temperatura va %1$s (percepita: %2$s).</string>
+
+    <!-- Day possessive forms for non-today summaries ("Yesterday's", "Saturday's") -->
+    <string name="day_possessive_today">Oggi</string>
+    <string name="day_possessive_yesterday">Ieri</string>
+    <string name="day_possessive_mon">Lunedì</string>
+    <string name="day_possessive_tue">Martedì</string>
+    <string name="day_possessive_wed">Mercoledì</string>
+    <string name="day_possessive_thu">Giovedì</string>
+    <string name="day_possessive_fri">Venerdì</string>
+    <string name="day_possessive_sat">Sabato</string>
+    <string name="day_possessive_sun">Domenica</string>
+    <string name="day_possessive_other">Questo giorno</string>
+
+    <string name="summary_temp_day_past_times">%1$s la minima è stata di %2$s tra le %3$s e le %4$s, la massima di %5$s tra le %6$s e le %7$s.</string>
+    <string name="summary_temp_day_future_times">%1$s la minima sarà di %2$s tra le %3$s e le %4$s, la massima di %5$s tra le %6$s e le %7$s.</string>
+    <string name="summary_temp_day_past_plain">%1$s la minima è stata di %2$s e la massima di %3$s.</string>
+    <string name="summary_temp_day_future_plain">%1$s la minima sarà di %2$s e la massima di %3$s.</string>
+    <string name="summary_temp_felt_range_past">Temperatura percepita: %1$s.</string>
+    <string name="summary_temp_felt_range_future">Temperatura percepita prevista: %1$s.</string>
+    <string name="summary_temp_cause_wind_past">Con il vento sembrava più freddo rispetto alla temperatura reale.</string>
+    <string name="summary_temp_cause_wind_future">Con il vento sembrerà più freddo rispetto alla temperatura reale.</string>
+    <string name="summary_temp_cause_humidity_past">Con l\'umidità sembrava più caldo rispetto alla temperatura reale.</string>
+    <string name="summary_temp_cause_humidity_future">Con l\'umidità sembrerà più caldo rispetto alla temperatura reale.</string>
+
+    <!-- Day subject forms for "dry" sentences ("Today will be dry", "Monday will be dry") -->
+    <string name="day_subject_today">Oggi</string>
+    <string name="day_subject_yesterday">Ieri</string>
+    <string name="day_subject_mon">Lunedì</string>
+    <string name="day_subject_tue">Martedì</string>
+    <string name="day_subject_wed">Mercoledì</string>
+    <string name="day_subject_thu">Giovedì</string>
+    <string name="day_subject_fri">Venerdì</string>
+    <string name="day_subject_sat">Sabato</string>
+    <string name="day_subject_sun">Domenica</string>
+    <string name="day_subject_other">Questo giorno</string>
+
+    <!-- Precipitation summary -->
+    <string name="summary_precip_empty">I dati sulle precipitazioni non sono disponibili per questo giorno.</string>
+    <string name="summary_precip_last_24h_none">Nelle ultime 24 ore non ci sono state precipitazioni.</string>
+    <string name="summary_precip_last_24h_amount">Nelle ultime 24 ore ci sono state precipitazioni per %1$s.</string>
+    <string name="summary_precip_dry_past">%1$s il tempo è stato asciutto.</string>
+    <string name="summary_precip_dry_future">%1$s il tempo sarà asciutto.</string>
+    <string name="summary_precip_total_past">%1$s ci sono state precipitazioni totali per %2$s.</string>
+    <string name="summary_precip_total_future">%1$s sono previste precipitazioni totali per %2$s.</string>
+    <string name="summary_precip_snow_past">%1$s è caduta neve per %2$s, con precipitazioni totali per %3$s contando la neve come acqua.</string>
+    <string name="summary_precip_snow_future">%1$s è prevista neve per %2$s, con precipitazioni totali per %3$s contando la neve come acqua.</string>
+    <string name="summary_precip_next_24h_none">Nelle prossime 24 ore non sono previste precipitazioni.</string>
+    <string name="summary_precip_next_24h_amount">Nelle prossime 24 ore sono previste precipitazioni per %1$s.</string>
+    <string name="summary_precip_next_24h_snow">Nelle prossime 24 ore è prevista neve per %1$s, con precipitazioni totali per %2$s contando la neve come acqua.</string>
+
+    <!-- Wind summary -->
+    <string name="summary_wind_empty">I dati sul vento non sono disponibili per questo giorno.</string>
+    <string name="summary_wind_now_calm">Al momento l\'aria è calma.</string>
+    <string name="summary_wind_now">Al momento il vento soffia a %1$s.</string>
+    <string name="summary_wind_now_dir">Al momento il vento soffia a %1$s da %2$s.</string>
+    <string name="summary_wind_range_to">%1$s–%2$s</string>
+    <string name="summary_wind_past">%1$s il vento ha soffiato a %2$s.</string>
+    <string name="summary_wind_today">%1$s il vento soffia a %2$s.</string>
+    <string name="summary_wind_future">%1$s il vento soffierà a %2$s.</string>
+    <string name="summary_wind_past_gusts">%1$s il vento ha soffiato a %2$s, con raffiche fino a %3$s.</string>
+    <string name="summary_wind_today_gusts">%1$s il vento soffia a %2$s, con raffiche fino a %3$s.</string>
+    <string name="summary_wind_future_gusts">%1$s il vento soffierà a %2$s, con raffiche fino a %3$s.</string>
+    <string name="summary_wind_gusts_only_past">%1$s ci sono state raffiche fino a %2$s.</string>
+    <string name="summary_wind_gusts_only_today">%1$s ci sono raffiche fino a %2$s.</string>
+    <string name="summary_wind_gusts_only_future">%1$s ci saranno raffiche fino a %2$s.</string>
+
+    <!-- UV summary -->
+    <string name="summary_uv_empty">I dati UV non sono disponibili per questo giorno.</string>
+    <string name="summary_uv_low">Livelli bassi tutto il giorno.</string>
+    <string name="summary_uv_peak">Picco di %1$d (%2$s) intorno alle %3$s.</string>
+    <string name="summary_uv_peak_protect">Picco di %1$d (%2$s) intorno alle %3$s. È consigliato proteggersi dal sole dalle %4$s alle %5$s.</string>
+
+    <!-- Humidity summary -->
+    <string name="summary_humidity_empty">I dati sull\'umidità non sono disponibili per questo giorno.</string>
+    <string name="summary_humidity_avg_past">%1$s l\'umidità media è stata del %2$d%%.</string>
+    <string name="summary_humidity_avg_today">%1$s l\'umidità media è del %2$d%%.</string>
+    <string name="summary_humidity_avg_future">%1$s l\'umidità media sarà del %2$d%%.</string>
+    <string name="summary_dew_point_past">Punto di rugiada: %1$s.</string>
+    <string name="summary_dew_point_today">Punto di rugiada: %1$s.</string>
+    <string name="summary_dew_point_future">Punto di rugiada previsto: %1$s.</string>
+
+    <!-- Visibility summary -->
+    <string name="summary_visibility_empty">I dati sulla visibilità non sono disponibili per questo giorno.</string>
+    <string name="summary_visibility_past">%1$s la visibilità minima è stata %2$s (%3$s) e la massima %4$s (%5$s).</string>
+    <string name="summary_visibility_future">%1$s la visibilità minima sarà %2$s (%3$s) e la massima %4$s (%5$s).</string>
+
+    <!-- Pressure summary -->
+    <string name="summary_pressure_empty">I dati sulla pressione non sono disponibili per questo giorno.</string>
+    <string name="summary_pressure_now">Al momento la pressione è di %1$s.</string>
+    <string name="summary_pressure_now_trend">Al momento la pressione è di %1$s, %2$s.</string>
+    <string name="summary_pressure_day_past">%1$s la pressione media è stata di %2$s e la minima di %3$s.</string>
+    <string name="summary_pressure_day_future">%1$s la pressione media sarà di %2$s e la minima di %3$s.</string>
+
+    <!-- Air quality summary -->
+    <string name="summary_aqi_empty">Non ci sono previsioni sulla qualità dell\'aria per questo giorno.</string>
+    <string name="summary_aqi_now">Al momento la qualità dell\'aria è %1$s, con indice %2$d.</string>
+    <string name="summary_aqi_peak_past">%1$s l\'indice ha toccato il picco di %2$d (qualità %3$s) intorno alle %4$s.</string>
+    <string name="summary_aqi_peak_future">%1$s l\'indice toccherà il picco di %2$d (qualità %3$s) intorno alle %4$s.</string>
+
+    <!-- Daily comparison (whole sentences per metric so gender/agreement stays natural) -->
+    <string name="comparison_missing">Non ci sono dati di ieri con cui fare un confronto.</string>
+    <string name="comparison_temp_similar">La temperatura massima di oggi è simile a quella di ieri.</string>
+    <string name="comparison_temp_higher">La temperatura massima di oggi è più alta di quella di ieri.</string>
+    <string name="comparison_temp_lower">La temperatura massima di oggi è più bassa di quella di ieri.</string>
+    <string name="comparison_uv_similar">Il picco dell\'indice UV di oggi è simile a quello di ieri.</string>
+    <string name="comparison_uv_higher">Il picco dell\'indice UV di oggi è più alto di quello di ieri.</string>
+    <string name="comparison_uv_lower">Il picco dell\'indice UV di oggi è più basso di quello di ieri.</string>
+    <string name="comparison_wind_similar">Le raffiche più forti di oggi sono simili a quelle di ieri.</string>
+    <string name="comparison_wind_higher">Le raffiche più forti di oggi superano quelle di ieri.</string>
+    <string name="comparison_wind_lower">Le raffiche più forti di oggi sono inferiori a quelle di ieri.</string>
+    <string name="comparison_humidity_similar">L\'umidità media di oggi è simile a quella di ieri.</string>
+    <string name="comparison_humidity_higher">L\'umidità media di oggi è più alta di quella di ieri.</string>
+    <string name="comparison_humidity_lower">L\'umidità media di oggi è più bassa di quella di ieri.</string>
+    <string name="comparison_visibility_similar">La visibilità di oggi è simile a quella di ieri.</string>
+    <string name="comparison_visibility_higher">La visibilità di oggi è maggiore di quella di ieri.</string>
+    <string name="comparison_visibility_lower">La visibilità di oggi è minore di quella di ieri.</string>
+    <string name="comparison_aqi_similar">Il picco dell\'indice di qualità dell\'aria di oggi è simile a quello di ieri.</string>
+    <string name="comparison_aqi_higher">Il picco dell\'indice di qualità dell\'aria di oggi è più alto di quello di ieri.</string>
+    <string name="comparison_aqi_lower">Il picco dell\'indice di qualità dell\'aria di oggi è più basso di quello di ieri.</string>
+
+    <!-- Averages summaries -->
+    <string name="summary_avg_temp">Per il giorno %1$s la temperatura normale va da %2$s a %3$s e la massima media è di %4$s.</string>
+    <string name="summary_avg_temp_with_today">Per il giorno %1$s la temperatura normale va da %2$s a %3$s e la massima media è di %4$s. La massima di oggi è di %5$s.</string>
+    <string name="summary_avg_precip_empty">Lo storico delle precipitazioni non è disponibile.</string>
+    <string name="summary_avg_precip_history">Storicamente, nel periodo %1$s – %2$s le precipitazioni totali ammontano in media a %3$s.</string>
+    <string name="summary_avg_precip_today">Oggi il totale degli ultimi 30 giorni ammonta a %1$s.</string>
+    <string name="summary_monthly_temp">%1$s la minima giornaliera è in media di %2$s e la massima di %3$s.</string>
+    <string name="summary_monthly_precip">%1$s le precipitazioni totali ammontano in media a %2$s.</string>
+
+    <!-- =================================================================== -->
+    <!-- Weather map                                                         -->
+    <!-- =================================================================== -->
+    <string name="map_layer_precipitation">Precipitazioni</string>
+    <string name="map_layer_temperature">Temperatura</string>
+    <string name="map_layer_air_quality">Qualità dell\'aria</string>
+    <string name="map_layer_wind">Vento</string>
+    <string name="map_timeline_precipitation">Previsioni</string>
+    <string name="map_timeline_temperature">Temperatura</string>
+    <string name="map_timeline_wind">Velocità vento</string>
+    <string name="map_timeline_air_quality">Qualità aria</string>
+    <string name="map_legend_precipitation">Precipitazioni</string>
+    <string name="map_legend_temp_c">Temp. (°C)</string>
+    <string name="map_legend_temp_f">Temp. (°F)</string>
+    <string name="map_legend_wind">Vento (%1$s)</string>
+    <string name="map_legend_aqi">AQI UE</string>
+    <string name="map_rain_extreme">Estrema</string>
+    <string name="map_rain_heavy">Forte</string>
+    <string name="map_rain_moderate">Moderata</string>
+    <string name="map_rain_light">Leggera</string>
+    <string name="map_reading_dry">Asciutto</string>
+    <string name="map_reading_rain">Pioggia</string>
+    <string name="map_reading_snow">Neve</string>
+    <string name="map_reading_thunderstorm">Temporale</string>
+    <string name="map_reading_precip_desc">%1$s, %2$s %3$s</string>
+    <string name="map_reading_wind_desc">%1$s da %2$s</string>
+    <string name="map_span_1h">1h</string>
+    <string name="map_span_12h">12h</string>
+    <string name="map_span_1h_cd">Prossima ora</string>
+    <string name="map_span_12h_cd">Prossime 12 ore</string>
+    <plurals name="map_card_in_hours">
+        <item quantity="one">Tra %1$d ora</item>
+        <item quantity="many">Tra %1$d ore</item>
+        <item quantity="other">Tra %1$d ore</item>
+    </plurals>
+    <string name="map_loading">Caricamento mappa…</string>
+    <string name="map_unavailable">Mappa non disponibile</string>
+    <string name="map_no_forecast">Nessuna previsione</string>
+    <string name="map_card_cd">Mappa: %1$s, %2$s: %3$s. Apre la mappa completa</string>
+    <string name="map_precip_card_cd">Mappa delle precipitazioni, %1$s. Apre la mappa completa</string>
+    <string name="map_precip_card_storms_cd">Mappa delle precipitazioni, %1$s. Mostra temporali nelle prossime 12 ore. Apre la mappa completa</string>
+    <string name="map_pin_cd">%1$s, %2$s: %3$s</string>
+    <string name="map_close_cd">Chiudi mappa</string>
+    <string name="map_choose_layer_cd">Scegli il livello, ora: %1$s</string>
+    <string name="map_centre_on_cd">Centra su %1$s</string>
+    <string name="map_your_locations_cd">Le tue località</string>
+    <string name="map_your_locations_title">Le tue località</string>
+    <string name="map_close_locations_cd">Chiudi località</string>
+    <string name="map_data_link">Dati mappa</string>
+    <string name="map_show_sources_action">Mostra le fonti dei dati</string>
+    <string name="map_close_sources_cd">Chiudi dati mappa</string>
+    <string name="map_attribution">OpenFreeMap © OpenMapTiles  Dati di OpenStreetMap · Open-Meteo</string>
+    <string name="map_sources_body">I livelli meteo sono previsioni di un modello, non dati radar: ogni ora, oppure ogni 15 minuti dove è disponibile 1h. I colori tra i punti di previsione sono interpolati. Nelle aree tratteggiate non ci sono dati.</string>
+    <string name="map_source_open_meteo_role">Previsioni e qualità dell\'aria (CAMS)</string>
+    <string name="map_source_openfreemap_role">Riquadri della mappa</string>
+    <string name="map_source_openmaptiles_role">Schema dei riquadri</string>
+    <string name="map_source_osm_name">© Collaboratori di OpenStreetMap</string>
+    <string name="map_source_osm_role">Dati della mappa</string>
+    <string name="map_open_website_action">Apri il sito web</string>
+    <string name="map_play_cd">Riproduci previsioni</string>
+    <string name="map_pause_cd">Metti in pausa le previsioni</string>
+    <string name="map_forecast_time_cd">Ora della previsione</string>
+    <string name="map_status_loading">Caricamento previsioni…</string>
+    <string name="map_status_tiles_unavailable">Mappa di base non disponibile</string>
+    <string name="map_status_partial">Nessun dato nelle aree tratteggiate</string>
+    <string name="map_status_offline_saved">Offline · dati delle %1$s</string>
+    <string name="map_status_offline_none">Offline · nessuna previsione salvata</string>
+    <plurals name="map_status_rate_limit_sec">
+        <item quantity="one">Limite dati · ancora %1$d s</item>
+        <item quantity="many">Limite dati · ancora %1$d s</item>
+        <item quantity="other">Limite dati · ancora %1$d s</item>
+    </plurals>
+    <plurals name="map_status_rate_limit_min">
+        <item quantity="one">Limite dati · ancora %1$d min</item>
+        <item quantity="many">Limite dati · ancora %1$d min</item>
+        <item quantity="other">Limite dati · ancora %1$d min</item>
+    </plurals>
+    <string name="map_status_failed">Previsioni non disponibili</string>
+    <string name="map_legend_rain_cd">Pioggia</string>
+    <string name="map_legend_snow_cd">Neve</string>
+
+    <!-- =================================================================== -->
+    <!-- Home-screen widgets                                                 -->
+    <!-- =================================================================== -->
+    <string name="widget_small_name">Meteo · Piccolo</string>
+    <string name="widget_small_description">Temperatura, condizioni e max/min per una città</string>
+    <string name="widget_medium_name">Meteo · Ora per ora</string>
+    <string name="widget_medium_description">Il meteo attuale e le prossime ore</string>
+    <string name="widget_large_name">Meteo · Previsioni</string>
+    <string name="widget_large_description">Il meteo attuale, le prossime ore e i prossimi giorni</string>
+    <string name="widget_config_title">Città del widget</string>
+    <string name="widget_app_name">Spark</string>
+    <string name="widget_choose_city">Tocca per scegliere una città</string>
+    <string name="widget_city_removed">Città rimossa</string>
+    <string name="widget_choose_another">Tocca per sceglierne un\'altra</string>
+    <string name="widget_location_off">Posizione disattivata</string>
+    <string name="widget_location_off_detail">Consenti la posizione nell\'app o scegli una città</string>
+    <string name="widget_no_data_detail">Ancora nessun dato. Arriverà online.</string>
+    <string name="widget_no_hourly">Nessun dato orario</string>
+    <string name="widget_high_low">Max:%1$s Min:%2$s</string>
+    <string name="widget_updated_today">Aggiornato %1$s</string>
+    <string name="widget_updated_day">Aggiornato %1$s %2$s</string>
+    <string name="widget_cd_summary">%1$s, %2$s, %3$s. Massima %4$s, minima %5$s.</string>
+    <string name="widget_cd_next_hours">Prossime ore: %1$s.</string>
+    <string name="widget_cd_next_days">Prossimi giorni: %1$s.</string>
+    <string name="widget_cd_day_range">%1$s da %2$s a %3$s</string>
+
+</resources>

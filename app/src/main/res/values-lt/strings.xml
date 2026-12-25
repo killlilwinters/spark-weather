@@ -1,0 +1,978 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- =================================================================== -->
+    <!-- Common, dates and time                                              -->
+    <!-- =================================================================== -->
+    <!-- The language of this file, for dates and for names of places. Not a text -->
+    <string name="language_tag" translatable="true">lt</string>
+    <!-- How dates are written: java.time patterns, not texts. Change the order and add words as the
+         language needs them, with letters that are not a pattern in single quotes, written \' here -->
+    <string name="date_full">yyyy \'m\'. MMMM d \'d\'., EEEE</string>
+    <string name="date_weekday_month">MMMM d \'d\'., EEEE</string>
+    <string name="date_weekday_month_short">MMM d \'d\'., EEE</string>
+    <string name="date_day_month">MMMM d \'d\'.</string>
+    <string name="date_short">MMM d \'d\'.</string>
+    <string name="date_short_year">yyyy-MM-dd</string>
+    <string name="date_month_year">yyyy \'m\'. LLLL</string>
+    <string name="today">Šiandien</string>
+    <!-- The same where there is room for about 8 letters -->
+    <string name="today_short">Šiandien</string>
+    <string name="yesterday">Vakar</string>
+    <string name="tomorrow">Rytoj</string>
+    <!-- Short label for the current hour in forecast strips, map timeline and widgets -->
+    <string name="time_now">Dabar</string>
+    <string name="this_day">Šią dieną</string>
+    <string name="this_date">šios datos</string>
+    <string name="action_close">Uždaryti</string>
+    <string name="action_done">Atlikta</string>
+    <string name="action_retry">Kartoti</string>
+    <string name="action_try_again">Bandyti dar kartą</string>
+    <string name="state_loading">Įkeliama…</string>
+    <string name="state_updating">Atnaujinama</string>
+    <!-- Shown until the phone's own location is known -->
+    <string name="default_city">Los Andželas</string>
+    <string name="my_location">Mano vieta</string>
+    <!-- Small uppercase kicker above the current city name -->
+    <string name="my_location_kicker">MANO VIETA</string>
+    <string name="no_weather_data">Nėra orų duomenų</string>
+    <string name="no_data_yet">Duomenų dar nėra</string>
+    <string name="not_available">Nepasiekiama</string>
+    <string name="unknown">nežinoma</string>
+
+    <!-- Opening phrase for a weekday in summary sentences ("On Monday, ...") -->
+    <string name="weekday_on_mon">Pirmadienį</string>
+    <string name="weekday_on_tue">Antradienį</string>
+    <string name="weekday_on_wed">Trečiadienį</string>
+    <string name="weekday_on_thu">Ketvirtadienį</string>
+    <string name="weekday_on_fri">Penktadienį</string>
+    <string name="weekday_on_sat">Šeštadienį</string>
+    <string name="weekday_on_sun">Sekmadienį</string>
+
+    <!-- A percentage by itself. Keep the sign next to the number, on the side your language wants -->
+    <string name="percent">%1$d%%</string>
+
+    <!-- Two sentences of one paragraph. Leave out the space where your language has none -->
+    <string name="sentence_after_sentence">%1$s %2$s</string>
+
+    <!-- Opening phrase for a month in climate average summaries ("For January, ...") -->
+    <string name="month_for_1">Sausį</string>
+    <string name="month_for_2">Vasarį</string>
+    <string name="month_for_3">Kovą</string>
+    <string name="month_for_4">Balandį</string>
+    <string name="month_for_5">Gegužę</string>
+    <string name="month_for_6">Birželį</string>
+    <string name="month_for_7">Liepą</string>
+    <string name="month_for_8">Rugpjūtį</string>
+    <string name="month_for_9">Rugsėjį</string>
+    <string name="month_for_10">Spalį</string>
+    <string name="month_for_11">Lapkritį</string>
+    <string name="month_for_12">Gruodį</string>
+
+    <!-- Spoken temperature for TalkBack -->
+    <string name="spoken_temp_minus">minus %1$s</string>
+    <plurals name="spoken_temp_degrees">
+        <item quantity="one">%1$d laipsnis</item>
+        <item quantity="few">%1$d laipsniai</item>
+        <item quantity="many">%1$d laipsnio</item>
+        <item quantity="other">%1$d laipsnių</item>
+    </plurals>
+
+    <!-- =================================================================== -->
+    <!-- Units and compass directions                                        -->
+    <!-- =================================================================== -->
+    <!-- Keep unit abbreviations short: they appear in narrow cards, pins and chart axes -->
+    <string name="unit_ms">m/s</string>
+    <string name="unit_kmh">km/h</string>
+    <string name="unit_mph">mi/h</string>
+    <string name="unit_mm">mm</string>
+    <string name="unit_cm">cm</string>
+    <string name="unit_in">in</string>
+    <string name="unit_mm_cm">mm, cm</string>
+    <string name="unit_mm_per_hour">mm/h</string>
+    <string name="unit_in_per_hour">in/h</string>
+    <string name="unit_hpa">hPa</string>
+    <string name="unit_mbar">mbar</string>
+    <string name="unit_mmhg">mmHg</string>
+    <string name="unit_inhg">inHg</string>
+    <string name="unit_km">km</string>
+    <string name="unit_mi">mi</string>
+    <string name="unit_ug_m3">µg/m³</string>
+    <string name="unit_celsius_full">Celsijaus (°C)</string>
+    <string name="unit_fahrenheit_full">Farenheito (°F)</string>
+    <string name="unit_system_setting">Kaip sistemoje (%1$s)</string>
+    <!-- Replaces leading "<" in a sentence: "<1 mm" -> "less than 1 mm" -->
+    <string name="unit_less_than">mažiau nei %1$s</string>
+
+    <!-- Short compass directions (1–3 chars, used on the wind dial and map pins) -->
+    <string name="compass_short_n">Š</string>
+    <string name="compass_short_nne">ŠŠR</string>
+    <string name="compass_short_ne">ŠR</string>
+    <string name="compass_short_ene">RŠR</string>
+    <string name="compass_short_e">R</string>
+    <string name="compass_short_ese">RPR</string>
+    <string name="compass_short_se">PR</string>
+    <string name="compass_short_sse">PPR</string>
+    <string name="compass_short_s">P</string>
+    <string name="compass_short_ssw">PPV</string>
+    <string name="compass_short_sw">PV</string>
+    <string name="compass_short_wsw">VPV</string>
+    <string name="compass_short_w">V</string>
+    <string name="compass_short_wnw">VŠV</string>
+    <string name="compass_short_nw">ŠV</string>
+    <string name="compass_short_nnw">ŠŠV</string>
+
+    <!-- Full compass directions used inside wind summary sentences -->
+    <string name="compass_long_n">šiaurės</string>
+    <string name="compass_long_nne">šiaurės šiaurės rytų</string>
+    <string name="compass_long_ne">šiaurės rytų</string>
+    <string name="compass_long_ene">rytų šiaurės rytų</string>
+    <string name="compass_long_e">rytų</string>
+    <string name="compass_long_ese">rytų pietryčių</string>
+    <string name="compass_long_se">pietryčių</string>
+    <string name="compass_long_sse">pietų pietryčių</string>
+    <string name="compass_long_s">pietų</string>
+    <string name="compass_long_ssw">pietų pietvakarių</string>
+    <string name="compass_long_sw">pietvakarių</string>
+    <string name="compass_long_wsw">vakarų pietvakarių</string>
+    <string name="compass_long_w">vakarų</string>
+    <string name="compass_long_wnw">vakarų šiaurės vakarų</string>
+    <string name="compass_long_nw">šiaurės vakarų</string>
+    <string name="compass_long_nnw">šiaurės šiaurės vakarų</string>
+
+    <!-- =================================================================== -->
+    <!-- Weather conditions, levels, Beaufort scale and Moon phases          -->
+    <!-- =================================================================== -->
+    <string name="condition_clear">Giedra</string>
+    <string name="condition_clear_night">Giedra naktis</string>
+    <string name="condition_sunny">Saulėta</string>
+    <string name="condition_mainly_clear">Daugiausia giedra</string>
+    <string name="condition_partly_cloudy">Mažai debesuota</string>
+    <string name="condition_cloudy">Debesuota</string>
+    <string name="condition_cloudy_night">Debesuota naktis</string>
+    <string name="condition_overcast">Apsiniaukę</string>
+    <string name="condition_sunrise">Saulėtekis</string>
+    <string name="condition_sunset">Saulėlydis</string>
+    <string name="condition_fog">Rūkas</string>
+    <string name="condition_rime_fog">Rūkas su šerkšnu</string>
+    <string name="condition_morning_mist">Ryto migla</string>
+    <string name="condition_drizzle">Dulksna</string>
+    <string name="condition_dense_drizzle">Tiršta dulksna</string>
+    <string name="condition_freezing_drizzle">Šąlanti dulksna</string>
+    <string name="condition_light_rain">Nedidelis lietus</string>
+    <string name="condition_rain">Lietus</string>
+    <string name="condition_heavy_rain">Smarkus lietus</string>
+    <string name="condition_freezing_rain">Lijundra</string>
+    <string name="condition_heavy_freezing_rain">Smarki lijundra</string>
+    <string name="condition_light_snow">Nedidelis sniegas</string>
+    <string name="condition_snow">Sniegas</string>
+    <string name="condition_heavy_snow">Gausus sniegas</string>
+    <string name="condition_snow_grains">Sniego grūdeliai</string>
+    <string name="condition_thunderstorm">Perkūnija</string>
+    <string name="condition_severe_storm">Smarki perkūnija</string>
+    <string name="condition_out_of_date">Nebeaktualu</string>
+
+    <!-- TalkBack names for weather icons -->
+    <string name="icon_spoken_sun">saulėta</string>
+    <string name="icon_spoken_partly_cloudy_night">mažai debesuota</string>
+    <string name="icon_spoken_cloudy">debesuota</string>
+    <string name="icon_spoken_light_rain">nedidelis lietus</string>
+    <string name="icon_spoken_mod_rain">lietus</string>
+    <string name="icon_spoken_heavy_rain">smarkus lietus</string>
+    <string name="icon_spoken_thunderstorm">perkūnija</string>
+    <string name="icon_spoken_snow">sniegas</string>
+    <string name="icon_spoken_fog">rūkas</string>
+    <string name="icon_spoken_clear_night">giedra</string>
+
+    <!-- Hourly precipitation intensity (TalkBack) -->
+    <string name="precip_intensity_heavy">Smarkūs</string>
+    <string name="precip_intensity_mod">Vidutiniai</string>
+    <string name="precip_intensity_light">Nedideli</string>
+    <string name="precip_intensity_chance">Galimi</string>
+    <string name="precip_intensity_none">Be kritulių</string>
+    <string name="precip_intensity_flurry">Snyguriuoja</string>
+    <string name="precip_intensity_cloudy">Debesuota</string>
+
+    <!-- UV levels (also drawn on the UV chart) -->
+    <string name="uv_low">Žemas</string>
+    <string name="uv_moderate">Vidutinis</string>
+    <string name="uv_high">Aukštas</string>
+    <string name="uv_very_high">Labai aukštas</string>
+    <string name="uv_extreme">Ekstremalus</string>
+
+    <!-- Air quality levels (European AQI) -->
+    <string name="aqi_good">Gera</string>
+    <string name="aqi_fair">Nebloga</string>
+    <string name="aqi_moderate">Vidutinė</string>
+    <string name="aqi_poor">Prasta</string>
+    <string name="aqi_very_poor">Labai prasta</string>
+    <string name="aqi_extremely_poor">Itin prasta</string>
+    <string name="aqi_hazardous">Pavojinga</string>
+    <!-- Lowercase / sentence-case AQI names used in map pin descriptions and sentences -->
+    <string name="aqi_map_very_poor">Labai prasta</string>
+    <string name="aqi_map_extremely_poor">Itin prasta</string>
+    <string name="aqi_inline_good">gera</string>
+    <string name="aqi_inline_fair">nebloga</string>
+    <string name="aqi_inline_moderate">vidutinė</string>
+    <string name="aqi_inline_poor">prasta</string>
+    <string name="aqi_inline_very_poor">labai prasta</string>
+    <string name="aqi_inline_extremely_poor">itin prasta</string>
+
+    <!-- Barometric pressure trend -->
+    <string name="pressure_trend_rising">Kyla</string>
+    <string name="pressure_trend_steady">Nekinta</string>
+    <string name="pressure_trend_falling">Krinta</string>
+    <string name="pressure_trend_inline_rising">kyla</string>
+    <string name="pressure_trend_inline_steady">nekinta</string>
+    <string name="pressure_trend_inline_falling">krinta</string>
+
+    <!-- Visibility descriptions: lowercase in sentences, title-case in headlines -->
+    <string name="visibility_very_poor">labai prastas</string>
+    <string name="visibility_poor">prastas</string>
+    <string name="visibility_fairly_clear">vidutinis</string>
+    <string name="visibility_clear">geras</string>
+    <string name="visibility_perfectly_clear">puikus</string>
+    <string name="visibility_title_very_poor">Labai prastas</string>
+    <string name="visibility_title_poor">Prastas</string>
+    <string name="visibility_title_fairly_clear">Vidutinis</string>
+    <string name="visibility_title_clear">Geras</string>
+    <string name="visibility_title_perfectly_clear">Puikus</string>
+
+    <!-- Beaufort wind scale forces 0 to 12 -->
+    <string name="beaufort_0">Tyka</string>
+    <string name="beaufort_1">Tylus vėjas</string>
+    <string name="beaufort_2">Lengvas vėjas</string>
+    <string name="beaufort_3">Silpnas vėjas</string>
+    <string name="beaufort_4">Vidutinis vėjas</string>
+    <string name="beaufort_5">Gaivus vėjas</string>
+    <string name="beaufort_6">Stiprus vėjas</string>
+    <string name="beaufort_7">Smarkus vėjas</string>
+    <string name="beaufort_8">Audringas vėjas</string>
+    <string name="beaufort_9">Audra</string>
+    <string name="beaufort_10">Stipri audra</string>
+    <string name="beaufort_11">Smarki audra</string>
+    <string name="beaufort_12">Uraganas</string>
+
+    <!-- Moon phases (keep short: shown as a square card title in uppercase) -->
+    <string name="moon_phase_new">Jaunatis</string>
+    <string name="moon_phase_waxing_crescent">Jaunas Mėnulis</string>
+    <string name="moon_phase_first_quarter">Priešpilnis</string>
+    <string name="moon_phase_waxing_gibbous">Augantis Mėnulis</string>
+    <string name="moon_phase_full">Pilnatis</string>
+    <string name="moon_phase_waning_gibbous">Dylantis Mėnulis</string>
+    <string name="moon_phase_last_quarter">Delčia</string>
+    <string name="moon_phase_waning_crescent">Senas Mėnulis</string>
+
+    <!-- =================================================================== -->
+    <!-- Main screen: hero header, status notes, dock and footer             -->
+    <!-- =================================================================== -->
+    <string name="header_feels_like">Jutiminė: %1$s</string>
+    <!-- High and low temperature pair on the hero header and city cards -->
+    <string name="header_high_low">Maks. %1$s  Min. %2$s</string>
+    <string name="header_spoken_missing">%1$s, %2$s. %3$s</string>
+    <string name="header_spoken_with_feels">%1$s, %2$s. %3$s, %4$s. Jutiminė temperatūra %5$s. Aukščiausia %6$s, žemiausia %7$s.</string>
+    <string name="header_spoken_no_feels">%1$s, %2$s. %3$s, %4$s. Aukščiausia %5$s, žemiausia %6$s.</string>
+
+    <string name="status_cached_at">Išsaugota · %1$s</string>
+    <string name="status_live_at">Tiesiogiai · %1$s</string>
+    <string name="status_cached_offline">Išsaugota · Be ryšio</string>
+    <string name="status_updating_open_meteo">Atnaujinama iš „Open-Meteo“…</string>
+    <string name="status_demo_preview">Demonstracija · %1$s  ·  „Lab“ palieskite „Live“</string>
+    <string name="status_saved_forecast">Rodoma išsaugota prognozė (%1$s).</string>
+
+    <string name="dock_weather_map_cd">Orų žemėlapis</string>
+    <string name="dock_pages_cd">Miestas %1$d iš %2$d, %3$s. Mano vieta ir atnaujinimas</string>
+    <string name="dock_your_cities_cd">Jūsų miestai</string>
+
+    <string name="footer_report_issue_title">Pranešti apie problemą</string>
+    <string name="footer_report_issue_body">Programa veikia ne taip, kaip turėtų? Praneškite apie tai mūsų „GitHub“ puslapyje ir padėkite tobulinti „Spark“.</string>
+    <string name="footer_open_in_maps">Atverti žemėlapiuose</string>
+    <!-- Credits sentence: [prefix][Open-Meteo][middle][SunCalc] -->
+    <string name="footer_credits_prefix">Orų duomenys:\u0020</string>
+    <string name="footer_credits_middle">\u0020· Astronomija:\u0020</string>
+    <string name="footer_credits_detail">Orų duomenys: Open-Meteo.com</string>
+
+    <!-- =================================================================== -->
+    <!-- Hourly and 10-day forecast cards                                    -->
+    <!-- =================================================================== -->
+    <string name="tab_conditions">Orai</string>
+    <string name="tab_precipitation">Krituliai</string>
+    <string name="tab_wind">Vėjas</string>
+    <string name="tab_wind_gusts">Vėjas · Gūsiai</string>
+    <string name="tab_wind_gusts_spoken">Vėjas ir gūsiai</string>
+
+    <!-- Keep short: sits beside the 3-icon selector pill when pinned -->
+    <string name="hourly_title_pinned">KAS VALANDĄ</string>
+    <string name="hourly_subtitle_temp">Temperatūra (°%1$s)</string>
+    <string name="hourly_subtitle_precip">Stiprumas · Tikimybė</string>
+    <string name="hourly_subtitle_wind">Greitis (%1$s) · Gūsiai</string>
+    <string name="hourly_header_cd">Valandinė prognozė, %1$s. %2$s</string>
+    <string name="hourly_open_details_action">atverti išsamią informaciją</string>
+    <string name="hourly_empty">Išsaugota valandinė prognozė baigėsi.</string>
+    <!-- Keep short: sits inside a 56 dp strip column -->
+    <string name="hourly_strip_sunrise">Teka</string>
+    <string name="hourly_strip_sunset">Sėda</string>
+    <string name="hourly_hour_conditions_cd">%1$s, %2$s, %3$s</string>
+    <string name="hourly_hour_sun_cd">%1$s, %2$s</string>
+    <string name="hourly_hour_precip_rain_cd">%1$s, %2$s, lietaus tikimybė %3$d%%</string>
+    <string name="hourly_hour_precip_snow_cd">%1$s, %2$s, sniego tikimybė %3$d%%</string>
+    <string name="hourly_hour_wind_cd">%1$s, vėjas %2$s, gūsiai %3$s</string>
+
+    <string name="ten_day_heading_cd">10 dienų prognozė</string>
+    <string name="ten_day_reading_conditions_cd">žemiausia %1$s, aukščiausia %2$s</string>
+    <string name="ten_day_reading_wind_cd">vėjas nuo %1$s iki %2$s</string>
+    <string name="ten_day_row_rain_cd">%1$s, %2$s, lietaus tikimybė %3$d%%, %4$s</string>
+    <string name="ten_day_row_snow_cd">%1$s, %2$s, sniego tikimybė %3$d%%, %4$s</string>
+
+    <!-- =================================================================== -->
+    <!-- Metric cards (bento grid)                                           -->
+    <!-- =================================================================== -->
+    <string name="card_air_quality_title">ORO KOKYBĖ</string>
+    <string name="card_aqi_detail_good">Oras švarus, kietųjų dalelių mažai.</string>
+    <string name="card_aqi_detail_fair">Oro kokybė nebloga, tinka veiklai lauke.</string>
+    <string name="card_aqi_detail_moderate">Vidutinis kietųjų dalelių kiekis.</string>
+    <string name="card_aqi_detail_poor">Padaugėjo kietųjų dalelių – ilgą fizinį krūvį vertėtų riboti.</string>
+    <string name="card_aqi_particles">PM2.5 %1$s · PM10 %2$s %3$s</string>
+    <string name="card_aqi_us">JAV %1$d</string>
+
+    <string name="card_feels_like_title">JUTIMINĖ</string>
+    <!-- Keep short: sits on one 20 sp line inside a square card -->
+    <string name="card_feels_like_actual">Faktinė: %1$s</string>
+
+    <string name="card_uv_title">UV INDEKSAS</string>
+    <string name="card_precip_title">KRITULIAI</string>
+    <string name="card_humidity_title">DRĖGNIS</string>
+    <string name="card_visibility_title">MATOMUMAS</string>
+    <string name="card_sunrise_title">SAULĖTEKIS</string>
+    <string name="card_sunset_title">SAULĖLYDIS</string>
+    <string name="card_sun_up_all_day">Visą dieną nesileidžia</string>
+    <string name="card_sun_down_all_day">Visą dieną nepateka</string>
+    <string name="card_sun_sunrise_note">Saulėtekis: %1$s</string>
+    <string name="card_sun_sunset_note">Saulėlydis: %1$s</string>
+    <string name="card_moon_rise_note">Teka: %1$s</string>
+    <string name="card_moon_set_note">Leidžiasi: %1$s</string>
+
+    <string name="card_averages_title">VIDURKIAI</string>
+    <string name="card_averages_loading">Skaitomi ankstesni metai…</string>
+    <string name="card_averages_none">Dar nėra ką lyginti</string>
+    <string name="card_averages_above">virš vidutinio dienos maks.</string>
+    <string name="card_averages_below">žemiau vidutinio dienos maks.</string>
+    <string name="card_averages_same">kaip vidutinis dienos maks.</string>
+    <string name="card_averages_row_average">Vidurkis</string>
+    <string name="card_averages_high">Maks. %1$s</string>
+
+    <string name="card_wind_title">VĖJAS</string>
+    <string name="card_wind_gusts">Gūsiai: %1$s</string>
+    <string name="card_wind_gusts_dir">Gūsiai: %1$s %2$s</string>
+    <string name="card_wind_cd">Vėjas %1$s, gūsiai %2$s</string>
+    <string name="card_wind_dir_cd">Vėjas %1$s iš %2$s, gūsiai %3$s</string>
+
+    <string name="card_pressure_title">SLĖGIS</string>
+    <!-- Short labels at the bottom ends of the barometer arc -->
+    <string name="card_pressure_low">Žem.</string>
+    <string name="card_pressure_high">Aukšt.</string>
+    <string name="card_pressure_cd">Slėgis %1$s</string>
+    <string name="card_pressure_trend_cd">Slėgis %1$s, %2$s</string>
+
+    <string name="card_wind_map_title">VĖJO ŽEMĖLAPIS</string>
+
+    <!-- Short sentences at the foot of the square metric cards -->
+    <string name="note_not_saved">Išsaugotoje prognozėje nėra.</string>
+    <string name="note_feels_wind_colder">Dėl vėjo atrodo šalčiau.</string>
+    <string name="note_feels_colder">Atrodo šalčiau, nei yra.</string>
+    <string name="note_feels_humidity_warmer">Dėl drėgmės atrodo šilčiau.</string>
+    <string name="note_feels_warmer">Atrodo šilčiau, nei yra.</string>
+    <string name="note_feels_similar">Artima faktinei temperatūrai.</string>
+    <string name="note_dew_point">Rasos taškas dabar %1$s.</string>
+    <string name="note_uv_low_all_day">Visą dieną žemas lygis.</string>
+    <string name="note_uv_peak_today">Šiandien iki %1$d</string>
+    <string name="note_precip_none_tomorrow">Rytoj kritulių nenumatoma.</string>
+    <string name="note_precip_expected_tomorrow">Rytoj numatoma %1$s.</string>
+    <string name="note_visibility_perfect">Matomumas puikus.</string>
+    <string name="note_visibility_clear">Matomumas geras.</string>
+    <string name="note_visibility_light_haze">Matomumą mažina lengva migla.</string>
+    <string name="note_visibility_haze_rain">Matomumą mažina migla arba lietus.</string>
+    <string name="note_visibility_fog">Matomumą mažina rūkas.</string>
+
+    <!-- =================================================================== -->
+    <!-- City list, search, editing and menus                                -->
+    <!-- =================================================================== -->
+    <string name="locations_title">Orai</string>
+    <string name="locations_more_cd">Daugiau parinkčių</string>
+    <string name="locations_search_hint">Ieškoti miesto ar oro uosto</string>
+    <string name="locations_clear_search_cd">Išvalyti paiešką</string>
+    <string name="locations_voice_search_cd">Paieška balsu</string>
+    <string name="locations_searching">Ieškoma…</string>
+    <string name="locations_search_offline">Miestų paieška neveikia. Patikrinkite ryšį.</string>
+    <string name="locations_search_airports_only">Miestų paieška neveikia. Rodomi tik oro uostai.</string>
+    <string name="locations_search_empty">Tokių miestų ar oro uostų nerasta</string>
+    <string name="locations_airport_cd">Oro uostas</string>
+    <string name="locations_reorder_cd">Perkelti: %1$s</string>
+    <string name="locations_move_up">Aukštyn</string>
+    <string name="locations_move_down">Žemyn</string>
+    <string name="locations_remove_cd">Pašalinti: %1$s</string>
+    <string name="locations_delete_cd">Ištrinti: %1$s</string>
+
+    <string name="menu_close_cd">Uždaryti meniu</string>
+    <string name="menu_edit_list">Tvarkyti sąrašą</string>
+    <string name="menu_celsius">Celsijaus</string>
+    <string name="menu_fahrenheit">Farenheito</string>
+    <string name="menu_units">Vienetai</string>
+    <string name="menu_settings">Nustatymai</string>
+    <string name="menu_report_issue">Pranešti apie problemą</string>
+
+    <!-- =================================================================== -->
+    <!-- Settings and Units sheets                                           -->
+    <!-- =================================================================== -->
+    <string name="settings_title">Nustatymai</string>
+    <string name="settings_easier_text_title">Aiškesnis tekstas</string>
+    <string name="settings_easier_text_summary">Smulkus tekstas rašomas įprastu šriftu. Antraštės lieka pikselinės.</string>
+    <string name="settings_hdr_title">HDR (eksperimentinis)</string>
+    <string name="settings_hdr_summary">Saulė, Mėnulis, žvaigždės ir liečiamas stiklas šviečia ryškiau už baltą spalvą.</string>
+    <string name="settings_hdr_unavailable">Nepasiekiama: šis telefonas nesuteikia programoms HDR ryškumo.</string>
+    <string name="settings_vibrations_title">Vibracija</string>
+    <string name="settings_vibrations_summary">Viskas, ką programoje galite pajusti ranka.</string>
+    <string name="settings_section_immersive">Įtraukiantys efektai</string>
+    <string name="settings_frozen_glass_title">Apledėjęs stiklas</string>
+    <string name="settings_frozen_glass_summary">Per šalčius mygtukai apledėja. Stipriai patraukite mygtuką, kad ledas skiltų.</string>
+    <string name="settings_gravity_title">Gravitacijos efektai</string>
+    <string name="settings_gravity_summary">Lietus ir sniegas krinta ten, kur pakreipiate telefoną. Iškelkite jį virš savęs, ir jie kris ant ekrano.</string>
+    <string name="settings_section_appearance">Išvaizda</string>
+    <string name="settings_preview_cd">Stiklo peržiūra</string>
+    <string name="settings_preview_title">Peržiūra</string>
+    <string name="settings_preview_caption">Stiklas dangaus fone</string>
+    <string name="settings_glass_opacity">Stiklo neskaidrumas</string>
+    <string name="settings_percent_spoken">%1$d%%</string>
+    <string name="settings_opacity_clear">Skaidrus</string>
+    <string name="settings_opacity_frosted">Matinis</string>
+    <string name="settings_reduce_transparency_note">Įjungtas skaidrumo mažinimas, todėl stiklas lieka nepermatomas.</string>
+    <string name="settings_pixel_size">Pikselių dydis</string>
+    <string name="settings_pixel_scale_spoken">×%1$s</string>
+    <string name="settings_pixel_fine">Smulkūs</string>
+    <string name="settings_pixel_bold">Stambūs</string>
+    <string name="settings_reset">Atkurti numatytuosius</string>
+
+    <string name="units_title">Vienetai</string>
+    <string name="units_temperature">Temperatūra</string>
+    <string name="units_other">Kiti vienetai</string>
+    <string name="units_wind">Vėjas</string>
+    <string name="units_precipitation">Krituliai</string>
+    <string name="units_pressure">Slėgis</string>
+    <string name="units_distance">Atstumas</string>
+    <string name="units_single_label">Vienetas</string>
+    <string name="units_options_title">Parinktys</string>
+    <string name="units_restore_defaults">Atkurti numatytuosius</string>
+    <string name="units_restore_defaults_note">Nustatyti jūsų regione įprastus visų orų duomenų vienetus.</string>
+
+    <!-- =================================================================== -->
+    <!-- Detail sheets: titles, controls, headlines and errors               -->
+    <!-- =================================================================== -->
+    <string name="detail_metric_conditions">Orai</string>
+    <string name="detail_metric_uv">UV indeksas</string>
+    <string name="detail_metric_wind">Vėjas</string>
+    <string name="detail_metric_precipitation">Krituliai</string>
+    <string name="detail_metric_humidity">Drėgnis</string>
+    <string name="detail_metric_visibility">Matomumas</string>
+    <string name="detail_metric_pressure">Slėgis</string>
+    <string name="detail_metric_air_quality">Oro kokybė</string>
+    <string name="detail_metric_averages">Vidurkiai</string>
+    <string name="detail_metric_sunrise">Saulėtekis</string>
+    <string name="detail_metric_sunset">Saulėlydis</string>
+    <string name="detail_metric_moon">Mėnulis</string>
+    <string name="detail_switcher_conditions_subtitle">Faktinė · Jutiminė</string>
+    <string name="detail_switcher_cd">Rodoma: %1$s. Pasirinkti kitką</string>
+
+    <string name="detail_section_forecast">Prognozė</string>
+    <string name="detail_section_daily_summary">Dienos apžvalga</string>
+    <string name="detail_section_summary">Apžvalga</string>
+    <string name="detail_section_daily_comparison">Palyginti su vakar</string>
+    <string name="detail_section_map">Žemėlapis</string>
+
+    <string name="detail_stale_failed">Nepavyko atnaujinti. Rodoma išsaugota prognozė (%1$s).</string>
+    <string name="detail_stale_saved">Rodoma išsaugota prognozė (%1$s).</string>
+    <string name="detail_climate_stale">Nepavyko atnaujinti istorijos. %1$s</string>
+    <string name="detail_climate_failed_title">Nepavyko įkelti klimato istorijos</string>
+    <string name="detail_climate_loading">Skaitomi kelių dešimtmečių duomenys. Pirmą kartą tai gali užtrukti minutę…</string>
+    <string name="detail_forecast_failed_title">Nepavyko įkelti prognozės</string>
+    <string name="error_rate_limit">Pasiekta nemokamų „Open-Meteo“ užklausų riba. Bandykite vėliau.</string>
+    <string name="error_server">„Open-Meteo“ šiuo metu neatsako. Pabandykite šiek tiek vėliau.</string>
+    <string name="error_network">Patikrinkite ryšį ir bandykite dar kartą.</string>
+    <string name="error_generic">Nepavyko perskaityti duomenų. Pabandykite šiek tiek vėliau.</string>
+
+    <!-- Conditions sheet -->
+    <string name="conditions_toggle_actual">Faktinė</string>
+    <string name="conditions_toggle_feels_like">Jutiminė</string>
+    <string name="conditions_footnote_actual">Faktinė oro temperatūra.</string>
+    <string name="conditions_footnote_feels_like">Kokia temperatūra juntama, atsižvelgiant į drėgmę, saulę ir vėją.</string>
+    <string name="conditions_actual_caption">Faktinė: %1$s</string>
+    <string name="conditions_high_low_caption">Maks. %1$s Min. %2$s</string>
+    <string name="conditions_feels_like_caption">Jutiminė</string>
+    <!-- Single-letter or very short high/low markers on the temperature curve -->
+    <string name="chart_marker_high">Maks.</string>
+    <string name="chart_marker_low">Min.</string>
+    <string name="conditions_empty">Nėra šios dienos temperatūros duomenų</string>
+    <string name="about_feels_like_title">Apie jutiminę temperatūrą</string>
+    <string name="about_feels_like_body">Jutiminė temperatūra apytiksliai parodo, koks šiltas ar šaltas oras atrodo odai. Vėjas išsklaido šilumą, todėl būna šalčiau; dėl drėgmės prakaitas garuoja lėčiau, o tiesioginė saulė prideda šilumos.</string>
+
+    <!-- Precipitation sheet -->
+    <string name="precip_total_day">Iš viso per dieną</string>
+    <string name="precip_total_day_snow">Iš viso per dieną, dalis – sniegas</string>
+    <string name="precip_scrub_snow">Sniegas: %1$s</string>
+    <string name="precip_level_heavy">Smarkūs</string>
+    <string name="precip_level_moderate">Vidutiniai</string>
+    <string name="precip_level_light">Nedideli</string>
+    <string name="precip_empty">Nėra šios dienos kritulių duomenų</string>
+    <string name="precip_chance_title">Kritulių tikimybė</string>
+    <string name="precip_chance_subtitle_today">Tikimybė šiandien: %1$s</string>
+    <string name="precip_chance_subtitle_yesterday">Tikimybė vakar: %1$s</string>
+    <string name="precip_chance_subtitle_mon">Tikimybė pirmadienį: %1$s</string>
+    <string name="precip_chance_subtitle_tue">Tikimybė antradienį: %1$s</string>
+    <string name="precip_chance_subtitle_wed">Tikimybė trečiadienį: %1$s</string>
+    <string name="precip_chance_subtitle_thu">Tikimybė ketvirtadienį: %1$s</string>
+    <string name="precip_chance_subtitle_fri">Tikimybė penktadienį: %1$s</string>
+    <string name="precip_chance_subtitle_sat">Tikimybė šeštadienį: %1$s</string>
+    <string name="precip_chance_subtitle_sun">Tikimybė sekmadienį: %1$s</string>
+    <string name="precip_chance_subtitle_other">Tikimybė šią dieną: %1$s</string>
+    <string name="precip_chance_footnote">Visos dienos tikimybė paprastai didesnė nei atskirų valandų.</string>
+    <string name="precip_totals_title_today">Kritulių kiekis</string>
+    <string name="precip_totals_title_day">Kritulių iš viso</string>
+    <string name="precip_last_24h">PASTAROSIOS 24 VALANDOS</string>
+    <string name="precip_next_24h">KITOS 24 VALANDOS</string>
+    <string name="precip_row_rain">Lietus</string>
+    <string name="precip_row_snow">Sniegas</string>
+    <string name="about_precip_title">Apie kritulių stiprumą</string>
+    <string name="about_precip_body">Kiekvienas stulpelis rodo, kiek vandens iškrinta per vieną valandą. Iki %1$s krituliai laikomi nedideliais, iki %2$s – vidutiniais, o daugiau – smarkiais. Sniegas vaizduojamas baltai ir matuojamas kaip ištirpęs vanduo, o bendras sniego kiekis nurodo susidariusios dangos storį.</string>
+
+    <!-- UV sheet -->
+    <string name="uv_who_caption">Pasaulio sveikatos organizacijos UVI</string>
+    <string name="uv_empty">Nėra šios dienos UV duomenų</string>
+    <string name="uv_now_at">Dabar, %1$s</string>
+    <string name="uv_scrub_at">%1$s, %2$s</string>
+    <string name="about_uv_title">Apie UV indeksą</string>
+    <string name="about_uv_body">UV indeksas rodo, kokia stipri yra saulės ultravioletinė spinduliuotė pagal Pasaulio sveikatos organizacijos skalę. Kuo jis aukštesnis, tuo greičiau nudega neapsaugota oda. Kai indeksas yra 3 ar daugiau, vidurdienį ieškokite pavėsio, naudokite apsauginį kremą nuo saulės, dėvėkite kepurę ir kūną dengiančius drabužius.</string>
+
+    <!-- Wind sheet -->
+    <string name="wind_gusts_caption">Gūsiai: %1$s</string>
+    <string name="wind_gusts_up_to">Gūsiai iki %1$s</string>
+    <string name="wind_chart_cd">Vėjo greičio linija, virš jos – gūsiai. Rodyklės rodo, kuria kryptimi pučia vėjas.</string>
+    <string name="wind_empty">Nėra šios dienos vėjo duomenų</string>
+    <string name="about_wind_title">Apie vėjo greitį ir gūsius</string>
+    <string name="about_wind_body">Vėjo greitis – tai kelių minučių vidurkis, matuojamas dešimties metrų aukštyje virš atviros vietovės. Gūsis – tai trumpas vėjo sustiprėjimas, gerokai viršijantis šį vidurkį ir paprastai nurimstantis per kelias sekundes.</string>
+    <string name="beaufort_title">Boforto skalė</string>
+    <string name="beaufort_col_force">balai</string>
+    <string name="beaufort_col_description">Aprašymas</string>
+    <string name="about_beaufort_title">Apie Boforto skalę</string>
+    <string name="about_beaufort_body">Boforto skalė skirsto vėją į trylika balų pagal jo poveikį: nuo tiesiai aukštyn kylančių dūmų iki didžiulių niokojimų.</string>
+
+    <!-- Humidity sheet -->
+    <string name="humidity_dew_point_caption">Rasos taškas: %1$s</string>
+    <string name="humidity_average_caption">Vidurkis</string>
+    <string name="humidity_empty">Nėra šios dienos drėgnio duomenų</string>
+    <string name="about_humidity_title">Apie santykinį drėgnį</string>
+    <string name="about_humidity_body" formatted="false">Santykinis drėgnis parodo, kiek vandens garų yra ore, palyginti su didžiausiu kiekiu, kurį jis gali išlaikyti toje temperatūroje. Šiltas oras gali jų išlaikyti daugiau. Kai drėgnis artėja prie 100%, tikėtina rasa arba rūkas.</string>
+    <string name="about_dew_point_title">Apie rasos tašką</string>
+    <string name="about_dew_point_body">Rasos taškas – tai temperatūra, iki kurios turi atvėsti oras, kad jame esantys vandens garai imtų kondensuotis. Kuo ji aukštesnė, tuo tvankiau; kai ji žemesnė nei maždaug 10 laipsnių pagal Celsijų, oras atrodo sausas.</string>
+
+    <!-- Visibility sheet -->
+    <string name="visibility_range_value">%1$s–%2$s</string>
+    <string name="visibility_range_caption">%1$s – %2$s</string>
+    <string name="visibility_empty">Nėra šios dienos matomumo duomenų</string>
+    <string name="about_visibility_title">Apie matomumą</string>
+    <string name="about_visibility_body">Matomumas – tai atstumas, iš kurio dar galima įžiūrėti didelį objektą. Jis sumažėja dėl rūko, lietaus, sniego, dūmų ir miglos, bet nerodo, ar lauke tamsu. Dešimt ar daugiau kilometrų laikoma geru matomumu.</string>
+
+    <!-- Pressure sheet -->
+    <string name="pressure_average_caption">Vidurkis</string>
+    <string name="pressure_empty">Nėra šios dienos slėgio duomenų</string>
+    <string name="about_pressure_title">Apie slėgį</string>
+    <string name="about_pressure_body">Oro slėgis – tai virš jūsų esančios atmosferos svoris, perskaičiuotas jūros lygiui, kad būtų galima palyginti skirtingas vietas. Greitai krintantis slėgis dažnai pranašauja vėją ir lietų, o tolygiai kylantis paprastai reiškia ramesnius ir sausesnius orus.</string>
+
+    <!-- Air Quality sheet -->
+    <string name="aqi_now_caption">Dabar, Europos OKI</string>
+    <string name="aqi_peak_caption">Daugiausia, Europos OKI</string>
+    <string name="aqi_empty">Nėra šios dienos oro kokybės prognozės</string>
+    <string name="aqi_health_advice_title">Patarimai sveikatai</string>
+    <string name="aqi_advice_good">Puiki diena pabūti lauke.</string>
+    <string name="aqi_advice_moderate">Daugumai žmonių tinkama. Jei esate jautresni, sumažinkite ilgą ir intensyvų krūvį lauke.</string>
+    <string name="aqi_advice_poor">Lauke verčiau rinkitės trumpesnį ar lengvesnį krūvį, ypač jei sergate astma ar turite širdies sutrikimų.</string>
+    <string name="aqi_advice_very_poor">Ribokite laiką lauke ir, jei galite, laikykite langus uždarytus.</string>
+    <string name="aqi_pollutants_title">Teršalai dabar</string>
+    <string name="aqi_pm25">PM2.5 (smulkiosios dalelės)</string>
+    <string name="aqi_pm10">PM10 (stambiosios dalelės)</string>
+    <string name="aqi_no2">Azoto dioksidas</string>
+    <string name="aqi_o3">Ozonas</string>
+    <string name="about_aqi_title">Apie oro kokybę</string>
+    <string name="about_aqi_body">Europos oro kokybės indeksas (OKI) sujungia kietųjų dalelių, azoto dioksido, ozono ir sieros dioksido rodiklius į vieną skaičių pagal prasčiausią iš jų. Kuo skaičius mažesnis, tuo oras švaresnis: iki 20 – gera kokybė, daugiau nei 60 – prasta.</string>
+
+    <!-- Averages sheet -->
+    <string name="averages_tab_temp">Temperatūra</string>
+    <string name="averages_tab_precip">Krituliai</string>
+    <string name="averages_todays_high_figure">Šiandien maks.</string>
+    <string name="averages_normal_range_scrub">Įprasta: nuo %1$s iki %2$s</string>
+    <string name="averages_on_average">Lygiai vidurkis</string>
+    <string name="averages_above_average">+%1$d° virš vidurkio</string>
+    <string name="averages_below_average">−%1$d° žemiau vidurkio</string>
+    <string name="averages_avg_high_caption">Vidutinis maksimumas: %1$s</string>
+    <string name="averages_temp_chart_cd">Šiandienos temperatūra įprastų ribų fone. Aukščiausia šiandien: %1$s.</string>
+    <string name="averages_legend_normal_range">Įprasta (nuo %1$s iki %2$s)</string>
+    <string name="averages_monthly_title">Mėnesių vidurkiai</string>
+    <string name="about_normal_range_title">Apie įprastas ribas</string>
+    <string name="about_normal_range_hourly">Pažymėta juosta apima maždaug aštuonias iš dešimties temperatūrų, užfiksuotų kiekvieną valandą apie šią datą %1$d–%2$d metais. Virš jos esanti linija reiškia, kad šilčiau nei devyneriais metais iš dešimties, o žemiau esanti – kad šalčiau nei devyneriais iš dešimties.</string>
+    <string name="about_normal_range_daily">Valandinė istorija šiuo metu nepasiekiama, todėl juosta lygi. Jos viršus šiltesnis už devynis iš dešimties dienos maksimumų apie šią datą %1$d–%2$d metais, o apačia šaltesnė už devynis iš dešimties dienos minimumų.</string>
+    <string name="about_avg_temp_title">Apie vidutinę temperatūrą</string>
+    <string name="about_avg_temp_body">Vidutinis maksimumas – tai šiai datai būdinga aukščiausia temperatūra %1$d–%2$d metais. Mėnesio rodikliai – tai visų to mėnesio dienų minimumų ir maksimumų vidurkiai tais pačiais metais. Jie gauti iš praeities orų reanalizės, o ne iš vienos stoties.</string>
+    <string name="averages_30d_ago">prieš 30 d.</string>
+    <string name="averages_precip_scrub_avg">Vidurkis: %1$s</string>
+    <plurals name="days_ago">
+        <item quantity="one">Prieš %1$d dieną</item>
+        <item quantity="few">Prieš %1$d dienas</item>
+        <item quantity="many">Prieš %1$d dienos</item>
+        <item quantity="other">Prieš %1$d dienų</item>
+    </plurals>
+    <plurals name="in_days">
+        <item quantity="one">Po %1$d dienos</item>
+        <item quantity="few">Po %1$d dienų</item>
+        <item quantity="many">Po %1$d dienos</item>
+        <item quantity="other">Po %1$d dienų</item>
+    </plurals>
+    <string name="averages_precip_close">Artima vidurkiui</string>
+    <string name="averages_precip_above">+%1$s nuo vidurkio</string>
+    <string name="averages_precip_below">−%1$s nuo vidurkio</string>
+    <string name="averages_30d_avg_caption">30 dienų vidurkis: %1$s</string>
+    <string name="averages_precip_chart_cd">Lietaus ir sniego suma per 30 dienų. Per pastarąsias 30 dienų %1$s, vidurkis %2$s.</string>
+    <string name="averages_legend_last_30">Pastarosios 30 d.</string>
+    <string name="averages_legend_average">Vidurkis</string>
+    <string name="averages_recent_missing">Nepavyko įkelti pastarojo meto kritulių, todėl rodomas tik vidurkis.</string>
+    <string name="about_avg_precip_title">Apie vidutinį kritulių kiekį</string>
+    <string name="about_avg_precip_body">Vidurkiai apima %1$d–%2$d metus, o sniegas skaičiuojamas kaip ištirpęs vanduo, ne kaip dangos storis. Diagrama diena po dienos sumuoja pastarųjų 30 dienų lietų ir sniegą ir palygina su tuo, kiek įprastai iškrinta per tokį patį laikotarpį.</string>
+
+    <!-- Sun sheet -->
+    <string name="sun_scrub_above">Saulė %1$d° virš horizonto</string>
+    <string name="sun_scrub_below">Saulė %1$d° žemiau horizonto</string>
+    <string name="sun_stays_up">Saulė nesileidžia</string>
+    <string name="sun_no_sunrise">Saulė nepateka</string>
+    <string name="sun_total_daylight_caption">Dienos trukmė: %1$s</string>
+    <string name="sun_headline_cd">%1$s %2$s. %3$s</string>
+    <string name="sun_chart_cd">Saulės aukštis per dieną ir horizonto linija. Palieskite ir laikykite, kad stebėtumėte saulės kelią.</string>
+    <string name="sun_row_first_light">Aušra</string>
+    <string name="sun_row_sunrise_today">Saulėtekis šiandien</string>
+    <string name="sun_row_sunset_today">Saulėlydis šiandien</string>
+    <string name="sun_row_last_light">Sutemos</string>
+    <string name="sun_row_total_daylight">Dienos trukmė</string>
+    <string name="sun_averages_title">Vidutinis saulėtekio ir saulėlydžio laikas</string>
+    <string name="sun_longest_daylight">Ilgiausia diena: %1$s, %2$s</string>
+    <string name="sun_duration">%1$dVAL %2$dMIN</string>
+    <!-- Short unit tokens for small-caps styling of durations -->
+    <string name="unit_hr_short">VAL</string>
+    <string name="unit_min_short">MIN</string>
+
+    <!-- Moon sheet -->
+    <string name="moon_calendar_title">Kalendorius</string>
+    <string name="moon_row_illumination">Apšviesta dalis</string>
+    <string name="moon_row_moonset">Mėnulis leidžiasi</string>
+    <string name="moon_row_moonrise">Mėnulis teka</string>
+    <string name="moon_row_next_full">Kita pilnatis</string>
+    <string name="moon_row_distance">Atstumas</string>
+    <string name="moon_compact_illumination">APŠVIESTA</string>
+    <string name="moon_compact_moonset">LEIDŽIASI</string>
+    <string name="moon_compact_moonrise">TEKA</string>
+    <string name="moon_no_rise">Nepateka</string>
+    <string name="moon_no_set">Nesileidžia</string>
+    <string name="moon_up_all_day">Visą dieną nesileidžia</string>
+    <string name="moon_below_horizon">Žemiau horizonto</string>
+    <string name="moon_date_at_time">%1$s, %2$s</string>
+    <plurals name="days_count">
+        <item quantity="one">%1$d diena</item>
+        <item quantity="few">%1$d dienos</item>
+        <item quantity="many">%1$d dienos</item>
+        <item quantity="other">%1$d dienų</item>
+    </plurals>
+    <string name="moon_return_to_now_cd">Grįžti į dabartį</string>
+    <string name="moon_dial_cd">Data ir laikas</string>
+    <string name="moon_prev_month_cd">Ankstesnis mėnuo</string>
+    <string name="moon_next_month_cd">Kitas mėnuo</string>
+    <string name="moon_phases_in_month_cd">Mėnulio fazės: %1$s</string>
+    <string name="about_illumination_title">Apie apšviestą dalį</string>
+    <string name="about_illumination_body" formatted="false">Saulė visada apšviečia pusę Mėnulio. Apšviesta dalis parodo, kiek šios šviesios pusės atsukta į Žemę: beveik 0% per jaunatį, 50% per priešpilnį ir delčią, 100% per pilnatį. Ji apibūdina patį Mėnulį, todėl nesikeičia, nesvarbu, ar jis virš horizonto, žemiau jo, ar už debesų.</string>
+    <string name="about_moon_distance_title">Apie atstumą iki Mėnulio</string>
+    <string name="about_moon_distance_body">Mėnulio orbita šiek tiek ištęsta, todėl maždaug kas keturias savaites jis priartėja ir vėl nutolsta. Čia nurodomas atstumas nuo Žemės centro iki Mėnulio centro. Jis kinta maždaug nuo %1$s iki %2$s, todėl artimiausia pilnatis atrodo apie 14%% platesnė už tolimiausią.</string>
+
+    <!-- =================================================================== -->
+    <!-- Detail sheet generated summaries                                    -->
+    <!-- =================================================================== -->
+    <!-- Temperature summary -->
+    <string name="summary_temp_empty">Šios dienos temperatūros duomenys nepasiekiami.</string>
+    <string name="summary_temp_now_plain">Dabar %1$s.</string>
+    <string name="summary_temp_now_sun">Dabar %1$s, saulėta.</string>
+    <string name="summary_temp_now_clear_night">Dabar %1$s, giedra.</string>
+    <string name="summary_temp_now_partly_cloudy">Dabar %1$s, mažai debesuota.</string>
+    <string name="summary_temp_now_cloudy">Dabar %1$s, debesuota.</string>
+    <string name="summary_temp_now_light_rain">Dabar %1$s, nedidelis lietus.</string>
+    <string name="summary_temp_now_rain">Dabar %1$s, lietus.</string>
+    <string name="summary_temp_now_heavy_rain">Dabar %1$s, smarkus lietus.</string>
+    <string name="summary_temp_now_thunderstorm">Dabar %1$s, perkūnija.</string>
+    <string name="summary_temp_now_snow">Dabar %1$s, sniegas.</string>
+    <string name="summary_temp_now_fog">Dabar %1$s, rūkas.</string>
+
+    <string name="summary_temp_felt_wind_colder">Dėl vėjo atrodo šalčiau, apie %1$s.</string>
+    <string name="summary_temp_felt_colder">Atrodo šalčiau, apie %1$s.</string>
+    <string name="summary_temp_felt_humidity_warmer">Dėl drėgmės atrodo šilčiau, apie %1$s.</string>
+    <string name="summary_temp_felt_warmer">Atrodo šilčiau, apie %1$s.</string>
+
+    <string name="summary_sky_clear">giedra</string>
+    <string name="summary_sky_partly_cloudy">mažai debesuota</string>
+    <string name="summary_sky_cloudy">debesuota</string>
+    <string name="summary_sky_rain">lietus</string>
+    <string name="summary_sky_thunderstorms">perkūnija</string>
+    <string name="summary_sky_snow">sniegas</string>
+    <string name="summary_sky_fog">rūkas</string>
+    <string name="summary_outlook_change">Apie %2$s turėtų būti %1$s.</string>
+    <string name="summary_outlook_morning">Šį rytą ir toliau po pietų – %1$s.</string>
+    <string name="summary_outlook_afternoon">Šią popietę ir toliau vakare – %1$s.</string>
+    <string name="summary_outlook_evening">Šį vakarą ir toliau naktį – %1$s.</string>
+    <string name="summary_outlook_night">Šią naktį ir toliau ryte – %1$s.</string>
+
+    <string name="summary_temp_range_to">nuo %1$s iki %2$s</string>
+    <string name="summary_temp_today_stays">Šiandien temperatūra laikosi apie %1$s.</string>
+    <string name="summary_temp_today_stays_felt">Šiandien temperatūra laikosi apie %1$s, o jutiminė yra %2$s.</string>
+    <string name="summary_temp_today_range">Šiandien temperatūra svyruoja %1$s.</string>
+    <string name="summary_temp_today_range_felt">Šiandien temperatūra svyruoja %1$s, o jutiminė yra %2$s.</string>
+
+    <!-- Day possessive forms for non-today summaries ("Yesterday's", "Saturday's") -->
+    <string name="day_possessive_today">Šiandien</string>
+    <string name="day_possessive_yesterday">Vakar</string>
+    <string name="day_possessive_mon">Pirmadienį</string>
+    <string name="day_possessive_tue">Antradienį</string>
+    <string name="day_possessive_wed">Trečiadienį</string>
+    <string name="day_possessive_thu">Ketvirtadienį</string>
+    <string name="day_possessive_fri">Penktadienį</string>
+    <string name="day_possessive_sat">Šeštadienį</string>
+    <string name="day_possessive_sun">Sekmadienį</string>
+    <string name="day_possessive_other">Šią dieną</string>
+
+    <string name="summary_temp_day_past_times">%1$s žemiausia temperatūra buvo %2$s tarp %3$s ir %4$s, o aukščiausia buvo %5$s tarp %6$s ir %7$s.</string>
+    <string name="summary_temp_day_future_times">%1$s žemiausia temperatūra bus %2$s tarp %3$s ir %4$s, o aukščiausia bus %5$s tarp %6$s ir %7$s.</string>
+    <string name="summary_temp_day_past_plain">%1$s žemiausia temperatūra buvo %2$s, o aukščiausia buvo %3$s.</string>
+    <string name="summary_temp_day_future_plain">%1$s žemiausia temperatūra bus %2$s, o aukščiausia bus %3$s.</string>
+    <string name="summary_temp_felt_range_past">Jutiminė temperatūra buvo %1$s.</string>
+    <string name="summary_temp_felt_range_future">Jutiminė temperatūra bus %1$s.</string>
+    <string name="summary_temp_cause_wind_past">Dėl vėjo atrodė šalčiau, nei buvo iš tikrųjų.</string>
+    <string name="summary_temp_cause_wind_future">Dėl vėjo atrodys šalčiau, nei bus iš tikrųjų.</string>
+    <string name="summary_temp_cause_humidity_past">Dėl drėgmės atrodė šilčiau, nei buvo iš tikrųjų.</string>
+    <string name="summary_temp_cause_humidity_future">Dėl drėgmės atrodys šilčiau, nei bus iš tikrųjų.</string>
+
+    <!-- Day subject forms for "dry" sentences ("Today will be dry", "Monday will be dry") -->
+    <string name="day_subject_today">Šiandien</string>
+    <string name="day_subject_yesterday">Vakar</string>
+    <string name="day_subject_mon">Pirmadienį</string>
+    <string name="day_subject_tue">Antradienį</string>
+    <string name="day_subject_wed">Trečiadienį</string>
+    <string name="day_subject_thu">Ketvirtadienį</string>
+    <string name="day_subject_fri">Penktadienį</string>
+    <string name="day_subject_sat">Šeštadienį</string>
+    <string name="day_subject_sun">Sekmadienį</string>
+    <string name="day_subject_other">Šią dieną</string>
+
+    <!-- Precipitation summary -->
+    <string name="summary_precip_empty">Šios dienos kritulių duomenys nepasiekiami.</string>
+    <string name="summary_precip_last_24h_none">Per pastarąsias 24 valandas kritulių nebuvo.</string>
+    <string name="summary_precip_last_24h_amount">Per pastarąsias 24 valandas iškrito %1$s kritulių.</string>
+    <string name="summary_precip_dry_past">%1$s buvo sausa.</string>
+    <string name="summary_precip_dry_future">%1$s bus sausa.</string>
+    <string name="summary_precip_total_past">%1$s iš viso iškrito %2$s kritulių.</string>
+    <string name="summary_precip_total_future">%1$s iš viso iškris %2$s kritulių.</string>
+    <string name="summary_precip_snow_past">%1$s iškrito %2$s sniego, o iš viso kritulių, sniegą skaičiuojant kaip ištirpusį vandenį, buvo %3$s.</string>
+    <string name="summary_precip_snow_future">%1$s iškris %2$s sniego, o iš viso kritulių, sniegą skaičiuojant kaip ištirpusį vandenį, bus %3$s.</string>
+    <string name="summary_precip_next_24h_none">Per kitas 24 valandas kritulių nenumatoma.</string>
+    <string name="summary_precip_next_24h_amount">Per kitas 24 valandas numatoma %1$s kritulių.</string>
+    <string name="summary_precip_next_24h_snow">Per kitas 24 valandas numatoma %1$s sniego, o iš viso kritulių, sniegą skaičiuojant kaip ištirpusį vandenį, bus %2$s.</string>
+
+    <!-- Wind summary -->
+    <string name="summary_wind_empty">Šios dienos vėjo duomenys nepasiekiami.</string>
+    <string name="summary_wind_now_calm">Dabar vėjo nėra.</string>
+    <string name="summary_wind_now">Dabar vėjo greitis yra %1$s.</string>
+    <string name="summary_wind_now_dir">Dabar pučia %2$s vėjas, jo greitis yra %1$s.</string>
+    <string name="summary_wind_range_to">nuo %1$s iki %2$s</string>
+    <string name="summary_wind_past">%1$s vėjo greitis buvo %2$s.</string>
+    <string name="summary_wind_today">%1$s vėjo greitis yra %2$s.</string>
+    <string name="summary_wind_future">%1$s vėjo greitis bus %2$s.</string>
+    <string name="summary_wind_past_gusts">%1$s vėjo greitis buvo %2$s, gūsiai – iki %3$s.</string>
+    <string name="summary_wind_today_gusts">%1$s vėjo greitis yra %2$s, gūsiai – iki %3$s.</string>
+    <string name="summary_wind_future_gusts">%1$s vėjo greitis bus %2$s, gūsiai – iki %3$s.</string>
+    <string name="summary_wind_gusts_only_past">%1$s vėjo gūsiai siekė %2$s.</string>
+    <string name="summary_wind_gusts_only_today">%1$s vėjo gūsiai siekia %2$s.</string>
+    <string name="summary_wind_gusts_only_future">%1$s vėjo gūsiai sieks %2$s.</string>
+
+    <!-- UV summary -->
+    <string name="summary_uv_empty">Šios dienos UV duomenys nepasiekiami.</string>
+    <string name="summary_uv_low">Visą dieną UV indeksas žemas.</string>
+    <string name="summary_uv_peak">Aukščiausias UV indeksas apie %3$s: %1$d (%2$s).</string>
+    <string name="summary_uv_peak_protect">Aukščiausias UV indeksas apie %3$s: %1$d (%2$s). Nuo %4$s iki %5$s patariama saugotis saulės.</string>
+
+    <!-- Humidity summary -->
+    <string name="summary_humidity_empty">Šios dienos drėgnio duomenys nepasiekiami.</string>
+    <string name="summary_humidity_avg_past">%1$s vidutinis drėgnis buvo %2$d%%.</string>
+    <string name="summary_humidity_avg_today">%1$s vidutinis drėgnis yra %2$d%%.</string>
+    <string name="summary_humidity_avg_future">%1$s vidutinis drėgnis bus %2$d%%.</string>
+    <string name="summary_dew_point_past">Rasos taškas buvo %1$s.</string>
+    <string name="summary_dew_point_today">Rasos taškas yra %1$s.</string>
+    <string name="summary_dew_point_future">Rasos taškas bus %1$s.</string>
+
+    <!-- Visibility summary -->
+    <string name="summary_visibility_empty">Šios dienos matomumo duomenys nepasiekiami.</string>
+    <string name="summary_visibility_past">%1$s mažiausias matomumas buvo %2$s (%3$s), o didžiausias – %4$s (%5$s).</string>
+    <string name="summary_visibility_future">%1$s mažiausias matomumas bus %2$s (%3$s), o didžiausias – %4$s (%5$s).</string>
+
+    <!-- Pressure summary -->
+    <string name="summary_pressure_empty">Šios dienos slėgio duomenys nepasiekiami.</string>
+    <string name="summary_pressure_now">Dabar slėgis yra %1$s.</string>
+    <string name="summary_pressure_now_trend">Dabar slėgis yra %1$s ir %2$s.</string>
+    <string name="summary_pressure_day_past">%1$s vidutinis slėgis buvo %2$s, o žemiausias – %3$s.</string>
+    <string name="summary_pressure_day_future">%1$s vidutinis slėgis bus %2$s, o žemiausias – %3$s.</string>
+
+    <!-- Air quality summary -->
+    <string name="summary_aqi_empty">Šios dienos oro kokybės prognozės nėra.</string>
+    <string name="summary_aqi_now">Dabar oro kokybė yra %1$s, indeksas – %2$d.</string>
+    <string name="summary_aqi_peak_past">%1$s indeksas buvo didžiausias apie %4$s: %2$d (%3$s oro kokybė).</string>
+    <string name="summary_aqi_peak_future">%1$s indeksas didžiausias apie %4$s: %2$d (%3$s oro kokybė).</string>
+
+    <!-- Daily comparison (whole sentences per metric so gender/agreement stays natural) -->
+    <string name="comparison_missing">Nėra vakarykščių duomenų, su kuriais būtų galima palyginti.</string>
+    <string name="comparison_temp_similar">Šiandien aukščiausia temperatūra panaši į vakarykštę.</string>
+    <string name="comparison_temp_higher">Šiandien aukščiausia temperatūra aukštesnė nei vakar.</string>
+    <string name="comparison_temp_lower">Šiandien aukščiausia temperatūra žemesnė nei vakar.</string>
+    <string name="comparison_uv_similar">Šiandien didžiausias UV indeksas panašus į vakarykštį.</string>
+    <string name="comparison_uv_higher">Šiandien didžiausias UV indeksas aukštesnis nei vakar.</string>
+    <string name="comparison_uv_lower">Šiandien didžiausias UV indeksas žemesnis nei vakar.</string>
+    <string name="comparison_wind_similar">Šiandien didžiausias gūsių greitis panašus į vakarykštį.</string>
+    <string name="comparison_wind_higher">Šiandien didžiausias gūsių greitis didesnis nei vakar.</string>
+    <string name="comparison_wind_lower">Šiandien didžiausias gūsių greitis mažesnis nei vakar.</string>
+    <string name="comparison_humidity_similar">Šiandien vidutinis drėgnis panašus į vakarykštį.</string>
+    <string name="comparison_humidity_higher">Šiandien vidutinis drėgnis didesnis nei vakar.</string>
+    <string name="comparison_humidity_lower">Šiandien vidutinis drėgnis mažesnis nei vakar.</string>
+    <string name="comparison_visibility_similar">Šiandien matomumas panašus į vakarykštį.</string>
+    <string name="comparison_visibility_higher">Šiandien matomumas didesnis nei vakar.</string>
+    <string name="comparison_visibility_lower">Šiandien matomumas mažesnis nei vakar.</string>
+    <string name="comparison_aqi_similar">Šiandien didžiausias oro kokybės indeksas panašus į vakarykštį.</string>
+    <string name="comparison_aqi_higher">Šiandien didžiausias oro kokybės indeksas aukštesnis nei vakar.</string>
+    <string name="comparison_aqi_lower">Šiandien didžiausias oro kokybės indeksas žemesnis nei vakar.</string>
+
+    <!-- Averages summaries -->
+    <string name="summary_avg_temp">Įprasta %1$s temperatūra yra nuo %2$s iki %3$s, o vidutinis maksimumas yra %4$s.</string>
+    <string name="summary_avg_temp_with_today">Įprasta %1$s temperatūra yra nuo %2$s iki %3$s, o vidutinis maksimumas yra %4$s. Šiandien aukščiausia temperatūra yra %5$s.</string>
+    <string name="summary_avg_precip_empty">Kritulių istorija nepasiekiama.</string>
+    <string name="summary_avg_precip_history">Ilgamečiais duomenimis, nuo %1$s iki %2$s vidutiniškai iškrinta %3$s kritulių.</string>
+    <string name="summary_avg_precip_today">Šiandien pastarųjų 30 dienų suma yra %1$s.</string>
+    <string name="summary_monthly_temp">%1$s vidutinis dienos minimumas yra %2$s, o vidutinis dienos maksimumas yra %3$s.</string>
+    <string name="summary_monthly_precip">%1$s vidutiniškai iškrinta %2$s kritulių.</string>
+
+    <!-- =================================================================== -->
+    <!-- Weather map                                                         -->
+    <!-- =================================================================== -->
+    <string name="map_layer_precipitation">Krituliai</string>
+    <string name="map_layer_temperature">Temperatūra</string>
+    <string name="map_layer_air_quality">Oro kokybė</string>
+    <string name="map_layer_wind">Vėjas</string>
+    <string name="map_timeline_precipitation">Prognozė</string>
+    <string name="map_timeline_temperature">Temperatūra</string>
+    <string name="map_timeline_wind">Vėjo greitis</string>
+    <string name="map_timeline_air_quality">Oro kokybė</string>
+    <string name="map_legend_precipitation">Krituliai</string>
+    <string name="map_legend_temp_c">Temp. (°C)</string>
+    <string name="map_legend_temp_f">Temp. (°F)</string>
+    <string name="map_legend_wind">Vėjas (%1$s)</string>
+    <string name="map_legend_aqi">ES OKI</string>
+    <string name="map_rain_extreme">Ekstremalūs</string>
+    <string name="map_rain_heavy">Smarkūs</string>
+    <string name="map_rain_moderate">Vidutiniai</string>
+    <string name="map_rain_light">Nedideli</string>
+    <string name="map_reading_dry">Sausa</string>
+    <string name="map_reading_rain">Lietus</string>
+    <string name="map_reading_snow">Sniegas</string>
+    <string name="map_reading_thunderstorm">Perkūnija</string>
+    <string name="map_reading_precip_desc">%1$s, %2$s %3$s</string>
+    <string name="map_reading_wind_desc">%1$s iš %2$s</string>
+    <string name="map_span_1h">1h</string>
+    <string name="map_span_12h">12h</string>
+    <string name="map_span_1h_cd">Kita valanda</string>
+    <string name="map_span_12h_cd">Kitos 12 valandų</string>
+    <plurals name="map_card_in_hours">
+        <item quantity="one">Po %1$d valandos</item>
+        <item quantity="few">Po %1$d valandų</item>
+        <item quantity="many">Po %1$d valandos</item>
+        <item quantity="other">Po %1$d valandų</item>
+    </plurals>
+    <string name="map_loading">Įkeliamas žemėlapis…</string>
+    <string name="map_unavailable">Žemėlapis nepasiekiamas</string>
+    <string name="map_no_forecast">Nėra prognozės</string>
+    <string name="map_card_cd">Žemėlapis (%1$s), %2$s: %3$s. Atveria visą žemėlapį</string>
+    <string name="map_precip_card_cd">Kritulių žemėlapis, %1$s. Atveria visą žemėlapį</string>
+    <string name="map_precip_card_storms_cd">Kritulių žemėlapis, %1$s. Per kitas 12 valandų jame numatoma perkūnija. Atveria visą žemėlapį</string>
+    <string name="map_pin_cd">%1$s, %2$s: %3$s</string>
+    <string name="map_close_cd">Uždaryti žemėlapį</string>
+    <string name="map_choose_layer_cd">Pasirinkti sluoksnį, dabar: %1$s</string>
+    <string name="map_centre_on_cd">Rodyti centre: %1$s</string>
+    <string name="map_your_locations_cd">Jūsų vietos</string>
+    <string name="map_your_locations_title">Jūsų vietos</string>
+    <string name="map_close_locations_cd">Uždaryti vietas</string>
+    <string name="map_data_link">Duomenys</string>
+    <string name="map_show_sources_action">Rodyti duomenų šaltinius</string>
+    <string name="map_close_sources_cd">Uždaryti žemėlapio duomenis</string>
+    <string name="map_attribution">OpenFreeMap © OpenMapTiles  Duomenys: OpenStreetMap · Open-Meteo</string>
+    <string name="map_sources_body">Orų sluoksniai – tai modelio prognozė, o ne radaro vaizdas: kas valandą arba kas 15 minučių, kur galima rinktis 1h. Spalvos tarp prognozės taškų apskaičiuotos interpoliuojant. Užbrūkšniuotose srityse duomenų nėra.</string>
+    <string name="map_source_open_meteo_role">Prognozė ir oro kokybė (CAMS)</string>
+    <string name="map_source_openfreemap_role">Žemėlapio išklotinės</string>
+    <string name="map_source_openmaptiles_role">Išklotinių schema</string>
+    <string name="map_source_osm_name">© „OpenStreetMap“ bendradarbiai</string>
+    <string name="map_source_osm_role">Žemėlapio duomenys</string>
+    <string name="map_open_website_action">Atverti svetainę</string>
+    <string name="map_play_cd">Leisti prognozę</string>
+    <string name="map_pause_cd">Pristabdyti prognozę</string>
+    <string name="map_forecast_time_cd">Prognozės laikas</string>
+    <string name="map_status_loading">Įkeliama prognozė…</string>
+    <string name="map_status_tiles_unavailable">Žemėlapis neįkeltas</string>
+    <string name="map_status_partial">Užbrūkšniuotose srityse nėra duomenų</string>
+    <string name="map_status_offline_saved">Be ryšio · išsaugota %1$s</string>
+    <string name="map_status_offline_none">Be ryšio · nėra išsaugotos prognozės</string>
+    <plurals name="map_status_rate_limit_sec">
+        <item quantity="one">Duomenų riba · liko %1$d s</item>
+        <item quantity="few">Duomenų riba · liko %1$d s</item>
+        <item quantity="many">Duomenų riba · liko %1$d s</item>
+        <item quantity="other">Duomenų riba · liko %1$d s</item>
+    </plurals>
+    <plurals name="map_status_rate_limit_min">
+        <item quantity="one">Duomenų riba · liko %1$d min</item>
+        <item quantity="few">Duomenų riba · liko %1$d min</item>
+        <item quantity="many">Duomenų riba · liko %1$d min</item>
+        <item quantity="other">Duomenų riba · liko %1$d min</item>
+    </plurals>
+    <string name="map_status_failed">Prognozė nepasiekiama</string>
+    <string name="map_legend_rain_cd">Lietus</string>
+    <string name="map_legend_snow_cd">Sniegas</string>
+
+    <!-- =================================================================== -->
+    <!-- Home-screen widgets                                                 -->
+    <!-- =================================================================== -->
+    <string name="widget_small_name">Orai · Mažas</string>
+    <string name="widget_small_description">Vieno miesto temperatūra, orai ir maks./min.</string>
+    <string name="widget_medium_name">Orai · Kas valandą</string>
+    <string name="widget_medium_description">Dabartiniai orai ir artimiausios valandos</string>
+    <string name="widget_large_name">Orai · Prognozė</string>
+    <string name="widget_large_description">Dabartiniai orai, artimiausios valandos ir dienos</string>
+    <string name="widget_config_title">Valdiklio miestas</string>
+    <string name="widget_app_name">Spark</string>
+    <string name="widget_choose_city">Palieskite ir pasirinkite miestą</string>
+    <string name="widget_city_removed">Miestas pašalintas</string>
+    <string name="widget_choose_another">Palieskite ir pasirinkite kitą</string>
+    <string name="widget_location_off">Vietovė išjungta</string>
+    <string name="widget_location_off_detail">Leiskite nustatyti vietovę programoje arba pasirinkite miestą</string>
+    <string name="widget_no_data_detail">Duomenų dar nėra. Jie bus įkelti prisijungus.</string>
+    <string name="widget_no_hourly">Nėra valandinių duomenų</string>
+    <string name="widget_high_low">Maks. %1$s Min. %2$s</string>
+    <string name="widget_updated_today">Atnaujinta %1$s</string>
+    <string name="widget_updated_day">Atnaujinta %1$s %2$s</string>
+    <string name="widget_cd_summary">%1$s, %2$s, %3$s. Aukščiausia %4$s, žemiausia %5$s.</string>
+    <string name="widget_cd_next_hours">Artimiausios valandos: %1$s.</string>
+    <string name="widget_cd_next_days">Artimiausios dienos: %1$s.</string>
+    <string name="widget_cd_day_range">%1$s nuo %2$s iki %3$s</string>
+
+</resources>

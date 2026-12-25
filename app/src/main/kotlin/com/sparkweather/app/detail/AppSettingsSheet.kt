@@ -333,7 +333,7 @@ private fun AppSettingsContent(
                 LabelledSlider(
                     title = stringResource(R.string.settings_glass_opacity),
                     value = tint,
-                    shown = "$percent%",
+                    shown = stringResource(R.string.percent, percent),
                     spoken = stringResource(R.string.settings_percent_spoken, percent),
                     ends = stringResource(R.string.settings_opacity_clear) to stringResource(R.string.settings_opacity_frosted),
                     pixelSizePx = prefs.pixelSizePx,

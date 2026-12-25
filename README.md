@@ -115,6 +115,8 @@ Three resizable pixel-art home-screen widgets—**Weather · Small**, **Weather 
 
 ### Settings & Accessibility
 
+**Languages:** English, Ukrainian, Belarusian, Chinese (Simplified), Czech, Dutch, Estonian, French, German, Italian, Japanese, Kazakh, Korean, Latvian, Lithuanian, Norwegian, Polish, Portuguese, Slovak, Spanish (Spain and Latin America), Swedish and Turkish. Spark follows the phone's language, or the one chosen for it in Android's app settings. Corrections by native speakers are welcome.
+
 Open **Settings** from the city list's `•••` menu to adjust **Easier-to-Read Text** (switches smaller labels from DotGothic16 to Inter while keeping pixelated headings), **Glass Opacity** (from clear to frosted), **Pixel Size** (1×–4×), **Vibrations**, **Frozen Glass**, **Gravity Effects**, and **HDR (Experimental)**.
 
 Spark Weather follows Android's **Remove animations** setting (replacing morphs, stretches, lightning flashes, tilt/water-on-glass, and animated map overlays with calm fades) and includes TalkBack descriptions, roles, state announcements, and 48 dp touch targets across controls and widgets.
@@ -179,7 +181,7 @@ Spark Weather has **no accounts, no analytics, no ads, and no API keys**.
 - **[OpenFreeMap](https://openfreemap.org/)** — Vector map tiles ([MIT](https://github.com/hyperknot/openfreemap/blob/main/LICENSE.md)), using the **[OpenMapTiles](https://www.openmaptiles.org/)** schema (© OpenMapTiles, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) and **[OpenStreetMap](https://www.openstreetmap.org/copyright)** data (© OpenStreetMap contributors, [ODbL](https://opendatacommons.org/licenses/odbl/)).
 - **[commons-suncalc](https://github.com/shred/commons-suncalc)** — On-device sun and moon astronomy ([Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)).
 - **[OurAirports](https://ourairports.com/data/)** — Bundled airport search dataset (Public Domain).
-- **Fonts** (all licensed under the [SIL Open Font License 1.1](https://openfontlicense.org/)): **[DotGothic16](https://github.com/fontworks-fonts/DotGothic16)** (its Cyrillic letters redrawn at Latin width for Spark, with the Ukrainian ones added), **[Inter](https://rsms.me/inter/)**, **[Silkscreen](https://github.com/googlefonts/silkscreen)**, and bundled **[Pixelify Sans](https://github.com/eifetx/Pixelify-Sans)**.
+- **Fonts** (all licensed under the [SIL Open Font License 1.1](https://openfontlicense.org/)): **[DotGothic16](https://github.com/fontworks-fonts/DotGothic16)** (extended for Spark: Cyrillic at Latin width, Latin letters with marks, and Korean and simplified Chinese characters from [GNU Unifont](https://unifoundry.com/unifont/)), **[Inter](https://rsms.me/inter/)**, **[Silkscreen](https://github.com/googlefonts/silkscreen)**, and bundled **[Pixelify Sans](https://github.com/eifetx/Pixelify-Sans)**.
 
 ---
 

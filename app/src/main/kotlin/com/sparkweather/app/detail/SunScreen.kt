@@ -174,7 +174,7 @@ internal fun SunScreen(sun: SunDetails, summaries: DetailSummaries, is24Hour: Bo
                 stringResource(
                     R.string.sun_longest_daylight,
                     duration(sun.longestDaylightSec, strings),
-                    shortDate(sun.longestDaylightDate, strings.locale)
+                    shortDate(sun.longestDaylightDate, strings)
                 )
             ),
             style = SheetText.subtitle

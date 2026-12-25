@@ -45,9 +45,10 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.sparkweather.app.R
-import com.sparkweather.app.formatMonthYear
+import com.sparkweather.app.monthAndYear
 import com.sparkweather.app.formatNarrowWeekday
 import com.sparkweather.app.quietClickable
+import com.sparkweather.app.AppStrings
 import com.sparkweather.app.rememberAppStrings
 import com.sparkweather.core.designsystem.PixelTheme
 import com.sparkweather.core.designsystem.PixelWeatherPalette
@@ -110,7 +111,8 @@ internal fun MoonCalendar(
 ) {
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
-    val locale = rememberAppStrings().locale
+    val strings = rememberAppStrings()
+    val locale = strings.locale
     val months = remember(timeline, px, isSouthernHemisphere, density, locale) {
         MoonMonths(
             timeline = timeline,
@@ -138,7 +140,7 @@ internal fun MoonCalendar(
 
     Column(modifier = modifier.padding(vertical = 10.dp)) {
         MonthBar(
-            title = formatMonthYear(months.month(pagerState.currentPage), locale),
+            title = strings.monthAndYear(months.month(pagerState.currentPage)),
             px = px,
             onPrevious = if (pagerState.currentPage > 0) {
                 { scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) } }
@@ -171,7 +173,7 @@ internal fun MoonCalendar(
                 index = page,
                 timeline = timeline,
                 px = px,
-                locale = locale,
+                strings = strings,
                 onSelectDay = { epochDay -> scope.launch { timeline.showDay(epochDay) } }
             )
         }
@@ -251,7 +253,7 @@ private fun MonthPage(
     index: Int,
     timeline: MoonTimeline,
     px: Float,
-    locale: Locale,
+    strings: AppStrings,
     onSelectDay: (Long) -> Unit
 ) {
     val month = months.month(index)
@@ -261,7 +263,7 @@ private fun MonthPage(
     val currentOnSelectDay by rememberUpdatedState(onSelectDay)
     val measurer = rememberTextMeasurer(cacheSize = 0)
     val numberStyle = PixelTheme.typography.caption
-    val title = formatMonthYear(month, locale)
+    val title = strings.monthAndYear(month)
     val pageDescription = stringResource(R.string.moon_phases_in_month_cd, title)
 
     Box(

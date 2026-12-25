@@ -409,7 +409,7 @@ internal fun ControlPanelScope.MapTimeline(
             if (abs(state.hourOffset) < 0.01f) nowLabel else scrubLabel(localTime(state.timeSec, zone), strings.locale, is24Hour)
         }
     }
-    val date by remember(state, zone, strings) { derivedStateOf { dateLabel(localTime(state.timeSec, zone), strings.locale) } }
+    val date by remember(state, zone, strings) { derivedStateOf { dateLabel(localTime(state.timeSec, zone), strings) } }
     Column(modifier.padding(start = 12.dp, end = 16.dp, top = 12.dp, bottom = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             ControlPanelButton(

@@ -1,0 +1,978 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- =================================================================== -->
+    <!-- Common, dates and time                                              -->
+    <!-- =================================================================== -->
+    <!-- The language of this file, for dates and for names of places. Not a text -->
+    <string name="language_tag" translatable="true">sk</string>
+    <!-- How dates are written: java.time patterns, not texts. Change the order and add words as the
+         language needs them, with letters that are not a pattern in single quotes, written \' here -->
+    <string name="date_full">EEEE d. MMMM yyyy</string>
+    <string name="date_weekday_month">EEEE d. MMMM</string>
+    <string name="date_weekday_month_short">EEE d. M.</string>
+    <string name="date_day_month">d. MMMM</string>
+    <string name="date_short">d. M.</string>
+    <string name="date_short_year">d. M. yyyy</string>
+    <string name="date_month_year">LLLL yyyy</string>
+    <string name="today">Dnes</string>
+    <!-- The same where there is room for about 8 letters -->
+    <string name="today_short">Dnes</string>
+    <string name="yesterday">Včera</string>
+    <string name="tomorrow">Zajtra</string>
+    <!-- Short label for the current hour in forecast strips, map timeline and widgets -->
+    <string name="time_now">Teraz</string>
+    <string name="this_day">Tento deň</string>
+    <string name="this_date">tohto dátumu</string>
+    <string name="action_close">Zavrieť</string>
+    <string name="action_done">Hotovo</string>
+    <string name="action_retry">Opakovať</string>
+    <string name="action_try_again">Skúsiť znova</string>
+    <string name="state_loading">Načítava sa…</string>
+    <string name="state_updating">Aktualizuje sa</string>
+    <!-- Shown until the phone's own location is known -->
+    <string name="default_city">Los Angeles</string>
+    <string name="my_location">Moja poloha</string>
+    <!-- Small uppercase kicker above the current city name -->
+    <string name="my_location_kicker">MOJA POLOHA</string>
+    <string name="no_weather_data">Žiadne údaje o počasí</string>
+    <string name="no_data_yet">Zatiaľ bez údajov</string>
+    <string name="not_available">Nedostupné</string>
+    <string name="unknown">neznáme</string>
+
+    <!-- Opening phrase for a weekday in summary sentences ("On Monday, ...") -->
+    <string name="weekday_on_mon">V pondelok</string>
+    <string name="weekday_on_tue">V utorok</string>
+    <string name="weekday_on_wed">V stredu</string>
+    <string name="weekday_on_thu">Vo štvrtok</string>
+    <string name="weekday_on_fri">V piatok</string>
+    <string name="weekday_on_sat">V sobotu</string>
+    <string name="weekday_on_sun">V nedeľu</string>
+
+    <!-- A percentage by itself. Keep the sign next to the number, on the side your language wants -->
+    <string name="percent">%1$d%%</string>
+
+    <!-- Two sentences of one paragraph. Leave out the space where your language has none -->
+    <string name="sentence_after_sentence">%1$s %2$s</string>
+
+    <!-- Opening phrase for a month in climate average summaries ("For January, ...") -->
+    <string name="month_for_1">V januári</string>
+    <string name="month_for_2">Vo februári</string>
+    <string name="month_for_3">V marci</string>
+    <string name="month_for_4">V apríli</string>
+    <string name="month_for_5">V máji</string>
+    <string name="month_for_6">V júni</string>
+    <string name="month_for_7">V júli</string>
+    <string name="month_for_8">V auguste</string>
+    <string name="month_for_9">V septembri</string>
+    <string name="month_for_10">V októbri</string>
+    <string name="month_for_11">V novembri</string>
+    <string name="month_for_12">V decembri</string>
+
+    <!-- Spoken temperature for TalkBack -->
+    <string name="spoken_temp_minus">mínus %1$s</string>
+    <plurals name="spoken_temp_degrees">
+        <item quantity="one">%1$d stupeň</item>
+        <item quantity="few">%1$d stupne</item>
+        <item quantity="many">%1$d stupňa</item>
+        <item quantity="other">%1$d stupňov</item>
+    </plurals>
+
+    <!-- =================================================================== -->
+    <!-- Units and compass directions                                        -->
+    <!-- =================================================================== -->
+    <!-- Keep unit abbreviations short: they appear in narrow cards, pins and chart axes -->
+    <string name="unit_ms">m/s</string>
+    <string name="unit_kmh">km/h</string>
+    <string name="unit_mph">mph</string>
+    <string name="unit_mm">mm</string>
+    <string name="unit_cm">cm</string>
+    <string name="unit_in">in</string>
+    <string name="unit_mm_cm">mm, cm</string>
+    <string name="unit_mm_per_hour">mm/h</string>
+    <string name="unit_in_per_hour">in/h</string>
+    <string name="unit_hpa">hPa</string>
+    <string name="unit_mbar">mbar</string>
+    <string name="unit_mmhg">mmHg</string>
+    <string name="unit_inhg">inHg</string>
+    <string name="unit_km">km</string>
+    <string name="unit_mi">mi</string>
+    <string name="unit_ug_m3">µg/m³</string>
+    <string name="unit_celsius_full">Celzius (°C)</string>
+    <string name="unit_fahrenheit_full">Fahrenheit (°F)</string>
+    <string name="unit_system_setting">Podľa systému (%1$s)</string>
+    <!-- Replaces leading "<" in a sentence: "<1 mm" -> "less than 1 mm" -->
+    <string name="unit_less_than">menej ako %1$s</string>
+
+    <!-- Short compass directions (1–3 chars, used on the wind dial and map pins) -->
+    <string name="compass_short_n">S</string>
+    <string name="compass_short_nne">SSV</string>
+    <string name="compass_short_ne">SV</string>
+    <string name="compass_short_ene">VSV</string>
+    <string name="compass_short_e">V</string>
+    <string name="compass_short_ese">VJV</string>
+    <string name="compass_short_se">JV</string>
+    <string name="compass_short_sse">JJV</string>
+    <string name="compass_short_s">J</string>
+    <string name="compass_short_ssw">JJZ</string>
+    <string name="compass_short_sw">JZ</string>
+    <string name="compass_short_wsw">ZJZ</string>
+    <string name="compass_short_w">Z</string>
+    <string name="compass_short_wnw">ZSZ</string>
+    <string name="compass_short_nw">SZ</string>
+    <string name="compass_short_nnw">SSZ</string>
+
+    <!-- Full compass directions used inside wind summary sentences -->
+    <string name="compass_long_n">severný</string>
+    <string name="compass_long_nne">severoseverovýchodný</string>
+    <string name="compass_long_ne">severovýchodný</string>
+    <string name="compass_long_ene">východoseverovýchodný</string>
+    <string name="compass_long_e">východný</string>
+    <string name="compass_long_ese">východojuhovýchodný</string>
+    <string name="compass_long_se">juhovýchodný</string>
+    <string name="compass_long_sse">juhojuhovýchodný</string>
+    <string name="compass_long_s">južný</string>
+    <string name="compass_long_ssw">juhojuhozápadný</string>
+    <string name="compass_long_sw">juhozápadný</string>
+    <string name="compass_long_wsw">západojuhozápadný</string>
+    <string name="compass_long_w">západný</string>
+    <string name="compass_long_wnw">západoseverozápadný</string>
+    <string name="compass_long_nw">severozápadný</string>
+    <string name="compass_long_nnw">severoseverozápadný</string>
+
+    <!-- =================================================================== -->
+    <!-- Weather conditions, levels, Beaufort scale and Moon phases          -->
+    <!-- =================================================================== -->
+    <string name="condition_clear">Jasno</string>
+    <string name="condition_clear_night">Jasná noc</string>
+    <string name="condition_sunny">Slnečno</string>
+    <string name="condition_mainly_clear">Prevažne jasno</string>
+    <string name="condition_partly_cloudy">Polooblačno</string>
+    <string name="condition_cloudy">Oblačno</string>
+    <string name="condition_cloudy_night">Oblačná noc</string>
+    <string name="condition_overcast">Zamračené</string>
+    <string name="condition_sunrise">Východ slnka</string>
+    <string name="condition_sunset">Západ slnka</string>
+    <string name="condition_fog">Hmla</string>
+    <string name="condition_rime_fog">Hmla s námrazou</string>
+    <string name="condition_morning_mist">Ranný opar</string>
+    <string name="condition_drizzle">Mrholenie</string>
+    <string name="condition_dense_drizzle">Husté mrholenie</string>
+    <string name="condition_freezing_drizzle">Mrznúce mrholenie</string>
+    <string name="condition_light_rain">Slabý dážď</string>
+    <string name="condition_rain">Dážď</string>
+    <string name="condition_heavy_rain">Silný dážď</string>
+    <string name="condition_freezing_rain">Mrznúci dážď</string>
+    <string name="condition_heavy_freezing_rain">Silný mrznúci dážď</string>
+    <string name="condition_light_snow">Slabé sneženie</string>
+    <string name="condition_snow">Sneženie</string>
+    <string name="condition_heavy_snow">Silné sneženie</string>
+    <string name="condition_snow_grains">Snehové zrná</string>
+    <string name="condition_thunderstorm">Búrka</string>
+    <string name="condition_severe_storm">Silná búrka</string>
+    <string name="condition_out_of_date">Neaktuálne</string>
+
+    <!-- TalkBack names for weather icons -->
+    <string name="icon_spoken_sun">slnečno</string>
+    <string name="icon_spoken_partly_cloudy_night">polooblačno</string>
+    <string name="icon_spoken_cloudy">oblačno</string>
+    <string name="icon_spoken_light_rain">slabý dážď</string>
+    <string name="icon_spoken_mod_rain">dážď</string>
+    <string name="icon_spoken_heavy_rain">silný dážď</string>
+    <string name="icon_spoken_thunderstorm">búrka</string>
+    <string name="icon_spoken_snow">sneženie</string>
+    <string name="icon_spoken_fog">hmla</string>
+    <string name="icon_spoken_clear_night">jasno</string>
+
+    <!-- Hourly precipitation intensity (TalkBack) -->
+    <string name="precip_intensity_heavy">Silné</string>
+    <string name="precip_intensity_mod">Mierne</string>
+    <string name="precip_intensity_light">Slabé</string>
+    <string name="precip_intensity_chance">Možné</string>
+    <string name="precip_intensity_none">Žiadne</string>
+    <string name="precip_intensity_flurry">Slabé sneženie</string>
+    <string name="precip_intensity_cloudy">Oblačno</string>
+
+    <!-- UV levels (also drawn on the UV chart) -->
+    <string name="uv_low">Nízky</string>
+    <string name="uv_moderate">Stredný</string>
+    <string name="uv_high">Vysoký</string>
+    <string name="uv_very_high">Veľmi vysoký</string>
+    <string name="uv_extreme">Extrémny</string>
+
+    <!-- Air quality levels (European AQI) -->
+    <string name="aqi_good">Dobrá</string>
+    <string name="aqi_fair">Prijateľná</string>
+    <string name="aqi_moderate">Stredná</string>
+    <string name="aqi_poor">Zlá</string>
+    <string name="aqi_very_poor">Veľmi zlá</string>
+    <string name="aqi_extremely_poor">Mimoriadne zlá</string>
+    <string name="aqi_hazardous">Nebezpečná</string>
+    <!-- Lowercase / sentence-case AQI names used in map pin descriptions and sentences -->
+    <string name="aqi_map_very_poor">Veľmi zlá</string>
+    <string name="aqi_map_extremely_poor">Mimoriadne zlá</string>
+    <string name="aqi_inline_good">dobrá</string>
+    <string name="aqi_inline_fair">prijateľná</string>
+    <string name="aqi_inline_moderate">stredná</string>
+    <string name="aqi_inline_poor">zlá</string>
+    <string name="aqi_inline_very_poor">veľmi zlá</string>
+    <string name="aqi_inline_extremely_poor">mimoriadne zlá</string>
+
+    <!-- Barometric pressure trend -->
+    <string name="pressure_trend_rising">Stúpa</string>
+    <string name="pressure_trend_steady">Nemení sa</string>
+    <string name="pressure_trend_falling">Klesá</string>
+    <string name="pressure_trend_inline_rising">stúpa</string>
+    <string name="pressure_trend_inline_steady">nemení sa</string>
+    <string name="pressure_trend_inline_falling">klesá</string>
+
+    <!-- Visibility descriptions: lowercase in sentences, title-case in headlines -->
+    <string name="visibility_very_poor">veľmi zlá</string>
+    <string name="visibility_poor">zlá</string>
+    <string name="visibility_fairly_clear">celkom dobrá</string>
+    <string name="visibility_clear">dobrá</string>
+    <string name="visibility_perfectly_clear">výborná</string>
+    <string name="visibility_title_very_poor">Veľmi zlá</string>
+    <string name="visibility_title_poor">Zlá</string>
+    <string name="visibility_title_fairly_clear">Celkom dobrá</string>
+    <string name="visibility_title_clear">Dobrá</string>
+    <string name="visibility_title_perfectly_clear">Výborná</string>
+
+    <!-- Beaufort wind scale forces 0 to 12 -->
+    <string name="beaufort_0">Bezvetrie</string>
+    <string name="beaufort_1">Vánok</string>
+    <string name="beaufort_2">Slabý vietor</string>
+    <string name="beaufort_3">Mierny vietor</string>
+    <string name="beaufort_4">Dosť čerstvý vietor</string>
+    <string name="beaufort_5">Čerstvý vietor</string>
+    <string name="beaufort_6">Silný vietor</string>
+    <string name="beaufort_7">Prudký vietor</string>
+    <string name="beaufort_8">Búrlivý vietor</string>
+    <string name="beaufort_9">Víchrica</string>
+    <string name="beaufort_10">Silná víchrica</string>
+    <string name="beaufort_11">Mohutná víchrica</string>
+    <string name="beaufort_12">Orkán</string>
+
+    <!-- Moon phases (keep short: shown as a square card title in uppercase) -->
+    <string name="moon_phase_new">Nov</string>
+    <string name="moon_phase_waxing_crescent">Kosáčik dorastá</string>
+    <string name="moon_phase_first_quarter">Prvá štvrť</string>
+    <string name="moon_phase_waxing_gibbous">Mesiac dorastá</string>
+    <string name="moon_phase_full">Spln</string>
+    <string name="moon_phase_waning_gibbous">Mesiac ubúda</string>
+    <string name="moon_phase_last_quarter">Posledná štvrť</string>
+    <string name="moon_phase_waning_crescent">Kosáčik ubúda</string>
+
+    <!-- =================================================================== -->
+    <!-- Main screen: hero header, status notes, dock and footer             -->
+    <!-- =================================================================== -->
+    <string name="header_feels_like">Pocitovo: %1$s</string>
+    <!-- High and low temperature pair on the hero header and city cards -->
+    <string name="header_high_low">Max %1$s  Min %2$s</string>
+    <string name="header_spoken_missing">%1$s, %2$s. %3$s</string>
+    <string name="header_spoken_with_feels">%1$s, %2$s. %3$s, %4$s. Pocitovo %5$s. Maximum %6$s, minimum %7$s.</string>
+    <string name="header_spoken_no_feels">%1$s, %2$s. %3$s, %4$s. Maximum %5$s, minimum %6$s.</string>
+
+    <string name="status_cached_at">Uložené · %1$s</string>
+    <string name="status_live_at">Aktuálne · %1$s</string>
+    <string name="status_cached_offline">Uložené · Offline</string>
+    <string name="status_updating_open_meteo">Aktualizuje sa z Open-Meteo…</string>
+    <string name="status_demo_preview">Demo · %1$s  ·  Ťuknite na Live v Display Lab</string>
+    <string name="status_saved_forecast">Zobrazuje sa uložená predpoveď (%1$s).</string>
+
+    <string name="dock_weather_map_cd">Mapa počasia</string>
+    <string name="dock_pages_cd">Mesto %1$d z %2$d, %3$s. Moja poloha a aktualizácia</string>
+    <string name="dock_your_cities_cd">Vaše mestá</string>
+
+    <string name="footer_report_issue_title">Nahlásiť problém</string>
+    <string name="footer_report_issue_body">Máte s aplikáciou problém? Napíšte nám o ňom na GitHube a pomôžte vylepšiť Spark.</string>
+    <string name="footer_open_in_maps">Otvoriť v mapách</string>
+    <!-- Credits sentence: [prefix][Open-Meteo][middle][SunCalc] -->
+    <string name="footer_credits_prefix">Počasie:\u0020</string>
+    <string name="footer_credits_middle">\u0020· Astronómia:\u0020</string>
+    <string name="footer_credits_detail">Údaje o počasí: Open-Meteo.com</string>
+
+    <!-- =================================================================== -->
+    <!-- Hourly and 10-day forecast cards                                    -->
+    <!-- =================================================================== -->
+    <string name="tab_conditions">Počasie</string>
+    <string name="tab_precipitation">Zrážky</string>
+    <string name="tab_wind">Vietor</string>
+    <string name="tab_wind_gusts">Vietor · Nárazy</string>
+    <string name="tab_wind_gusts_spoken">Vietor a nárazy</string>
+
+    <!-- Keep short: sits beside the 3-icon selector pill when pinned -->
+    <string name="hourly_title_pinned">PO HODINÁCH</string>
+    <string name="hourly_subtitle_temp">Teplota (°%1$s)</string>
+    <string name="hourly_subtitle_precip">Intenzita · Pravdepodobnosť</string>
+    <string name="hourly_subtitle_wind">Rýchlosť (%1$s) · Nárazy</string>
+    <string name="hourly_header_cd">Hodinová predpoveď, %1$s. %2$s</string>
+    <string name="hourly_open_details_action">otvoriť podrobnosti</string>
+    <string name="hourly_empty">Uložená hodinová predpoveď sa už skončila.</string>
+    <!-- Keep short: sits inside a 56 dp strip column -->
+    <string name="hourly_strip_sunrise">Východ</string>
+    <string name="hourly_strip_sunset">Západ</string>
+    <string name="hourly_hour_conditions_cd">%1$s, %2$s, %3$s</string>
+    <string name="hourly_hour_sun_cd">%1$s, %2$s</string>
+    <string name="hourly_hour_precip_rain_cd">%1$s, %2$s, pravdepodobnosť dažďa %3$d %%</string>
+    <string name="hourly_hour_precip_snow_cd">%1$s, %2$s, pravdepodobnosť sneženia %3$d %%</string>
+    <string name="hourly_hour_wind_cd">%1$s, vietor %2$s, nárazy %3$s</string>
+
+    <string name="ten_day_heading_cd">10-dňová predpoveď</string>
+    <string name="ten_day_reading_conditions_cd">minimum %1$s, maximum %2$s</string>
+    <string name="ten_day_reading_wind_cd">vietor od %1$s do %2$s</string>
+    <string name="ten_day_row_rain_cd">%1$s, %2$s, pravdepodobnosť dažďa %3$d %%, %4$s</string>
+    <string name="ten_day_row_snow_cd">%1$s, %2$s, pravdepodobnosť sneženia %3$d %%, %4$s</string>
+
+    <!-- =================================================================== -->
+    <!-- Metric cards (bento grid)                                           -->
+    <!-- =================================================================== -->
+    <string name="card_air_quality_title">KVALITA VZDUCHU</string>
+    <string name="card_aqi_detail_good">Vzduch je čistý, prachových častíc je málo.</string>
+    <string name="card_aqi_detail_fair">Prijateľná kvalita vzduchu, vhodná na pobyt vonku.</string>
+    <string name="card_aqi_detail_moderate">Stredné množstvo prachových častíc v okolí.</string>
+    <string name="card_aqi_detail_poor">Zvýšené množstvo prachových častíc. Zvážte obmedzenie dlhšej námahy.</string>
+    <string name="card_aqi_particles">PM2.5 %1$s · PM10 %2$s %3$s</string>
+    <string name="card_aqi_us">US %1$d</string>
+
+    <string name="card_feels_like_title">POCITOVO</string>
+    <!-- Keep short: sits on one 20 sp line inside a square card -->
+    <string name="card_feels_like_actual">Reálne: %1$s</string>
+
+    <string name="card_uv_title">UV INDEX</string>
+    <string name="card_precip_title">ZRÁŽKY</string>
+    <string name="card_humidity_title">VLHKOSŤ</string>
+    <string name="card_visibility_title">VIDITEĽNOSŤ</string>
+    <string name="card_sunrise_title">VÝCHOD SLNKA</string>
+    <string name="card_sunset_title">ZÁPAD SLNKA</string>
+    <string name="card_sun_up_all_day">Celý deň nezapadne</string>
+    <string name="card_sun_down_all_day">Celý deň nevyjde</string>
+    <string name="card_sun_sunrise_note">Východ: %1$s</string>
+    <string name="card_sun_sunset_note">Západ: %1$s</string>
+    <string name="card_moon_rise_note">Východ: %1$s</string>
+    <string name="card_moon_set_note">Západ: %1$s</string>
+
+    <string name="card_averages_title">PRIEMERY</string>
+    <string name="card_averages_loading">Čítajú sa minulé roky…</string>
+    <string name="card_averages_none">Zatiaľ bez porovnania</string>
+    <string name="card_averages_above">nad priemerným maximom</string>
+    <string name="card_averages_below">pod priemerným maximom</string>
+    <string name="card_averages_same">priemerné denné maximum</string>
+    <string name="card_averages_row_average">Priemer</string>
+    <string name="card_averages_high">Max %1$s</string>
+
+    <string name="card_wind_title">VIETOR</string>
+    <string name="card_wind_gusts">Nárazy: %1$s</string>
+    <string name="card_wind_gusts_dir">Nárazy: %1$s %2$s</string>
+    <string name="card_wind_cd">Vietor %1$s, nárazy %2$s</string>
+    <string name="card_wind_dir_cd">Vietor %1$s od %2$s, nárazy %3$s</string>
+
+    <string name="card_pressure_title">TLAK</string>
+    <!-- Short labels at the bottom ends of the barometer arc -->
+    <string name="card_pressure_low">Nízky</string>
+    <string name="card_pressure_high">Vysoký</string>
+    <string name="card_pressure_cd">Tlak %1$s</string>
+    <string name="card_pressure_trend_cd">Tlak %1$s, %2$s</string>
+
+    <string name="card_wind_map_title">MAPA VETRA</string>
+
+    <!-- Short sentences at the foot of the square metric cards -->
+    <string name="note_not_saved">V uloženej predpovedi chýba.</string>
+    <string name="note_feels_wind_colder">Vietor znižuje pocitovú teplotu.</string>
+    <string name="note_feels_colder">Pocitovo je chladnejšie.</string>
+    <string name="note_feels_humidity_warmer">Vlhkosť zvyšuje pocitovú teplotu.</string>
+    <string name="note_feels_warmer">Pocitovo je teplejšie.</string>
+    <string name="note_feels_similar">Blízko skutočnej teploty.</string>
+    <string name="note_dew_point">Rosný bod je teraz %1$s.</string>
+    <string name="note_uv_low_all_day">Celý deň nízke hodnoty.</string>
+    <string name="note_uv_peak_today">Dnešné maximum: %1$d</string>
+    <string name="note_precip_none_tomorrow">Zajtra sa zrážky nečakajú.</string>
+    <string name="note_precip_expected_tomorrow">Predpoveď na zajtra: %1$s.</string>
+    <string name="note_visibility_perfect">Výborná viditeľnosť.</string>
+    <string name="note_visibility_clear">Dobrá viditeľnosť.</string>
+    <string name="note_visibility_light_haze">Viditeľnosť znižuje slabý opar.</string>
+    <string name="note_visibility_haze_rain">Viditeľnosť znižuje opar alebo dážď.</string>
+    <string name="note_visibility_fog">Viditeľnosť znižuje hmla.</string>
+
+    <!-- =================================================================== -->
+    <!-- City list, search, editing and menus                                -->
+    <!-- =================================================================== -->
+    <string name="locations_title">Počasie</string>
+    <string name="locations_more_cd">Ďalšie možnosti</string>
+    <string name="locations_search_hint">Hľadať mesto alebo letisko</string>
+    <string name="locations_clear_search_cd">Vymazať hľadanie</string>
+    <string name="locations_voice_search_cd">Hlasové vyhľadávanie</string>
+    <string name="locations_searching">Hľadá sa…</string>
+    <string name="locations_search_offline">Vyhľadávanie miest nie je dostupné. Skontrolujte pripojenie.</string>
+    <string name="locations_search_airports_only">Vyhľadávanie miest nie je dostupné. Zobrazujú sa iba letiská.</string>
+    <string name="locations_search_empty">Nenašlo sa žiadne mesto ani letisko</string>
+    <string name="locations_airport_cd">Letisko</string>
+    <string name="locations_reorder_cd">Zmeniť poradie: %1$s</string>
+    <string name="locations_move_up">Posunúť nahor</string>
+    <string name="locations_move_down">Posunúť nadol</string>
+    <string name="locations_remove_cd">Odstrániť: %1$s</string>
+    <string name="locations_delete_cd">Vymazať: %1$s</string>
+
+    <string name="menu_close_cd">Zavrieť menu</string>
+    <string name="menu_edit_list">Upraviť zoznam</string>
+    <string name="menu_celsius">Celzius</string>
+    <string name="menu_fahrenheit">Fahrenheit</string>
+    <string name="menu_units">Jednotky</string>
+    <string name="menu_settings">Nastavenia</string>
+    <string name="menu_report_issue">Nahlásiť problém</string>
+
+    <!-- =================================================================== -->
+    <!-- Settings and Units sheets                                           -->
+    <!-- =================================================================== -->
+    <string name="settings_title">Nastavenia</string>
+    <string name="settings_easier_text_title">Čitateľnejší text</string>
+    <string name="settings_easier_text_summary">Drobný text používa bežné písmo. Nadpisy zostanú pixelové.</string>
+    <string name="settings_hdr_title">HDR (experimentálne)</string>
+    <string name="settings_hdr_summary">Slnko, Mesiac, hviezdy a sklo pri dotyku žiaria jasnejšie než biela.</string>
+    <string name="settings_hdr_unavailable">Nedostupné: tento telefón aplikáciám neponúka jas HDR.</string>
+    <string name="settings_vibrations_title">Vibrácie</string>
+    <string name="settings_vibrations_summary">Všetko, čo v aplikácii cítite pod prstami.</string>
+    <string name="settings_section_immersive">Živé efekty</string>
+    <string name="settings_frozen_glass_title">Zamrznuté sklo</string>
+    <string name="settings_frozen_glass_summary">Tlačidlá sa v mraze pokryjú ľadom. Silným potiahnutím ho rozbijete.</string>
+    <string name="settings_gravity_title">Efekty gravitácie</string>
+    <string name="settings_gravity_summary">Dážď a sneh padajú tam, kam nakloníte telefón. Podržte ho nad sebou a dopadnú na obrazovku.</string>
+    <string name="settings_section_appearance">Vzhľad</string>
+    <string name="settings_preview_cd">Ukážka skla</string>
+    <string name="settings_preview_title">Ukážka</string>
+    <string name="settings_preview_caption">Sklo na pozadí oblohy</string>
+    <string name="settings_glass_opacity">Nepriehľadnosť skla</string>
+    <string name="settings_percent_spoken">%1$d %%</string>
+    <string name="settings_opacity_clear">Číre</string>
+    <string name="settings_opacity_frosted">Matné</string>
+    <string name="settings_reduce_transparency_note">Je zapnuté zníženie priehľadnosti, preto sklo zostáva nepriehľadné.</string>
+    <string name="settings_pixel_size">Veľkosť pixelov</string>
+    <string name="settings_pixel_scale_spoken">×%1$s</string>
+    <string name="settings_pixel_fine">Jemné</string>
+    <string name="settings_pixel_bold">Hrubé</string>
+    <string name="settings_reset">Obnoviť predvolené</string>
+
+    <string name="units_title">Jednotky</string>
+    <string name="units_temperature">Teplota</string>
+    <string name="units_other">Ďalšie jednotky</string>
+    <string name="units_wind">Vietor</string>
+    <string name="units_precipitation">Zrážky</string>
+    <string name="units_pressure">Tlak</string>
+    <string name="units_distance">Vzdialenosť</string>
+    <string name="units_single_label">Jednotka</string>
+    <string name="units_options_title">Možnosti</string>
+    <string name="units_restore_defaults">Obnoviť predvolené</string>
+    <string name="units_restore_defaults_note">Nastaví všetky jednotky počasia na predvolené pre váš región.</string>
+
+    <!-- =================================================================== -->
+    <!-- Detail sheets: titles, controls, headlines and errors               -->
+    <!-- =================================================================== -->
+    <string name="detail_metric_conditions">Počasie</string>
+    <string name="detail_metric_uv">UV index</string>
+    <string name="detail_metric_wind">Vietor</string>
+    <string name="detail_metric_precipitation">Zrážky</string>
+    <string name="detail_metric_humidity">Vlhkosť</string>
+    <string name="detail_metric_visibility">Viditeľnosť</string>
+    <string name="detail_metric_pressure">Tlak</string>
+    <string name="detail_metric_air_quality">Kvalita vzduchu</string>
+    <string name="detail_metric_averages">Priemery</string>
+    <string name="detail_metric_sunrise">Východ slnka</string>
+    <string name="detail_metric_sunset">Západ slnka</string>
+    <string name="detail_metric_moon">Mesiac</string>
+    <string name="detail_switcher_conditions_subtitle">Reálne · Pocitovo</string>
+    <string name="detail_switcher_cd">Zobrazuje sa: %1$s, vybrať iné</string>
+
+    <string name="detail_section_forecast">Predpoveď</string>
+    <string name="detail_section_daily_summary">Súhrn dňa</string>
+    <string name="detail_section_summary">Súhrn</string>
+    <string name="detail_section_daily_comparison">Porovnanie so včerajškom</string>
+    <string name="detail_section_map">Mapa</string>
+
+    <string name="detail_stale_failed">Aktualizácia sa nepodarila. Zobrazuje sa uložená predpoveď (%1$s).</string>
+    <string name="detail_stale_saved">Zobrazuje sa uložená predpoveď (%1$s).</string>
+    <string name="detail_climate_stale">Históriu sa nepodarilo aktualizovať. %1$s</string>
+    <string name="detail_climate_failed_title">Históriu podnebia sa nepodarilo načítať</string>
+    <string name="detail_climate_loading">Čítajú sa desaťročia údajov. Prvýkrát to môže trvať aj minútu…</string>
+    <string name="detail_forecast_failed_title">Predpoveď sa nepodarilo načítať</string>
+    <string name="error_rate_limit">Limit bezplatných požiadaviek na Open-Meteo je vyčerpaný. Skúste to neskôr.</string>
+    <string name="error_server">Open-Meteo práve neodpovedá. Skúste to o chvíľu znova.</string>
+    <string name="error_network">Skontrolujte pripojenie a skúste to znova.</string>
+    <string name="error_generic">Údaje sa nepodarilo prečítať. Skúste to o chvíľu znova.</string>
+
+    <!-- Conditions sheet -->
+    <string name="conditions_toggle_actual">Reálne</string>
+    <string name="conditions_toggle_feels_like">Pocitovo</string>
+    <string name="conditions_footnote_actual">Skutočná teplota vzduchu.</string>
+    <string name="conditions_footnote_feels_like">Ako vzduch pociťujeme, keď zarátame vlhkosť, slnko a vietor.</string>
+    <string name="conditions_actual_caption">Reálne: %1$s</string>
+    <string name="conditions_high_low_caption">Max %1$s Min %2$s</string>
+    <string name="conditions_feels_like_caption">Pocitovo</string>
+    <!-- Single-letter or very short high/low markers on the temperature curve -->
+    <string name="chart_marker_high">Max</string>
+    <string name="chart_marker_low">Min</string>
+    <string name="conditions_empty">Pre tento deň chýbajú údaje o teplote</string>
+    <string name="about_feels_like_title">O pocitovej teplote</string>
+    <string name="about_feels_like_body">Pocitová teplota je odhad toho, ako teplo alebo chladno je vzduch cítiť na pokožke. Vietor odvádza teplo a ochladzuje, vlhkosť spomaľuje odparovanie potu a priame slnko pridáva teplo.</string>
+
+    <!-- Precipitation sheet -->
+    <string name="precip_total_day">Spolu za deň</string>
+    <string name="precip_total_day_snow">Spolu za deň, čiastočne sneh</string>
+    <string name="precip_scrub_snow">Sneh: %1$s</string>
+    <string name="precip_level_heavy">Silné</string>
+    <string name="precip_level_moderate">Mierne</string>
+    <string name="precip_level_light">Slabé</string>
+    <string name="precip_empty">Pre tento deň chýbajú údaje o zrážkach</string>
+    <string name="precip_chance_title">Pravdepodobnosť zrážok</string>
+    <string name="precip_chance_subtitle_today">Pravdepodobnosť dnes: %1$s</string>
+    <string name="precip_chance_subtitle_yesterday">Pravdepodobnosť včera: %1$s</string>
+    <string name="precip_chance_subtitle_mon">Pravdepodobnosť v pondelok: %1$s</string>
+    <string name="precip_chance_subtitle_tue">Pravdepodobnosť v utorok: %1$s</string>
+    <string name="precip_chance_subtitle_wed">Pravdepodobnosť v stredu: %1$s</string>
+    <string name="precip_chance_subtitle_thu">Pravdepodobnosť vo štvrtok: %1$s</string>
+    <string name="precip_chance_subtitle_fri">Pravdepodobnosť v piatok: %1$s</string>
+    <string name="precip_chance_subtitle_sat">Pravdepodobnosť v sobotu: %1$s</string>
+    <string name="precip_chance_subtitle_sun">Pravdepodobnosť v nedeľu: %1$s</string>
+    <string name="precip_chance_subtitle_other">Pravdepodobnosť v tento deň: %1$s</string>
+    <string name="precip_chance_footnote">Pravdepodobnosť na celý deň býva vyššia než na jednotlivé hodiny.</string>
+    <string name="precip_totals_title_today">Úhrn zrážok</string>
+    <string name="precip_totals_title_day">Úhrn zrážok</string>
+    <string name="precip_last_24h">POSLEDNÝCH 24 HODÍN</string>
+    <string name="precip_next_24h">ĎALŠÍCH 24 HODÍN</string>
+    <string name="precip_row_rain">Dážď</string>
+    <string name="precip_row_snow">Sneh</string>
+    <string name="about_precip_title">O intenzite zrážok</string>
+    <string name="about_precip_body">Každý stĺpec ukazuje, koľko vody spadne za hodinu. Do %1$s sú zrážky slabé, do %2$s mierne a nad touto hranicou silné. Sneh je znázornený bielou a meria sa ako roztopená voda, kým úhrny snehu udávajú výšku napadnutej vrstvy.</string>
+
+    <!-- UV sheet -->
+    <string name="uv_who_caption">UV index Svetovej zdravotníckej organizácie</string>
+    <string name="uv_empty">Pre tento deň chýbajú údaje o UV žiarení</string>
+    <string name="uv_now_at">Teraz, %1$s</string>
+    <string name="uv_scrub_at">%1$s, %2$s</string>
+    <string name="about_uv_title">O UV indexe</string>
+    <string name="about_uv_body">UV index udáva silu ultrafialového žiarenia slnka na stupnici Svetovej zdravotníckej organizácie. Čím je vyšší, tým skôr sa nechránená pokožka spáli. Od hodnoty 3 vyhľadávajte okolo poludnia tieň a používajte opaľovací krém, klobúk a oblečenie, ktoré zakrýva pokožku.</string>
+
+    <!-- Wind sheet -->
+    <string name="wind_gusts_caption">Nárazy: %1$s</string>
+    <string name="wind_gusts_up_to">Nárazy až %1$s</string>
+    <string name="wind_chart_cd">Krivka rýchlosti vetra a nad ňou nárazy. Šípky ukazujú, kam vietor fúka.</string>
+    <string name="wind_empty">Pre tento deň chýbajú údaje o vetre</string>
+    <string name="about_wind_title">O rýchlosti a nárazoch vetra</string>
+    <string name="about_wind_body">Rýchlosť vetra je priemer za niekoľko minút meraný desať metrov nad otvoreným terénom. Náraz je krátke zosilnenie výrazne nad týmto priemerom, ktoré zvyčajne o pár sekúnd pominie.</string>
+    <string name="beaufort_title">Beaufortova stupnica</string>
+    <string name="beaufort_col_force">Bft</string>
+    <string name="beaufort_col_description">Opis</string>
+    <string name="about_beaufort_title">O Beaufortovej stupnici</string>
+    <string name="about_beaufort_body">Beaufortova stupnica delí vietor na trinásť stupňov podľa jeho účinkov, od dymu stúpajúceho kolmo nahor až po rozsiahle ničenie.</string>
+
+    <!-- Humidity sheet -->
+    <string name="humidity_dew_point_caption">Rosný bod: %1$s</string>
+    <string name="humidity_average_caption">Priemer</string>
+    <string name="humidity_empty">Pre tento deň chýbajú údaje o vlhkosti</string>
+    <string name="about_humidity_title">O relatívnej vlhkosti</string>
+    <string name="about_humidity_body" formatted="false">Relatívna vlhkosť udáva, koľko vodnej pary je vo vzduchu v porovnaní s najväčším množstvom, ktoré by pri danej teplote mohol obsahovať. Teplý vzduch jej pojme viac. Pri hodnotách blízko 100 % je pravdepodobná rosa alebo hmla.</string>
+    <string name="about_dew_point_title">O rosnom bode</string>
+    <string name="about_dew_point_body">Rosný bod je teplota, na ktorú by sa vzduch musel ochladiť, aby sa z neho začala zrážať voda. Čím je vyšší, tým je dusnejšie. Pod približne 10 stupňami Celzia pôsobí vzduch sucho.</string>
+
+    <!-- Visibility sheet -->
+    <string name="visibility_range_value">%1$s až %2$s</string>
+    <string name="visibility_range_caption">%1$s až %2$s</string>
+    <string name="visibility_empty">Pre tento deň chýbajú údaje o viditeľnosti</string>
+    <string name="about_visibility_title">O viditeľnosti</string>
+    <string name="about_visibility_body">Viditeľnosť je vzdialenosť, na ktorú ešte rozoznáte veľký objekt. Znižuje ju hmla, dážď, sneženie, dym a opar, no nehovorí nič o tom, aká je tma. Desať kilometrov a viac sa považuje za dobrú viditeľnosť.</string>
+
+    <!-- Pressure sheet -->
+    <string name="pressure_average_caption">Priemer</string>
+    <string name="pressure_empty">Pre tento deň chýbajú údaje o tlaku</string>
+    <string name="about_pressure_title">O tlaku</string>
+    <string name="about_pressure_body">Tlak vzduchu je tiaž atmosféry nad vami prepočítaná na hladinu mora, aby sa dali porovnávať rôzne miesta. Rýchly pokles často predchádza vetru a dažďu, ustálený vzostup zvyčajne znamená pokojnejšie a suchšie počasie.</string>
+
+    <!-- Air Quality sheet -->
+    <string name="aqi_now_caption">Teraz, európsky AQI</string>
+    <string name="aqi_peak_caption">Maximum, európsky AQI</string>
+    <string name="aqi_empty">Pre tento deň nie je predpoveď kvality vzduchu</string>
+    <string name="aqi_health_advice_title">Zdravotné odporúčania</string>
+    <string name="aqi_advice_good">Dobrý deň na pobyt vonku.</string>
+    <string name="aqi_advice_moderate">Pre väčšinu ľudí v poriadku. Ak ste citliví, doprajte si vonku menej dlhého a namáhavého cvičenia.</string>
+    <string name="aqi_advice_poor">Zvážte kratší alebo miernejší pohyb vonku, najmä ak máte astmu alebo choré srdce.</string>
+    <string name="aqi_advice_very_poor">Obmedzte pobyt vonku a podľa možnosti nechajte okná zatvorené.</string>
+    <string name="aqi_pollutants_title">Škodliviny teraz</string>
+    <string name="aqi_pm25">PM2.5 (jemné častice)</string>
+    <string name="aqi_pm10">PM10 (hrubé častice)</string>
+    <string name="aqi_no2">Oxid dusičitý</string>
+    <string name="aqi_o3">Ozón</string>
+    <string name="about_aqi_title">O kvalite vzduchu</string>
+    <string name="about_aqi_body">Európsky index kvality ovzdušia spája častice, oxid dusičitý, ozón a oxid siričitý do jedného čísla podľa najhoršej z týchto látok. Nižšie číslo znamená čistejší vzduch: do 20 je dobrý, nad 60 zlý.</string>
+
+    <!-- Averages sheet -->
+    <string name="averages_tab_temp">Teplota</string>
+    <string name="averages_tab_precip">Zrážky</string>
+    <string name="averages_todays_high_figure">Dnešné maximum</string>
+    <string name="averages_normal_range_scrub">Bežné rozpätie: od %1$s do %2$s</string>
+    <string name="averages_on_average">Presne v priemere</string>
+    <string name="averages_above_average">+%1$d° nad priemerom</string>
+    <string name="averages_below_average">−%1$d° pod priemerom</string>
+    <string name="averages_avg_high_caption">Priemerné maximum: %1$s</string>
+    <string name="averages_temp_chart_cd">Dnešná teplota na pozadí bežného rozpätia. Dnešné maximum %1$s.</string>
+    <string name="averages_legend_normal_range">Bežné rozpätie (%1$s až %2$s)</string>
+    <string name="averages_monthly_title">Mesačné priemery</string>
+    <string name="about_normal_range_title">O bežnom rozpätí</string>
+    <string name="about_normal_range_hourly">Vyfarbený pás zahŕňa približne osem z desiatich teplôt zaznamenaných v danú hodinu okolo tohto dátumu v rokoch %1$d až %2$d. Čiara nad ním znamená, že je teplejšie než v deviatich rokoch z desiatich, čiara pod ním, že je chladnejšie než v deviatich z desiatich.</string>
+    <string name="about_normal_range_daily">Hodinová história teraz nie je dostupná, preto je pás rovný. Jeho horný okraj je teplejší než deväť z desiatich denných maxím okolo tohto dátumu v rokoch %1$d až %2$d a dolný chladnejší než deväť z desiatich denných miním.</string>
+    <string name="about_avg_temp_title">O priemerných teplotách</string>
+    <string name="about_avg_temp_body">Priemerné maximum je typická najvyššia teplota pre tento dátum v rokoch %1$d – %2$d. Mesačné hodnoty sú priemerom denných miním a maxím v danom mesiaci za tie isté roky. Pochádzajú zo spätnej analýzy počasia, nie z jednej stanice.</string>
+    <string name="averages_30d_ago">Pred 30 d</string>
+    <string name="averages_precip_scrub_avg">Priemer: %1$s</string>
+    <plurals name="days_ago">
+        <item quantity="one">Pred %1$d dňom</item>
+        <item quantity="few">Pred %1$d dňami</item>
+        <item quantity="many">Pred %1$d dňa</item>
+        <item quantity="other">Pred %1$d dňami</item>
+    </plurals>
+    <plurals name="in_days">
+        <item quantity="one">O %1$d deň</item>
+        <item quantity="few">O %1$d dni</item>
+        <item quantity="many">O %1$d dňa</item>
+        <item quantity="other">O %1$d dní</item>
+    </plurals>
+    <string name="averages_precip_close">Blízko priemeru</string>
+    <string name="averages_precip_above">+%1$s oproti priemeru</string>
+    <string name="averages_precip_below">−%1$s oproti priemeru</string>
+    <string name="averages_30d_avg_caption">Priemer za 30 dní: %1$s</string>
+    <string name="averages_precip_chart_cd">Súčet dažďa a snehu za 30 dní. Posledných 30 dní %1$s, priemer %2$s.</string>
+    <string name="averages_legend_last_30">Posledných 30 dní</string>
+    <string name="averages_legend_average">Priemer</string>
+    <string name="averages_recent_missing">Nedávne zrážky sa nepodarilo načítať, preto je zakreslený iba priemer.</string>
+    <string name="about_avg_precip_title">O priemerných zrážkach</string>
+    <string name="about_avg_precip_body">Priemery zahŕňajú roky %1$d – %2$d a sneh rátajú ako vodu, na ktorú sa roztopí, nie ako jeho výšku. Graf deň po dni sčítava dážď a sneh za posledných 30 dní a porovnáva ich s tým, čo rovnaké obdobie zvyčajne prinesie.</string>
+
+    <!-- Sun sheet -->
+    <string name="sun_scrub_above">Slnko %1$d° nad obzorom</string>
+    <string name="sun_scrub_below">Slnko %1$d° pod obzorom</string>
+    <string name="sun_stays_up">Slnko nezapadne</string>
+    <string name="sun_no_sunrise">Slnko nevyjde</string>
+    <string name="sun_total_daylight_caption">Denné svetlo: %1$s</string>
+    <string name="sun_headline_cd">%1$s o %2$s. %3$s</string>
+    <string name="sun_chart_cd">Výška slnka počas dňa a čiara obzoru. Podržaním môžete sledovať pohyb slnka.</string>
+    <string name="sun_row_first_light">Úsvit</string>
+    <string name="sun_row_sunrise_today">Dnešný východ</string>
+    <string name="sun_row_sunset_today">Dnešný západ</string>
+    <string name="sun_row_last_light">Súmrak</string>
+    <string name="sun_row_total_daylight">Denné svetlo</string>
+    <string name="sun_averages_title">Priemerný východ a západ slnka</string>
+    <string name="sun_longest_daylight">Najdlhší deň: %1$s, %2$s</string>
+    <string name="sun_duration">%1$d H %2$d MIN</string>
+    <!-- Short unit tokens for small-caps styling of durations -->
+    <string name="unit_hr_short">H</string>
+    <string name="unit_min_short">MIN</string>
+
+    <!-- Moon sheet -->
+    <string name="moon_calendar_title">Kalendár</string>
+    <string name="moon_row_illumination">Osvetlenie</string>
+    <string name="moon_row_moonset">Západ Mesiaca</string>
+    <string name="moon_row_moonrise">Východ Mesiaca</string>
+    <string name="moon_row_next_full">Najbližší spln</string>
+    <string name="moon_row_distance">Vzdialenosť</string>
+    <string name="moon_compact_illumination">OSVETLENIE</string>
+    <string name="moon_compact_moonset">ZÁPAD</string>
+    <string name="moon_compact_moonrise">VÝCHOD</string>
+    <string name="moon_no_rise">Nevyjde</string>
+    <string name="moon_no_set">Nezapadne</string>
+    <string name="moon_up_all_day">Celý deň nad obzorom</string>
+    <string name="moon_below_horizon">Pod obzorom</string>
+    <string name="moon_date_at_time">%1$s o %2$s</string>
+    <plurals name="days_count">
+        <item quantity="one">%1$d deň</item>
+        <item quantity="few">%1$d dni</item>
+        <item quantity="many">%1$d dňa</item>
+        <item quantity="other">%1$d dní</item>
+    </plurals>
+    <string name="moon_return_to_now_cd">Späť na teraz</string>
+    <string name="moon_dial_cd">Dátum a čas</string>
+    <string name="moon_prev_month_cd">Predchádzajúci mesiac</string>
+    <string name="moon_next_month_cd">Nasledujúci mesiac</string>
+    <string name="moon_phases_in_month_cd">Fázy Mesiaca: %1$s</string>
+    <string name="about_illumination_title">O osvetlení</string>
+    <string name="about_illumination_body" formatted="false">Polovica Mesiaca je vždy osvetlená Slnkom. Osvetlenie hovorí, aká časť tejto jasnej polovice je otočená k Zemi: okolo novu takmer 0 %, vo štvrtiach 50 % a v splne 100 %. Opisuje samotný Mesiac, takže je rovnaké, či je Mesiac nad vaším obzorom, pod ním, alebo za oblakmi.</string>
+    <string name="about_moon_distance_title">O vzdialenosti Mesiaca</string>
+    <string name="about_moon_distance_body">Mesiac obieha po mierne pretiahnutej dráhe, preto sa približne raz za štyri týždne priblíži a znova vzdiali. Vzdialenosť sa tu meria od stredu Zeme po stred Mesiaca. Pohybuje sa zhruba od %1$s do %2$s, takže najbližšie splny vyzerajú asi o 14 %% širšie než tie najvzdialenejšie.</string>
+
+    <!-- =================================================================== -->
+    <!-- Detail sheet generated summaries                                    -->
+    <!-- =================================================================== -->
+    <!-- Temperature summary -->
+    <string name="summary_temp_empty">Údaje o teplote pre tento deň nie sú dostupné.</string>
+    <string name="summary_temp_now_plain">Teraz je %1$s.</string>
+    <string name="summary_temp_now_sun">Teraz je %1$s a slnečno.</string>
+    <string name="summary_temp_now_clear_night">Teraz je %1$s a jasno.</string>
+    <string name="summary_temp_now_partly_cloudy">Teraz je %1$s a polooblačno.</string>
+    <string name="summary_temp_now_cloudy">Teraz je %1$s a oblačno.</string>
+    <string name="summary_temp_now_light_rain">Teraz je %1$s a slabo prší.</string>
+    <string name="summary_temp_now_rain">Teraz je %1$s a prší.</string>
+    <string name="summary_temp_now_heavy_rain">Teraz je %1$s a silno prší.</string>
+    <string name="summary_temp_now_thunderstorm">Teraz je %1$s a búrka.</string>
+    <string name="summary_temp_now_snow">Teraz je %1$s a sneží.</string>
+    <string name="summary_temp_now_fog">Teraz je %1$s a hmla.</string>
+
+    <string name="summary_temp_felt_wind_colder">Vietor znižuje pocitovú teplotu asi na %1$s.</string>
+    <string name="summary_temp_felt_colder">Pocitovo je chladnejšie, asi %1$s.</string>
+    <string name="summary_temp_felt_humidity_warmer">Vlhkosť zvyšuje pocitovú teplotu asi na %1$s.</string>
+    <string name="summary_temp_felt_warmer">Pocitovo je teplejšie, asi %1$s.</string>
+
+    <string name="summary_sky_clear">Jasno</string>
+    <string name="summary_sky_partly_cloudy">Polooblačno</string>
+    <string name="summary_sky_cloudy">Oblačno</string>
+    <string name="summary_sky_rain">Dážď</string>
+    <string name="summary_sky_thunderstorms">Búrky</string>
+    <string name="summary_sky_snow">Sneženie</string>
+    <string name="summary_sky_fog">Hmla</string>
+    <string name="summary_outlook_change">%1$s približne od %2$s.</string>
+    <string name="summary_outlook_morning">%1$s dnes ráno a potom aj popoludní.</string>
+    <string name="summary_outlook_afternoon">%1$s dnes popoludní a potom aj večer.</string>
+    <string name="summary_outlook_evening">%1$s dnes večer a potom aj v noci.</string>
+    <string name="summary_outlook_night">%1$s dnes v noci a potom aj ráno.</string>
+
+    <string name="summary_temp_range_to">od %1$s do %2$s</string>
+    <string name="summary_temp_today_stays">Dnes sa teplota drží okolo %1$s.</string>
+    <string name="summary_temp_today_stays_felt">Dnes sa teplota drží okolo %1$s, pocitovo %2$s.</string>
+    <string name="summary_temp_today_range">Dnes sa teplota pohybuje %1$s.</string>
+    <string name="summary_temp_today_range_felt">Dnes sa teplota pohybuje %1$s, pocitovo %2$s.</string>
+
+    <!-- Day possessive forms for non-today summaries ("Yesterday's", "Saturday's") -->
+    <string name="day_possessive_today">Dnes</string>
+    <string name="day_possessive_yesterday">Včera</string>
+    <string name="day_possessive_mon">V pondelok</string>
+    <string name="day_possessive_tue">V utorok</string>
+    <string name="day_possessive_wed">V stredu</string>
+    <string name="day_possessive_thu">Vo štvrtok</string>
+    <string name="day_possessive_fri">V piatok</string>
+    <string name="day_possessive_sat">V sobotu</string>
+    <string name="day_possessive_sun">V nedeľu</string>
+    <string name="day_possessive_other">V tento deň</string>
+
+    <string name="summary_temp_day_past_times">%1$s bolo minimum %2$s (medzi %3$s a %4$s) a maximum %5$s (medzi %6$s a %7$s).</string>
+    <string name="summary_temp_day_future_times">%1$s bude minimum %2$s (medzi %3$s a %4$s) a maximum %5$s (medzi %6$s a %7$s).</string>
+    <string name="summary_temp_day_past_plain">%1$s bolo minimum %2$s a maximum %3$s.</string>
+    <string name="summary_temp_day_future_plain">%1$s bude minimum %2$s a maximum %3$s.</string>
+    <string name="summary_temp_felt_range_past">Pocitová teplota bola %1$s.</string>
+    <string name="summary_temp_felt_range_future">Pocitová teplota bude %1$s.</string>
+    <string name="summary_temp_cause_wind_past">Vietor znižoval pocitovú teplotu pod skutočnú.</string>
+    <string name="summary_temp_cause_wind_future">Vietor bude znižovať pocitovú teplotu pod skutočnú.</string>
+    <string name="summary_temp_cause_humidity_past">Vlhkosť zvyšovala pocitovú teplotu nad skutočnú.</string>
+    <string name="summary_temp_cause_humidity_future">Vlhkosť bude zvyšovať pocitovú teplotu nad skutočnú.</string>
+
+    <!-- Day subject forms for "dry" sentences ("Today will be dry", "Monday will be dry") -->
+    <string name="day_subject_today">Dnes</string>
+    <string name="day_subject_yesterday">Včera</string>
+    <string name="day_subject_mon">V pondelok</string>
+    <string name="day_subject_tue">V utorok</string>
+    <string name="day_subject_wed">V stredu</string>
+    <string name="day_subject_thu">Vo štvrtok</string>
+    <string name="day_subject_fri">V piatok</string>
+    <string name="day_subject_sat">V sobotu</string>
+    <string name="day_subject_sun">V nedeľu</string>
+    <string name="day_subject_other">V tento deň</string>
+
+    <!-- Precipitation summary -->
+    <string name="summary_precip_empty">Údaje o zrážkach pre tento deň nie sú dostupné.</string>
+    <string name="summary_precip_last_24h_none">Za posledných 24 hodín neboli žiadne zrážky.</string>
+    <string name="summary_precip_last_24h_amount">Za posledných 24 hodín spadlo %1$s zrážok.</string>
+    <string name="summary_precip_dry_past">%1$s bolo sucho.</string>
+    <string name="summary_precip_dry_future">%1$s bude sucho.</string>
+    <string name="summary_precip_total_past">%1$s spadlo spolu %2$s zrážok.</string>
+    <string name="summary_precip_total_future">%1$s spadne spolu %2$s zrážok.</string>
+    <string name="summary_precip_snow_past">%1$s napadlo %2$s snehu. Všetkých zrážok spolu bolo v prepočte na vodu %3$s.</string>
+    <string name="summary_precip_snow_future">%1$s napadne %2$s snehu. Všetkých zrážok spolu bude v prepočte na vodu %3$s.</string>
+    <string name="summary_precip_next_24h_none">V nasledujúcich 24 hodinách sa zrážky nečakajú.</string>
+    <string name="summary_precip_next_24h_amount">V nasledujúcich 24 hodinách spadne %1$s zrážok.</string>
+    <string name="summary_precip_next_24h_snow">V nasledujúcich 24 hodinách napadne %1$s snehu. Všetkých zrážok spolu bude v prepočte na vodu %2$s.</string>
+
+    <!-- Wind summary -->
+    <string name="summary_wind_empty">Údaje o vetre pre tento deň nie sú dostupné.</string>
+    <string name="summary_wind_now_calm">Teraz je bezvetrie.</string>
+    <string name="summary_wind_now">Teraz fúka vietor rýchlosťou %1$s.</string>
+    <string name="summary_wind_now_dir">Teraz fúka %2$s vietor rýchlosťou %1$s.</string>
+    <string name="summary_wind_range_to">od %1$s do %2$s</string>
+    <string name="summary_wind_past">%1$s bola rýchlosť vetra %2$s.</string>
+    <string name="summary_wind_today">%1$s je rýchlosť vetra %2$s.</string>
+    <string name="summary_wind_future">%1$s bude rýchlosť vetra %2$s.</string>
+    <string name="summary_wind_past_gusts">%1$s bola rýchlosť vetra %2$s, v nárazoch až %3$s.</string>
+    <string name="summary_wind_today_gusts">%1$s je rýchlosť vetra %2$s, v nárazoch až %3$s.</string>
+    <string name="summary_wind_future_gusts">%1$s bude rýchlosť vetra %2$s, v nárazoch až %3$s.</string>
+    <string name="summary_wind_gusts_only_past">%1$s dosahovali nárazy vetra až %2$s.</string>
+    <string name="summary_wind_gusts_only_today">%1$s dosahujú nárazy vetra až %2$s.</string>
+    <string name="summary_wind_gusts_only_future">%1$s dosiahnu nárazy vetra až %2$s.</string>
+
+    <!-- UV summary -->
+    <string name="summary_uv_empty">Údaje o UV žiarení pre tento deň nie sú dostupné.</string>
+    <string name="summary_uv_low">Celý deň nízke hodnoty.</string>
+    <string name="summary_uv_peak">Maximum %1$d (%2$s) okolo %3$s.</string>
+    <string name="summary_uv_peak_protect">Maximum %1$d (%2$s) okolo %3$s. Ochrana pred slnkom sa odporúča od %4$s do %5$s.</string>
+
+    <!-- Humidity summary -->
+    <string name="summary_humidity_empty">Údaje o vlhkosti pre tento deň nie sú dostupné.</string>
+    <string name="summary_humidity_avg_past">%1$s bola priemerná vlhkosť %2$d %%.</string>
+    <string name="summary_humidity_avg_today">%1$s je priemerná vlhkosť %2$d %%.</string>
+    <string name="summary_humidity_avg_future">%1$s bude priemerná vlhkosť %2$d %%.</string>
+    <string name="summary_dew_point_past">Rosný bod bol %1$s.</string>
+    <string name="summary_dew_point_today">Rosný bod je %1$s.</string>
+    <string name="summary_dew_point_future">Rosný bod bude %1$s.</string>
+
+    <!-- Visibility summary -->
+    <string name="summary_visibility_empty">Údaje o viditeľnosti pre tento deň nie sú dostupné.</string>
+    <string name="summary_visibility_past">%1$s bola najnižšia viditeľnosť %2$s (%3$s) a najvyššia %4$s (%5$s).</string>
+    <string name="summary_visibility_future">%1$s bude najnižšia viditeľnosť %2$s (%3$s) a najvyššia %4$s (%5$s).</string>
+
+    <!-- Pressure summary -->
+    <string name="summary_pressure_empty">Údaje o tlaku pre tento deň nie sú dostupné.</string>
+    <string name="summary_pressure_now">Tlak je teraz %1$s.</string>
+    <string name="summary_pressure_now_trend">Tlak je teraz %1$s a %2$s.</string>
+    <string name="summary_pressure_day_past">%1$s bol priemerný tlak %2$s a najnižší %3$s.</string>
+    <string name="summary_pressure_day_future">%1$s bude priemerný tlak %2$s a najnižší %3$s.</string>
+
+    <!-- Air quality summary -->
+    <string name="summary_aqi_empty">Pre tento deň nie je predpoveď kvality vzduchu.</string>
+    <string name="summary_aqi_now">Kvalita vzduchu je teraz %1$s, index %2$d.</string>
+    <string name="summary_aqi_peak_past">%1$s index vrcholil na hodnote %2$d (%3$s kvalita) okolo %4$s.</string>
+    <string name="summary_aqi_peak_future">%1$s index vrcholí na hodnote %2$d (%3$s kvalita) okolo %4$s.</string>
+
+    <!-- Daily comparison (whole sentences per metric so gender/agreement stays natural) -->
+    <string name="comparison_missing">Chýbajú včerajšie údaje na porovnanie.</string>
+    <string name="comparison_temp_similar">Dnešná najvyššia teplota je podobná ako včera.</string>
+    <string name="comparison_temp_higher">Dnešná najvyššia teplota je vyššia ako včera.</string>
+    <string name="comparison_temp_lower">Dnešná najvyššia teplota je nižšia ako včera.</string>
+    <string name="comparison_uv_similar">Dnešný najvyšší UV index je podobný ako včera.</string>
+    <string name="comparison_uv_higher">Dnešný najvyšší UV index je vyšší ako včera.</string>
+    <string name="comparison_uv_lower">Dnešný najvyšší UV index je nižší ako včera.</string>
+    <string name="comparison_wind_similar">Najprudšie nárazy vetra sú dnes podobné ako včera.</string>
+    <string name="comparison_wind_higher">Najprudšie nárazy vetra sú dnes silnejšie ako včera.</string>
+    <string name="comparison_wind_lower">Najprudšie nárazy vetra sú dnes slabšie ako včera.</string>
+    <string name="comparison_humidity_similar">Dnešná priemerná vlhkosť je podobná ako včera.</string>
+    <string name="comparison_humidity_higher">Dnešná priemerná vlhkosť je vyššia ako včera.</string>
+    <string name="comparison_humidity_lower">Dnešná priemerná vlhkosť je nižšia ako včera.</string>
+    <string name="comparison_visibility_similar">Dnešná viditeľnosť je podobná ako včera.</string>
+    <string name="comparison_visibility_higher">Dnešná viditeľnosť je lepšia ako včera.</string>
+    <string name="comparison_visibility_lower">Dnešná viditeľnosť je horšia ako včera.</string>
+    <string name="comparison_aqi_similar">Dnešný najvyšší index kvality vzduchu je podobný ako včera.</string>
+    <string name="comparison_aqi_higher">Dnešný najvyšší index kvality vzduchu je vyšší ako včera.</string>
+    <string name="comparison_aqi_lower">Dnešný najvyšší index kvality vzduchu je nižší ako včera.</string>
+
+    <!-- Averages summaries -->
+    <string name="summary_avg_temp">Okolo %1$s sa teplota bežne pohybuje od %2$s do %3$s a priemerné maximum je %4$s.</string>
+    <string name="summary_avg_temp_with_today">Okolo %1$s sa teplota bežne pohybuje od %2$s do %3$s a priemerné maximum je %4$s. Dnešná najvyššia teplota je %5$s.</string>
+    <string name="summary_avg_precip_empty">História zrážok nie je dostupná.</string>
+    <string name="summary_avg_precip_history">Podľa dlhodobých údajov spadne od %1$s do %2$s priemerne %3$s zrážok.</string>
+    <string name="summary_avg_precip_today">K dnešnému dňu spadlo za posledných 30 dní %1$s zrážok.</string>
+    <string name="summary_monthly_temp">%1$s je priemerné denné minimum %2$s a priemerné denné maximum %3$s.</string>
+    <string name="summary_monthly_precip">%1$s spadne priemerne %2$s zrážok.</string>
+
+    <!-- =================================================================== -->
+    <!-- Weather map                                                         -->
+    <!-- =================================================================== -->
+    <string name="map_layer_precipitation">Zrážky</string>
+    <string name="map_layer_temperature">Teplota</string>
+    <string name="map_layer_air_quality">Kvalita vzduchu</string>
+    <string name="map_layer_wind">Vietor</string>
+    <string name="map_timeline_precipitation">Predpoveď</string>
+    <string name="map_timeline_temperature">Teplota</string>
+    <string name="map_timeline_wind">Rýchlosť vetra</string>
+    <string name="map_timeline_air_quality">Kvalita vzduchu</string>
+    <string name="map_legend_precipitation">Zrážky</string>
+    <string name="map_legend_temp_c">Teplota (°C)</string>
+    <string name="map_legend_temp_f">Teplota (°F)</string>
+    <string name="map_legend_wind">Vietor (%1$s)</string>
+    <string name="map_legend_aqi">EU AQI</string>
+    <string name="map_rain_extreme">Extrémne</string>
+    <string name="map_rain_heavy">Silné</string>
+    <string name="map_rain_moderate">Mierne</string>
+    <string name="map_rain_light">Slabé</string>
+    <string name="map_reading_dry">Sucho</string>
+    <string name="map_reading_rain">Dážď</string>
+    <string name="map_reading_snow">Sneh</string>
+    <string name="map_reading_thunderstorm">Búrka</string>
+    <string name="map_reading_precip_desc">%1$s, %2$s %3$s</string>
+    <string name="map_reading_wind_desc">%1$s od %2$s</string>
+    <string name="map_span_1h">1 h</string>
+    <string name="map_span_12h">12 h</string>
+    <string name="map_span_1h_cd">Nasledujúca hodina</string>
+    <string name="map_span_12h_cd">Nasledujúcich 12 hodín</string>
+    <plurals name="map_card_in_hours">
+        <item quantity="one">O %1$d hodinu</item>
+        <item quantity="few">O %1$d hodiny</item>
+        <item quantity="many">O %1$d hodiny</item>
+        <item quantity="other">O %1$d hodín</item>
+    </plurals>
+    <string name="map_loading">Načítava sa mapa…</string>
+    <string name="map_unavailable">Mapa nedostupná</string>
+    <string name="map_no_forecast">Bez predpovede</string>
+    <string name="map_card_cd">Mapa: %1$s, %2$s: %3$s. Otvorí celú mapu</string>
+    <string name="map_precip_card_cd">Mapa zrážok, %1$s. Otvorí celú mapu</string>
+    <string name="map_precip_card_storms_cd">Mapa zrážok, %1$s. V nasledujúcich 12 hodinách sú na nej búrky. Otvorí celú mapu</string>
+    <string name="map_pin_cd">%1$s, %2$s: %3$s</string>
+    <string name="map_close_cd">Zavrieť mapu</string>
+    <string name="map_choose_layer_cd">Vybrať vrstvu, teraz: %1$s</string>
+    <string name="map_centre_on_cd">Vycentrovať mapu: %1$s</string>
+    <string name="map_your_locations_cd">Vaše miesta</string>
+    <string name="map_your_locations_title">Vaše miesta</string>
+    <string name="map_close_locations_cd">Zavrieť miesta</string>
+    <string name="map_data_link">Údaje mapy</string>
+    <string name="map_show_sources_action">Zobraziť zdroje údajov</string>
+    <string name="map_close_sources_cd">Zavrieť údaje mapy</string>
+    <string name="map_attribution">OpenFreeMap © OpenMapTiles  Údaje: OpenStreetMap · Open-Meteo</string>
+    <string name="map_sources_body">Vrstvy počasia sú modelová predpoveď, nie radar: po hodinách, alebo po 15 minútach tam, kde je na výber 1 h. Farby medzi bodmi predpovede sú dopočítané. Vo vyšrafovaných oblastiach chýbajú údaje.</string>
+    <string name="map_source_open_meteo_role">Predpoveď a kvalita vzduchu (CAMS)</string>
+    <string name="map_source_openfreemap_role">Mapové dlaždice</string>
+    <string name="map_source_openmaptiles_role">Schéma dlaždíc</string>
+    <string name="map_source_osm_name">© prispievatelia OpenStreetMap</string>
+    <string name="map_source_osm_role">Mapové údaje</string>
+    <string name="map_open_website_action">Otvoriť web</string>
+    <string name="map_play_cd">Prehrať predpoveď</string>
+    <string name="map_pause_cd">Pozastaviť predpoveď</string>
+    <string name="map_forecast_time_cd">Čas predpovede</string>
+    <string name="map_status_loading">Načítava sa predpoveď…</string>
+    <string name="map_status_tiles_unavailable">Mapové dlaždice nedostupné</string>
+    <string name="map_status_partial">Vyšrafované oblasti sú bez údajov</string>
+    <string name="map_status_offline_saved">Offline · uložené %1$s</string>
+    <string name="map_status_offline_none">Offline · bez uloženej predpovede</string>
+    <plurals name="map_status_rate_limit_sec">
+        <item quantity="one">Limit údajov · ešte %1$d s</item>
+        <item quantity="few">Limit údajov · ešte %1$d s</item>
+        <item quantity="many">Limit údajov · ešte %1$d s</item>
+        <item quantity="other">Limit údajov · ešte %1$d s</item>
+    </plurals>
+    <plurals name="map_status_rate_limit_min">
+        <item quantity="one">Limit údajov · ešte %1$d min</item>
+        <item quantity="few">Limit údajov · ešte %1$d min</item>
+        <item quantity="many">Limit údajov · ešte %1$d min</item>
+        <item quantity="other">Limit údajov · ešte %1$d min</item>
+    </plurals>
+    <string name="map_status_failed">Predpoveď nedostupná</string>
+    <string name="map_legend_rain_cd">Dážď</string>
+    <string name="map_legend_snow_cd">Sneh</string>
+
+    <!-- =================================================================== -->
+    <!-- Home-screen widgets                                                 -->
+    <!-- =================================================================== -->
+    <string name="widget_small_name">Počasie · Malé</string>
+    <string name="widget_small_description">Teplota, počasie a denné maximum a minimum pre jedno mesto</string>
+    <string name="widget_medium_name">Počasie · Po hodinách</string>
+    <string name="widget_medium_description">Aktuálne počasie a najbližšie hodiny</string>
+    <string name="widget_large_name">Počasie · Predpoveď</string>
+    <string name="widget_large_description">Aktuálne počasie, najbližšie hodiny a nasledujúce dni</string>
+    <string name="widget_config_title">Mesto pre widget</string>
+    <string name="widget_app_name">Spark</string>
+    <string name="widget_choose_city">Ťuknutím vyberte mesto</string>
+    <string name="widget_city_removed">Mesto odstránené</string>
+    <string name="widget_choose_another">Ťuknutím vyberte iné</string>
+    <string name="widget_location_off">Poloha vypnutá</string>
+    <string name="widget_location_off_detail">Povoľte polohu v aplikácii alebo vyberte mesto</string>
+    <string name="widget_no_data_detail">Zatiaľ bez údajov. Načítajú sa po pripojení.</string>
+    <string name="widget_no_hourly">Bez hodinových údajov</string>
+    <string name="widget_high_low">Max %1$s Min %2$s</string>
+    <string name="widget_updated_today">Stav: %1$s</string>
+    <string name="widget_updated_day">Stav: %1$s %2$s</string>
+    <string name="widget_cd_summary">%1$s, %2$s, %3$s. Maximum %4$s, minimum %5$s.</string>
+    <string name="widget_cd_next_hours">Najbližšie hodiny: %1$s.</string>
+    <string name="widget_cd_next_days">Nasledujúce dni: %1$s.</string>
+    <string name="widget_cd_day_range">%1$s od %2$s do %3$s</string>
+
+</resources>

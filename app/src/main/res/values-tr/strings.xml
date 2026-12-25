@@ -1,0 +1,964 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- =================================================================== -->
+    <!-- Common, dates and time                                              -->
+    <!-- =================================================================== -->
+    <!-- The language of this file, for dates and for names of places. Not a text -->
+    <string name="language_tag" translatable="true">tr</string>
+    <!-- How dates are written: java.time patterns, not texts. Change the order and add words as the
+         language needs them, with letters that are not a pattern in single quotes, written \' here -->
+    <string name="date_full">d MMMM yyyy EEEE</string>
+    <string name="date_weekday_month">d MMMM EEEE</string>
+    <string name="date_weekday_month_short">d MMM EEE</string>
+    <string name="date_day_month">d MMMM</string>
+    <string name="date_short">d MMM</string>
+    <string name="date_short_year">d MMM yyyy</string>
+    <string name="date_month_year">LLLL yyyy</string>
+    <string name="today">Bugün</string>
+    <!-- The same where there is room for about 8 letters -->
+    <string name="today_short">Bugün</string>
+    <string name="yesterday">Dün</string>
+    <string name="tomorrow">Yarın</string>
+    <!-- Short label for the current hour in forecast strips, map timeline and widgets -->
+    <string name="time_now">Şimdi</string>
+    <string name="this_day">O gün</string>
+    <string name="this_date">bu tarih</string>
+    <string name="action_close">Kapat</string>
+    <string name="action_done">Bitti</string>
+    <string name="action_retry">Yinele</string>
+    <string name="action_try_again">Tekrar dene</string>
+    <string name="state_loading">Yükleniyor…</string>
+    <string name="state_updating">Güncelleniyor</string>
+    <!-- Shown until the phone's own location is known -->
+    <string name="default_city">Los Angeles</string>
+    <string name="my_location">Konumum</string>
+    <!-- Small uppercase kicker above the current city name -->
+    <string name="my_location_kicker">KONUMUM</string>
+    <string name="no_weather_data">Hava durumu verisi yok</string>
+    <string name="no_data_yet">Henüz veri yok</string>
+    <string name="not_available">Kullanılamıyor</string>
+    <string name="unknown">bilinmiyor</string>
+
+    <!-- Opening phrase for a weekday in summary sentences ("On Monday, ...") -->
+    <string name="weekday_on_mon">Pazartesi günü</string>
+    <string name="weekday_on_tue">Salı günü</string>
+    <string name="weekday_on_wed">Çarşamba günü</string>
+    <string name="weekday_on_thu">Perşembe günü</string>
+    <string name="weekday_on_fri">Cuma günü</string>
+    <string name="weekday_on_sat">Cumartesi günü</string>
+    <string name="weekday_on_sun">Pazar günü</string>
+
+    <!-- A percentage by itself. Keep the sign next to the number, on the side your language wants -->
+    <string name="percent">%%%1$d</string>
+
+    <!-- Two sentences of one paragraph. Leave out the space where your language has none -->
+    <string name="sentence_after_sentence">%1$s %2$s</string>
+
+    <!-- Opening phrase for a month in climate average summaries ("For January, ...") -->
+    <string name="month_for_1">Ocak ayında</string>
+    <string name="month_for_2">Şubat ayında</string>
+    <string name="month_for_3">Mart ayında</string>
+    <string name="month_for_4">Nisan ayında</string>
+    <string name="month_for_5">Mayıs ayında</string>
+    <string name="month_for_6">Haziran ayında</string>
+    <string name="month_for_7">Temmuz ayında</string>
+    <string name="month_for_8">Ağustos ayında</string>
+    <string name="month_for_9">Eylül ayında</string>
+    <string name="month_for_10">Ekim ayında</string>
+    <string name="month_for_11">Kasım ayında</string>
+    <string name="month_for_12">Aralık ayında</string>
+
+    <!-- Spoken temperature for TalkBack -->
+    <string name="spoken_temp_minus">eksi %1$s</string>
+    <plurals name="spoken_temp_degrees">
+        <item quantity="one">%1$d derece</item>
+        <item quantity="other">%1$d derece</item>
+    </plurals>
+
+    <!-- =================================================================== -->
+    <!-- Units and compass directions                                        -->
+    <!-- =================================================================== -->
+    <!-- Keep unit abbreviations short: they appear in narrow cards, pins and chart axes -->
+    <string name="unit_ms">m/sn</string>
+    <string name="unit_kmh">km/sa</string>
+    <string name="unit_mph">mil/sa</string>
+    <string name="unit_mm">mm</string>
+    <string name="unit_cm">cm</string>
+    <string name="unit_in">inç</string>
+    <string name="unit_mm_cm">mm, cm</string>
+    <string name="unit_mm_per_hour">mm/sa</string>
+    <string name="unit_in_per_hour">inç/sa</string>
+    <string name="unit_hpa">hPa</string>
+    <string name="unit_mbar">mbar</string>
+    <string name="unit_mmhg">mmHg</string>
+    <string name="unit_inhg">inHg</string>
+    <string name="unit_km">km</string>
+    <string name="unit_mi">mil</string>
+    <string name="unit_ug_m3">µg/m³</string>
+    <string name="unit_celsius_full">Celsius (°C)</string>
+    <string name="unit_fahrenheit_full">Fahrenheit (°F)</string>
+    <string name="unit_system_setting">Sistem ayarını kullan (%1$s)</string>
+    <!-- Replaces leading "<" in a sentence: "<1 mm" -> "less than 1 mm" -->
+    <string name="unit_less_than">%1$s altında</string>
+
+    <!-- Short compass directions (1–3 chars, used on the wind dial and map pins) -->
+    <string name="compass_short_n">K</string>
+    <string name="compass_short_nne">KKD</string>
+    <string name="compass_short_ne">KD</string>
+    <string name="compass_short_ene">DKD</string>
+    <string name="compass_short_e">D</string>
+    <string name="compass_short_ese">DGD</string>
+    <string name="compass_short_se">GD</string>
+    <string name="compass_short_sse">GGD</string>
+    <string name="compass_short_s">G</string>
+    <string name="compass_short_ssw">GGB</string>
+    <string name="compass_short_sw">GB</string>
+    <string name="compass_short_wsw">BGB</string>
+    <string name="compass_short_w">B</string>
+    <string name="compass_short_wnw">BKB</string>
+    <string name="compass_short_nw">KB</string>
+    <string name="compass_short_nnw">KKB</string>
+
+    <!-- Full compass directions used inside wind summary sentences -->
+    <string name="compass_long_n">kuzey</string>
+    <string name="compass_long_nne">kuzey-kuzeydoğu</string>
+    <string name="compass_long_ne">kuzeydoğu</string>
+    <string name="compass_long_ene">doğu-kuzeydoğu</string>
+    <string name="compass_long_e">doğu</string>
+    <string name="compass_long_ese">doğu-güneydoğu</string>
+    <string name="compass_long_se">güneydoğu</string>
+    <string name="compass_long_sse">güney-güneydoğu</string>
+    <string name="compass_long_s">güney</string>
+    <string name="compass_long_ssw">güney-güneybatı</string>
+    <string name="compass_long_sw">güneybatı</string>
+    <string name="compass_long_wsw">batı-güneybatı</string>
+    <string name="compass_long_w">batı</string>
+    <string name="compass_long_wnw">batı-kuzeybatı</string>
+    <string name="compass_long_nw">kuzeybatı</string>
+    <string name="compass_long_nnw">kuzey-kuzeybatı</string>
+
+    <!-- =================================================================== -->
+    <!-- Weather conditions, levels, Beaufort scale and Moon phases          -->
+    <!-- =================================================================== -->
+    <string name="condition_clear">Açık</string>
+    <string name="condition_clear_night">Açık gece</string>
+    <string name="condition_sunny">Güneşli</string>
+    <string name="condition_mainly_clear">Çoğunlukla açık</string>
+    <string name="condition_partly_cloudy">Parçalı bulutlu</string>
+    <string name="condition_cloudy">Bulutlu</string>
+    <string name="condition_cloudy_night">Bulutlu gece</string>
+    <string name="condition_overcast">Kapalı</string>
+    <string name="condition_sunrise">Gün doğumu</string>
+    <string name="condition_sunset">Gün batımı</string>
+    <string name="condition_fog">Sis</string>
+    <string name="condition_rime_fog">Kırağılı sis</string>
+    <string name="condition_morning_mist">Sabah pusu</string>
+    <string name="condition_drizzle">Çisenti</string>
+    <string name="condition_dense_drizzle">Yoğun çisenti</string>
+    <string name="condition_freezing_drizzle">Donan çisenti</string>
+    <string name="condition_light_rain">Hafif yağmur</string>
+    <string name="condition_rain">Yağmur</string>
+    <string name="condition_heavy_rain">Kuvvetli yağmur</string>
+    <string name="condition_freezing_rain">Donan yağmur</string>
+    <string name="condition_heavy_freezing_rain">Kuvvetli donan yağmur</string>
+    <string name="condition_light_snow">Hafif kar</string>
+    <string name="condition_snow">Kar</string>
+    <string name="condition_heavy_snow">Yoğun kar</string>
+    <string name="condition_snow_grains">Taneli kar</string>
+    <string name="condition_thunderstorm">Gök gürültülü</string>
+    <string name="condition_severe_storm">Şiddetli fırtına</string>
+    <string name="condition_out_of_date">Güncel değil</string>
+
+    <!-- TalkBack names for weather icons -->
+    <string name="icon_spoken_sun">güneşli</string>
+    <string name="icon_spoken_partly_cloudy_night">parçalı bulutlu</string>
+    <string name="icon_spoken_cloudy">bulutlu</string>
+    <string name="icon_spoken_light_rain">hafif yağmur</string>
+    <string name="icon_spoken_mod_rain">yağmur</string>
+    <string name="icon_spoken_heavy_rain">kuvvetli yağmur</string>
+    <string name="icon_spoken_thunderstorm">gök gürültülü fırtına</string>
+    <string name="icon_spoken_snow">kar</string>
+    <string name="icon_spoken_fog">sis</string>
+    <string name="icon_spoken_clear_night">açık</string>
+
+    <!-- Hourly precipitation intensity (TalkBack) -->
+    <string name="precip_intensity_heavy">Kuvvetli</string>
+    <string name="precip_intensity_mod">Orta</string>
+    <string name="precip_intensity_light">Hafif</string>
+    <string name="precip_intensity_chance">Olası</string>
+    <string name="precip_intensity_none">Yok</string>
+    <string name="precip_intensity_flurry">Hafif kar</string>
+    <string name="precip_intensity_cloudy">Bulutlu</string>
+
+    <!-- UV levels (also drawn on the UV chart) -->
+    <string name="uv_low">Düşük</string>
+    <string name="uv_moderate">Orta</string>
+    <string name="uv_high">Yüksek</string>
+    <string name="uv_very_high">Çok yüksek</string>
+    <string name="uv_extreme">Aşırı</string>
+
+    <!-- Air quality levels (European AQI) -->
+    <string name="aqi_good">İyi</string>
+    <string name="aqi_fair">Makul</string>
+    <string name="aqi_moderate">Orta</string>
+    <string name="aqi_poor">Kötü</string>
+    <string name="aqi_very_poor">Çok kötü</string>
+    <string name="aqi_extremely_poor">Aşırı kötü</string>
+    <string name="aqi_hazardous">Tehlikeli</string>
+    <!-- Lowercase / sentence-case AQI names used in map pin descriptions and sentences -->
+    <string name="aqi_map_very_poor">Çok kötü</string>
+    <string name="aqi_map_extremely_poor">Aşırı kötü</string>
+    <string name="aqi_inline_good">iyi</string>
+    <string name="aqi_inline_fair">makul</string>
+    <string name="aqi_inline_moderate">orta</string>
+    <string name="aqi_inline_poor">kötü</string>
+    <string name="aqi_inline_very_poor">çok kötü</string>
+    <string name="aqi_inline_extremely_poor">aşırı kötü</string>
+
+    <!-- Barometric pressure trend -->
+    <string name="pressure_trend_rising">Yükseliyor</string>
+    <string name="pressure_trend_steady">Sabit</string>
+    <string name="pressure_trend_falling">Düşüyor</string>
+    <string name="pressure_trend_inline_rising">yükseliyor</string>
+    <string name="pressure_trend_inline_steady">sabit</string>
+    <string name="pressure_trend_inline_falling">düşüyor</string>
+
+    <!-- Visibility descriptions: lowercase in sentences, title-case in headlines -->
+    <string name="visibility_very_poor">çok düşük</string>
+    <string name="visibility_poor">düşük</string>
+    <string name="visibility_fairly_clear">orta</string>
+    <string name="visibility_clear">iyi</string>
+    <string name="visibility_perfectly_clear">mükemmel</string>
+    <string name="visibility_title_very_poor">Çok düşük</string>
+    <string name="visibility_title_poor">Düşük</string>
+    <string name="visibility_title_fairly_clear">Orta</string>
+    <string name="visibility_title_clear">İyi</string>
+    <string name="visibility_title_perfectly_clear">Mükemmel</string>
+
+    <!-- Beaufort wind scale forces 0 to 12 -->
+    <string name="beaufort_0">Sakin</string>
+    <string name="beaufort_1">Esinti</string>
+    <string name="beaufort_2">Hafif rüzgâr</string>
+    <string name="beaufort_3">Tatlı rüzgâr</string>
+    <string name="beaufort_4">Orta rüzgâr</string>
+    <string name="beaufort_5">Sert rüzgâr</string>
+    <string name="beaufort_6">Kuvvetli rüzgâr</string>
+    <string name="beaufort_7">Fırtınamsı rüzgâr</string>
+    <string name="beaufort_8">Fırtına</string>
+    <string name="beaufort_9">Kuvvetli fırtına</string>
+    <string name="beaufort_10">Tam fırtına</string>
+    <string name="beaufort_11">Çok şiddetli fırtına</string>
+    <string name="beaufort_12">Kasırga</string>
+
+    <!-- Moon phases (keep short: shown as a square card title in uppercase) -->
+    <string name="moon_phase_new">Yeni ay</string>
+    <string name="moon_phase_waxing_crescent">Büyüyen hilal</string>
+    <string name="moon_phase_first_quarter">İlk dördün</string>
+    <string name="moon_phase_waxing_gibbous">Büyüyen ay</string>
+    <string name="moon_phase_full">Dolunay</string>
+    <string name="moon_phase_waning_gibbous">Küçülen ay</string>
+    <string name="moon_phase_last_quarter">Son dördün</string>
+    <string name="moon_phase_waning_crescent">Küçülen hilal</string>
+
+    <!-- =================================================================== -->
+    <!-- Main screen: hero header, status notes, dock and footer             -->
+    <!-- =================================================================== -->
+    <string name="header_feels_like">Hissedilen: %1$s</string>
+    <!-- High and low temperature pair on the hero header and city cards -->
+    <string name="header_high_low">Y:%1$s  D:%2$s</string>
+    <string name="header_spoken_missing">%1$s, %2$s. %3$s</string>
+    <string name="header_spoken_with_feels">%1$s, %2$s. %3$s, %4$s. Hissedilen %5$s. En yüksek %6$s, en düşük %7$s.</string>
+    <string name="header_spoken_no_feels">%1$s, %2$s. %3$s, %4$s. En yüksek %5$s, en düşük %6$s.</string>
+
+    <string name="status_cached_at">Kayıtlı · %1$s</string>
+    <string name="status_live_at">Canlı · %1$s</string>
+    <string name="status_cached_offline">Kayıtlı · Çevrimdışı</string>
+    <string name="status_updating_open_meteo">Open-Meteo’dan güncelleniyor…</string>
+    <string name="status_demo_preview">Demo · %1$s  ·  Lab’de Live’a dokunun</string>
+    <string name="status_saved_forecast">Kaydedilmiş tahmin gösteriliyor (%1$s).</string>
+
+    <string name="dock_weather_map_cd">Hava durumu haritası</string>
+    <string name="dock_pages_cd">Şehir %1$d / %2$d, %3$s. Konumum ve yenileme</string>
+    <string name="dock_your_cities_cd">Şehirleriniz</string>
+
+    <string name="footer_report_issue_title">Sorun bildir</string>
+    <string name="footer_report_issue_body">Uygulamada bir sorun mu var? GitHub sayfamızda bildirerek Spark’ı geliştirmemize yardımcı olabilirsiniz.</string>
+    <string name="footer_open_in_maps">Haritalar’da aç</string>
+    <!-- Credits sentence: [prefix][Open-Meteo][middle][SunCalc] -->
+    <string name="footer_credits_prefix">Hava durumu:\u0020</string>
+    <string name="footer_credits_middle">\u0020· Astronomi:\u0020</string>
+    <string name="footer_credits_detail">Hava durumu verileri: Open-Meteo.com</string>
+
+    <!-- =================================================================== -->
+    <!-- Hourly and 10-day forecast cards                                    -->
+    <!-- =================================================================== -->
+    <string name="tab_conditions">Hava durumu</string>
+    <string name="tab_precipitation">Yağış</string>
+    <string name="tab_wind">Rüzgâr</string>
+    <string name="tab_wind_gusts">Rüzgâr · Hamle</string>
+    <string name="tab_wind_gusts_spoken">Rüzgâr ve hamle</string>
+
+    <!-- Keep short: sits beside the 3-icon selector pill when pinned -->
+    <string name="hourly_title_pinned">SAATLİK TAHMİN</string>
+    <string name="hourly_subtitle_temp">Sıcaklık (°%1$s)</string>
+    <string name="hourly_subtitle_precip">Şiddet · Yağmur olasılığı</string>
+    <string name="hourly_subtitle_wind">Hız (%1$s) · Hamle</string>
+    <string name="hourly_header_cd">Saatlik tahmin, %1$s. %2$s</string>
+    <string name="hourly_open_details_action">ayrıntıları aç</string>
+    <string name="hourly_empty">Kaydedilmiş saatlik tahmin sona erdi.</string>
+    <!-- Keep short: sits inside a 56 dp strip column -->
+    <string name="hourly_strip_sunrise">Doğuş</string>
+    <string name="hourly_strip_sunset">Batış</string>
+    <string name="hourly_hour_conditions_cd">%1$s, %2$s, %3$s</string>
+    <string name="hourly_hour_sun_cd">%1$s, %2$s</string>
+    <string name="hourly_hour_precip_rain_cd">%1$s, %2$s, yüzde %3$d yağmur olasılığı</string>
+    <string name="hourly_hour_precip_snow_cd">%1$s, %2$s, yüzde %3$d kar olasılığı</string>
+    <string name="hourly_hour_wind_cd">%1$s, rüzgâr %2$s, hamle %3$s</string>
+
+    <string name="ten_day_heading_cd">10 günlük tahmin</string>
+    <string name="ten_day_reading_conditions_cd">en düşük %1$s, en yüksek %2$s</string>
+    <string name="ten_day_reading_wind_cd">rüzgâr %1$s ile %2$s arasında</string>
+    <string name="ten_day_row_rain_cd">%1$s, %2$s, yüzde %3$d yağmur olasılığı, %4$s</string>
+    <string name="ten_day_row_snow_cd">%1$s, %2$s, yüzde %3$d kar olasılığı, %4$s</string>
+
+    <!-- =================================================================== -->
+    <!-- Metric cards (bento grid)                                           -->
+    <!-- =================================================================== -->
+    <string name="card_air_quality_title">HAVA KALİTESİ</string>
+    <string name="card_aqi_detail_good">Hava temiz, partikül düzeyi düşük.</string>
+    <string name="card_aqi_detail_fair">Hava kalitesi makul, açık havada etkinliğe uygun.</string>
+    <string name="card_aqi_detail_moderate">Bölgede partikül düzeyi orta.</string>
+    <string name="card_aqi_detail_poor">Partikül düzeyi yüksek. Uzun süreli eforu sınırlamayı düşünün.</string>
+    <string name="card_aqi_particles">PM2.5 %1$s · PM10 %2$s %3$s</string>
+    <string name="card_aqi_us">US %1$d</string>
+
+    <string name="card_feels_like_title">HİSSEDİLEN</string>
+    <!-- Keep short: sits on one 20 sp line inside a square card -->
+    <string name="card_feels_like_actual">Gerçek: %1$s</string>
+
+    <string name="card_uv_title">UV İNDEKSİ</string>
+    <string name="card_precip_title">YAĞIŞ</string>
+    <string name="card_humidity_title">NEM</string>
+    <string name="card_visibility_title">GÖRÜŞ</string>
+    <string name="card_sunrise_title">GÜN DOĞUMU</string>
+    <string name="card_sunset_title">GÜN BATIMI</string>
+    <string name="card_sun_up_all_day">Gün boyu batmıyor</string>
+    <string name="card_sun_down_all_day">Gün boyu doğmuyor</string>
+    <string name="card_sun_sunrise_note">Doğuş: %1$s</string>
+    <string name="card_sun_sunset_note">Batış: %1$s</string>
+    <string name="card_moon_rise_note">Ay doğuşu: %1$s</string>
+    <string name="card_moon_set_note">Ay batışı: %1$s</string>
+
+    <string name="card_averages_title">ORTALAMA</string>
+    <string name="card_averages_loading">Geçmiş yıllar okunuyor…</string>
+    <string name="card_averages_none">Henüz karşılaştırma yok</string>
+    <string name="card_averages_above">ortalama en yükseğin üstünde</string>
+    <string name="card_averages_below">ortalama en yükseğin altında</string>
+    <string name="card_averages_same">ortalama en yüksekle aynı</string>
+    <string name="card_averages_row_average">Ortalama</string>
+    <string name="card_averages_high">Y:%1$s</string>
+
+    <string name="card_wind_title">RÜZGÂR</string>
+    <string name="card_wind_gusts">Hamle: %1$s</string>
+    <string name="card_wind_gusts_dir">Hamle: %1$s %2$s</string>
+    <string name="card_wind_cd">Rüzgâr %1$s, hamle %2$s</string>
+    <string name="card_wind_dir_cd">Rüzgâr %2$s yönünden %1$s, hamle %3$s</string>
+
+    <string name="card_pressure_title">BASINÇ</string>
+    <!-- Short labels at the bottom ends of the barometer arc -->
+    <string name="card_pressure_low">Düşük</string>
+    <string name="card_pressure_high">Yüksek</string>
+    <string name="card_pressure_cd">Basınç %1$s</string>
+    <string name="card_pressure_trend_cd">Basınç %1$s, %2$s</string>
+
+    <string name="card_wind_map_title">RÜZGÂR HARİTASI</string>
+
+    <!-- Short sentences at the foot of the square metric cards -->
+    <string name="note_not_saved">Kaydedilmiş tahminde yok.</string>
+    <string name="note_feels_wind_colder">Rüzgâr daha soğuk hissettiriyor.</string>
+    <string name="note_feels_colder">Olduğundan soğuk hissediliyor.</string>
+    <string name="note_feels_humidity_warmer">Nem daha sıcak hissettiriyor.</string>
+    <string name="note_feels_warmer">Olduğundan sıcak hissediliyor.</string>
+    <string name="note_feels_similar">Gerçek sıcaklığa yakın.</string>
+    <string name="note_dew_point">Çiy noktası şu an %1$s.</string>
+    <string name="note_uv_low_all_day">Gün boyu düşük düzeyde.</string>
+    <string name="note_uv_peak_today">Bugün en yüksek: %1$d</string>
+    <string name="note_precip_none_tomorrow">Yarın yağış beklenmiyor.</string>
+    <string name="note_precip_expected_tomorrow">Yarın %1$s yağış bekleniyor.</string>
+    <string name="note_visibility_perfect">Görüş mükemmel.</string>
+    <string name="note_visibility_clear">Görüş iyi.</string>
+    <string name="note_visibility_light_haze">Hafif pus görüşü etkiliyor.</string>
+    <string name="note_visibility_haze_rain">Pus veya yağmur görüşü etkiliyor.</string>
+    <string name="note_visibility_fog">Sis görüşü etkiliyor.</string>
+
+    <!-- =================================================================== -->
+    <!-- City list, search, editing and menus                                -->
+    <!-- =================================================================== -->
+    <string name="locations_title">Hava Durumu</string>
+    <string name="locations_more_cd">Diğer seçenekler</string>
+    <string name="locations_search_hint">Şehir veya havalimanı arayın</string>
+    <string name="locations_clear_search_cd">Aramayı temizle</string>
+    <string name="locations_voice_search_cd">Sesli arama</string>
+    <string name="locations_searching">Aranıyor…</string>
+    <string name="locations_search_offline">Şehir araması kullanılamıyor. Bağlantınızı kontrol edin.</string>
+    <string name="locations_search_airports_only">Şehir araması kullanılamıyor. Yalnızca havalimanları gösteriliyor.</string>
+    <string name="locations_search_empty">Eşleşen şehir veya havalimanı yok</string>
+    <string name="locations_airport_cd">Havalimanı</string>
+    <string name="locations_reorder_cd">%1$s konumunu taşı</string>
+    <string name="locations_move_up">Yukarı taşı</string>
+    <string name="locations_move_down">Aşağı taşı</string>
+    <string name="locations_remove_cd">%1$s konumunu kaldır</string>
+    <string name="locations_delete_cd">%1$s konumunu sil</string>
+
+    <string name="menu_close_cd">Menüyü kapat</string>
+    <string name="menu_edit_list">Listeyi düzenle</string>
+    <string name="menu_celsius">Celsius</string>
+    <string name="menu_fahrenheit">Fahrenheit</string>
+    <string name="menu_units">Birimler</string>
+    <string name="menu_settings">Ayarlar</string>
+    <string name="menu_report_issue">Sorun bildir</string>
+
+    <!-- =================================================================== -->
+    <!-- Settings and Units sheets                                           -->
+    <!-- =================================================================== -->
+    <string name="settings_title">Ayarlar</string>
+    <string name="settings_easier_text_title">Daha okunaklı metin</string>
+    <string name="settings_easier_text_summary">Küçük metinlerde normal yazı tipi kullanılır. Başlıklar pikselli kalır.</string>
+    <string name="settings_hdr_title">HDR (deneysel)</string>
+    <string name="settings_hdr_summary">Güneş, Ay, yıldızlar ve dokunulan cam beyazdan daha parlak ışıldar.</string>
+    <string name="settings_hdr_unavailable">Kullanılamıyor: Bu telefon uygulamalara HDR parlaklığı sunmuyor.</string>
+    <string name="settings_vibrations_title">Titreşimler</string>
+    <string name="settings_vibrations_summary">Uygulamada hissedebildiğiniz her şey.</string>
+    <string name="settings_section_immersive">Sürükleyici efektler</string>
+    <string name="settings_frozen_glass_title">Donmuş cam</string>
+    <string name="settings_frozen_glass_summary">Düğmeler soğukta buz tutar. Buzu kırmak için birini kuvvetlice çekin.</string>
+    <string name="settings_gravity_title">Yerçekimi efektleri</string>
+    <string name="settings_gravity_summary">Yağmur ve kar, telefonu eğdiğiniz yöne düşer. Telefonu başınızın üzerinde tutarsanız ekrana düşerler.</string>
+    <string name="settings_section_appearance">Görünüm</string>
+    <string name="settings_preview_cd">Cam önizlemesi</string>
+    <string name="settings_preview_title">Önizleme</string>
+    <string name="settings_preview_caption">Gökyüzü önünde cam</string>
+    <string name="settings_glass_opacity">Cam opaklığı</string>
+    <string name="settings_percent_spoken">yüzde %1$d</string>
+    <string name="settings_opacity_clear">Saydam</string>
+    <string name="settings_opacity_frosted">Buzlu</string>
+    <string name="settings_reduce_transparency_note">Saydamlığı azaltma açık olduğundan cam opak kalır.</string>
+    <string name="settings_pixel_size">Piksel boyutu</string>
+    <string name="settings_pixel_scale_spoken">%1$s kat</string>
+    <string name="settings_pixel_fine">İnce</string>
+    <string name="settings_pixel_bold">Kalın</string>
+    <string name="settings_reset">Varsayılanlara sıfırla</string>
+
+    <string name="units_title">Birimler</string>
+    <string name="units_temperature">Sıcaklık</string>
+    <string name="units_other">Diğer birimler</string>
+    <string name="units_wind">Rüzgâr</string>
+    <string name="units_precipitation">Yağış</string>
+    <string name="units_pressure">Basınç</string>
+    <string name="units_distance">Mesafe</string>
+    <string name="units_single_label">Birim</string>
+    <string name="units_options_title">Seçenekler</string>
+    <string name="units_restore_defaults">Varsayılanlara dön</string>
+    <string name="units_restore_defaults_note">Tüm hava durumu birimlerini bölgenizin varsayılanlarına ayarlar.</string>
+
+    <!-- =================================================================== -->
+    <!-- Detail sheets: titles, controls, headlines and errors               -->
+    <!-- =================================================================== -->
+    <string name="detail_metric_conditions">Hava durumu</string>
+    <string name="detail_metric_uv">UV indeksi</string>
+    <string name="detail_metric_wind">Rüzgâr</string>
+    <string name="detail_metric_precipitation">Yağış</string>
+    <string name="detail_metric_humidity">Nem</string>
+    <string name="detail_metric_visibility">Görüş</string>
+    <string name="detail_metric_pressure">Basınç</string>
+    <string name="detail_metric_air_quality">Hava kalitesi</string>
+    <string name="detail_metric_averages">Ortalama</string>
+    <string name="detail_metric_sunrise">Gün doğumu</string>
+    <string name="detail_metric_sunset">Gün batımı</string>
+    <string name="detail_metric_moon">Ay</string>
+    <string name="detail_switcher_conditions_subtitle">Gerçek · Hissedilen</string>
+    <string name="detail_switcher_cd">Gösterilen: %1$s, başka birini seçin</string>
+
+    <string name="detail_section_forecast">Tahmin</string>
+    <string name="detail_section_daily_summary">Günlük özet</string>
+    <string name="detail_section_summary">Özet</string>
+    <string name="detail_section_daily_comparison">Günlük karşılaştırma</string>
+    <string name="detail_section_map">Harita</string>
+
+    <string name="detail_stale_failed">Güncellenemedi. Kaydedilmiş tahmin gösteriliyor (%1$s).</string>
+    <string name="detail_stale_saved">Kaydedilmiş tahmin gösteriliyor (%1$s).</string>
+    <string name="detail_climate_stale">Geçmiş veriler güncellenemedi. %1$s</string>
+    <string name="detail_climate_failed_title">İklim geçmişi yüklenemedi</string>
+    <string name="detail_climate_loading">On yılların verileri okunuyor. İlk seferde bir dakika sürebilir…</string>
+    <string name="detail_forecast_failed_title">Tahmin yüklenemedi</string>
+    <string name="error_rate_limit">Open-Meteo’nun ücretsiz istek sınırına ulaşıldı. Daha sonra tekrar deneyin.</string>
+    <string name="error_server">Open-Meteo şu anda yanıt veremedi. Biraz sonra tekrar deneyin.</string>
+    <string name="error_network">Bağlantınızı kontrol edip tekrar deneyin.</string>
+    <string name="error_generic">Veriler okunamadı. Biraz sonra tekrar deneyin.</string>
+
+    <!-- Conditions sheet -->
+    <string name="conditions_toggle_actual">Gerçek</string>
+    <string name="conditions_toggle_feels_like">Hissedilen</string>
+    <string name="conditions_footnote_actual">Gerçek sıcaklık.</string>
+    <string name="conditions_footnote_feels_like">Nem, güneş ve rüzgâr hesaba katıldığında havanın nasıl hissedildiği.</string>
+    <string name="conditions_actual_caption">Gerçek: %1$s</string>
+    <string name="conditions_high_low_caption">Y:%1$s D:%2$s</string>
+    <string name="conditions_feels_like_caption">Hissedilen</string>
+    <!-- Single-letter or very short high/low markers on the temperature curve -->
+    <string name="chart_marker_high">Y</string>
+    <string name="chart_marker_low">D</string>
+    <string name="conditions_empty">Bu gün için sıcaklık verisi yok</string>
+    <string name="about_feels_like_title">Hissedilen sıcaklık hakkında</string>
+    <string name="about_feels_like_body">Hissedilen sıcaklık, havanın teninizde ne kadar sıcak veya soğuk geldiğine dair bir tahmindir. Rüzgâr ısıyı alıp götürür ve havayı daha soğuk hissettirir; nem terin kurumasını yavaşlatır, doğrudan güneş ise sıcaklık katar.</string>
+
+    <!-- Precipitation sheet -->
+    <string name="precip_total_day">Gün toplamı</string>
+    <string name="precip_total_day_snow">Gün toplamı, bir kısmı kar</string>
+    <string name="precip_scrub_snow">Kar: %1$s</string>
+    <string name="precip_level_heavy">Kuvvetli</string>
+    <string name="precip_level_moderate">Orta</string>
+    <string name="precip_level_light">Hafif</string>
+    <string name="precip_empty">Bu gün için yağış verisi yok</string>
+    <string name="precip_chance_title">Yağış olasılığı</string>
+    <string name="precip_chance_subtitle_today">Bugünkü olasılık: %1$s</string>
+    <string name="precip_chance_subtitle_yesterday">Dünkü olasılık: %1$s</string>
+    <string name="precip_chance_subtitle_mon">Pazartesi günkü olasılık: %1$s</string>
+    <string name="precip_chance_subtitle_tue">Salı günkü olasılık: %1$s</string>
+    <string name="precip_chance_subtitle_wed">Çarşamba günkü olasılık: %1$s</string>
+    <string name="precip_chance_subtitle_thu">Perşembe günkü olasılık: %1$s</string>
+    <string name="precip_chance_subtitle_fri">Cuma günkü olasılık: %1$s</string>
+    <string name="precip_chance_subtitle_sat">Cumartesi günkü olasılık: %1$s</string>
+    <string name="precip_chance_subtitle_sun">Pazar günkü olasılık: %1$s</string>
+    <string name="precip_chance_subtitle_other">O günkü olasılık: %1$s</string>
+    <string name="precip_chance_footnote">Günün tamamı için olasılık genellikle tek tek saatlerinkinden yüksektir.</string>
+    <string name="precip_totals_title_today">Toplam yağış</string>
+    <string name="precip_totals_title_day">Toplam yağış</string>
+    <string name="precip_last_24h">SON 24 SAAT</string>
+    <string name="precip_next_24h">SONRAKİ 24 SAAT</string>
+    <string name="precip_row_rain">Yağmur</string>
+    <string name="precip_row_snow">Kar</string>
+    <string name="about_precip_title">Yağış şiddeti hakkında</string>
+    <string name="about_precip_body">Her çubuk, bir saatte düşen su miktarını gösterir. %1$s değerine kadar hafif, %2$s değerine kadar orta, üzeri kuvvetli sayılır. Kar beyaz gösterilir ve erimiş su olarak ölçülür; kar toplamları ise yerde biriken derinliği verir.</string>
+
+    <!-- UV sheet -->
+    <string name="uv_who_caption">Dünya Sağlık Örgütü UVI</string>
+    <string name="uv_empty">Bu gün için UV verisi yok</string>
+    <string name="uv_now_at">Şimdi, %1$s</string>
+    <string name="uv_scrub_at">%1$s, %2$s</string>
+    <string name="about_uv_title">UV indeksi hakkında</string>
+    <string name="about_uv_body">UV indeksi, güneşin morötesi ışınımının ne kadar güçlü olduğunu Dünya Sağlık Örgütü’nün belirlediği ölçeğe göre gösterir. Değer ne kadar yüksekse korunmasız cilt o kadar çabuk yanar. 3 ve üzerinde öğle saatlerinde gölgede kalın; güneş kremi, şapka ve örtücü giysiler kullanın.</string>
+
+    <!-- Wind sheet -->
+    <string name="wind_gusts_caption">Hamle: %1$s</string>
+    <string name="wind_gusts_up_to">Hamle: en çok %1$s</string>
+    <string name="wind_chart_cd">Rüzgâr hızı çizgisi ve üzerinde hamleler. Oklar rüzgârın estiği yönü gösterir.</string>
+    <string name="wind_empty">Bu gün için rüzgâr verisi yok</string>
+    <string name="about_wind_title">Rüzgâr hızı ve hamle hakkında</string>
+    <string name="about_wind_body">Rüzgâr hızı, açık arazide yerden on metre yükseklikte ölçülen birkaç dakikalık ortalamadır. Hamle ise bu ortalamanın epey üzerine çıkan, genellikle saniyeler içinde geçen kısa süreli bir rüzgâr artışıdır.</string>
+    <string name="beaufort_title">Beaufort ölçeği</string>
+    <string name="beaufort_col_force">bft</string>
+    <string name="beaufort_col_description">Açıklama</string>
+    <string name="about_beaufort_title">Beaufort ölçeği hakkında</string>
+    <string name="about_beaufort_body">Beaufort ölçeği rüzgârı, dumanın dümdüz yükselmesinden yaygın yıkıma kadar, yaptığı etkiye göre on üç kuvvete ayırır.</string>
+
+    <!-- Humidity sheet -->
+    <string name="humidity_dew_point_caption">Çiy noktası: %1$s</string>
+    <string name="humidity_average_caption">Ortalama</string>
+    <string name="humidity_empty">Bu gün için nem verisi yok</string>
+    <string name="about_humidity_title">Bağıl nem hakkında</string>
+    <string name="about_humidity_body" formatted="false">Bağıl nem, havadaki su buharının, havanın o sıcaklıkta tutabileceği en yüksek miktara oranıdır. Sıcak hava daha fazlasını tutabilir. %100 yakınında çiy veya sis olasıdır.</string>
+    <string name="about_dew_point_title">Çiy noktası hakkında</string>
+    <string name="about_dew_point_body">Çiy noktası, su buharının yoğuşmaya başlaması için havanın soğuması gereken sıcaklıktır. Ne kadar yüksekse hava o kadar bunaltıcı gelir; yaklaşık 10 santigrat derecenin altında hava kuru hissedilir.</string>
+
+    <!-- Visibility sheet -->
+    <string name="visibility_range_value">%1$s – %2$s</string>
+    <string name="visibility_range_caption">%1$s – %2$s</string>
+    <string name="visibility_empty">Bu gün için görüş verisi yok</string>
+    <string name="about_visibility_title">Görüş mesafesi hakkında</string>
+    <string name="about_visibility_body">Görüş mesafesi, büyük bir nesneyi hâlâ seçebildiğiniz en uzak mesafedir. Sis, yağmur, kar, duman ve pusla azalır; havanın ne kadar karanlık olduğunu göstermez. On kilometre ve üzeri iyi görüş sayılır.</string>
+
+    <!-- Pressure sheet -->
+    <string name="pressure_average_caption">Ortalama</string>
+    <string name="pressure_empty">Bu gün için basınç verisi yok</string>
+    <string name="about_pressure_title">Basınç hakkında</string>
+    <string name="about_pressure_body">Hava basıncı, üzerinizdeki atmosferin ağırlığıdır; farklı yerler karşılaştırılabilsin diye deniz seviyesine indirgenir. Hızlı düşüş çoğu zaman rüzgâr ve yağmurdan önce gelir; istikrarlı yükseliş ise genellikle daha sakin ve kuru hava demektir.</string>
+
+    <!-- Air Quality sheet -->
+    <string name="aqi_now_caption">Şimdi, Avrupa AQI</string>
+    <string name="aqi_peak_caption">En yüksek, Avrupa AQI</string>
+    <string name="aqi_empty">Bu gün için hava kalitesi tahmini yok</string>
+    <string name="aqi_health_advice_title">Sağlık önerileri</string>
+    <string name="aqi_advice_good">Açık havada olmak için güzel bir gün.</string>
+    <string name="aqi_advice_moderate">Çoğu kişi için uygun. Hassassanız açık havada uzun ve ağır egzersizi azaltın.</string>
+    <string name="aqi_advice_poor">Özellikle astımınız veya kalp rahatsızlığınız varsa açık havada daha kısa veya daha hafif egzersiz yapmayı düşünün.</string>
+    <string name="aqi_advice_very_poor">Dışarıda geçirdiğiniz süreyi sınırlayın ve mümkün olduğunca pencereleri kapalı tutun.</string>
+    <string name="aqi_pollutants_title">Şu anki kirleticiler</string>
+    <string name="aqi_pm25">PM2.5 (ince partiküller)</string>
+    <string name="aqi_pm10">PM10 (kaba partiküller)</string>
+    <string name="aqi_no2">Azot dioksit</string>
+    <string name="aqi_o3">Ozon</string>
+    <string name="about_aqi_title">Hava kalitesi hakkında</string>
+    <string name="about_aqi_body">Avrupa Hava Kalitesi İndeksi partikülleri, azot dioksiti, ozonu ve kükürt dioksiti, en kötüsünü esas alarak tek bir sayıda birleştirir. Düşük değer daha temiz hava demektir: 20’ye kadar iyi, 60’ın üzeri kötüdür.</string>
+
+    <!-- Averages sheet -->
+    <string name="averages_tab_temp">Sıcaklık</string>
+    <string name="averages_tab_precip">Yağış</string>
+    <string name="averages_todays_high_figure">Bugün en yüksek</string>
+    <string name="averages_normal_range_scrub">Normal: %1$s ile %2$s arası</string>
+    <string name="averages_on_average">Tam ortalamada</string>
+    <string name="averages_above_average">Ortalamanın %1$d° üstü</string>
+    <string name="averages_below_average">Ortalamanın %1$d° altı</string>
+    <string name="averages_avg_high_caption">Ortalama en yüksek: %1$s</string>
+    <string name="averages_temp_chart_cd">Normal aralık üzerinde bugünün sıcaklığı. Bugün en yüksek %1$s.</string>
+    <string name="averages_legend_normal_range">Normal (%1$s ile %2$s arası)</string>
+    <string name="averages_monthly_title">Aylık ortalamalar</string>
+    <string name="about_normal_range_title">Normal aralık hakkında</string>
+    <string name="about_normal_range_hourly">Gölgeli bant, %1$d ile %2$d arasında bu tarih dolaylarında her saat görülen sıcaklıkların yaklaşık onda sekizini kapsar. Çizgi bandın üstündeyse hava on yılın dokuzundan daha sıcak, altındaysa on yılın dokuzundan daha soğuktur.</string>
+    <string name="about_normal_range_daily">Saatlik geçmiş veriler şu anda kullanılamadığından bant düzdür. Üst sınırı, %1$d ile %2$d arasında bu tarih dolaylarındaki günlük en yüksek sıcaklıkların onda dokuzundan daha sıcak, alt sınırı ise günlük en düşük sıcaklıkların onda dokuzundan daha soğuktur.</string>
+    <string name="about_avg_temp_title">Ortalama sıcaklıklar hakkında</string>
+    <string name="about_avg_temp_body">Ortalama en yüksek değer, %1$d–%2$d yıllarında bu tarihte tipik olan en yüksek sıcaklıktır. Aylık değerler, aynı yıllarda o aydaki her günün en düşük ve en yüksek sıcaklıklarının ortalamasıdır. Veriler tek bir istasyondan değil, geçmiş havanın yeniden analizinden gelir.</string>
+    <string name="averages_30d_ago">30 g önce</string>
+    <string name="averages_precip_scrub_avg">Ortalama: %1$s</string>
+    <plurals name="days_ago">
+        <item quantity="one">%1$d gün önce</item>
+        <item quantity="other">%1$d gün önce</item>
+    </plurals>
+    <plurals name="in_days">
+        <item quantity="one">%1$d gün sonra</item>
+        <item quantity="other">%1$d gün sonra</item>
+    </plurals>
+    <string name="averages_precip_close">Ortalamaya yakın</string>
+    <string name="averages_precip_above">Ortalamanın %1$s üstü</string>
+    <string name="averages_precip_below">Ortalamanın %1$s altı</string>
+    <string name="averages_30d_avg_caption">30 günlük ortalama: %1$s</string>
+    <string name="averages_precip_chart_cd">30 gün boyunca toplanan yağmur ve kar. Son 30 gün %1$s, ortalama %2$s.</string>
+    <string name="averages_legend_last_30">Son 30 gün</string>
+    <string name="averages_legend_average">Ortalama</string>
+    <string name="averages_recent_missing">Son günlerin yağmur ve kar verileri yüklenemedi, bu yüzden yalnızca ortalama çizildi.</string>
+    <string name="about_avg_precip_title">Ortalama yağış hakkında</string>
+    <string name="about_avg_precip_body">Ortalamalar %1$d–%2$d yıllarını kapsar ve karı derinliğiyle değil, eridiğinde verdiği suyla hesaplar. Grafik, son 30 günün yağmur ve karını gün gün toplar ve aynı dönemde genellikle görülen miktarla karşılaştırır.</string>
+
+    <!-- Sun sheet -->
+    <string name="sun_scrub_above">Güneş ufkun %1$d° üstünde</string>
+    <string name="sun_scrub_below">Güneş ufkun %1$d° altında</string>
+    <string name="sun_stays_up">Güneş batmıyor</string>
+    <string name="sun_no_sunrise">Güneş doğmuyor</string>
+    <string name="sun_total_daylight_caption">Gündüz süresi: %1$s</string>
+    <string name="sun_headline_cd">%1$s: %2$s. %3$s</string>
+    <string name="sun_chart_cd">Güneşin gün içindeki yüksekliği ve ufuk çizgisi. Güneşi izlemek için basılı tutun.</string>
+    <string name="sun_row_first_light">İlk ışık</string>
+    <string name="sun_row_sunrise_today">Bugün gün doğumu</string>
+    <string name="sun_row_sunset_today">Bugün gün batımı</string>
+    <string name="sun_row_last_light">Son ışık</string>
+    <string name="sun_row_total_daylight">Gündüz süresi</string>
+    <string name="sun_averages_title">Ortalama gün doğumu ve batımı</string>
+    <string name="sun_longest_daylight">En uzun gündüz: %1$s, %2$s</string>
+    <string name="sun_duration">%1$dSA %2$dDK</string>
+    <!-- Short unit tokens for small-caps styling of durations -->
+    <string name="unit_hr_short">SA</string>
+    <string name="unit_min_short">DK</string>
+
+    <!-- Moon sheet -->
+    <string name="moon_calendar_title">Takvim</string>
+    <string name="moon_row_illumination">Aydınlanma</string>
+    <string name="moon_row_moonset">Ay batışı</string>
+    <string name="moon_row_moonrise">Ay doğuşu</string>
+    <string name="moon_row_next_full">Sonraki dolunay</string>
+    <string name="moon_row_distance">Uzaklık</string>
+    <string name="moon_compact_illumination">AYDINLANMA</string>
+    <string name="moon_compact_moonset">AY BATIŞI</string>
+    <string name="moon_compact_moonrise">AY DOĞUŞU</string>
+    <string name="moon_no_rise">Ay doğmuyor</string>
+    <string name="moon_no_set">Ay batmıyor</string>
+    <string name="moon_up_all_day">Gün boyu ufkun üstünde</string>
+    <string name="moon_below_horizon">Ufkun altında</string>
+    <string name="moon_date_at_time">%1$s, %2$s</string>
+    <plurals name="days_count">
+        <item quantity="one">%1$d gün</item>
+        <item quantity="other">%1$d gün</item>
+    </plurals>
+    <string name="moon_return_to_now_cd">Şimdiye dön</string>
+    <string name="moon_dial_cd">Tarih ve saat</string>
+    <string name="moon_prev_month_cd">Önceki ay</string>
+    <string name="moon_next_month_cd">Sonraki ay</string>
+    <string name="moon_phases_in_month_cd">Ay evreleri: %1$s</string>
+    <string name="about_illumination_title">Aydınlanma hakkında</string>
+    <string name="about_illumination_body" formatted="false">Ay’ın yarısı her zaman güneş ışığı alır. Aydınlanma, bu parlak yarının ne kadarının Dünya’ya dönük olduğunu gösterir: yeni ay dolaylarında %0’a yakın, dördünlerde %50, dolunayda %100. Bu değer Ay’ın kendisini anlatır; Ay ufkunuzun üstünde, altında veya bulutların arkasında olsa da değişmez.</string>
+    <string name="about_moon_distance_title">Ay’ın uzaklığı hakkında</string>
+    <string name="about_moon_distance_body">Ay hafifçe basık bir yörünge izler; yaklaşık dört haftada bir yakınlaşıp yeniden uzaklaşır. Buradaki uzaklık, Dünya’nın merkezinden Ay’ın merkezine kadardır. Kabaca %1$s ile %2$s arasında değişir; bu yüzden en yakın dolunaylar en uzak olanlardan yaklaşık %%14 daha geniş görünür.</string>
+
+    <!-- =================================================================== -->
+    <!-- Detail sheet generated summaries                                    -->
+    <!-- =================================================================== -->
+    <!-- Temperature summary -->
+    <string name="summary_temp_empty">Bu gün için sıcaklık verisi bulunmuyor.</string>
+    <string name="summary_temp_now_plain">Şu an %1$s.</string>
+    <string name="summary_temp_now_sun">Şu an %1$s ve güneşli.</string>
+    <string name="summary_temp_now_clear_night">Şu an %1$s ve açık.</string>
+    <string name="summary_temp_now_partly_cloudy">Şu an %1$s ve parçalı bulutlu.</string>
+    <string name="summary_temp_now_cloudy">Şu an %1$s ve bulutlu.</string>
+    <string name="summary_temp_now_light_rain">Şu an %1$s, hafif yağmur var.</string>
+    <string name="summary_temp_now_rain">Şu an %1$s, yağmur var.</string>
+    <string name="summary_temp_now_heavy_rain">Şu an %1$s, kuvvetli yağmur var.</string>
+    <string name="summary_temp_now_thunderstorm">Şu an %1$s, gök gürültülü fırtına var.</string>
+    <string name="summary_temp_now_snow">Şu an %1$s, kar var.</string>
+    <string name="summary_temp_now_fog">Şu an %1$s ve sisli.</string>
+
+    <string name="summary_temp_felt_wind_colder">Rüzgâr nedeniyle daha soğuk hissediliyor, yaklaşık %1$s.</string>
+    <string name="summary_temp_felt_colder">Daha soğuk hissediliyor, yaklaşık %1$s.</string>
+    <string name="summary_temp_felt_humidity_warmer">Nem nedeniyle daha sıcak hissediliyor, yaklaşık %1$s.</string>
+    <string name="summary_temp_felt_warmer">Daha sıcak hissediliyor, yaklaşık %1$s.</string>
+
+    <string name="summary_sky_clear">Açık hava</string>
+    <string name="summary_sky_partly_cloudy">Parçalı bulutlu hava</string>
+    <string name="summary_sky_cloudy">Bulutlu hava</string>
+    <string name="summary_sky_rain">Yağmur</string>
+    <string name="summary_sky_thunderstorms">Gök gürültülü fırtına</string>
+    <string name="summary_sky_snow">Kar</string>
+    <string name="summary_sky_fog">Sis</string>
+    <string name="summary_outlook_change">%1$s saat %2$s civarında bekleniyor.</string>
+    <string name="summary_outlook_morning">%1$s bu sabah ve öğleden sonra boyunca sürecek.</string>
+    <string name="summary_outlook_afternoon">%1$s bu öğleden sonra ve akşam boyunca sürecek.</string>
+    <string name="summary_outlook_evening">%1$s bu akşam ve gece boyunca sürecek.</string>
+    <string name="summary_outlook_night">%1$s bu gece ve sabah boyunca sürecek.</string>
+
+    <string name="summary_temp_range_to">%1$s ile %2$s arasında</string>
+    <string name="summary_temp_today_stays">Bugün sıcaklık %1$s civarında kalıyor.</string>
+    <string name="summary_temp_today_stays_felt">Bugün sıcaklık %1$s civarında kalıyor, hissedilen sıcaklık %2$s.</string>
+    <string name="summary_temp_today_range">Bugün sıcaklık %1$s.</string>
+    <string name="summary_temp_today_range_felt">Bugün sıcaklık %1$s, hissedilen sıcaklık %2$s.</string>
+
+    <!-- Day possessive forms for non-today summaries ("Yesterday's", "Saturday's") -->
+    <string name="day_possessive_today">Bugün</string>
+    <string name="day_possessive_yesterday">Dün</string>
+    <string name="day_possessive_mon">Pazartesi günü</string>
+    <string name="day_possessive_tue">Salı günü</string>
+    <string name="day_possessive_wed">Çarşamba günü</string>
+    <string name="day_possessive_thu">Perşembe günü</string>
+    <string name="day_possessive_fri">Cuma günü</string>
+    <string name="day_possessive_sat">Cumartesi günü</string>
+    <string name="day_possessive_sun">Pazar günü</string>
+    <string name="day_possessive_other">O gün</string>
+
+    <string name="summary_temp_day_past_times">%1$s en düşük sıcaklık %3$s ile %4$s arasında %2$s, en yüksek sıcaklık %6$s ile %7$s arasında %5$s oldu.</string>
+    <string name="summary_temp_day_future_times">%1$s en düşük sıcaklık %3$s ile %4$s arasında %2$s, en yüksek sıcaklık %6$s ile %7$s arasında %5$s olacak.</string>
+    <string name="summary_temp_day_past_plain">%1$s en düşük sıcaklık %2$s, en yüksek sıcaklık %3$s oldu.</string>
+    <string name="summary_temp_day_future_plain">%1$s en düşük sıcaklık %2$s, en yüksek sıcaklık %3$s olacak.</string>
+    <string name="summary_temp_felt_range_past">Hissedilen sıcaklık %1$s oldu.</string>
+    <string name="summary_temp_felt_range_future">Hissedilen sıcaklık %1$s olacak.</string>
+    <string name="summary_temp_cause_wind_past">Rüzgâr nedeniyle hava gerçek sıcaklıktan daha soğuk hissedildi.</string>
+    <string name="summary_temp_cause_wind_future">Rüzgâr nedeniyle hava gerçek sıcaklıktan daha soğuk hissedilecek.</string>
+    <string name="summary_temp_cause_humidity_past">Nem nedeniyle hava gerçek sıcaklıktan daha sıcak hissedildi.</string>
+    <string name="summary_temp_cause_humidity_future">Nem nedeniyle hava gerçek sıcaklıktan daha sıcak hissedilecek.</string>
+
+    <!-- Day subject forms for "dry" sentences ("Today will be dry", "Monday will be dry") -->
+    <string name="day_subject_today">Bugün</string>
+    <string name="day_subject_yesterday">Dün</string>
+    <string name="day_subject_mon">Pazartesi günü</string>
+    <string name="day_subject_tue">Salı günü</string>
+    <string name="day_subject_wed">Çarşamba günü</string>
+    <string name="day_subject_thu">Perşembe günü</string>
+    <string name="day_subject_fri">Cuma günü</string>
+    <string name="day_subject_sat">Cumartesi günü</string>
+    <string name="day_subject_sun">Pazar günü</string>
+    <string name="day_subject_other">O gün</string>
+
+    <!-- Precipitation summary -->
+    <string name="summary_precip_empty">Bu gün için yağış verisi bulunmuyor.</string>
+    <string name="summary_precip_last_24h_none">Son 24 saatte yağış olmadı.</string>
+    <string name="summary_precip_last_24h_amount">Son 24 saatte %1$s yağış düştü.</string>
+    <string name="summary_precip_dry_past">%1$s yağışsız geçti.</string>
+    <string name="summary_precip_dry_future">%1$s yağışsız geçecek.</string>
+    <string name="summary_precip_total_past">%1$s toplam %2$s yağış düştü.</string>
+    <string name="summary_precip_total_future">%1$s toplam %2$s yağış bekleniyor.</string>
+    <string name="summary_precip_snow_past">%1$s %2$s kar yağdı (toplam yağışın su eşdeğeri: %3$s).</string>
+    <string name="summary_precip_snow_future">%1$s %2$s kar bekleniyor (toplam yağışın su eşdeğeri: %3$s).</string>
+    <string name="summary_precip_next_24h_none">Önümüzdeki 24 saatte yağış beklenmiyor.</string>
+    <string name="summary_precip_next_24h_amount">Önümüzdeki 24 saatte %1$s yağış bekleniyor.</string>
+    <string name="summary_precip_next_24h_snow">Önümüzdeki 24 saatte %1$s kar bekleniyor (toplam yağışın su eşdeğeri: %2$s).</string>
+
+    <!-- Wind summary -->
+    <string name="summary_wind_empty">Bu gün için rüzgâr verisi bulunmuyor.</string>
+    <string name="summary_wind_now_calm">Hava şu an sakin, rüzgâr yok.</string>
+    <string name="summary_wind_now">Rüzgâr hızı şu an %1$s.</string>
+    <string name="summary_wind_now_dir">Rüzgâr şu an %2$s yönünden %1$s hızla esiyor.</string>
+    <string name="summary_wind_range_to">%1$s ile %2$s arasında</string>
+    <string name="summary_wind_past">%1$s rüzgâr hızı %2$s oldu.</string>
+    <string name="summary_wind_today">%1$s rüzgâr hızı %2$s.</string>
+    <string name="summary_wind_future">%1$s rüzgâr hızı %2$s olacak.</string>
+    <string name="summary_wind_past_gusts">%1$s rüzgâr hızı %2$s oldu, hamleler %3$s hızına ulaştı.</string>
+    <string name="summary_wind_today_gusts">%1$s rüzgâr hızı %2$s, hamleler %3$s hızına ulaşıyor.</string>
+    <string name="summary_wind_future_gusts">%1$s rüzgâr hızı %2$s olacak, hamleler %3$s hızına ulaşacak.</string>
+    <string name="summary_wind_gusts_only_past">%1$s hamleler %2$s hızına ulaştı.</string>
+    <string name="summary_wind_gusts_only_today">%1$s hamleler %2$s hızına ulaşıyor.</string>
+    <string name="summary_wind_gusts_only_future">%1$s hamleler %2$s hızına ulaşacak.</string>
+
+    <!-- UV summary -->
+    <string name="summary_uv_empty">Bu gün için UV verisi bulunmuyor.</string>
+    <string name="summary_uv_low">Gün boyu düşük düzeyde.</string>
+    <string name="summary_uv_peak">En yüksek değer %3$s civarında: %1$d (%2$s).</string>
+    <string name="summary_uv_peak_protect">En yüksek değer %3$s civarında: %1$d (%2$s). %4$s ile %5$s arasında güneşten korunmanız önerilir.</string>
+
+    <!-- Humidity summary -->
+    <string name="summary_humidity_empty">Bu gün için nem verisi bulunmuyor.</string>
+    <string name="summary_humidity_avg_past">%1$s ortalama nem %%%2$d oldu.</string>
+    <string name="summary_humidity_avg_today">%1$s ortalama nem %%%2$d.</string>
+    <string name="summary_humidity_avg_future">%1$s ortalama nem %%%2$d olacak.</string>
+    <string name="summary_dew_point_past">Çiy noktası %1$s oldu.</string>
+    <string name="summary_dew_point_today">Çiy noktası %1$s.</string>
+    <string name="summary_dew_point_future">Çiy noktası %1$s olacak.</string>
+
+    <!-- Visibility summary -->
+    <string name="summary_visibility_empty">Bu gün için görüş verisi bulunmuyor.</string>
+    <string name="summary_visibility_past">%1$s görüş mesafesi en düşük %3$s (%2$s), en yüksek %5$s (%4$s) oldu.</string>
+    <string name="summary_visibility_future">%1$s görüş mesafesi en düşük %3$s (%2$s), en yüksek %5$s (%4$s) olacak.</string>
+
+    <!-- Pressure summary -->
+    <string name="summary_pressure_empty">Bu gün için basınç verisi bulunmuyor.</string>
+    <string name="summary_pressure_now">Basınç şu an %1$s.</string>
+    <string name="summary_pressure_now_trend">Basınç şu an %1$s ve %2$s.</string>
+    <string name="summary_pressure_day_past">%1$s ortalama basınç %2$s, en düşük basınç %3$s oldu.</string>
+    <string name="summary_pressure_day_future">%1$s ortalama basınç %2$s, en düşük basınç %3$s olacak.</string>
+
+    <!-- Air quality summary -->
+    <string name="summary_aqi_empty">Bu gün için hava kalitesi tahmini bulunmuyor.</string>
+    <string name="summary_aqi_now">Hava kalitesi şu an %1$s, indeks %2$d.</string>
+    <string name="summary_aqi_peak_past">%1$s indeksin en yüksek değeri %4$s civarında %2$d (%3$s) oldu.</string>
+    <string name="summary_aqi_peak_future">%1$s indeksin en yüksek değeri %4$s civarında %2$d (%3$s) olacak.</string>
+
+    <!-- Daily comparison (whole sentences per metric so gender/agreement stays natural) -->
+    <string name="comparison_missing">Karşılaştırmak için düne ait veri yok.</string>
+    <string name="comparison_temp_similar">Bugün en yüksek sıcaklık dünküne benzer.</string>
+    <string name="comparison_temp_higher">Bugün en yüksek sıcaklık dünkünden daha yüksek.</string>
+    <string name="comparison_temp_lower">Bugün en yüksek sıcaklık dünkünden daha düşük.</string>
+    <string name="comparison_uv_similar">Bugün en yüksek UV indeksi dünküne benzer.</string>
+    <string name="comparison_uv_higher">Bugün en yüksek UV indeksi dünkünden daha yüksek.</string>
+    <string name="comparison_uv_lower">Bugün en yüksek UV indeksi dünkünden daha düşük.</string>
+    <string name="comparison_wind_similar">Bugün en yüksek hamle hızı dünküne benzer.</string>
+    <string name="comparison_wind_higher">Bugün en yüksek hamle hızı dünkünden daha yüksek.</string>
+    <string name="comparison_wind_lower">Bugün en yüksek hamle hızı dünkünden daha düşük.</string>
+    <string name="comparison_humidity_similar">Bugün ortalama nem dünküne benzer.</string>
+    <string name="comparison_humidity_higher">Bugün ortalama nem dünkünden daha yüksek.</string>
+    <string name="comparison_humidity_lower">Bugün ortalama nem dünkünden daha düşük.</string>
+    <string name="comparison_visibility_similar">Bugün görüş mesafesi dünküne benzer.</string>
+    <string name="comparison_visibility_higher">Bugün görüş mesafesi dünkünden daha yüksek.</string>
+    <string name="comparison_visibility_lower">Bugün görüş mesafesi dünkünden daha düşük.</string>
+    <string name="comparison_aqi_similar">Bugün en yüksek hava kalitesi indeksi dünküne benzer.</string>
+    <string name="comparison_aqi_higher">Bugün en yüksek hava kalitesi indeksi dünkünden daha yüksek.</string>
+    <string name="comparison_aqi_lower">Bugün en yüksek hava kalitesi indeksi dünkünden daha düşük.</string>
+
+    <!-- Averages summaries -->
+    <string name="summary_avg_temp">%1$s için normal sıcaklıklar %2$s ile %3$s arasında, ortalama en yüksek sıcaklık %4$s.</string>
+    <string name="summary_avg_temp_with_today">%1$s için normal sıcaklıklar %2$s ile %3$s arasında, ortalama en yüksek sıcaklık %4$s. Bugün en yüksek sıcaklık %5$s.</string>
+    <string name="summary_avg_precip_empty">Yağış geçmişi bulunmuyor.</string>
+    <string name="summary_avg_precip_history">Geçmiş verilere göre %1$s ile %2$s arasındaki toplam yağış ortalama %3$s.</string>
+    <string name="summary_avg_precip_today">Bugün itibarıyla son 30 günün toplamı %1$s.</string>
+    <string name="summary_monthly_temp">%1$s ortalama günlük en düşük sıcaklık %2$s, ortalama günlük en yüksek sıcaklık %3$s.</string>
+    <string name="summary_monthly_precip">%1$s ortalama toplam yağış %2$s.</string>
+
+    <!-- =================================================================== -->
+    <!-- Weather map                                                         -->
+    <!-- =================================================================== -->
+    <string name="map_layer_precipitation">Yağış</string>
+    <string name="map_layer_temperature">Sıcaklık</string>
+    <string name="map_layer_air_quality">Hava kalitesi</string>
+    <string name="map_layer_wind">Rüzgâr</string>
+    <string name="map_timeline_precipitation">Tahmin</string>
+    <string name="map_timeline_temperature">Sıcaklık</string>
+    <string name="map_timeline_wind">Rüzgâr hızı</string>
+    <string name="map_timeline_air_quality">Hava kalitesi</string>
+    <string name="map_legend_precipitation">Yağış</string>
+    <string name="map_legend_temp_c">Sıc. (°C)</string>
+    <string name="map_legend_temp_f">Sıc. (°F)</string>
+    <string name="map_legend_wind">Rüzgâr (%1$s)</string>
+    <string name="map_legend_aqi">EU AQI</string>
+    <string name="map_rain_extreme">Aşırı</string>
+    <string name="map_rain_heavy">Kuvvetli</string>
+    <string name="map_rain_moderate">Orta</string>
+    <string name="map_rain_light">Hafif</string>
+    <string name="map_reading_dry">Yağışsız</string>
+    <string name="map_reading_rain">Yağmur</string>
+    <string name="map_reading_snow">Kar</string>
+    <string name="map_reading_thunderstorm">Gök gürültülü</string>
+    <string name="map_reading_precip_desc">%1$s, %2$s %3$s</string>
+    <string name="map_reading_wind_desc">%2$s yönünden %1$s</string>
+    <string name="map_span_1h">1sa</string>
+    <string name="map_span_12h">12sa</string>
+    <string name="map_span_1h_cd">Sonraki 1 saat</string>
+    <string name="map_span_12h_cd">Sonraki 12 saat</string>
+    <plurals name="map_card_in_hours">
+        <item quantity="one">%1$d saat sonra</item>
+        <item quantity="other">%1$d saat sonra</item>
+    </plurals>
+    <string name="map_loading">Harita yükleniyor…</string>
+    <string name="map_unavailable">Harita yok</string>
+    <string name="map_no_forecast">Tahmin yok</string>
+    <string name="map_card_cd">%1$s haritası, %2$s: %3$s. Tam haritayı açar</string>
+    <string name="map_precip_card_cd">Yağış haritası, %1$s. Tam haritayı açar</string>
+    <string name="map_precip_card_storms_cd">Yağış haritası, %1$s. Önümüzdeki 12 saatte haritada gök gürültülü fırtına var. Tam haritayı açar</string>
+    <string name="map_pin_cd">%1$s, %2$s: %3$s</string>
+    <string name="map_close_cd">Haritayı kapat</string>
+    <string name="map_choose_layer_cd">Katman seçin, şu an %1$s</string>
+    <string name="map_centre_on_cd">Haritayı ortala: %1$s</string>
+    <string name="map_your_locations_cd">Konumlarınız</string>
+    <string name="map_your_locations_title">Konumlarınız</string>
+    <string name="map_close_locations_cd">Konumları kapat</string>
+    <string name="map_data_link">Harita verisi</string>
+    <string name="map_show_sources_action">Veri kaynaklarını göster</string>
+    <string name="map_close_sources_cd">Harita verilerini kapat</string>
+    <string name="map_attribution">OpenFreeMap © OpenMapTiles  Veriler: OpenStreetMap · Open-Meteo</string>
+    <string name="map_sources_body">Hava durumu katmanları radar değil, model tahminidir: saatlik veya 1sa seçeneğinin sunulduğu yerlerde 15 dakikada bir. Tahmin noktaları arasındaki renkler ara değerlerle doldurulur. Taralı alanlarda veri yoktur.</string>
+    <string name="map_source_open_meteo_role">Tahmin ve hava kalitesi (CAMS)</string>
+    <string name="map_source_openfreemap_role">Harita döşemeleri</string>
+    <string name="map_source_openmaptiles_role">Döşeme şeması</string>
+    <string name="map_source_osm_name">© OpenStreetMap katkıcıları</string>
+    <string name="map_source_osm_role">Harita verileri</string>
+    <string name="map_open_website_action">Web sitesini aç</string>
+    <string name="map_play_cd">Tahmini oynat</string>
+    <string name="map_pause_cd">Tahmini duraklat</string>
+    <string name="map_forecast_time_cd">Tahmin zamanı</string>
+    <string name="map_status_loading">Tahmin yükleniyor…</string>
+    <string name="map_status_tiles_unavailable">Harita döşemeleri kullanılamıyor</string>
+    <string name="map_status_partial">Taralı alanlarda veri yok</string>
+    <string name="map_status_offline_saved">Çevrimdışı · kayıt: %1$s</string>
+    <string name="map_status_offline_none">Çevrimdışı · kayıtlı tahmin yok</string>
+    <plurals name="map_status_rate_limit_sec">
+        <item quantity="one">Veri sınırı · %1$d sn kaldı</item>
+        <item quantity="other">Veri sınırı · %1$d sn kaldı</item>
+    </plurals>
+    <plurals name="map_status_rate_limit_min">
+        <item quantity="one">Veri sınırı · %1$d dk kaldı</item>
+        <item quantity="other">Veri sınırı · %1$d dk kaldı</item>
+    </plurals>
+    <string name="map_status_failed">Tahmin kullanılamıyor</string>
+    <string name="map_legend_rain_cd">Yağmur</string>
+    <string name="map_legend_snow_cd">Kar</string>
+
+    <!-- =================================================================== -->
+    <!-- Home-screen widgets                                                 -->
+    <!-- =================================================================== -->
+    <string name="widget_small_name">Hava durumu · Küçük</string>
+    <string name="widget_small_description">Bir şehir için sıcaklık, hava durumu ve en yüksek/en düşük</string>
+    <string name="widget_medium_name">Hava durumu · Saatlik</string>
+    <string name="widget_medium_description">Şu anki hava ve sonraki saatler</string>
+    <string name="widget_large_name">Hava durumu · Tahmin</string>
+    <string name="widget_large_description">Şu anki hava, sonraki saatler ve önümüzdeki günler</string>
+    <string name="widget_config_title">Widget şehri</string>
+    <string name="widget_app_name">Spark</string>
+    <string name="widget_choose_city">Şehir seçmek için dokunun</string>
+    <string name="widget_city_removed">Şehir kaldırıldı</string>
+    <string name="widget_choose_another">Başkası için dokunun</string>
+    <string name="widget_location_off">Konum kapalı</string>
+    <string name="widget_location_off_detail">Uygulamada konuma izin verin veya bir şehir seçin</string>
+    <string name="widget_no_data_detail">Henüz veri yok. Çevrimiçi olunca yüklenir.</string>
+    <string name="widget_no_hourly">Saatlik veri yok</string>
+    <string name="widget_high_low">Y:%1$s D:%2$s</string>
+    <string name="widget_updated_today">Günc. %1$s</string>
+    <string name="widget_updated_day">Günc. %1$s %2$s</string>
+    <string name="widget_cd_summary">%1$s, %2$s, %3$s. En yüksek %4$s, en düşük %5$s.</string>
+    <string name="widget_cd_next_hours">Sonraki saatler: %1$s.</string>
+    <string name="widget_cd_next_days">Sonraki günler: %1$s.</string>
+    <string name="widget_cd_day_range">%1$s %2$s ile %3$s arasında</string>
+
+</resources>

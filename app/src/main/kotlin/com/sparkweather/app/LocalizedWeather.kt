@@ -339,7 +339,7 @@ internal fun AppStrings.displayPrecipIntensity(canonical: String): String =
     precipIntensityRes(canonical)?.let(::get) ?: canonical
 
 internal fun AppStrings.displayDayShort(canonical: String): String = when {
-    canonical == "Today" -> get(R.string.today)
+    canonical == "Today" -> get(R.string.today_short)
     canonical in CanonicalShortWeekdays -> formatShortWeekday(CanonicalShortWeekdays.getValue(canonical), locale)
     else -> canonical
 }

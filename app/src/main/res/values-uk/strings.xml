@@ -6,7 +6,16 @@
     <!-- =================================================================== -->
     <!-- The language of this file, for dates and for names of places. Not a text -->
     <string name="language_tag" translatable="true">uk</string>
+    <string name="date_full">EEEE, d MMMM yyyy</string>
+    <string name="date_weekday_month">EEEE, d MMMM</string>
+    <string name="date_weekday_month_short">EEE, d MMM</string>
+    <string name="date_day_month">d MMMM</string>
+    <string name="date_short">d MMM</string>
+    <string name="date_short_year">d MMM yyyy</string>
+    <string name="date_month_year">LLLL yyyy</string>
     <string name="today">Сьогодні</string>
+    <!-- The same where there is room for about 8 letters -->
+    <string name="today_short">Сьогодні</string>
     <string name="yesterday">Учора</string>
     <string name="tomorrow">Завтра</string>
     <!-- Short label for the current hour in forecast strips, map timeline and widgets -->
@@ -36,6 +45,12 @@
     <string name="weekday_on_fri">У пʼятницю</string>
     <string name="weekday_on_sat">У суботу</string>
     <string name="weekday_on_sun">У неділю</string>
+
+    <!-- A percentage by itself. Keep the sign next to the number, on the side your language wants -->
+    <string name="percent">%1$d%%</string>
+
+    <!-- Two sentences of one paragraph. Leave out the space where your language has none -->
+    <string name="sentence_after_sentence">%1$s %2$s</string>
 
     <!-- Opening phrase for a month in climate average summaries -->
     <string name="month_for_1">У січні</string>
@@ -351,11 +366,11 @@
 
     <!-- Short sentences at the foot of the square metric cards -->
     <string name="note_not_saved">Немає в прогнозі.</string>
-    <string name="note_feels_wind_colder">Вітер робить повітря холоднішим.</string>
+    <string name="note_feels_wind_colder">Через вітер холодніше.</string>
     <string name="note_feels_colder">Відчувається холодніше, ніж є.</string>
     <string name="note_feels_humidity_warmer">Вологість додає відчуття тепла.</string>
     <string name="note_feels_warmer">Відчувається тепліше, ніж є.</string>
-    <string name="note_feels_similar">Близько до реальної температури.</string>
+    <string name="note_feels_similar">Майже збігається з реальною.</string>
     <string name="note_dew_point">Точка роси зараз %1$s.</string>
     <string name="note_uv_low_all_day">Низький рівень увесь день.</string>
     <string name="note_uv_peak_today">Пік сьогодні: %1$d</string>

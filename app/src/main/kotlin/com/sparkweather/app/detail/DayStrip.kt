@@ -23,14 +23,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.sparkweather.app.formatFullDate
+import com.sparkweather.app.AppStrings
+import com.sparkweather.app.fullDate
 import com.sparkweather.app.formatNarrowWeekday
-import com.sparkweather.app.formatShortDate
+import com.sparkweather.app.shortDate
 import com.sparkweather.app.rememberAppStrings
 import com.sparkweather.core.designsystem.PixelWeatherPalette
 import com.sparkweather.core.model.DetailDay
 import java.time.LocalDate
-import java.util.Locale
 import kotlin.math.roundToInt
 
 /** One day's room. At this pitch an eighth day peeks in on a phone, showing that the strip scrolls. */
@@ -109,10 +109,10 @@ private fun DayCell(day: DetailDay, selected: Boolean, modifier: Modifier, onCli
 }
 
 /** "26 Dec", or "26 Dec 2026". */
-internal fun shortDate(isoDate: String, locale: Locale, withYear: Boolean = false): String = runCatching {
-    formatShortDate(LocalDate.parse(isoDate), locale, withYear)
+internal fun shortDate(isoDate: String, strings: AppStrings, withYear: Boolean = false): String = runCatching {
+    strings.shortDate(LocalDate.parse(isoDate), withYear)
 }.getOrDefault(isoDate)
 
-internal fun fullDate(isoDate: String, locale: Locale): String = runCatching {
-    formatFullDate(LocalDate.parse(isoDate), locale)
+internal fun fullDate(isoDate: String, strings: AppStrings): String = runCatching {
+    strings.fullDate(LocalDate.parse(isoDate))
 }.getOrDefault(isoDate)

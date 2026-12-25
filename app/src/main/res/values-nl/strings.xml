@@ -1,0 +1,964 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- =================================================================== -->
+    <!-- Common, dates and time                                              -->
+    <!-- =================================================================== -->
+    <!-- The language of this file, for dates and for names of places. Not a text -->
+    <string name="language_tag" translatable="true">nl</string>
+    <!-- How dates are written: java.time patterns, not texts. Change the order and add words as the
+         language needs them, with letters that are not a pattern in single quotes, written \' here -->
+    <string name="date_full">EEEE d MMMM yyyy</string>
+    <string name="date_weekday_month">EEEE d MMMM</string>
+    <string name="date_weekday_month_short">EEE d MMM</string>
+    <string name="date_day_month">d MMMM</string>
+    <string name="date_short">d MMM</string>
+    <string name="date_short_year">d MMM yyyy</string>
+    <string name="date_month_year">LLLL yyyy</string>
+    <string name="today">Vandaag</string>
+    <!-- The same where there is room for about 8 letters -->
+    <string name="today_short">Vandaag</string>
+    <string name="yesterday">Gisteren</string>
+    <string name="tomorrow">Morgen</string>
+    <!-- Short label for the current hour in forecast strips, map timeline and widgets -->
+    <string name="time_now">Nu</string>
+    <string name="this_day">Deze dag</string>
+    <string name="this_date">deze datum</string>
+    <string name="action_close">Sluit</string>
+    <string name="action_done">Klaar</string>
+    <string name="action_retry">Opnieuw</string>
+    <string name="action_try_again">Probeer opnieuw</string>
+    <string name="state_loading">Laden…</string>
+    <string name="state_updating">Bijwerken</string>
+    <!-- Shown until the phone's own location is known -->
+    <string name="default_city">Los Angeles</string>
+    <string name="my_location">Mijn locatie</string>
+    <!-- Small uppercase kicker above the current city name -->
+    <string name="my_location_kicker">MIJN LOCATIE</string>
+    <string name="no_weather_data">Geen weergegevens</string>
+    <string name="no_data_yet">Nog geen gegevens</string>
+    <string name="not_available">Niet beschikbaar</string>
+    <string name="unknown">onbekend</string>
+
+    <!-- Opening phrase for a weekday in summary sentences ("On Monday, ...") -->
+    <string name="weekday_on_mon">Op maandag</string>
+    <string name="weekday_on_tue">Op dinsdag</string>
+    <string name="weekday_on_wed">Op woensdag</string>
+    <string name="weekday_on_thu">Op donderdag</string>
+    <string name="weekday_on_fri">Op vrijdag</string>
+    <string name="weekday_on_sat">Op zaterdag</string>
+    <string name="weekday_on_sun">Op zondag</string>
+
+    <!-- A percentage by itself. Keep the sign next to the number, on the side your language wants -->
+    <string name="percent">%1$d%%</string>
+
+    <!-- Two sentences of one paragraph. Leave out the space where your language has none -->
+    <string name="sentence_after_sentence">%1$s %2$s</string>
+
+    <!-- Opening phrase for a month in climate average summaries ("For January, ...") -->
+    <string name="month_for_1">In januari</string>
+    <string name="month_for_2">In februari</string>
+    <string name="month_for_3">In maart</string>
+    <string name="month_for_4">In april</string>
+    <string name="month_for_5">In mei</string>
+    <string name="month_for_6">In juni</string>
+    <string name="month_for_7">In juli</string>
+    <string name="month_for_8">In augustus</string>
+    <string name="month_for_9">In september</string>
+    <string name="month_for_10">In oktober</string>
+    <string name="month_for_11">In november</string>
+    <string name="month_for_12">In december</string>
+
+    <!-- Spoken temperature for TalkBack -->
+    <string name="spoken_temp_minus">min %1$s</string>
+    <plurals name="spoken_temp_degrees">
+        <item quantity="one">%1$d graad</item>
+        <item quantity="other">%1$d graden</item>
+    </plurals>
+
+    <!-- =================================================================== -->
+    <!-- Units and compass directions                                        -->
+    <!-- =================================================================== -->
+    <!-- Keep unit abbreviations short: they appear in narrow cards, pins and chart axes -->
+    <string name="unit_ms">m/s</string>
+    <string name="unit_kmh">km/u</string>
+    <string name="unit_mph">mph</string>
+    <string name="unit_mm">mm</string>
+    <string name="unit_cm">cm</string>
+    <string name="unit_in">inch</string>
+    <string name="unit_mm_cm">mm, cm</string>
+    <string name="unit_mm_per_hour">mm/u</string>
+    <string name="unit_in_per_hour">inch/u</string>
+    <string name="unit_hpa">hPa</string>
+    <string name="unit_mbar">mbar</string>
+    <string name="unit_mmhg">mmHg</string>
+    <string name="unit_inhg">inHg</string>
+    <string name="unit_km">km</string>
+    <string name="unit_mi">mijl</string>
+    <string name="unit_ug_m3">µg/m³</string>
+    <string name="unit_celsius_full">Celsius (°C)</string>
+    <string name="unit_fahrenheit_full">Fahrenheit (°F)</string>
+    <string name="unit_system_setting">Systeeminstelling (%1$s)</string>
+    <!-- Replaces leading "<" in a sentence: "<1 mm" -> "less than 1 mm" -->
+    <string name="unit_less_than">minder dan %1$s</string>
+
+    <!-- Short compass directions (1–3 chars, used on the wind dial and map pins) -->
+    <string name="compass_short_n">N</string>
+    <string name="compass_short_nne">NNO</string>
+    <string name="compass_short_ne">NO</string>
+    <string name="compass_short_ene">ONO</string>
+    <string name="compass_short_e">O</string>
+    <string name="compass_short_ese">OZO</string>
+    <string name="compass_short_se">ZO</string>
+    <string name="compass_short_sse">ZZO</string>
+    <string name="compass_short_s">Z</string>
+    <string name="compass_short_ssw">ZZW</string>
+    <string name="compass_short_sw">ZW</string>
+    <string name="compass_short_wsw">WZW</string>
+    <string name="compass_short_w">W</string>
+    <string name="compass_short_wnw">WNW</string>
+    <string name="compass_short_nw">NW</string>
+    <string name="compass_short_nnw">NNW</string>
+
+    <!-- Full compass directions used inside wind summary sentences -->
+    <string name="compass_long_n">noorden</string>
+    <string name="compass_long_nne">noordnoordoosten</string>
+    <string name="compass_long_ne">noordoosten</string>
+    <string name="compass_long_ene">oostnoordoosten</string>
+    <string name="compass_long_e">oosten</string>
+    <string name="compass_long_ese">oostzuidoosten</string>
+    <string name="compass_long_se">zuidoosten</string>
+    <string name="compass_long_sse">zuidzuidoosten</string>
+    <string name="compass_long_s">zuiden</string>
+    <string name="compass_long_ssw">zuidzuidwesten</string>
+    <string name="compass_long_sw">zuidwesten</string>
+    <string name="compass_long_wsw">westzuidwesten</string>
+    <string name="compass_long_w">westen</string>
+    <string name="compass_long_wnw">westnoordwesten</string>
+    <string name="compass_long_nw">noordwesten</string>
+    <string name="compass_long_nnw">noordnoordwesten</string>
+
+    <!-- =================================================================== -->
+    <!-- Weather conditions, levels, Beaufort scale and Moon phases          -->
+    <!-- =================================================================== -->
+    <string name="condition_clear">Helder</string>
+    <string name="condition_clear_night">Heldere nacht</string>
+    <string name="condition_sunny">Zonnig</string>
+    <string name="condition_mainly_clear">Vrijwel helder</string>
+    <string name="condition_partly_cloudy">Halfbewolkt</string>
+    <string name="condition_cloudy">Bewolkt</string>
+    <string name="condition_cloudy_night">Bewolkte nacht</string>
+    <string name="condition_overcast">Betrokken</string>
+    <string name="condition_sunrise">Zonsopkomst</string>
+    <string name="condition_sunset">Zonsondergang</string>
+    <string name="condition_fog">Mist</string>
+    <string name="condition_rime_fog">Aanvriezende mist</string>
+    <string name="condition_morning_mist">Ochtendnevel</string>
+    <string name="condition_drizzle">Motregen</string>
+    <string name="condition_dense_drizzle">Dichte motregen</string>
+    <string name="condition_freezing_drizzle">Aanvriezende motregen</string>
+    <string name="condition_light_rain">Lichte regen</string>
+    <string name="condition_rain">Regen</string>
+    <string name="condition_heavy_rain">Zware regen</string>
+    <string name="condition_freezing_rain">IJzel</string>
+    <string name="condition_heavy_freezing_rain">Zware ijzel</string>
+    <string name="condition_light_snow">Lichte sneeuw</string>
+    <string name="condition_snow">Sneeuw</string>
+    <string name="condition_heavy_snow">Zware sneeuw</string>
+    <string name="condition_snow_grains">Motsneeuw</string>
+    <string name="condition_thunderstorm">Onweer</string>
+    <string name="condition_severe_storm">Zwaar onweer</string>
+    <string name="condition_out_of_date">Verouderd</string>
+
+    <!-- TalkBack names for weather icons -->
+    <string name="icon_spoken_sun">zonnig</string>
+    <string name="icon_spoken_partly_cloudy_night">halfbewolkt</string>
+    <string name="icon_spoken_cloudy">bewolkt</string>
+    <string name="icon_spoken_light_rain">lichte regen</string>
+    <string name="icon_spoken_mod_rain">regen</string>
+    <string name="icon_spoken_heavy_rain">zware regen</string>
+    <string name="icon_spoken_thunderstorm">onweer</string>
+    <string name="icon_spoken_snow">sneeuw</string>
+    <string name="icon_spoken_fog">mist</string>
+    <string name="icon_spoken_clear_night">helder</string>
+
+    <!-- Hourly precipitation intensity (TalkBack) -->
+    <string name="precip_intensity_heavy">Zwaar</string>
+    <string name="precip_intensity_mod">Matig</string>
+    <string name="precip_intensity_light">Licht</string>
+    <string name="precip_intensity_chance">Mogelijk</string>
+    <string name="precip_intensity_none">Droog</string>
+    <string name="precip_intensity_flurry">Sneeuwbui</string>
+    <string name="precip_intensity_cloudy">Bewolkt</string>
+
+    <!-- UV levels (also drawn on the UV chart) -->
+    <string name="uv_low">Laag</string>
+    <string name="uv_moderate">Matig</string>
+    <string name="uv_high">Hoog</string>
+    <string name="uv_very_high">Zeer hoog</string>
+    <string name="uv_extreme">Extreem</string>
+
+    <!-- Air quality levels (European AQI) -->
+    <string name="aqi_good">Goed</string>
+    <string name="aqi_fair">Redelijk</string>
+    <string name="aqi_moderate">Matig</string>
+    <string name="aqi_poor">Slecht</string>
+    <string name="aqi_very_poor">Zeer slecht</string>
+    <string name="aqi_extremely_poor">Extreem slecht</string>
+    <string name="aqi_hazardous">Gevaarlijk</string>
+    <!-- Lowercase / sentence-case AQI names used in map pin descriptions and sentences -->
+    <string name="aqi_map_very_poor">Zeer slecht</string>
+    <string name="aqi_map_extremely_poor">Extreem slecht</string>
+    <string name="aqi_inline_good">goed</string>
+    <string name="aqi_inline_fair">redelijk</string>
+    <string name="aqi_inline_moderate">matig</string>
+    <string name="aqi_inline_poor">slecht</string>
+    <string name="aqi_inline_very_poor">zeer slecht</string>
+    <string name="aqi_inline_extremely_poor">extreem slecht</string>
+
+    <!-- Barometric pressure trend -->
+    <string name="pressure_trend_rising">Stijgend</string>
+    <string name="pressure_trend_steady">Stabiel</string>
+    <string name="pressure_trend_falling">Dalend</string>
+    <string name="pressure_trend_inline_rising">stijgend</string>
+    <string name="pressure_trend_inline_steady">stabiel</string>
+    <string name="pressure_trend_inline_falling">dalend</string>
+
+    <!-- Visibility descriptions: lowercase in sentences, title-case in headlines -->
+    <string name="visibility_very_poor">zeer slecht</string>
+    <string name="visibility_poor">slecht</string>
+    <string name="visibility_fairly_clear">redelijk</string>
+    <string name="visibility_clear">goed</string>
+    <string name="visibility_perfectly_clear">uitstekend</string>
+    <string name="visibility_title_very_poor">Zeer slecht</string>
+    <string name="visibility_title_poor">Slecht</string>
+    <string name="visibility_title_fairly_clear">Redelijk</string>
+    <string name="visibility_title_clear">Goed</string>
+    <string name="visibility_title_perfectly_clear">Uitstekend</string>
+
+    <!-- Beaufort wind scale forces 0 to 12 -->
+    <string name="beaufort_0">Windstil</string>
+    <string name="beaufort_1">Zwakke wind</string>
+    <string name="beaufort_2">Zwakke wind</string>
+    <string name="beaufort_3">Matige wind</string>
+    <string name="beaufort_4">Matige wind</string>
+    <string name="beaufort_5">Vrij krachtige wind</string>
+    <string name="beaufort_6">Krachtige wind</string>
+    <string name="beaufort_7">Harde wind</string>
+    <string name="beaufort_8">Stormachtige wind</string>
+    <string name="beaufort_9">Storm</string>
+    <string name="beaufort_10">Zware storm</string>
+    <string name="beaufort_11">Zeer zware storm</string>
+    <string name="beaufort_12">Orkaan</string>
+
+    <!-- Moon phases (keep short: shown as a square card title in uppercase) -->
+    <string name="moon_phase_new">Nieuwe maan</string>
+    <string name="moon_phase_waxing_crescent">Wassende sikkel</string>
+    <string name="moon_phase_first_quarter">Eerste kwartier</string>
+    <string name="moon_phase_waxing_gibbous">Wassende maan</string>
+    <string name="moon_phase_full">Volle maan</string>
+    <string name="moon_phase_waning_gibbous">Afnemende maan</string>
+    <string name="moon_phase_last_quarter">Laatste kwartier</string>
+    <string name="moon_phase_waning_crescent">Afnemende sikkel</string>
+
+    <!-- =================================================================== -->
+    <!-- Main screen: hero header, status notes, dock and footer             -->
+    <!-- =================================================================== -->
+    <string name="header_feels_like">Voelt als %1$s</string>
+    <!-- High and low temperature pair on the hero header and city cards -->
+    <string name="header_high_low">H:%1$s  L:%2$s</string>
+    <string name="header_spoken_missing">%1$s, %2$s. %3$s</string>
+    <string name="header_spoken_with_feels">%1$s, %2$s. %3$s, %4$s. Voelt als %5$s. Maximaal %6$s, minimaal %7$s.</string>
+    <string name="header_spoken_no_feels">%1$s, %2$s. %3$s, %4$s. Maximaal %5$s, minimaal %6$s.</string>
+
+    <string name="status_cached_at">Opgeslagen · %1$s</string>
+    <string name="status_live_at">Live · %1$s</string>
+    <string name="status_cached_offline">Opgeslagen · Offline</string>
+    <string name="status_updating_open_meteo">Bijwerken via Open-Meteo…</string>
+    <string name="status_demo_preview">Demo · %1$s  ·  Tik op Live in Lab</string>
+    <string name="status_saved_forecast">Dit is de opgeslagen verwachting van %1$s.</string>
+
+    <string name="dock_weather_map_cd">Weerkaart</string>
+    <string name="dock_pages_cd">Stad %1$d van %2$d, %3$s. Mijn locatie en vernieuwen</string>
+    <string name="dock_your_cities_cd">Je steden</string>
+
+    <string name="footer_report_issue_title">Meld een probleem</string>
+    <string name="footer_report_issue_body">Werkt er iets niet goed in de app? Open een issue op onze GitHub en help ons Spark te verbeteren.</string>
+    <string name="footer_open_in_maps">Open in Maps</string>
+    <!-- Credits sentence: [prefix][Open-Meteo][middle][SunCalc] -->
+    <string name="footer_credits_prefix">Weergegevens van\u0020</string>
+    <string name="footer_credits_middle">\u0020· Astronomie van\u0020</string>
+    <string name="footer_credits_detail">Weergegevens van Open-Meteo.com</string>
+
+    <!-- =================================================================== -->
+    <!-- Hourly and 10-day forecast cards                                    -->
+    <!-- =================================================================== -->
+    <string name="tab_conditions">Weer</string>
+    <string name="tab_precipitation">Neerslag</string>
+    <string name="tab_wind">Wind</string>
+    <string name="tab_wind_gusts">Wind · Windstoten</string>
+    <string name="tab_wind_gusts_spoken">Wind en windstoten</string>
+
+    <!-- Keep short: sits beside the 3-icon selector pill when pinned -->
+    <string name="hourly_title_pinned">UURVERWACHTING</string>
+    <string name="hourly_subtitle_temp">Temperatuur (°%1$s)</string>
+    <string name="hourly_subtitle_precip">Intensiteit · Regenkans</string>
+    <string name="hourly_subtitle_wind">Snelheid (%1$s) · Stoten</string>
+    <string name="hourly_header_cd">Uurverwachting, %1$s. %2$s</string>
+    <string name="hourly_open_details_action">details openen</string>
+    <string name="hourly_empty">De opgeslagen uurverwachting is afgelopen.</string>
+    <!-- Keep short: sits inside a 56 dp strip column -->
+    <string name="hourly_strip_sunrise">Op</string>
+    <string name="hourly_strip_sunset">Onder</string>
+    <string name="hourly_hour_conditions_cd">%1$s, %2$s, %3$s</string>
+    <string name="hourly_hour_sun_cd">%1$s, %2$s</string>
+    <string name="hourly_hour_precip_rain_cd">%1$s, %2$s, %3$d procent kans op regen</string>
+    <string name="hourly_hour_precip_snow_cd">%1$s, %2$s, %3$d procent kans op sneeuw</string>
+    <string name="hourly_hour_wind_cd">%1$s, wind %2$s, windstoten %3$s</string>
+
+    <string name="ten_day_heading_cd">10-daagse verwachting</string>
+    <string name="ten_day_reading_conditions_cd">minimaal %1$s, maximaal %2$s</string>
+    <string name="ten_day_reading_wind_cd">wind %1$s tot %2$s</string>
+    <string name="ten_day_row_rain_cd">%1$s, %2$s, %3$d procent kans op regen, %4$s</string>
+    <string name="ten_day_row_snow_cd">%1$s, %2$s, %3$d procent kans op sneeuw, %4$s</string>
+
+    <!-- =================================================================== -->
+    <!-- Metric cards (bento grid)                                           -->
+    <!-- =================================================================== -->
+    <string name="card_air_quality_title">LUCHTKWALITEIT</string>
+    <string name="card_aqi_detail_good">De lucht is schoon en bevat weinig fijnstof.</string>
+    <string name="card_aqi_detail_fair">Redelijke luchtkwaliteit, geschikt voor activiteiten buiten.</string>
+    <string name="card_aqi_detail_moderate">Matige hoeveelheid fijnstof in de omgeving.</string>
+    <string name="card_aqi_detail_poor">Verhoogd fijnstofgehalte. Beperk langdurige inspanning liever.</string>
+    <string name="card_aqi_particles">PM2.5 %1$s · PM10 %2$s %3$s</string>
+    <string name="card_aqi_us">VS %1$d</string>
+
+    <string name="card_feels_like_title">VOELT ALS</string>
+    <!-- Keep short: sits on one 20 sp line inside a square card -->
+    <string name="card_feels_like_actual">Echt: %1$s</string>
+
+    <string name="card_uv_title">UV-INDEX</string>
+    <string name="card_precip_title">NEERSLAG</string>
+    <string name="card_humidity_title">VOCHTIGHEID</string>
+    <string name="card_visibility_title">ZICHT</string>
+    <string name="card_sunrise_title">ZONSOPKOMST</string>
+    <string name="card_sunset_title">ZONSONDERGANG</string>
+    <string name="card_sun_up_all_day">De hele dag op</string>
+    <string name="card_sun_down_all_day">De hele dag onder</string>
+    <string name="card_sun_sunrise_note">Zon op: %1$s</string>
+    <string name="card_sun_sunset_note">Zon onder: %1$s</string>
+    <string name="card_moon_rise_note">Maan op: %1$s</string>
+    <string name="card_moon_set_note">Maan onder: %1$s</string>
+
+    <string name="card_averages_title">GEMIDDELDEN</string>
+    <string name="card_averages_loading">Eerdere jaren lezen…</string>
+    <string name="card_averages_none">Nog geen vergelijking</string>
+    <string name="card_averages_above">boven gemiddeld maximum</string>
+    <string name="card_averages_below">onder gemiddeld maximum</string>
+    <string name="card_averages_same">gemiddeld maximum</string>
+    <string name="card_averages_row_average">Gemiddeld</string>
+    <string name="card_averages_high">H:%1$s</string>
+
+    <string name="card_wind_title">WIND</string>
+    <string name="card_wind_gusts">Windstoten: %1$s</string>
+    <string name="card_wind_gusts_dir">Windstoten: %1$s %2$s</string>
+    <string name="card_wind_cd">Wind %1$s, windstoten %2$s</string>
+    <string name="card_wind_dir_cd">Wind %1$s uit %2$s, windstoten %3$s</string>
+
+    <string name="card_pressure_title">LUCHTDRUK</string>
+    <!-- Short labels at the bottom ends of the barometer arc -->
+    <string name="card_pressure_low">Laag</string>
+    <string name="card_pressure_high">Hoog</string>
+    <string name="card_pressure_cd">Luchtdruk %1$s</string>
+    <string name="card_pressure_trend_cd">Luchtdruk %1$s, %2$s</string>
+
+    <string name="card_wind_map_title">WINDKAART</string>
+
+    <!-- Short sentences at the foot of the square metric cards -->
+    <string name="note_not_saved">Niet opgeslagen.</string>
+    <string name="note_feels_wind_colder">Voelt kouder door de wind.</string>
+    <string name="note_feels_colder">Het voelt kouder dan het is.</string>
+    <string name="note_feels_humidity_warmer">Voelt warmer door de vochtigheid.</string>
+    <string name="note_feels_warmer">Het voelt warmer dan het is.</string>
+    <string name="note_feels_similar">Ongeveer de echte temperatuur.</string>
+    <string name="note_dew_point">Het dauwpunt is nu %1$s.</string>
+    <string name="note_uv_low_all_day">De hele dag laag.</string>
+    <string name="note_uv_peak_today">Piek vandaag: %1$d</string>
+    <string name="note_precip_none_tomorrow">Morgen geen neerslag verwacht.</string>
+    <string name="note_precip_expected_tomorrow">Morgen %1$s verwacht.</string>
+    <string name="note_visibility_perfect">Uitstekend zicht.</string>
+    <string name="note_visibility_clear">Goed zicht.</string>
+    <string name="note_visibility_light_haze">Lichte nevel beperkt het zicht.</string>
+    <string name="note_visibility_haze_rain">Nevel of regen beperkt het zicht.</string>
+    <string name="note_visibility_fog">Mist beperkt het zicht.</string>
+
+    <!-- =================================================================== -->
+    <!-- City list, search, editing and menus                                -->
+    <!-- =================================================================== -->
+    <string name="locations_title">Weer</string>
+    <string name="locations_more_cd">Meer opties</string>
+    <string name="locations_search_hint">Zoek een stad of luchthaven</string>
+    <string name="locations_clear_search_cd">Wis zoekopdracht</string>
+    <string name="locations_voice_search_cd">Zoek met je stem</string>
+    <string name="locations_searching">Zoeken…</string>
+    <string name="locations_search_offline">Steden zoeken lukt nu niet. Controleer je verbinding.</string>
+    <string name="locations_search_airports_only">Steden zoeken lukt nu niet. Je ziet alleen luchthavens.</string>
+    <string name="locations_search_empty">Geen steden of luchthavens gevonden</string>
+    <string name="locations_airport_cd">Luchthaven</string>
+    <string name="locations_reorder_cd">Verplaats %1$s</string>
+    <string name="locations_move_up">Omhoog</string>
+    <string name="locations_move_down">Omlaag</string>
+    <string name="locations_remove_cd">Verwijder %1$s</string>
+    <string name="locations_delete_cd">Verwijder %1$s</string>
+
+    <string name="menu_close_cd">Sluit menu</string>
+    <string name="menu_edit_list">Wijzig lijst</string>
+    <string name="menu_celsius">Celsius</string>
+    <string name="menu_fahrenheit">Fahrenheit</string>
+    <string name="menu_units">Eenheden</string>
+    <string name="menu_settings">Instellingen</string>
+    <string name="menu_report_issue">Meld een probleem</string>
+
+    <!-- =================================================================== -->
+    <!-- Settings and Units sheets                                           -->
+    <!-- =================================================================== -->
+    <string name="settings_title">Instellingen</string>
+    <string name="settings_easier_text_title">Beter leesbare tekst</string>
+    <string name="settings_easier_text_summary">Kleine tekst krijgt een gewoon lettertype. Koppen blijven in pixels.</string>
+    <string name="settings_hdr_title">HDR (experimenteel)</string>
+    <string name="settings_hdr_summary">De zon, de maan, sterren en aangeraakt glas stralen helderder dan wit.</string>
+    <string name="settings_hdr_unavailable">Niet beschikbaar: deze telefoon biedt apps geen HDR-helderheid.</string>
+    <string name="settings_vibrations_title">Trillingen</string>
+    <string name="settings_vibrations_summary">Alles wat je in de app kunt voelen.</string>
+    <string name="settings_section_immersive">Sfeereffecten</string>
+    <string name="settings_frozen_glass_title">Bevroren glas</string>
+    <string name="settings_frozen_glass_summary">Knoppen bevriezen als het koud is. Trek er hard aan om het ijs te breken.</string>
+    <string name="settings_gravity_title">Zwaartekracht</string>
+    <string name="settings_gravity_summary">Regen en sneeuw vallen in de richting waarin je de telefoon kantelt. Houd hem boven je en ze landen op het scherm.</string>
+    <string name="settings_section_appearance">Weergave</string>
+    <string name="settings_preview_cd">Voorbeeld van het glas</string>
+    <string name="settings_preview_title">Voorbeeld</string>
+    <string name="settings_preview_caption">Glas voor de lucht</string>
+    <string name="settings_glass_opacity">Dekking van glas</string>
+    <string name="settings_percent_spoken">%1$d procent</string>
+    <string name="settings_opacity_clear">Helder</string>
+    <string name="settings_opacity_frosted">Mat</string>
+    <string name="settings_reduce_transparency_note">Verminderde transparantie staat aan, dus het glas blijft ondoorzichtig.</string>
+    <string name="settings_pixel_size">Pixelgrootte</string>
+    <string name="settings_pixel_scale_spoken">%1$s keer</string>
+    <string name="settings_pixel_fine">Fijn</string>
+    <string name="settings_pixel_bold">Grof</string>
+    <string name="settings_reset">Standaard herstellen</string>
+
+    <string name="units_title">Eenheden</string>
+    <string name="units_temperature">Temperatuur</string>
+    <string name="units_other">Andere eenheden</string>
+    <string name="units_wind">Wind</string>
+    <string name="units_precipitation">Neerslag</string>
+    <string name="units_pressure">Luchtdruk</string>
+    <string name="units_distance">Afstand</string>
+    <string name="units_single_label">Eenheid</string>
+    <string name="units_options_title">Opties</string>
+    <string name="units_restore_defaults">Standaard herstellen</string>
+    <string name="units_restore_defaults_note">Zet alle eenheden terug naar de standaard voor je regio.</string>
+
+    <!-- =================================================================== -->
+    <!-- Detail sheets: titles, controls, headlines and errors               -->
+    <!-- =================================================================== -->
+    <string name="detail_metric_conditions">Weer</string>
+    <string name="detail_metric_uv">UV-index</string>
+    <string name="detail_metric_wind">Wind</string>
+    <string name="detail_metric_precipitation">Neerslag</string>
+    <string name="detail_metric_humidity">Vochtigheid</string>
+    <string name="detail_metric_visibility">Zicht</string>
+    <string name="detail_metric_pressure">Luchtdruk</string>
+    <string name="detail_metric_air_quality">Luchtkwaliteit</string>
+    <string name="detail_metric_averages">Gemiddelden</string>
+    <string name="detail_metric_sunrise">Zonsopkomst</string>
+    <string name="detail_metric_sunset">Zonsondergang</string>
+    <string name="detail_metric_moon">Maan</string>
+    <string name="detail_switcher_conditions_subtitle">Werkelijk · Voelt als</string>
+    <string name="detail_switcher_cd">Je ziet %1$s, kies iets anders</string>
+
+    <string name="detail_section_forecast">Verwachting</string>
+    <string name="detail_section_daily_summary">Dagoverzicht</string>
+    <string name="detail_section_summary">Overzicht</string>
+    <string name="detail_section_daily_comparison">Dagvergelijking</string>
+    <string name="detail_section_map">Kaart</string>
+
+    <string name="detail_stale_failed">Bijwerken is niet gelukt. Dit is de opgeslagen verwachting van %1$s.</string>
+    <string name="detail_stale_saved">Dit is de opgeslagen verwachting van %1$s.</string>
+    <string name="detail_climate_stale">De historie is niet bijgewerkt. %1$s</string>
+    <string name="detail_climate_failed_title">Klimaathistorie niet geladen</string>
+    <string name="detail_climate_loading">Tientallen jaren aan historie lezen. De eerste keer kan dit een minuut duren…</string>
+    <string name="detail_forecast_failed_title">Verwachting niet geladen</string>
+    <string name="error_rate_limit">De limiet voor gratis verzoeken aan Open-Meteo is bereikt. Probeer het later opnieuw.</string>
+    <string name="error_server">Open-Meteo kon nu geen antwoord geven. Probeer het over een tijdje opnieuw.</string>
+    <string name="error_network">Controleer je verbinding en probeer het opnieuw.</string>
+    <string name="error_generic">De gegevens konden niet worden gelezen. Probeer het over een tijdje opnieuw.</string>
+
+    <!-- Conditions sheet -->
+    <string name="conditions_toggle_actual">Werkelijk</string>
+    <string name="conditions_toggle_feels_like">Voelt als</string>
+    <string name="conditions_footnote_actual">De werkelijke temperatuur.</string>
+    <string name="conditions_footnote_feels_like">Hoe de lucht aanvoelt als je vochtigheid, zon en wind meerekent.</string>
+    <string name="conditions_actual_caption">Werkelijk: %1$s</string>
+    <string name="conditions_high_low_caption">H:%1$s L:%2$s</string>
+    <string name="conditions_feels_like_caption">Voelt als</string>
+    <!-- Single-letter or very short high/low markers on the temperature curve -->
+    <string name="chart_marker_high">H</string>
+    <string name="chart_marker_low">L</string>
+    <string name="conditions_empty">Geen temperatuurgegevens voor deze dag</string>
+    <string name="about_feels_like_title">Over de gevoelstemperatuur</string>
+    <string name="about_feels_like_body">De gevoelstemperatuur is een schatting van hoe warm of koud de lucht op je huid aanvoelt. Wind voert warmte af en maakt het kouder. Door vochtige lucht droogt zweet langzamer en directe zon geeft extra warmte.</string>
+
+    <!-- Precipitation sheet -->
+    <string name="precip_total_day">Totaal van de dag</string>
+    <string name="precip_total_day_snow">Totaal van de dag, met wat sneeuw</string>
+    <string name="precip_scrub_snow">Sneeuw: %1$s</string>
+    <string name="precip_level_heavy">Zwaar</string>
+    <string name="precip_level_moderate">Matig</string>
+    <string name="precip_level_light">Licht</string>
+    <string name="precip_empty">Geen neerslaggegevens voor deze dag</string>
+    <string name="precip_chance_title">Kans op neerslag</string>
+    <string name="precip_chance_subtitle_today">Kans vandaag: %1$s</string>
+    <string name="precip_chance_subtitle_yesterday">Kans gisteren: %1$s</string>
+    <string name="precip_chance_subtitle_mon">Kans maandag: %1$s</string>
+    <string name="precip_chance_subtitle_tue">Kans dinsdag: %1$s</string>
+    <string name="precip_chance_subtitle_wed">Kans woensdag: %1$s</string>
+    <string name="precip_chance_subtitle_thu">Kans donderdag: %1$s</string>
+    <string name="precip_chance_subtitle_fri">Kans vrijdag: %1$s</string>
+    <string name="precip_chance_subtitle_sat">Kans zaterdag: %1$s</string>
+    <string name="precip_chance_subtitle_sun">Kans zondag: %1$s</string>
+    <string name="precip_chance_subtitle_other">Kans deze dag: %1$s</string>
+    <string name="precip_chance_footnote">De kans voor een hele dag is meestal groter dan die voor elk uur apart.</string>
+    <string name="precip_totals_title_today">Hoeveelheid neerslag</string>
+    <string name="precip_totals_title_day">Totale neerslag</string>
+    <string name="precip_last_24h">AFGELOPEN 24 UUR</string>
+    <string name="precip_next_24h">KOMENDE 24 UUR</string>
+    <string name="precip_row_rain">Regen</string>
+    <string name="precip_row_snow">Sneeuw</string>
+    <string name="about_precip_title">Over neerslagintensiteit</string>
+    <string name="about_precip_body">Elke balk is de hoeveelheid water die in een uur valt. Tot %1$s geldt als licht, tot %2$s als matig en alles daarboven als zwaar. Sneeuw is wit en wordt gemeten als smeltwater; de sneeuwtotalen geven aan hoe dik de laag is die blijft liggen.</string>
+
+    <!-- UV sheet -->
+    <string name="uv_who_caption">UV-index van de WHO</string>
+    <string name="uv_empty">Geen uv-gegevens voor deze dag</string>
+    <string name="uv_now_at">Nu, %1$s</string>
+    <string name="uv_scrub_at">%1$s, %2$s</string>
+    <string name="about_uv_title">Over de uv-index</string>
+    <string name="about_uv_body">De uv-index geeft aan hoe sterk de ultraviolette straling van de zon is, op een schaal van de Wereldgezondheidsorganisatie. Hoe hoger de index, hoe sneller onbeschermde huid verbrandt. Zoek vanaf 3 rond het middaguur de schaduw op en gebruik zonnebrandcrème, een hoed en bedekkende kleding.</string>
+
+    <!-- Wind sheet -->
+    <string name="wind_gusts_caption">Windstoten: %1$s</string>
+    <string name="wind_gusts_up_to">Windstoten tot %1$s</string>
+    <string name="wind_chart_cd">Lijn van de windsnelheid met de windstoten erboven. Pijlen wijzen in de richting waarin de wind waait.</string>
+    <string name="wind_empty">Geen windgegevens voor deze dag</string>
+    <string name="about_wind_title">Over windsnelheid en windstoten</string>
+    <string name="about_wind_body">De windsnelheid is het gemiddelde over enkele minuten, gemeten op tien meter hoogte boven open terrein. Een windstoot is een korte uitschieter ver boven dat gemiddelde, die meestal binnen enkele seconden voorbij is.</string>
+    <string name="beaufort_title">Schaal van Beaufort</string>
+    <string name="beaufort_col_force">Bft</string>
+    <string name="beaufort_col_description">Beschrijving</string>
+    <string name="about_beaufort_title">Over de schaal van Beaufort</string>
+    <string name="about_beaufort_body">De schaal van Beaufort verdeelt de wind in dertien windkrachten op basis van wat de wind doet: van rook die recht omhoog stijgt tot verwoesting op grote schaal.</string>
+
+    <!-- Humidity sheet -->
+    <string name="humidity_dew_point_caption">Dauwpunt: %1$s</string>
+    <string name="humidity_average_caption">Gemiddeld</string>
+    <string name="humidity_empty">Geen vochtigheidsgegevens voor deze dag</string>
+    <string name="about_humidity_title">Over relatieve vochtigheid</string>
+    <string name="about_humidity_body" formatted="false">De relatieve vochtigheid geeft aan hoeveel waterdamp de lucht bevat, vergeleken met wat de lucht bij die temperatuur maximaal kan bevatten. Warme lucht kan meer bevatten. In de buurt van 100% is dauw of mist waarschijnlijk.</string>
+    <string name="about_dew_point_title">Over het dauwpunt</string>
+    <string name="about_dew_point_body">Het dauwpunt is de temperatuur waartoe de lucht moet afkoelen voordat er water uit condenseert. Hoe hoger het dauwpunt, hoe benauwder het aanvoelt. Onder ongeveer 10 graden Celsius voelt de lucht droog.</string>
+
+    <!-- Visibility sheet -->
+    <string name="visibility_range_value">%1$s tot %2$s</string>
+    <string name="visibility_range_caption">%1$s tot %2$s</string>
+    <string name="visibility_empty">Geen zichtgegevens voor deze dag</string>
+    <string name="about_visibility_title">Over het zicht</string>
+    <string name="about_visibility_body">Het zicht is de afstand waarop je een groot voorwerp nog kunt onderscheiden. Het neemt af door mist, regen, sneeuw, rook en nevel en zegt niets over hoe donker het is. Tien kilometer of meer geldt als goed zicht.</string>
+
+    <!-- Pressure sheet -->
+    <string name="pressure_average_caption">Gemiddeld</string>
+    <string name="pressure_empty">Geen luchtdrukgegevens voor deze dag</string>
+    <string name="about_pressure_title">Over de luchtdruk</string>
+    <string name="about_pressure_body">De luchtdruk is het gewicht van de atmosfeer boven je, omgerekend naar zeeniveau zodat je plaatsen kunt vergelijken. Een snelle daling gaat vaak vooraf aan wind en regen; een gestage stijging betekent meestal rustiger en droger weer.</string>
+
+    <!-- Air Quality sheet -->
+    <string name="aqi_now_caption">Nu, Europese AQI</string>
+    <string name="aqi_peak_caption">Piek, Europese AQI</string>
+    <string name="aqi_empty">Geen verwachting van de luchtkwaliteit voor deze dag</string>
+    <string name="aqi_health_advice_title">Gezondheidsadvies</string>
+    <string name="aqi_advice_good">Een prima dag om buiten te zijn.</string>
+    <string name="aqi_advice_moderate">Prima voor de meeste mensen. Ben je gevoelig, doe dan rustiger aan met lange, zware inspanning buiten.</string>
+    <string name="aqi_advice_poor">Overweeg om buiten korter of rustiger te sporten, vooral als je astma of hartklachten hebt.</string>
+    <string name="aqi_advice_very_poor">Beperk de tijd die je buiten bent en houd ramen waar mogelijk dicht.</string>
+    <string name="aqi_pollutants_title">Vervuiling nu</string>
+    <string name="aqi_pm25">PM2.5 (fijne deeltjes)</string>
+    <string name="aqi_pm10">PM10 (grove deeltjes)</string>
+    <string name="aqi_no2">Stikstofdioxide</string>
+    <string name="aqi_o3">Ozon</string>
+    <string name="about_aqi_title">Over de luchtkwaliteit</string>
+    <string name="about_aqi_body">De Europese luchtkwaliteitsindex vat fijnstof, stikstofdioxide, ozon en zwaveldioxide samen in één getal, dat van de slechtste waarde. Lager is schoner: tot 20 is goed en boven 60 is de lucht slecht.</string>
+
+    <!-- Averages sheet -->
+    <string name="averages_tab_temp">Temperatuur</string>
+    <string name="averages_tab_precip">Neerslag</string>
+    <string name="averages_todays_high_figure">Max. vandaag</string>
+    <string name="averages_normal_range_scrub">Normaal: %1$s tot %2$s</string>
+    <string name="averages_on_average">Precies gemiddeld</string>
+    <string name="averages_above_average">+%1$d° boven gemiddeld</string>
+    <string name="averages_below_average">−%1$d° onder gemiddeld</string>
+    <string name="averages_avg_high_caption">Gemiddeld maximum: %1$s</string>
+    <string name="averages_temp_chart_cd">De temperatuur van vandaag tegen de normale marge. Maximum van vandaag: %1$s.</string>
+    <string name="averages_legend_normal_range">Normaal (%1$s tot %2$s)</string>
+    <string name="averages_monthly_title">Maandgemiddelden</string>
+    <string name="about_normal_range_title">Over de normale marge</string>
+    <string name="about_normal_range_hourly">De gekleurde band bevat ongeveer acht op de tien temperaturen die op elk uur rond deze datum voorkwamen, van %1$d tot en met %2$d. Een lijn erboven is warmer dan in negen van de tien jaar; eronder is het kouder dan in negen van de tien.</string>
+    <string name="about_normal_range_daily">De historie per uur is nu niet beschikbaar, dus de band is vlak. De bovenkant is warmer dan negen van de tien dagmaxima rond deze datum van %1$d tot en met %2$d, en de onderkant kouder dan negen van de tien dagminima.</string>
+    <string name="about_avg_temp_title">Over gemiddelde temperaturen</string>
+    <string name="about_avg_temp_body">Het gemiddelde maximum is de hoogste temperatuur die gebruikelijk is voor deze datum, over %1$d–%2$d. De maandcijfers zijn het gemiddelde van alle dagelijkse minima en maxima in die maand over dezelfde jaren. Ze komen uit een heranalyse van het weer van toen, niet van één weerstation.</string>
+    <string name="averages_30d_ago">30 d geleden</string>
+    <string name="averages_precip_scrub_avg">Gemiddeld: %1$s</string>
+    <plurals name="days_ago">
+        <item quantity="one">%1$d dag geleden</item>
+        <item quantity="other">%1$d dagen geleden</item>
+    </plurals>
+    <plurals name="in_days">
+        <item quantity="one">Over %1$d dag</item>
+        <item quantity="other">Over %1$d dagen</item>
+    </plurals>
+    <string name="averages_precip_close">Rond het gemiddelde</string>
+    <string name="averages_precip_above">+%1$s t.o.v. gemiddeld</string>
+    <string name="averages_precip_below">−%1$s t.o.v. gemiddeld</string>
+    <string name="averages_30d_avg_caption">Gemiddelde over 30 dagen: %1$s</string>
+    <string name="averages_precip_chart_cd">Regen en sneeuw opgeteld over 30 dagen. Afgelopen 30 dagen %1$s, gemiddeld %2$s.</string>
+    <string name="averages_legend_last_30">Afgelopen 30 dagen</string>
+    <string name="averages_legend_average">Gemiddeld</string>
+    <string name="averages_recent_missing">De recente regen en sneeuw konden niet worden geladen, dus je ziet alleen het gemiddelde.</string>
+    <string name="about_avg_precip_title">Over gemiddelde neerslag</string>
+    <string name="about_avg_precip_body">De gemiddelden gaan over %1$d–%2$d en tellen sneeuw als het water waartoe die smelt, niet als dikte van de laag. De grafiek telt regen en sneeuw over de afgelopen 30 dagen dag na dag op en vergelijkt dat met wat er in dezelfde periode gewoonlijk valt.</string>
+
+    <!-- Sun sheet -->
+    <string name="sun_scrub_above">Zon %1$d° boven de horizon</string>
+    <string name="sun_scrub_below">Zon %1$d° onder de horizon</string>
+    <string name="sun_stays_up">De zon blijft op</string>
+    <string name="sun_no_sunrise">De zon komt niet op</string>
+    <string name="sun_total_daylight_caption">Totaal daglicht: %1$s</string>
+    <string name="sun_headline_cd">%1$s: %2$s. %3$s</string>
+    <string name="sun_chart_cd">De hoogte van de zon gedurende de dag, met de horizon erdoorheen. Houd ingedrukt om de zon te volgen.</string>
+    <string name="sun_row_first_light">Eerste licht</string>
+    <string name="sun_row_sunrise_today">Zonsopkomst vandaag</string>
+    <string name="sun_row_sunset_today">Zonsondergang vandaag</string>
+    <string name="sun_row_last_light">Laatste licht</string>
+    <string name="sun_row_total_daylight">Totaal daglicht</string>
+    <string name="sun_averages_title">Gemiddelde zonsopkomst en zonsondergang</string>
+    <string name="sun_longest_daylight">Langste daglicht: %1$s op %2$s</string>
+    <string name="sun_duration">%1$dU %2$dMIN</string>
+    <!-- Short unit tokens for small-caps styling of durations -->
+    <string name="unit_hr_short">U</string>
+    <string name="unit_min_short">MIN</string>
+
+    <!-- Moon sheet -->
+    <string name="moon_calendar_title">Kalender</string>
+    <string name="moon_row_illumination">Verlichting</string>
+    <string name="moon_row_moonset">Maan onder</string>
+    <string name="moon_row_moonrise">Maan op</string>
+    <string name="moon_row_next_full">Volgende volle maan</string>
+    <string name="moon_row_distance">Afstand</string>
+    <string name="moon_compact_illumination">VERLICHTING</string>
+    <string name="moon_compact_moonset">MAAN ONDER</string>
+    <string name="moon_compact_moonrise">MAAN OP</string>
+    <string name="moon_no_rise">Komt niet op</string>
+    <string name="moon_no_set">Gaat niet onder</string>
+    <string name="moon_up_all_day">De hele dag op</string>
+    <string name="moon_below_horizon">Onder de horizon</string>
+    <string name="moon_date_at_time">%1$s om %2$s</string>
+    <plurals name="days_count">
+        <item quantity="one">%1$d dag</item>
+        <item quantity="other">%1$d dagen</item>
+    </plurals>
+    <string name="moon_return_to_now_cd">Terug naar nu</string>
+    <string name="moon_dial_cd">Datum en tijd</string>
+    <string name="moon_prev_month_cd">Vorige maand</string>
+    <string name="moon_next_month_cd">Volgende maand</string>
+    <string name="moon_phases_in_month_cd">Maanfasen in %1$s</string>
+    <string name="about_illumination_title">Over de verlichting</string>
+    <string name="about_illumination_body" formatted="false">De helft van de maan staat altijd in het zonlicht. De verlichting geeft aan hoeveel van die lichte helft naar de aarde is gericht: bijna 0% rond nieuwe maan, 50% bij de kwartieren en 100% bij volle maan. Het gaat om de maan zelf, dus het maakt niet uit of de maan boven of onder je horizon staat of achter wolken schuilgaat.</string>
+    <string name="about_moon_distance_title">Over de afstand tot de maan</string>
+    <string name="about_moon_distance_body">De maan volgt een iets uitgerekte baan en komt ongeveer eens in de vier weken dichterbij en gaat dan weer verder weg. De afstand hier loopt van het midden van de aarde tot het midden van de maan. De afstand varieert van ongeveer %1$s tot %2$s, waardoor de dichtstbijzijnde volle manen ongeveer 14%% breder lijken dan de verste.</string>
+
+    <!-- =================================================================== -->
+    <!-- Detail sheet generated summaries                                    -->
+    <!-- =================================================================== -->
+    <!-- Temperature summary -->
+    <string name="summary_temp_empty">Er zijn geen temperatuurgegevens voor deze dag.</string>
+    <string name="summary_temp_now_plain">Nu %1$s.</string>
+    <string name="summary_temp_now_sun">Nu %1$s en zonnig.</string>
+    <string name="summary_temp_now_clear_night">Nu %1$s en helder.</string>
+    <string name="summary_temp_now_partly_cloudy">Nu %1$s en halfbewolkt.</string>
+    <string name="summary_temp_now_cloudy">Nu %1$s en bewolkt.</string>
+    <string name="summary_temp_now_light_rain">Nu %1$s met lichte regen.</string>
+    <string name="summary_temp_now_rain">Nu %1$s met regen.</string>
+    <string name="summary_temp_now_heavy_rain">Nu %1$s met zware regen.</string>
+    <string name="summary_temp_now_thunderstorm">Nu %1$s met onweer.</string>
+    <string name="summary_temp_now_snow">Nu %1$s met sneeuw.</string>
+    <string name="summary_temp_now_fog">Nu %1$s en mistig.</string>
+
+    <string name="summary_temp_felt_wind_colder">Door de wind voelt het kouder, ongeveer %1$s.</string>
+    <string name="summary_temp_felt_colder">Het voelt kouder, ongeveer %1$s.</string>
+    <string name="summary_temp_felt_humidity_warmer">Door de vochtigheid voelt het warmer, ongeveer %1$s.</string>
+    <string name="summary_temp_felt_warmer">Het voelt warmer, ongeveer %1$s.</string>
+
+    <string name="summary_sky_clear">Helder weer</string>
+    <string name="summary_sky_partly_cloudy">Halfbewolkt weer</string>
+    <string name="summary_sky_cloudy">Bewolkt weer</string>
+    <string name="summary_sky_rain">Regen</string>
+    <string name="summary_sky_thunderstorms">Onweer</string>
+    <string name="summary_sky_snow">Sneeuw</string>
+    <string name="summary_sky_fog">Mist</string>
+    <string name="summary_outlook_change">%1$s verwacht rond %2$s.</string>
+    <string name="summary_outlook_morning">%1$s vanochtend en de hele middag.</string>
+    <string name="summary_outlook_afternoon">%1$s vanmiddag en de hele avond.</string>
+    <string name="summary_outlook_evening">%1$s vanavond en de hele nacht.</string>
+    <string name="summary_outlook_night">%1$s vannacht en de hele ochtend.</string>
+
+    <string name="summary_temp_range_to">%1$s tot %2$s</string>
+    <string name="summary_temp_today_stays">De temperatuur blijft vandaag rond %1$s.</string>
+    <string name="summary_temp_today_stays_felt">De temperatuur blijft vandaag rond %1$s en voelt als %2$s.</string>
+    <string name="summary_temp_today_range">De temperatuur loopt vandaag van %1$s.</string>
+    <string name="summary_temp_today_range_felt">De temperatuur loopt vandaag van %1$s en voelt als %2$s.</string>
+
+    <!-- Day possessive forms for non-today summaries ("Yesterday's", "Saturday's") -->
+    <string name="day_possessive_today">Vandaag</string>
+    <string name="day_possessive_yesterday">Gisteren</string>
+    <string name="day_possessive_mon">Op maandag</string>
+    <string name="day_possessive_tue">Op dinsdag</string>
+    <string name="day_possessive_wed">Op woensdag</string>
+    <string name="day_possessive_thu">Op donderdag</string>
+    <string name="day_possessive_fri">Op vrijdag</string>
+    <string name="day_possessive_sat">Op zaterdag</string>
+    <string name="day_possessive_sun">Op zondag</string>
+    <string name="day_possessive_other">Op deze dag</string>
+
+    <string name="summary_temp_day_past_times">%1$s was het minimaal %2$s, tussen %3$s en %4$s, en maximaal %5$s, tussen %6$s en %7$s.</string>
+    <string name="summary_temp_day_future_times">%1$s wordt het minimaal %2$s, tussen %3$s en %4$s, en maximaal %5$s, tussen %6$s en %7$s.</string>
+    <string name="summary_temp_day_past_plain">%1$s was het minimaal %2$s en maximaal %3$s.</string>
+    <string name="summary_temp_day_future_plain">%1$s wordt het minimaal %2$s en maximaal %3$s.</string>
+    <string name="summary_temp_felt_range_past">Het voelde als %1$s.</string>
+    <string name="summary_temp_felt_range_future">Het zal voelen als %1$s.</string>
+    <string name="summary_temp_cause_wind_past">Door de wind voelde het kouder dan het werkelijk was.</string>
+    <string name="summary_temp_cause_wind_future">Door de wind zal het kouder voelen dan het werkelijk is.</string>
+    <string name="summary_temp_cause_humidity_past">Door de vochtigheid voelde het warmer dan het werkelijk was.</string>
+    <string name="summary_temp_cause_humidity_future">Door de vochtigheid zal het warmer voelen dan het werkelijk is.</string>
+
+    <!-- Day subject forms for "dry" sentences ("Today will be dry", "Monday will be dry") -->
+    <string name="day_subject_today">Vandaag</string>
+    <string name="day_subject_yesterday">Gisteren</string>
+    <string name="day_subject_mon">Op maandag</string>
+    <string name="day_subject_tue">Op dinsdag</string>
+    <string name="day_subject_wed">Op woensdag</string>
+    <string name="day_subject_thu">Op donderdag</string>
+    <string name="day_subject_fri">Op vrijdag</string>
+    <string name="day_subject_sat">Op zaterdag</string>
+    <string name="day_subject_sun">Op zondag</string>
+    <string name="day_subject_other">Op deze dag</string>
+
+    <!-- Precipitation summary -->
+    <string name="summary_precip_empty">Er zijn geen neerslaggegevens voor deze dag.</string>
+    <string name="summary_precip_last_24h_none">De afgelopen 24 uur is er geen neerslag gevallen.</string>
+    <string name="summary_precip_last_24h_amount">De afgelopen 24 uur is er %1$s neerslag gevallen.</string>
+    <string name="summary_precip_dry_past">%1$s bleef het droog.</string>
+    <string name="summary_precip_dry_future">%1$s blijft het droog.</string>
+    <string name="summary_precip_total_past">%1$s viel er in totaal %2$s neerslag.</string>
+    <string name="summary_precip_total_future">%1$s valt er in totaal %2$s neerslag.</string>
+    <string name="summary_precip_snow_past">%1$s viel er %2$s sneeuw. De totale neerslag was %3$s, omgerekend naar water.</string>
+    <string name="summary_precip_snow_future">%1$s valt er %2$s sneeuw. De totale neerslag wordt %3$s, omgerekend naar water.</string>
+    <string name="summary_precip_next_24h_none">De komende 24 uur wordt er geen neerslag verwacht.</string>
+    <string name="summary_precip_next_24h_amount">De komende 24 uur wordt er %1$s neerslag verwacht.</string>
+    <string name="summary_precip_next_24h_snow">De komende 24 uur wordt er %1$s sneeuw verwacht. De totale neerslag wordt %2$s, omgerekend naar water.</string>
+
+    <!-- Wind summary -->
+    <string name="summary_wind_empty">Er zijn geen windgegevens voor deze dag.</string>
+    <string name="summary_wind_now_calm">Het is nu windstil.</string>
+    <string name="summary_wind_now">De windsnelheid is nu %1$s.</string>
+    <string name="summary_wind_now_dir">De wind waait nu met %1$s uit het %2$s.</string>
+    <string name="summary_wind_range_to">%1$s tot %2$s</string>
+    <string name="summary_wind_past">%1$s was de windsnelheid %2$s.</string>
+    <string name="summary_wind_today">%1$s is de windsnelheid %2$s.</string>
+    <string name="summary_wind_future">%1$s wordt de windsnelheid %2$s.</string>
+    <string name="summary_wind_past_gusts">%1$s was de windsnelheid %2$s, met windstoten tot %3$s.</string>
+    <string name="summary_wind_today_gusts">%1$s is de windsnelheid %2$s, met windstoten tot %3$s.</string>
+    <string name="summary_wind_future_gusts">%1$s wordt de windsnelheid %2$s, met windstoten tot %3$s.</string>
+    <string name="summary_wind_gusts_only_past">%1$s waren er windstoten tot %2$s.</string>
+    <string name="summary_wind_gusts_only_today">%1$s zijn er windstoten tot %2$s.</string>
+    <string name="summary_wind_gusts_only_future">%1$s komen er windstoten tot %2$s.</string>
+
+    <!-- UV summary -->
+    <string name="summary_uv_empty">Er zijn geen uv-gegevens voor deze dag.</string>
+    <string name="summary_uv_low">De hele dag laag.</string>
+    <string name="summary_uv_peak">Piek van %1$d (%2$s) rond %3$s.</string>
+    <string name="summary_uv_peak_protect">Piek van %1$d (%2$s) rond %3$s. Bescherming tegen de zon wordt aangeraden van %4$s tot %5$s.</string>
+
+    <!-- Humidity summary -->
+    <string name="summary_humidity_empty">Er zijn geen vochtigheidsgegevens voor deze dag.</string>
+    <string name="summary_humidity_avg_past">%1$s was de gemiddelde vochtigheid %2$d%%.</string>
+    <string name="summary_humidity_avg_today">%1$s is de gemiddelde vochtigheid %2$d%%.</string>
+    <string name="summary_humidity_avg_future">%1$s wordt de gemiddelde vochtigheid %2$d%%.</string>
+    <string name="summary_dew_point_past">Het dauwpunt was %1$s.</string>
+    <string name="summary_dew_point_today">Het dauwpunt is %1$s.</string>
+    <string name="summary_dew_point_future">Het dauwpunt wordt %1$s.</string>
+
+    <!-- Visibility summary -->
+    <string name="summary_visibility_empty">Er zijn geen zichtgegevens voor deze dag.</string>
+    <string name="summary_visibility_past">%1$s was het zicht op zijn slechtst %2$s (%3$s) en op zijn best %4$s (%5$s).</string>
+    <string name="summary_visibility_future">%1$s is het zicht op zijn slechtst %2$s (%3$s) en op zijn best %4$s (%5$s).</string>
+
+    <!-- Pressure summary -->
+    <string name="summary_pressure_empty">Er zijn geen luchtdrukgegevens voor deze dag.</string>
+    <string name="summary_pressure_now">De luchtdruk is nu %1$s.</string>
+    <string name="summary_pressure_now_trend">De luchtdruk is nu %1$s en %2$s.</string>
+    <string name="summary_pressure_day_past">%1$s was de gemiddelde luchtdruk %2$s en de laagste %3$s.</string>
+    <string name="summary_pressure_day_future">%1$s wordt de gemiddelde luchtdruk %2$s en de laagste %3$s.</string>
+
+    <!-- Air quality summary -->
+    <string name="summary_aqi_empty">Er is geen verwachting van de luchtkwaliteit voor deze dag.</string>
+    <string name="summary_aqi_now">De luchtkwaliteit is nu %1$s, met een index van %2$d.</string>
+    <string name="summary_aqi_peak_past">%1$s piekte de index op %2$d (%3$s) rond %4$s.</string>
+    <string name="summary_aqi_peak_future">%1$s piekt de index op %2$d (%3$s) rond %4$s.</string>
+
+    <!-- Daily comparison (whole sentences per metric so gender/agreement stays natural) -->
+    <string name="comparison_missing">Er zijn geen gegevens van gisteren om mee te vergelijken.</string>
+    <string name="comparison_temp_similar">De maximumtemperatuur is vandaag ongeveer gelijk aan die van gisteren.</string>
+    <string name="comparison_temp_higher">De maximumtemperatuur is vandaag hoger dan gisteren.</string>
+    <string name="comparison_temp_lower">De maximumtemperatuur is vandaag lager dan gisteren.</string>
+    <string name="comparison_uv_similar">De hoogste uv-index is vandaag ongeveer gelijk aan die van gisteren.</string>
+    <string name="comparison_uv_higher">De hoogste uv-index is vandaag hoger dan gisteren.</string>
+    <string name="comparison_uv_lower">De hoogste uv-index is vandaag lager dan gisteren.</string>
+    <string name="comparison_wind_similar">De zwaarste windstoten zijn vandaag ongeveer even sterk als gisteren.</string>
+    <string name="comparison_wind_higher">De zwaarste windstoten zijn vandaag sterker dan gisteren.</string>
+    <string name="comparison_wind_lower">De zwaarste windstoten zijn vandaag zwakker dan gisteren.</string>
+    <string name="comparison_humidity_similar">De gemiddelde vochtigheid is vandaag ongeveer gelijk aan die van gisteren.</string>
+    <string name="comparison_humidity_higher">De gemiddelde vochtigheid is vandaag hoger dan gisteren.</string>
+    <string name="comparison_humidity_lower">De gemiddelde vochtigheid is vandaag lager dan gisteren.</string>
+    <string name="comparison_visibility_similar">Het zicht is vandaag ongeveer gelijk aan dat van gisteren.</string>
+    <string name="comparison_visibility_higher">Het zicht is vandaag beter dan gisteren.</string>
+    <string name="comparison_visibility_lower">Het zicht is vandaag slechter dan gisteren.</string>
+    <string name="comparison_aqi_similar">De hoogste luchtkwaliteitsindex is vandaag ongeveer gelijk aan die van gisteren.</string>
+    <string name="comparison_aqi_higher">De hoogste luchtkwaliteitsindex is vandaag hoger dan gisteren.</string>
+    <string name="comparison_aqi_lower">De hoogste luchtkwaliteitsindex is vandaag lager dan gisteren.</string>
+
+    <!-- Averages summaries -->
+    <string name="summary_avg_temp">Voor %1$s loopt de normale temperatuur van %2$s tot %3$s en is het gemiddelde maximum %4$s.</string>
+    <string name="summary_avg_temp_with_today">Voor %1$s loopt de normale temperatuur van %2$s tot %3$s en is het gemiddelde maximum %4$s. Het maximum van vandaag is %5$s.</string>
+    <string name="summary_avg_precip_empty">De neerslaghistorie is niet beschikbaar.</string>
+    <string name="summary_avg_precip_history">Van %1$s tot en met %2$s valt er door de jaren heen gemiddeld %3$s neerslag.</string>
+    <string name="summary_avg_precip_today">Vandaag is het totaal van de afgelopen 30 dagen %1$s.</string>
+    <string name="summary_monthly_temp">%1$s is het gemiddelde dagminimum %2$s en het gemiddelde dagmaximum %3$s.</string>
+    <string name="summary_monthly_precip">%1$s valt er gemiddeld in totaal %2$s neerslag.</string>
+
+    <!-- =================================================================== -->
+    <!-- Weather map                                                         -->
+    <!-- =================================================================== -->
+    <string name="map_layer_precipitation">Neerslag</string>
+    <string name="map_layer_temperature">Temperatuur</string>
+    <string name="map_layer_air_quality">Luchtkwaliteit</string>
+    <string name="map_layer_wind">Wind</string>
+    <string name="map_timeline_precipitation">Verwachting</string>
+    <string name="map_timeline_temperature">Temperatuur</string>
+    <string name="map_timeline_wind">Windsnelheid</string>
+    <string name="map_timeline_air_quality">Luchtkwaliteit</string>
+    <string name="map_legend_precipitation">Neerslag</string>
+    <string name="map_legend_temp_c">Temp. (°C)</string>
+    <string name="map_legend_temp_f">Temp. (°F)</string>
+    <string name="map_legend_wind">Wind (%1$s)</string>
+    <string name="map_legend_aqi">EU AQI</string>
+    <string name="map_rain_extreme">Extreem</string>
+    <string name="map_rain_heavy">Zwaar</string>
+    <string name="map_rain_moderate">Matig</string>
+    <string name="map_rain_light">Licht</string>
+    <string name="map_reading_dry">Droog</string>
+    <string name="map_reading_rain">Regen</string>
+    <string name="map_reading_snow">Sneeuw</string>
+    <string name="map_reading_thunderstorm">Onweer</string>
+    <string name="map_reading_precip_desc">%1$s, %2$s %3$s</string>
+    <string name="map_reading_wind_desc">%1$s uit %2$s</string>
+    <string name="map_span_1h">1u</string>
+    <string name="map_span_12h">12u</string>
+    <string name="map_span_1h_cd">Komend uur</string>
+    <string name="map_span_12h_cd">Komende 12 uur</string>
+    <plurals name="map_card_in_hours">
+        <item quantity="one">Over %1$d uur</item>
+        <item quantity="other">Over %1$d uur</item>
+    </plurals>
+    <string name="map_loading">Kaart laden…</string>
+    <string name="map_unavailable">Kaart niet beschikbaar</string>
+    <string name="map_no_forecast">Geen verwachting</string>
+    <string name="map_card_cd">Kaart (%1$s), %2$s: %3$s. Opent de volledige kaart</string>
+    <string name="map_precip_card_cd">Neerslagkaart, %1$s. Opent de volledige kaart</string>
+    <string name="map_precip_card_storms_cd">Neerslagkaart, %1$s. Met onweer in de komende 12 uur. Opent de volledige kaart</string>
+    <string name="map_pin_cd">%1$s, %2$s: %3$s</string>
+    <string name="map_close_cd">Sluit kaart</string>
+    <string name="map_choose_layer_cd">Kies kaartlaag, nu %1$s</string>
+    <string name="map_centre_on_cd">Centreer op %1$s</string>
+    <string name="map_your_locations_cd">Je locaties</string>
+    <string name="map_your_locations_title">Je locaties</string>
+    <string name="map_close_locations_cd">Sluit locaties</string>
+    <string name="map_data_link">Kaartgegevens</string>
+    <string name="map_show_sources_action">Toon gegevensbronnen</string>
+    <string name="map_close_sources_cd">Sluit kaartgegevens</string>
+    <string name="map_attribution">OpenFreeMap © OpenMapTiles  Gegevens van OpenStreetMap · Open-Meteo</string>
+    <string name="map_sources_body">De weerlagen zijn een modelverwachting, geen radar: per uur, of per kwartier waar je 1u kunt kiezen. Kleuren tussen de punten van de verwachting zijn geïnterpoleerd. Voor gearceerde gebieden zijn er geen gegevens.</string>
+    <string name="map_source_open_meteo_role">Verwachting en luchtkwaliteit (CAMS)</string>
+    <string name="map_source_openfreemap_role">Kaarttegels</string>
+    <string name="map_source_openmaptiles_role">Tegelschema</string>
+    <string name="map_source_osm_name">© OpenStreetMap-bijdragers</string>
+    <string name="map_source_osm_role">Kaartgegevens</string>
+    <string name="map_open_website_action">Open website</string>
+    <string name="map_play_cd">Speel verwachting af</string>
+    <string name="map_pause_cd">Pauzeer verwachting</string>
+    <string name="map_forecast_time_cd">Tijd van de verwachting</string>
+    <string name="map_status_loading">Verwachting laden…</string>
+    <string name="map_status_tiles_unavailable">Kaarttegels niet beschikbaar</string>
+    <string name="map_status_partial">Geen gegevens in gearceerde gebieden</string>
+    <string name="map_status_offline_saved">Offline · opgeslagen %1$s</string>
+    <string name="map_status_offline_none">Offline · geen opgeslagen verwachting</string>
+    <plurals name="map_status_rate_limit_sec">
+        <item quantity="one">Datalimiet · nog %1$d s</item>
+        <item quantity="other">Datalimiet · nog %1$d s</item>
+    </plurals>
+    <plurals name="map_status_rate_limit_min">
+        <item quantity="one">Datalimiet · nog %1$d min</item>
+        <item quantity="other">Datalimiet · nog %1$d min</item>
+    </plurals>
+    <string name="map_status_failed">Geen verwachting beschikbaar</string>
+    <string name="map_legend_rain_cd">Regen</string>
+    <string name="map_legend_snow_cd">Sneeuw</string>
+
+    <!-- =================================================================== -->
+    <!-- Home-screen widgets                                                 -->
+    <!-- =================================================================== -->
+    <string name="widget_small_name">Weer · Klein</string>
+    <string name="widget_small_description">Temperatuur, weer en maximum/minimum voor één stad</string>
+    <string name="widget_medium_name">Weer · Per uur</string>
+    <string name="widget_medium_description">Het weer nu en in de komende uren</string>
+    <string name="widget_large_name">Weer · Verwachting</string>
+    <string name="widget_large_description">Het weer nu, in de komende uren en de komende dagen</string>
+    <string name="widget_config_title">Stad voor widget</string>
+    <string name="widget_app_name">Spark</string>
+    <string name="widget_choose_city">Tik om een stad te kiezen</string>
+    <string name="widget_city_removed">Stad verwijderd</string>
+    <string name="widget_choose_another">Tik om een andere te kiezen</string>
+    <string name="widget_location_off">Locatie uit</string>
+    <string name="widget_location_off_detail">Sta locatie toe in de app of kies een stad</string>
+    <string name="widget_no_data_detail">Nog geen gegevens. Ze laden zodra je online bent.</string>
+    <string name="widget_no_hourly">Geen gegevens per uur</string>
+    <string name="widget_high_low">H:%1$s L:%2$s</string>
+    <string name="widget_updated_today">Bijgewerkt %1$s</string>
+    <string name="widget_updated_day">Bijgewerkt %1$s %2$s</string>
+    <string name="widget_cd_summary">%1$s, %2$s, %3$s. Maximaal %4$s, minimaal %5$s.</string>
+    <string name="widget_cd_next_hours">Komende uren: %1$s.</string>
+    <string name="widget_cd_next_days">Komende dagen: %1$s.</string>
+    <string name="widget_cd_day_range">%1$s %2$s tot %3$s</string>
+
+</resources>

@@ -1,0 +1,957 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- =================================================================== -->
+    <!-- Common, dates and time                                              -->
+    <!-- =================================================================== -->
+    <!-- The language of this file, for dates and for names of places. Not a text -->
+    <string name="language_tag" translatable="true">ja</string>
+    <!-- How dates are written: java.time patterns, not texts. Change the order and add words as the
+         language needs them, with letters that are not a pattern in single quotes, written \' here -->
+    <string name="date_full">yyyy年M月d日EEEE</string>
+    <string name="date_weekday_month">M月d日EEEE</string>
+    <string name="date_weekday_month_short">M月d日(EEE)</string>
+    <string name="date_day_month">M月d日</string>
+    <string name="date_short">M月d日</string>
+    <string name="date_short_year">yyyy年M月d日</string>
+    <string name="date_month_year">yyyy年M月</string>
+    <string name="today">今日</string>
+    <!-- The same where there is room for about 8 letters -->
+    <string name="today_short">今日</string>
+    <string name="yesterday">昨日</string>
+    <string name="tomorrow">明日</string>
+    <!-- Short label for the current hour in forecast strips, map timeline and widgets -->
+    <string name="time_now">今</string>
+    <string name="this_day">この日</string>
+    <string name="this_date">この日</string>
+    <string name="action_close">閉じる</string>
+    <string name="action_done">完了</string>
+    <string name="action_retry">再試行</string>
+    <string name="action_try_again">再試行</string>
+    <string name="state_loading">読み込み中…</string>
+    <string name="state_updating">更新中</string>
+    <!-- Shown until the phone's own location is known -->
+    <string name="default_city">ロサンゼルス</string>
+    <string name="my_location">現在地</string>
+    <!-- Small uppercase kicker above the current city name -->
+    <string name="my_location_kicker">現在地</string>
+    <string name="no_weather_data">気象データなし</string>
+    <string name="no_data_yet">まだデータなし</string>
+    <string name="not_available">利用不可</string>
+    <string name="unknown">不明</string>
+
+    <!-- Opening phrase for a weekday in summary sentences ("On Monday, ...") -->
+    <string name="weekday_on_mon">月曜日</string>
+    <string name="weekday_on_tue">火曜日</string>
+    <string name="weekday_on_wed">水曜日</string>
+    <string name="weekday_on_thu">木曜日</string>
+    <string name="weekday_on_fri">金曜日</string>
+    <string name="weekday_on_sat">土曜日</string>
+    <string name="weekday_on_sun">日曜日</string>
+
+    <!-- A percentage by itself. Keep the sign next to the number, on the side your language wants -->
+    <string name="percent">%1$d%%</string>
+
+    <!-- Two sentences of one paragraph. Leave out the space where your language has none -->
+    <string name="sentence_after_sentence">%1$s%2$s</string>
+
+    <!-- Opening phrase for a month in climate average summaries ("For January, ...") -->
+    <string name="month_for_1">1月</string>
+    <string name="month_for_2">2月</string>
+    <string name="month_for_3">3月</string>
+    <string name="month_for_4">4月</string>
+    <string name="month_for_5">5月</string>
+    <string name="month_for_6">6月</string>
+    <string name="month_for_7">7月</string>
+    <string name="month_for_8">8月</string>
+    <string name="month_for_9">9月</string>
+    <string name="month_for_10">10月</string>
+    <string name="month_for_11">11月</string>
+    <string name="month_for_12">12月</string>
+
+    <!-- Spoken temperature for TalkBack -->
+    <string name="spoken_temp_minus">マイナス%1$s</string>
+    <plurals name="spoken_temp_degrees">
+        <item quantity="other">%1$d度</item>
+    </plurals>
+
+    <!-- =================================================================== -->
+    <!-- Units and compass directions                                        -->
+    <!-- =================================================================== -->
+    <!-- Keep unit abbreviations short: they appear in narrow cards, pins and chart axes -->
+    <string name="unit_ms">m/s</string>
+    <string name="unit_kmh">km/h</string>
+    <string name="unit_mph">mph</string>
+    <string name="unit_mm">mm</string>
+    <string name="unit_cm">cm</string>
+    <string name="unit_in">in</string>
+    <string name="unit_mm_cm">mm, cm</string>
+    <string name="unit_mm_per_hour">mm/h</string>
+    <string name="unit_in_per_hour">in/h</string>
+    <string name="unit_hpa">hPa</string>
+    <string name="unit_mbar">mbar</string>
+    <string name="unit_mmhg">mmHg</string>
+    <string name="unit_inhg">inHg</string>
+    <string name="unit_km">km</string>
+    <string name="unit_mi">mi</string>
+    <string name="unit_ug_m3">µg/m³</string>
+    <string name="unit_celsius_full">摂氏 (°C)</string>
+    <string name="unit_fahrenheit_full">華氏 (°F)</string>
+    <string name="unit_system_setting">システム設定に従う (%1$s)</string>
+    <!-- Replaces leading "<" in a sentence: "<1 mm" -> "less than 1 mm" -->
+    <string name="unit_less_than">%1$s未満</string>
+
+    <!-- Short compass directions (1–3 chars, used on the wind dial and map pins) -->
+    <string name="compass_short_n">北</string>
+    <string name="compass_short_nne">北北東</string>
+    <string name="compass_short_ne">北東</string>
+    <string name="compass_short_ene">東北東</string>
+    <string name="compass_short_e">東</string>
+    <string name="compass_short_ese">東南東</string>
+    <string name="compass_short_se">南東</string>
+    <string name="compass_short_sse">南南東</string>
+    <string name="compass_short_s">南</string>
+    <string name="compass_short_ssw">南南西</string>
+    <string name="compass_short_sw">南西</string>
+    <string name="compass_short_wsw">西南西</string>
+    <string name="compass_short_w">西</string>
+    <string name="compass_short_wnw">西北西</string>
+    <string name="compass_short_nw">北西</string>
+    <string name="compass_short_nnw">北北西</string>
+
+    <!-- Full compass directions used inside wind summary sentences -->
+    <string name="compass_long_n">北</string>
+    <string name="compass_long_nne">北北東</string>
+    <string name="compass_long_ne">北東</string>
+    <string name="compass_long_ene">東北東</string>
+    <string name="compass_long_e">東</string>
+    <string name="compass_long_ese">東南東</string>
+    <string name="compass_long_se">南東</string>
+    <string name="compass_long_sse">南南東</string>
+    <string name="compass_long_s">南</string>
+    <string name="compass_long_ssw">南南西</string>
+    <string name="compass_long_sw">南西</string>
+    <string name="compass_long_wsw">西南西</string>
+    <string name="compass_long_w">西</string>
+    <string name="compass_long_wnw">西北西</string>
+    <string name="compass_long_nw">北西</string>
+    <string name="compass_long_nnw">北北西</string>
+
+    <!-- =================================================================== -->
+    <!-- Weather conditions, levels, Beaufort scale and Moon phases          -->
+    <!-- =================================================================== -->
+    <string name="condition_clear">晴れ</string>
+    <string name="condition_clear_night">晴れた夜</string>
+    <string name="condition_sunny">晴れ</string>
+    <string name="condition_mainly_clear">おおむね晴れ</string>
+    <string name="condition_partly_cloudy">晴れ時々曇り</string>
+    <string name="condition_cloudy">曇り</string>
+    <string name="condition_cloudy_night">曇りの夜</string>
+    <string name="condition_overcast">厚い雲</string>
+    <string name="condition_sunrise">日の出</string>
+    <string name="condition_sunset">日の入り</string>
+    <string name="condition_fog">霧</string>
+    <string name="condition_rime_fog">着氷性の霧</string>
+    <string name="condition_morning_mist">朝もや</string>
+    <string name="condition_drizzle">霧雨</string>
+    <string name="condition_dense_drizzle">強い霧雨</string>
+    <string name="condition_freezing_drizzle">着氷性の霧雨</string>
+    <string name="condition_light_rain">小雨</string>
+    <string name="condition_rain">雨</string>
+    <string name="condition_heavy_rain">強い雨</string>
+    <string name="condition_freezing_rain">着氷性の雨</string>
+    <string name="condition_heavy_freezing_rain">着氷性の強い雨</string>
+    <string name="condition_light_snow">小雪</string>
+    <string name="condition_snow">雪</string>
+    <string name="condition_heavy_snow">強い雪</string>
+    <string name="condition_snow_grains">霧雪</string>
+    <string name="condition_thunderstorm">雷雨</string>
+    <string name="condition_severe_storm">激しい雷雨</string>
+    <string name="condition_out_of_date">情報が古い</string>
+
+    <!-- TalkBack names for weather icons -->
+    <string name="icon_spoken_sun">晴れ</string>
+    <string name="icon_spoken_partly_cloudy_night">晴れ時々曇り</string>
+    <string name="icon_spoken_cloudy">曇り</string>
+    <string name="icon_spoken_light_rain">小雨</string>
+    <string name="icon_spoken_mod_rain">雨</string>
+    <string name="icon_spoken_heavy_rain">強い雨</string>
+    <string name="icon_spoken_thunderstorm">雷雨</string>
+    <string name="icon_spoken_snow">雪</string>
+    <string name="icon_spoken_fog">霧</string>
+    <string name="icon_spoken_clear_night">晴れ</string>
+
+    <!-- Hourly precipitation intensity (TalkBack) -->
+    <string name="precip_intensity_heavy">強い</string>
+    <string name="precip_intensity_mod">中程度</string>
+    <string name="precip_intensity_light">弱い</string>
+    <string name="precip_intensity_chance">可能性</string>
+    <string name="precip_intensity_none">なし</string>
+    <string name="precip_intensity_flurry">にわか雪</string>
+    <string name="precip_intensity_cloudy">曇り</string>
+
+    <!-- UV levels (also drawn on the UV chart) -->
+    <string name="uv_low">弱い</string>
+    <string name="uv_moderate">中程度</string>
+    <string name="uv_high">強い</string>
+    <string name="uv_very_high">非常に強い</string>
+    <string name="uv_extreme">極端に強い</string>
+
+    <!-- Air quality levels (European AQI) -->
+    <string name="aqi_good">良好</string>
+    <string name="aqi_fair">まずまず</string>
+    <string name="aqi_moderate">中程度</string>
+    <string name="aqi_poor">悪い</string>
+    <string name="aqi_very_poor">非常に悪い</string>
+    <string name="aqi_extremely_poor">極めて悪い</string>
+    <string name="aqi_hazardous">危険</string>
+    <!-- Lowercase / sentence-case AQI names used in map pin descriptions and sentences -->
+    <string name="aqi_map_very_poor">非常に悪い</string>
+    <string name="aqi_map_extremely_poor">極めて悪い</string>
+    <string name="aqi_inline_good">良好</string>
+    <string name="aqi_inline_fair">まずまず</string>
+    <string name="aqi_inline_moderate">中程度</string>
+    <string name="aqi_inline_poor">悪い</string>
+    <string name="aqi_inline_very_poor">非常に悪い</string>
+    <string name="aqi_inline_extremely_poor">極めて悪い</string>
+
+    <!-- Barometric pressure trend -->
+    <string name="pressure_trend_rising">上昇中</string>
+    <string name="pressure_trend_steady">安定</string>
+    <string name="pressure_trend_falling">下降中</string>
+    <string name="pressure_trend_inline_rising">上昇中</string>
+    <string name="pressure_trend_inline_steady">安定</string>
+    <string name="pressure_trend_inline_falling">下降中</string>
+
+    <!-- Visibility descriptions: lowercase in sentences, title-case in headlines -->
+    <string name="visibility_very_poor">非常に悪い</string>
+    <string name="visibility_poor">悪い</string>
+    <string name="visibility_fairly_clear">やや良い</string>
+    <string name="visibility_clear">良い</string>
+    <string name="visibility_perfectly_clear">非常に良い</string>
+    <string name="visibility_title_very_poor">非常に悪い</string>
+    <string name="visibility_title_poor">悪い</string>
+    <string name="visibility_title_fairly_clear">やや良い</string>
+    <string name="visibility_title_clear">良い</string>
+    <string name="visibility_title_perfectly_clear">非常に良い</string>
+
+    <!-- Beaufort wind scale forces 0 to 12 -->
+    <string name="beaufort_0">静穏</string>
+    <string name="beaufort_1">至軽風</string>
+    <string name="beaufort_2">軽風</string>
+    <string name="beaufort_3">軟風</string>
+    <string name="beaufort_4">和風</string>
+    <string name="beaufort_5">疾風</string>
+    <string name="beaufort_6">雄風</string>
+    <string name="beaufort_7">強風</string>
+    <string name="beaufort_8">疾強風</string>
+    <string name="beaufort_9">大強風</string>
+    <string name="beaufort_10">全強風</string>
+    <string name="beaufort_11">暴風</string>
+    <string name="beaufort_12">颶風</string>
+
+    <!-- Moon phases (keep short: shown as a square card title in uppercase) -->
+    <string name="moon_phase_new">新月</string>
+    <string name="moon_phase_waxing_crescent">三日月</string>
+    <string name="moon_phase_first_quarter">上弦の月</string>
+    <string name="moon_phase_waxing_gibbous">十三夜月</string>
+    <string name="moon_phase_full">満月</string>
+    <string name="moon_phase_waning_gibbous">居待月</string>
+    <string name="moon_phase_last_quarter">下弦の月</string>
+    <string name="moon_phase_waning_crescent">有明月</string>
+
+    <!-- =================================================================== -->
+    <!-- Main screen: hero header, status notes, dock and footer             -->
+    <!-- =================================================================== -->
+    <string name="header_feels_like">体感温度: %1$s</string>
+    <!-- High and low temperature pair on the hero header and city cards -->
+    <string name="header_high_low">最高:%1$s  最低:%2$s</string>
+    <string name="header_spoken_missing">%1$s、%2$s。%3$s</string>
+    <string name="header_spoken_with_feels">%1$s、%2$s。%3$s、%4$s。体感温度%5$s。最高%6$s、最低%7$s。</string>
+    <string name="header_spoken_no_feels">%1$s、%2$s。%3$s、%4$s。最高%5$s、最低%6$s。</string>
+
+    <string name="status_cached_at">保存済み · %1$s</string>
+    <string name="status_live_at">最新 · %1$s</string>
+    <string name="status_cached_offline">保存済み · オフライン</string>
+    <string name="status_updating_open_meteo">Open-Meteoから更新中…</string>
+    <string name="status_demo_preview">デモ · %1$s  ·  LabでLiveをタップ</string>
+    <string name="status_saved_forecast">%1$sに保存した予報を表示しています。</string>
+
+    <string name="dock_weather_map_cd">天気マップ</string>
+    <string name="dock_pages_cd">%2$d都市中%1$d番目、%3$s。現在地と更新</string>
+    <string name="dock_your_cities_cd">登録した都市</string>
+
+    <string name="footer_report_issue_title">問題を報告</string>
+    <string name="footer_report_issue_body">アプリに問題がありますか？GitHubで報告して、Sparkの改善にご協力ください。</string>
+    <string name="footer_open_in_maps">マップで開く</string>
+    <!-- Credits sentence: [prefix][Open-Meteo][middle][SunCalc] -->
+    <string name="footer_credits_prefix">気象データ:\u0020</string>
+    <string name="footer_credits_middle">\u0020· 天文データ:\u0020</string>
+    <string name="footer_credits_detail">気象データ: Open-Meteo.com</string>
+
+    <!-- =================================================================== -->
+    <!-- Hourly and 10-day forecast cards                                    -->
+    <!-- =================================================================== -->
+    <string name="tab_conditions">天気</string>
+    <string name="tab_precipitation">降水</string>
+    <string name="tab_wind">風</string>
+    <string name="tab_wind_gusts">風 · 突風</string>
+    <string name="tab_wind_gusts_spoken">風と突風</string>
+
+    <!-- Keep short: sits beside the 3-icon selector pill when pinned -->
+    <string name="hourly_title_pinned">1時間ごとの予報</string>
+    <string name="hourly_subtitle_temp">気温 (°%1$s)</string>
+    <string name="hourly_subtitle_precip">強さ · 降水確率</string>
+    <string name="hourly_subtitle_wind">風速 (%1$s) · 突風</string>
+    <string name="hourly_header_cd">1時間ごとの予報、%1$s。%2$s</string>
+    <string name="hourly_open_details_action">詳細を開く</string>
+    <string name="hourly_empty">保存した1時間ごとの予報は終了しました。</string>
+    <!-- Keep short: sits inside a 56 dp strip column -->
+    <string name="hourly_strip_sunrise">日の出</string>
+    <string name="hourly_strip_sunset">日没</string>
+    <string name="hourly_hour_conditions_cd">%1$s、%2$s、%3$s</string>
+    <string name="hourly_hour_sun_cd">%1$s、%2$s</string>
+    <string name="hourly_hour_precip_rain_cd">%1$s、%2$s、雨の確率%3$dパーセント</string>
+    <string name="hourly_hour_precip_snow_cd">%1$s、%2$s、雪の確率%3$dパーセント</string>
+    <string name="hourly_hour_wind_cd">%1$s、風速%2$s、突風%3$s</string>
+
+    <string name="ten_day_heading_cd">10日間の予報</string>
+    <string name="ten_day_reading_conditions_cd">最低%1$s、最高%2$s</string>
+    <string name="ten_day_reading_wind_cd">風速%1$sから%2$s</string>
+    <string name="ten_day_row_rain_cd">%1$s、%2$s、雨の確率%3$dパーセント、%4$s</string>
+    <string name="ten_day_row_snow_cd">%1$s、%2$s、雪の確率%3$dパーセント、%4$s</string>
+
+    <!-- =================================================================== -->
+    <!-- Metric cards (bento grid)                                           -->
+    <!-- =================================================================== -->
+    <string name="card_air_quality_title">大気質</string>
+    <string name="card_aqi_detail_good">空気はきれいで、粒子状物質は少なめです。</string>
+    <string name="card_aqi_detail_fair">大気質はまずまずで、屋外での活動に適しています。</string>
+    <string name="card_aqi_detail_moderate">この地域の粒子状物質は中程度です。</string>
+    <string name="card_aqi_detail_poor">粒子状物質が多めです。長時間の運動は控えることも考えましょう。</string>
+    <string name="card_aqi_particles">PM2.5 %1$s · PM10 %2$s %3$s</string>
+    <string name="card_aqi_us">US %1$d</string>
+
+    <string name="card_feels_like_title">体感温度</string>
+    <!-- Keep short: sits on one 20 sp line inside a square card -->
+    <string name="card_feels_like_actual">実際: %1$s</string>
+
+    <string name="card_uv_title">UV指数</string>
+    <string name="card_precip_title">降水量</string>
+    <string name="card_humidity_title">湿度</string>
+    <string name="card_visibility_title">視程</string>
+    <string name="card_sunrise_title">日の出</string>
+    <string name="card_sunset_title">日の入り</string>
+    <string name="card_sun_up_all_day">一日中沈みません</string>
+    <string name="card_sun_down_all_day">一日中昇りません</string>
+    <string name="card_sun_sunrise_note">日の出: %1$s</string>
+    <string name="card_sun_sunset_note">日の入り: %1$s</string>
+    <string name="card_moon_rise_note">月の出: %1$s</string>
+    <string name="card_moon_set_note">月の入り: %1$s</string>
+
+    <string name="card_averages_title">平均</string>
+    <string name="card_averages_loading">過去のデータを確認中…</string>
+    <string name="card_averages_none">比較データなし</string>
+    <string name="card_averages_above">平均最高気温より高い</string>
+    <string name="card_averages_below">平均最高気温より低い</string>
+    <string name="card_averages_same">平均最高気温と同じ</string>
+    <string name="card_averages_row_average">平均</string>
+    <string name="card_averages_high">最高:%1$s</string>
+
+    <string name="card_wind_title">風</string>
+    <string name="card_wind_gusts">突風: %1$s</string>
+    <string name="card_wind_gusts_dir">突風: %1$s %2$s</string>
+    <string name="card_wind_cd">風速%1$s、突風%2$s</string>
+    <string name="card_wind_dir_cd">%2$sの風、風速%1$s、突風%3$s</string>
+
+    <string name="card_pressure_title">気圧</string>
+    <!-- Short labels at the bottom ends of the barometer arc -->
+    <string name="card_pressure_low">低</string>
+    <string name="card_pressure_high">高</string>
+    <string name="card_pressure_cd">気圧%1$s</string>
+    <string name="card_pressure_trend_cd">気圧%1$s、%2$s</string>
+
+    <string name="card_wind_map_title">風マップ</string>
+
+    <!-- Short sentences at the foot of the square metric cards -->
+    <string name="note_not_saved">保存した予報にありません。</string>
+    <string name="note_feels_wind_colder">風で体感温度が下がっています。</string>
+    <string name="note_feels_colder">体感温度は実際より低めです。</string>
+    <string name="note_feels_humidity_warmer">湿度で体感温度が上がっています。</string>
+    <string name="note_feels_warmer">体感温度は実際より高めです。</string>
+    <string name="note_feels_similar">実際の気温とほぼ同じです。</string>
+    <string name="note_dew_point">現在の露点は%1$sです。</string>
+    <string name="note_uv_low_all_day">一日中弱いレベルです。</string>
+    <string name="note_uv_peak_today">今日の最大: %1$d</string>
+    <string name="note_precip_none_tomorrow">明日は降らない見込みです。</string>
+    <string name="note_precip_expected_tomorrow">明日は%1$sの見込みです。</string>
+    <string name="note_visibility_perfect">視界は非常に良好です。</string>
+    <string name="note_visibility_clear">視界は良好です。</string>
+    <string name="note_visibility_light_haze">薄いもやが視界に影響しています。</string>
+    <string name="note_visibility_haze_rain">もやか雨が視界に影響しています。</string>
+    <string name="note_visibility_fog">霧が視界に影響しています。</string>
+
+    <!-- =================================================================== -->
+    <!-- City list, search, editing and menus                                -->
+    <!-- =================================================================== -->
+    <string name="locations_title">天気</string>
+    <string name="locations_more_cd">その他</string>
+    <string name="locations_search_hint">都市または空港を検索</string>
+    <string name="locations_clear_search_cd">検索を消去</string>
+    <string name="locations_voice_search_cd">音声検索</string>
+    <string name="locations_searching">検索中…</string>
+    <string name="locations_search_offline">都市を検索できません。接続を確認してください。</string>
+    <string name="locations_search_airports_only">都市を検索できません。空港のみ表示しています。</string>
+    <string name="locations_search_empty">一致する都市や空港はありません</string>
+    <string name="locations_airport_cd">空港</string>
+    <string name="locations_reorder_cd">%1$sを並べ替え</string>
+    <string name="locations_move_up">上へ移動</string>
+    <string name="locations_move_down">下へ移動</string>
+    <string name="locations_remove_cd">%1$sを取り除く</string>
+    <string name="locations_delete_cd">%1$sを削除</string>
+
+    <string name="menu_close_cd">メニューを閉じる</string>
+    <string name="menu_edit_list">リストを編集</string>
+    <string name="menu_celsius">摂氏</string>
+    <string name="menu_fahrenheit">華氏</string>
+    <string name="menu_units">単位</string>
+    <string name="menu_settings">設定</string>
+    <string name="menu_report_issue">問題を報告</string>
+
+    <!-- =================================================================== -->
+    <!-- Settings and Units sheets                                           -->
+    <!-- =================================================================== -->
+    <string name="settings_title">設定</string>
+    <string name="settings_easier_text_title">読みやすい文字</string>
+    <string name="settings_easier_text_summary">小さな文字を通常のフォントで表示します。見出しはピクセル文字のままです。</string>
+    <string name="settings_hdr_title">HDR（試験的）</string>
+    <string name="settings_hdr_summary">太陽、月、星、触れたガラスが白よりも明るく輝きます。</string>
+    <string name="settings_hdr_unavailable">利用できません。このスマートフォンでは、アプリがHDRの明るさを使えません。</string>
+    <string name="settings_vibrations_title">振動</string>
+    <string name="settings_vibrations_summary">アプリ内で手に伝わるすべての振動です。</string>
+    <string name="settings_section_immersive">臨場感のある効果</string>
+    <string name="settings_frozen_glass_title">凍るガラス</string>
+    <string name="settings_frozen_glass_summary">寒くなるとボタンが凍ります。強く引っ張ると氷が割れます。</string>
+    <string name="settings_gravity_title">重力の効果</string>
+    <string name="settings_gravity_summary">スマートフォンを傾けた方向に雨や雪が降ります。頭上にかざすと画面に落ちてきます。</string>
+    <string name="settings_section_appearance">外観</string>
+    <string name="settings_preview_cd">ガラスのプレビュー</string>
+    <string name="settings_preview_title">プレビュー</string>
+    <string name="settings_preview_caption">空に重ねたガラス</string>
+    <string name="settings_glass_opacity">ガラスの不透明度</string>
+    <string name="settings_percent_spoken">%1$dパーセント</string>
+    <string name="settings_opacity_clear">透明</string>
+    <string name="settings_opacity_frosted">すりガラス</string>
+    <string name="settings_reduce_transparency_note">「透明度を下げる」がオンのため、ガラスは不透明のままです。</string>
+    <string name="settings_pixel_size">ピクセルサイズ</string>
+    <string name="settings_pixel_scale_spoken">%1$s倍</string>
+    <string name="settings_pixel_fine">細かい</string>
+    <string name="settings_pixel_bold">粗い</string>
+    <string name="settings_reset">デフォルトに戻す</string>
+
+    <string name="units_title">単位</string>
+    <string name="units_temperature">気温</string>
+    <string name="units_other">その他の単位</string>
+    <string name="units_wind">風</string>
+    <string name="units_precipitation">降水量</string>
+    <string name="units_pressure">気圧</string>
+    <string name="units_distance">距離</string>
+    <string name="units_single_label">単位</string>
+    <string name="units_options_title">オプション</string>
+    <string name="units_restore_defaults">デフォルトに戻す</string>
+    <string name="units_restore_defaults_note">すべての単位を、お住まいの地域のデフォルトに戻します。</string>
+
+    <!-- =================================================================== -->
+    <!-- Detail sheets: titles, controls, headlines and errors               -->
+    <!-- =================================================================== -->
+    <string name="detail_metric_conditions">天気</string>
+    <string name="detail_metric_uv">UV指数</string>
+    <string name="detail_metric_wind">風</string>
+    <string name="detail_metric_precipitation">降水量</string>
+    <string name="detail_metric_humidity">湿度</string>
+    <string name="detail_metric_visibility">視程</string>
+    <string name="detail_metric_pressure">気圧</string>
+    <string name="detail_metric_air_quality">大気質</string>
+    <string name="detail_metric_averages">平均</string>
+    <string name="detail_metric_sunrise">日の出</string>
+    <string name="detail_metric_sunset">日の入り</string>
+    <string name="detail_metric_moon">月</string>
+    <string name="detail_switcher_conditions_subtitle">実際 · 体感</string>
+    <string name="detail_switcher_cd">%1$sを表示中、ほかの項目を選択</string>
+
+    <string name="detail_section_forecast">予報</string>
+    <string name="detail_section_daily_summary">1日の概要</string>
+    <string name="detail_section_summary">概要</string>
+    <string name="detail_section_daily_comparison">前日との比較</string>
+    <string name="detail_section_map">マップ</string>
+
+    <string name="detail_stale_failed">更新できませんでした。%1$sに保存した予報を表示しています。</string>
+    <string name="detail_stale_saved">%1$sに保存した予報を表示しています。</string>
+    <string name="detail_climate_stale">過去のデータを更新できませんでした。%1$s</string>
+    <string name="detail_climate_failed_title">過去の気候データを読み込めませんでした</string>
+    <string name="detail_climate_loading">数十年分のデータを読み込んでいます。初回は1分ほどかかることがあります…</string>
+    <string name="detail_forecast_failed_title">予報を読み込めませんでした</string>
+    <string name="error_rate_limit">Open-Meteoの無料リクエストの上限に達しました。後でもう一度お試しください。</string>
+    <string name="error_server">Open-Meteoが応答できませんでした。しばらくしてからもう一度お試しください。</string>
+    <string name="error_network">接続を確認して、もう一度お試しください。</string>
+    <string name="error_generic">データを読み取れませんでした。しばらくしてからもう一度お試しください。</string>
+
+    <!-- Conditions sheet -->
+    <string name="conditions_toggle_actual">実際</string>
+    <string name="conditions_toggle_feels_like">体感</string>
+    <string name="conditions_footnote_actual">実際の気温です。</string>
+    <string name="conditions_footnote_feels_like">湿度、日差し、風を考慮した、肌で感じる温度です。</string>
+    <string name="conditions_actual_caption">実際: %1$s</string>
+    <string name="conditions_high_low_caption">最高:%1$s 最低:%2$s</string>
+    <string name="conditions_feels_like_caption">体感温度</string>
+    <!-- Single-letter or very short high/low markers on the temperature curve -->
+    <string name="chart_marker_high">最高</string>
+    <string name="chart_marker_low">最低</string>
+    <string name="conditions_empty">この日の気温データはありません</string>
+    <string name="about_feels_like_title">体感温度について</string>
+    <string name="about_feels_like_body">体感温度は、空気が肌にどれくらい暖かく、または寒く感じられるかの目安です。風は熱を奪って寒く感じさせます。湿度が高いと汗が乾きにくくなり、直射日光が当たるとさらに暖かく感じます。</string>
+
+    <!-- Precipitation sheet -->
+    <string name="precip_total_day">1日の合計</string>
+    <string name="precip_total_day_snow">1日の合計（雪を含む）</string>
+    <string name="precip_scrub_snow">雪: %1$s</string>
+    <string name="precip_level_heavy">強い</string>
+    <string name="precip_level_moderate">中程度</string>
+    <string name="precip_level_light">弱い</string>
+    <string name="precip_empty">この日の降水量データはありません</string>
+    <string name="precip_chance_title">降水確率</string>
+    <string name="precip_chance_subtitle_today">今日の降水確率: %1$s</string>
+    <string name="precip_chance_subtitle_yesterday">昨日の降水確率: %1$s</string>
+    <string name="precip_chance_subtitle_mon">月曜日の降水確率: %1$s</string>
+    <string name="precip_chance_subtitle_tue">火曜日の降水確率: %1$s</string>
+    <string name="precip_chance_subtitle_wed">水曜日の降水確率: %1$s</string>
+    <string name="precip_chance_subtitle_thu">木曜日の降水確率: %1$s</string>
+    <string name="precip_chance_subtitle_fri">金曜日の降水確率: %1$s</string>
+    <string name="precip_chance_subtitle_sat">土曜日の降水確率: %1$s</string>
+    <string name="precip_chance_subtitle_sun">日曜日の降水確率: %1$s</string>
+    <string name="precip_chance_subtitle_other">この日の降水確率: %1$s</string>
+    <string name="precip_chance_footnote">1日全体の確率は、通常、1時間ごとの確率より高くなります。</string>
+    <string name="precip_totals_title_today">降水量の合計</string>
+    <string name="precip_totals_title_day">降水量の合計</string>
+    <string name="precip_last_24h">過去24時間</string>
+    <string name="precip_next_24h">今後24時間</string>
+    <string name="precip_row_rain">雨</string>
+    <string name="precip_row_snow">雪</string>
+    <string name="about_precip_title">降水の強さについて</string>
+    <string name="about_precip_body">それぞれの棒は、1時間に降る水の量です。%1$sまでは「弱い」、%2$sまでは「中程度」、それを超えると「強い」になります。雪は白で示し、溶かした水の量で表します。一方、雪の合計は積もる深さです。</string>
+
+    <!-- UV sheet -->
+    <string name="uv_who_caption">世界保健機関（WHO）のUV指数</string>
+    <string name="uv_empty">この日のUVデータはありません</string>
+    <string name="uv_now_at">現在、%1$s</string>
+    <string name="uv_scrub_at">%1$s、%2$s</string>
+    <string name="about_uv_title">UV指数について</string>
+    <string name="about_uv_body">UV指数は、太陽の紫外線の強さを世界保健機関（WHO）が定めた尺度で表したものです。数値が高いほど、無防備な肌は短い時間でやけどのように赤く焼けます。3以上のときは、昼前後は日陰を選び、日焼け止め、帽子、肌を覆う服を使いましょう。</string>
+
+    <!-- Wind sheet -->
+    <string name="wind_gusts_caption">突風: %1$s</string>
+    <string name="wind_gusts_up_to">突風 最大%1$s</string>
+    <string name="wind_chart_cd">風速の線グラフと、その上に突風。矢印は風が吹いていく方向を示します。</string>
+    <string name="wind_empty">この日の風のデータはありません</string>
+    <string name="about_wind_title">風速と突風について</string>
+    <string name="about_wind_body">風速は、開けた場所の地上10メートルで測った、数分間の平均です。突風は、その平均を大きく上回る短い風で、たいてい数秒でおさまります。</string>
+    <string name="beaufort_title">風力階級</string>
+    <string name="beaufort_col_force">風力</string>
+    <string name="beaufort_col_description">説明</string>
+    <string name="about_beaufort_title">ビューフォート風力階級について</string>
+    <string name="about_beaufort_body">ビューフォート風力階級は、煙がまっすぐ昇る状態から広い範囲に及ぶ大きな被害まで、風がもたらす影響によって風の強さを13段階に分けたものです。</string>
+
+    <!-- Humidity sheet -->
+    <string name="humidity_dew_point_caption">露点: %1$s</string>
+    <string name="humidity_average_caption">平均</string>
+    <string name="humidity_empty">この日の湿度データはありません</string>
+    <string name="about_humidity_title">相対湿度について</string>
+    <string name="about_humidity_body" formatted="false">相対湿度は、その気温で空気が含むことのできる最大の水蒸気量に対して、実際に含まれている量の割合です。暖かい空気ほど多くの水蒸気を含めます。100%に近いと、露や霧が発生しやすくなります。</string>
+    <string name="about_dew_point_title">露点について</string>
+    <string name="about_dew_point_body">露点は、空気が冷えて、含まれる水蒸気が水滴になり始める温度です。高いほど蒸し暑く感じられ、およそ10°Cを下回ると空気は乾いて感じられます。</string>
+
+    <!-- Visibility sheet -->
+    <string name="visibility_range_value">%1$s〜%2$s</string>
+    <string name="visibility_range_caption">%1$s〜%2$s</string>
+    <string name="visibility_empty">この日の視程データはありません</string>
+    <string name="about_visibility_title">視程について</string>
+    <string name="about_visibility_body">視程は、大きな物体を見分けられる最大の距離です。霧、雨、雪、煙、もやで短くなりますが、暗さとは関係ありません。10キロメートル以上なら視界は良好とされます。</string>
+
+    <!-- Pressure sheet -->
+    <string name="pressure_average_caption">平均</string>
+    <string name="pressure_empty">この日の気圧データはありません</string>
+    <string name="about_pressure_title">気圧について</string>
+    <string name="about_pressure_body">気圧は、頭上にある大気の重さです。場所ごとに比べられるよう、海面での値に換算しています。急に下がると、その後に風や雨が来ることが多く、ゆっくり上がり続けると、たいてい穏やかで乾いた天気になります。</string>
+
+    <!-- Air Quality sheet -->
+    <string name="aqi_now_caption">現在、欧州AQI</string>
+    <string name="aqi_peak_caption">最大、欧州AQI</string>
+    <string name="aqi_empty">この日の大気質の予報はありません</string>
+    <string name="aqi_health_advice_title">健康アドバイス</string>
+    <string name="aqi_advice_good">屋外で過ごすのに良い日です。</string>
+    <string name="aqi_advice_moderate">ほとんどの人には問題ありません。敏感な方は、屋外での長時間の激しい運動を控えめにしましょう。</string>
+    <string name="aqi_advice_poor">屋外での運動は、時間を短くするか軽めにすることを考えましょう。喘息や心臓の病気がある方は特に注意してください。</string>
+    <string name="aqi_advice_very_poor">屋外で過ごす時間を減らし、できるだけ窓を閉めておきましょう。</string>
+    <string name="aqi_pollutants_title">現在の汚染物質</string>
+    <string name="aqi_pm25">PM2.5（微小粒子）</string>
+    <string name="aqi_pm10">PM10（粗大粒子）</string>
+    <string name="aqi_no2">二酸化窒素</string>
+    <string name="aqi_o3">オゾン</string>
+    <string name="about_aqi_title">大気質について</string>
+    <string name="about_aqi_body">欧州大気質指数は、粒子状物質、二酸化窒素、オゾン、二酸化硫黄のうち、最も悪いものを1つの数値で表します。低いほど空気はきれいです。20以下は良好、60を超えると悪い状態です。</string>
+
+    <!-- Averages sheet -->
+    <string name="averages_tab_temp">気温</string>
+    <string name="averages_tab_precip">降水量</string>
+    <string name="averages_todays_high_figure">今日の最高</string>
+    <string name="averages_normal_range_scrub">通常の範囲: %1$sから%2$s</string>
+    <string name="averages_on_average">平均どおり</string>
+    <string name="averages_above_average">平均より+%1$d°</string>
+    <string name="averages_below_average">平均より−%1$d°</string>
+    <string name="averages_avg_high_caption">平均最高気温: %1$s</string>
+    <string name="averages_temp_chart_cd">通常の範囲に重ねた今日の気温。今日の最高気温は%1$s。</string>
+    <string name="averages_legend_normal_range">通常の範囲（%1$sから%2$s）</string>
+    <string name="averages_monthly_title">月ごとの平均</string>
+    <string name="about_normal_range_title">通常の範囲について</string>
+    <string name="about_normal_range_hourly">色のついた帯には、%1$d年から%2$d年のこの日前後に各時刻で観測された気温の約8割が収まります。線が帯より上なら10年のうち9年より暖かく、下なら10年のうち9年より寒いことを示します。</string>
+    <string name="about_normal_range_daily">現在、1時間ごとの過去データがないため、帯は平らです。上端は、%1$d年から%2$d年のこの日前後の最高気温の9割より高く、下端は最低気温の9割より低い値です。</string>
+    <string name="about_avg_temp_title">平均気温について</string>
+    <string name="about_avg_temp_body">平均最高気温は、%1$d〜%2$d年のこの日の標準的な最高気温です。月ごとの値は、同じ期間のその月の毎日の最低気温と最高気温を平均したものです。1か所の観測所の記録ではなく、過去の天気の再解析データに基づいています。</string>
+    <string name="averages_30d_ago">30日前</string>
+    <string name="averages_precip_scrub_avg">平均: %1$s</string>
+    <plurals name="days_ago">
+        <item quantity="other">%1$d日前</item>
+    </plurals>
+    <plurals name="in_days">
+        <item quantity="other">%1$d日後</item>
+    </plurals>
+    <string name="averages_precip_close">ほぼ平均どおり</string>
+    <string name="averages_precip_above">平均より+%1$s</string>
+    <string name="averages_precip_below">平均より−%1$s</string>
+    <string name="averages_30d_avg_caption">30日間の平均: %1$s</string>
+    <string name="averages_precip_chart_cd">30日間の雨と雪の累計。過去30日間は%1$s、平均は%2$s。</string>
+    <string name="averages_legend_last_30">過去30日間</string>
+    <string name="averages_legend_average">平均</string>
+    <string name="averages_recent_missing">最近の雨と雪のデータを読み込めなかったため、平均だけを表示しています。</string>
+    <string name="about_avg_precip_title">平均降水量について</string>
+    <string name="about_avg_precip_body">平均は%1$d〜%2$d年のものです。雪は深さではなく、溶けたときの水の量で数えます。グラフは過去30日間の雨と雪を日ごとに積み上げ、同じ時期の通常の量と比べたものです。</string>
+
+    <!-- Sun sheet -->
+    <string name="sun_scrub_above">太陽は地平線の上%1$d°</string>
+    <string name="sun_scrub_below">太陽は地平線の下%1$d°</string>
+    <string name="sun_stays_up">日は沈みません</string>
+    <string name="sun_no_sunrise">日の出なし</string>
+    <string name="sun_total_daylight_caption">昼の長さ: %1$s</string>
+    <string name="sun_headline_cd">%1$s %2$s。%3$s</string>
+    <string name="sun_chart_cd">1日の太陽の高さと地平線。長押しすると太陽の動きをたどれます。</string>
+    <string name="sun_row_first_light">夜明け</string>
+    <string name="sun_row_sunrise_today">今日の日の出</string>
+    <string name="sun_row_sunset_today">今日の日の入り</string>
+    <string name="sun_row_last_light">日暮れ</string>
+    <string name="sun_row_total_daylight">昼の長さ</string>
+    <string name="sun_averages_title">日の出と日の入りの平均</string>
+    <string name="sun_longest_daylight">最も長い昼: %1$s（%2$s）</string>
+    <string name="sun_duration">%1$d時間 %2$d分</string>
+    <!-- Short unit tokens for small-caps styling of durations -->
+    <string name="unit_hr_short">時間</string>
+    <string name="unit_min_short">分</string>
+
+    <!-- Moon sheet -->
+    <string name="moon_calendar_title">カレンダー</string>
+    <string name="moon_row_illumination">輝面比</string>
+    <string name="moon_row_moonset">月の入り</string>
+    <string name="moon_row_moonrise">月の出</string>
+    <string name="moon_row_next_full">次の満月</string>
+    <string name="moon_row_distance">距離</string>
+    <string name="moon_compact_illumination">輝面比</string>
+    <string name="moon_compact_moonset">月の入り</string>
+    <string name="moon_compact_moonrise">月の出</string>
+    <string name="moon_no_rise">月の出なし</string>
+    <string name="moon_no_set">月の入りなし</string>
+    <string name="moon_up_all_day">一日中出ています</string>
+    <string name="moon_below_horizon">地平線の下</string>
+    <string name="moon_date_at_time">%1$s %2$s</string>
+    <plurals name="days_count">
+        <item quantity="other">%1$d日後</item>
+    </plurals>
+    <string name="moon_return_to_now_cd">現在に戻る</string>
+    <string name="moon_dial_cd">日付と時刻</string>
+    <string name="moon_prev_month_cd">前の月</string>
+    <string name="moon_next_month_cd">次の月</string>
+    <string name="moon_phases_in_month_cd">%1$sの月の満ち欠け</string>
+    <string name="about_illumination_title">輝面比について</string>
+    <string name="about_illumination_body" formatted="false">月の半分は常に太陽に照らされています。輝面比は、その明るい半分のうち、どれだけが地球の方を向いているかを示します。新月の頃は0%に近く、上弦と下弦では50%、満月では100%です。月そのものの状態を表すため、月が地平線の上にあっても下にあっても、雲に隠れていても変わりません。</string>
+    <string name="about_moon_distance_title">月までの距離について</string>
+    <string name="about_moon_distance_body">月は少し細長い軌道を回っていて、およそ4週間に1回、近づいてはまた遠ざかります。ここに示す距離は、地球の中心から月の中心までです。およそ%1$sから%2$sの間で変わるため、最も近い満月は最も遠い満月より直径が約14%%大きく見えます。</string>
+
+    <!-- =================================================================== -->
+    <!-- Detail sheet generated summaries                                    -->
+    <!-- =================================================================== -->
+    <!-- Temperature summary -->
+    <string name="summary_temp_empty">この日の気温データはありません。</string>
+    <string name="summary_temp_now_plain">現在は%1$sです。</string>
+    <string name="summary_temp_now_sun">現在は%1$sで、晴れています。</string>
+    <string name="summary_temp_now_clear_night">現在は%1$sで、晴れています。</string>
+    <string name="summary_temp_now_partly_cloudy">現在は%1$sで、晴れ時々曇りです。</string>
+    <string name="summary_temp_now_cloudy">現在は%1$sで、曇っています。</string>
+    <string name="summary_temp_now_light_rain">現在は%1$sで、小雨が降っています。</string>
+    <string name="summary_temp_now_rain">現在は%1$sで、雨が降っています。</string>
+    <string name="summary_temp_now_heavy_rain">現在は%1$sで、強い雨が降っています。</string>
+    <string name="summary_temp_now_thunderstorm">現在は%1$sで、雷雨になっています。</string>
+    <string name="summary_temp_now_snow">現在は%1$sで、雪が降っています。</string>
+    <string name="summary_temp_now_fog">現在は%1$sで、霧が出ています。</string>
+
+    <string name="summary_temp_felt_wind_colder">風の影響で体感温度は低く、%1$sほどです。</string>
+    <string name="summary_temp_felt_colder">体感温度は低く、%1$sほどです。</string>
+    <string name="summary_temp_felt_humidity_warmer">湿度の影響で体感温度は高く、%1$sほどです。</string>
+    <string name="summary_temp_felt_warmer">体感温度は高く、%1$sほどです。</string>
+
+    <string name="summary_sky_clear">晴れ</string>
+    <string name="summary_sky_partly_cloudy">晴れ時々曇り</string>
+    <string name="summary_sky_cloudy">曇り</string>
+    <string name="summary_sky_rain">雨</string>
+    <string name="summary_sky_thunderstorms">雷雨</string>
+    <string name="summary_sky_snow">雪</string>
+    <string name="summary_sky_fog">霧</string>
+    <string name="summary_outlook_change">%2$s頃から%1$sの見込みです。</string>
+    <string name="summary_outlook_morning">午前中から午後にかけて%1$sが続く見込みです。</string>
+    <string name="summary_outlook_afternoon">午後から夜にかけて%1$sが続く見込みです。</string>
+    <string name="summary_outlook_evening">夕方から夜遅くにかけて%1$sが続く見込みです。</string>
+    <string name="summary_outlook_night">夜から朝にかけて%1$sが続く見込みです。</string>
+
+    <string name="summary_temp_range_to">%1$sから%2$s</string>
+    <string name="summary_temp_today_stays">今日の気温は%1$s前後で推移します。</string>
+    <string name="summary_temp_today_stays_felt">今日の気温は%1$s前後で推移し、体感温度は%2$sです。</string>
+    <string name="summary_temp_today_range">今日の気温は%1$sの範囲です。</string>
+    <string name="summary_temp_today_range_felt">今日の気温は%1$sの範囲で、体感温度は%2$sです。</string>
+
+    <!-- Day possessive forms for non-today summaries ("Yesterday's", "Saturday's") -->
+    <string name="day_possessive_today">今日の</string>
+    <string name="day_possessive_yesterday">昨日の</string>
+    <string name="day_possessive_mon">月曜日の</string>
+    <string name="day_possessive_tue">火曜日の</string>
+    <string name="day_possessive_wed">水曜日の</string>
+    <string name="day_possessive_thu">木曜日の</string>
+    <string name="day_possessive_fri">金曜日の</string>
+    <string name="day_possessive_sat">土曜日の</string>
+    <string name="day_possessive_sun">日曜日の</string>
+    <string name="day_possessive_other">この日の</string>
+
+    <string name="summary_temp_day_past_times">%1$s最低気温は%3$sから%4$sの間の%2$s、最高気温は%6$sから%7$sの間の%5$sでした。</string>
+    <string name="summary_temp_day_future_times">%1$s最低気温は%3$sから%4$sの間の%2$s、最高気温は%6$sから%7$sの間の%5$sとなる見込みです。</string>
+    <string name="summary_temp_day_past_plain">%1$s最低気温は%2$s、最高気温は%3$sでした。</string>
+    <string name="summary_temp_day_future_plain">%1$s最低気温は%2$s、最高気温は%3$sの見込みです。</string>
+    <string name="summary_temp_felt_range_past">体感温度は%1$sでした。</string>
+    <string name="summary_temp_felt_range_future">体感温度は%1$sの見込みです。</string>
+    <string name="summary_temp_cause_wind_past">風の影響で、実際の気温より寒く感じられました。</string>
+    <string name="summary_temp_cause_wind_future">風の影響で、実際の気温より寒く感じられるでしょう。</string>
+    <string name="summary_temp_cause_humidity_past">湿度の影響で、実際の気温より暖かく感じられました。</string>
+    <string name="summary_temp_cause_humidity_future">湿度の影響で、実際の気温より暖かく感じられるでしょう。</string>
+
+    <!-- Day subject forms for "dry" sentences ("Today will be dry", "Monday will be dry") -->
+    <string name="day_subject_today">今日</string>
+    <string name="day_subject_yesterday">昨日</string>
+    <string name="day_subject_mon">月曜日</string>
+    <string name="day_subject_tue">火曜日</string>
+    <string name="day_subject_wed">水曜日</string>
+    <string name="day_subject_thu">木曜日</string>
+    <string name="day_subject_fri">金曜日</string>
+    <string name="day_subject_sat">土曜日</string>
+    <string name="day_subject_sun">日曜日</string>
+    <string name="day_subject_other">この日</string>
+
+    <!-- Precipitation summary -->
+    <string name="summary_precip_empty">この日の降水量データはありません。</string>
+    <string name="summary_precip_last_24h_none">過去24時間に降水はありませんでした。</string>
+    <string name="summary_precip_last_24h_amount">過去24時間の降水量は%1$sでした。</string>
+    <string name="summary_precip_dry_past">%1$sは雨も雪も降りませんでした。</string>
+    <string name="summary_precip_dry_future">%1$sは雨も雪も降らない見込みです。</string>
+    <string name="summary_precip_total_past">%1$s総降水量は%2$sでした。</string>
+    <string name="summary_precip_total_future">%1$s総降水量は%2$sの見込みです。</string>
+    <string name="summary_precip_snow_past">%1$s降雪量は%2$sで、雪を水に換算した総降水量は%3$sでした。</string>
+    <string name="summary_precip_snow_future">%1$s降雪量は%2$s、雪を水に換算した総降水量は%3$sの見込みです。</string>
+    <string name="summary_precip_next_24h_none">今後24時間、降水はない見込みです。</string>
+    <string name="summary_precip_next_24h_amount">今後24時間の降水量は%1$sの見込みです。</string>
+    <string name="summary_precip_next_24h_snow">今後24時間の降雪量は%1$s、雪を水に換算した総降水量は%2$sの見込みです。</string>
+
+    <!-- Wind summary -->
+    <string name="summary_wind_empty">この日の風のデータはありません。</string>
+    <string name="summary_wind_now_calm">現在、風はほとんどありません。</string>
+    <string name="summary_wind_now">現在の風速は%1$sです。</string>
+    <string name="summary_wind_now_dir">現在は%2$sの風、風速%1$sです。</string>
+    <string name="summary_wind_range_to">%1$s〜%2$s</string>
+    <string name="summary_wind_past">%1$sの風速は%2$sでした。</string>
+    <string name="summary_wind_today">%1$sの風速は%2$sです。</string>
+    <string name="summary_wind_future">%1$sの風速は%2$sの見込みです。</string>
+    <string name="summary_wind_past_gusts">%1$sの風速は%2$s、突風は最大%3$sでした。</string>
+    <string name="summary_wind_today_gusts">%1$sの風速は%2$s、突風は最大%3$sです。</string>
+    <string name="summary_wind_future_gusts">%1$sの風速は%2$s、突風は最大%3$sの見込みです。</string>
+    <string name="summary_wind_gusts_only_past">%1$sの突風は最大%2$sでした。</string>
+    <string name="summary_wind_gusts_only_today">%1$sの突風は最大%2$sです。</string>
+    <string name="summary_wind_gusts_only_future">%1$sの突風は最大%2$sの見込みです。</string>
+
+    <!-- UV summary -->
+    <string name="summary_uv_empty">この日のUVデータはありません。</string>
+    <string name="summary_uv_low">一日中弱いレベルです。</string>
+    <string name="summary_uv_peak">%3$s頃に最大の%1$d（%2$s）になります。</string>
+    <string name="summary_uv_peak_protect">%3$s頃に最大の%1$d（%2$s）になります。%4$sから%5$sまでは日焼け対策をおすすめします。</string>
+
+    <!-- Humidity summary -->
+    <string name="summary_humidity_empty">この日の湿度データはありません。</string>
+    <string name="summary_humidity_avg_past">%1$sの平均湿度は%2$d%%でした。</string>
+    <string name="summary_humidity_avg_today">%1$sの平均湿度は%2$d%%です。</string>
+    <string name="summary_humidity_avg_future">%1$sの平均湿度は%2$d%%の見込みです。</string>
+    <string name="summary_dew_point_past">露点は%1$sでした。</string>
+    <string name="summary_dew_point_today">露点は%1$sです。</string>
+    <string name="summary_dew_point_future">露点は%1$sの見込みです。</string>
+
+    <!-- Visibility summary -->
+    <string name="summary_visibility_empty">この日の視程データはありません。</string>
+    <string name="summary_visibility_past">%1$sの視程は、最短が%3$sの%2$s、最長が%5$sの%4$sでした。</string>
+    <string name="summary_visibility_future">%1$sの視程は、最短が%3$sの%2$s、最長が%5$sの%4$sとなる見込みです。</string>
+
+    <!-- Pressure summary -->
+    <string name="summary_pressure_empty">この日の気圧データはありません。</string>
+    <string name="summary_pressure_now">現在の気圧は%1$sです。</string>
+    <string name="summary_pressure_now_trend">現在の気圧は%1$s（%2$s）です。</string>
+    <string name="summary_pressure_day_past">%1$sの平均気圧は%2$s、最低気圧は%3$sでした。</string>
+    <string name="summary_pressure_day_future">%1$sの平均気圧は%2$s、最低気圧は%3$sの見込みです。</string>
+
+    <!-- Air quality summary -->
+    <string name="summary_aqi_empty">この日の大気質の予報はありません。</string>
+    <string name="summary_aqi_now">現在の大気質指数は%2$d（%1$s）です。</string>
+    <string name="summary_aqi_peak_past">%1$s指数は%4$s頃に最大の%2$d（%3$s）になりました。</string>
+    <string name="summary_aqi_peak_future">%1$s指数は%4$s頃に最大の%2$d（%3$s）になる見込みです。</string>
+
+    <!-- Daily comparison (whole sentences per metric so gender/agreement stays natural) -->
+    <string name="comparison_missing">比較できる昨日のデータがありません。</string>
+    <string name="comparison_temp_similar">今日の最高気温は昨日と同じくらいです。</string>
+    <string name="comparison_temp_higher">今日の最高気温は昨日より高いです。</string>
+    <string name="comparison_temp_lower">今日の最高気温は昨日より低いです。</string>
+    <string name="comparison_uv_similar">今日の最大UV指数は昨日と同じくらいです。</string>
+    <string name="comparison_uv_higher">今日の最大UV指数は昨日より高いです。</string>
+    <string name="comparison_uv_lower">今日の最大UV指数は昨日より低いです。</string>
+    <string name="comparison_wind_similar">今日の突風の最大風速は昨日と同じくらいです。</string>
+    <string name="comparison_wind_higher">今日の突風の最大風速は昨日より大きいです。</string>
+    <string name="comparison_wind_lower">今日の突風の最大風速は昨日より小さいです。</string>
+    <string name="comparison_humidity_similar">今日の平均湿度は昨日と同じくらいです。</string>
+    <string name="comparison_humidity_higher">今日の平均湿度は昨日より高いです。</string>
+    <string name="comparison_humidity_lower">今日の平均湿度は昨日より低いです。</string>
+    <string name="comparison_visibility_similar">今日の視程は昨日と同じくらいです。</string>
+    <string name="comparison_visibility_higher">今日の視程は昨日より長いです。</string>
+    <string name="comparison_visibility_lower">今日の視程は昨日より短いです。</string>
+    <string name="comparison_aqi_similar">今日の最大大気質指数は昨日と同じくらいです。</string>
+    <string name="comparison_aqi_higher">今日の最大大気質指数は昨日より高いです。</string>
+    <string name="comparison_aqi_lower">今日の最大大気質指数は昨日より低いです。</string>
+
+    <!-- Averages summaries -->
+    <string name="summary_avg_temp">%1$sの通常の気温は%2$sから%3$sの範囲で、平均最高気温は%4$sです。</string>
+    <string name="summary_avg_temp_with_today">%1$sの通常の気温は%2$sから%3$sの範囲で、平均最高気温は%4$sです。今日の最高気温は%5$sです。</string>
+    <string name="summary_avg_precip_empty">過去の降水量データはありません。</string>
+    <string name="summary_avg_precip_history">過去の記録では、%1$sから%2$sまでの総降水量は平均%3$sです。</string>
+    <string name="summary_avg_precip_today">今日までの30日間の合計は%1$sです。</string>
+    <string name="summary_monthly_temp">%1$sの平均最低気温は%2$s、平均最高気温は%3$sです。</string>
+    <string name="summary_monthly_precip">%1$sの平均総降水量は%2$sです。</string>
+
+    <!-- =================================================================== -->
+    <!-- Weather map                                                         -->
+    <!-- =================================================================== -->
+    <string name="map_layer_precipitation">降水量</string>
+    <string name="map_layer_temperature">気温</string>
+    <string name="map_layer_air_quality">大気質</string>
+    <string name="map_layer_wind">風</string>
+    <string name="map_timeline_precipitation">予報</string>
+    <string name="map_timeline_temperature">気温</string>
+    <string name="map_timeline_wind">風速</string>
+    <string name="map_timeline_air_quality">大気質</string>
+    <string name="map_legend_precipitation">降水量</string>
+    <string name="map_legend_temp_c">気温 (°C)</string>
+    <string name="map_legend_temp_f">気温 (°F)</string>
+    <string name="map_legend_wind">風 (%1$s)</string>
+    <string name="map_legend_aqi">EU AQI</string>
+    <string name="map_rain_extreme">非常に強い</string>
+    <string name="map_rain_heavy">強い</string>
+    <string name="map_rain_moderate">中程度</string>
+    <string name="map_rain_light">弱い</string>
+    <string name="map_reading_dry">降水なし</string>
+    <string name="map_reading_rain">雨</string>
+    <string name="map_reading_snow">雪</string>
+    <string name="map_reading_thunderstorm">雷雨</string>
+    <string name="map_reading_precip_desc">%1$s、%2$s %3$s</string>
+    <string name="map_reading_wind_desc">%2$sの風、%1$s</string>
+    <string name="map_span_1h">1h</string>
+    <string name="map_span_12h">12h</string>
+    <string name="map_span_1h_cd">今後1時間</string>
+    <string name="map_span_12h_cd">今後12時間</string>
+    <plurals name="map_card_in_hours">
+        <item quantity="other">%1$d時間後</item>
+    </plurals>
+    <string name="map_loading">マップを読み込み中…</string>
+    <string name="map_unavailable">マップ利用不可</string>
+    <string name="map_no_forecast">予報なし</string>
+    <string name="map_card_cd">%1$sマップ、%2$s: %3$s。全画面のマップを開きます</string>
+    <string name="map_precip_card_cd">降水量マップ、%1$s。全画面のマップを開きます</string>
+    <string name="map_precip_card_storms_cd">降水量マップ、%1$s。今後12時間以内に、マップ上で雷雨が見込まれます。全画面のマップを開きます</string>
+    <string name="map_pin_cd">%1$s、%2$s: %3$s</string>
+    <string name="map_close_cd">マップを閉じる</string>
+    <string name="map_choose_layer_cd">レイヤーを選択、現在は%1$s</string>
+    <string name="map_centre_on_cd">%1$sを中央に表示</string>
+    <string name="map_your_locations_cd">登録した場所</string>
+    <string name="map_your_locations_title">登録した場所</string>
+    <string name="map_close_locations_cd">場所の一覧を閉じる</string>
+    <string name="map_data_link">マップデータ</string>
+    <string name="map_show_sources_action">データの提供元を表示</string>
+    <string name="map_close_sources_cd">マップデータを閉じる</string>
+    <string name="map_attribution">OpenFreeMap © OpenMapTiles  データ: OpenStreetMap · Open-Meteo</string>
+    <string name="map_sources_body">天気のレイヤーはレーダーではなく、モデルによる予報です。1時間ごと、または「1h」を選べる場所では15分ごとの予報です。予報地点の間の色は補間しています。斜線の部分にはデータがありません。</string>
+    <string name="map_source_open_meteo_role">予報と大気質 (CAMS)</string>
+    <string name="map_source_openfreemap_role">マップタイル</string>
+    <string name="map_source_openmaptiles_role">タイルスキーマ</string>
+    <string name="map_source_osm_name">© OpenStreetMap contributors</string>
+    <string name="map_source_osm_role">マップデータ</string>
+    <string name="map_open_website_action">サイトを開く</string>
+    <string name="map_play_cd">予報を再生</string>
+    <string name="map_pause_cd">予報を一時停止</string>
+    <string name="map_forecast_time_cd">予報の時刻</string>
+    <string name="map_status_loading">予報を読み込み中…</string>
+    <string name="map_status_tiles_unavailable">マップタイル利用不可</string>
+    <string name="map_status_partial">斜線の部分はデータなし</string>
+    <string name="map_status_offline_saved">オフライン · %1$sに保存</string>
+    <string name="map_status_offline_none">オフライン · 保存した予報なし</string>
+    <plurals name="map_status_rate_limit_sec">
+        <item quantity="other">データ制限 · 残り%1$d秒</item>
+    </plurals>
+    <plurals name="map_status_rate_limit_min">
+        <item quantity="other">データ制限 · 残り%1$d分</item>
+    </plurals>
+    <string name="map_status_failed">予報を利用できません</string>
+    <string name="map_legend_rain_cd">雨</string>
+    <string name="map_legend_snow_cd">雪</string>
+
+    <!-- =================================================================== -->
+    <!-- Home-screen widgets                                                 -->
+    <!-- =================================================================== -->
+    <string name="widget_small_name">天気 · 小</string>
+    <string name="widget_small_description">1つの都市の気温、天気、最高・最低気温</string>
+    <string name="widget_medium_name">天気 · 1時間ごと</string>
+    <string name="widget_medium_description">現在の天気と今後数時間の予報</string>
+    <string name="widget_large_name">天気 · 予報</string>
+    <string name="widget_large_description">現在の天気と、今後数時間および数日間の予報</string>
+    <string name="widget_config_title">ウィジェットの都市</string>
+    <string name="widget_app_name">Spark</string>
+    <string name="widget_choose_city">タップして 都市を選択</string>
+    <string name="widget_city_removed">都市は削除済み</string>
+    <string name="widget_choose_another">タップして 別の都市を 選択</string>
+    <string name="widget_location_off">位置情報オフ</string>
+    <string name="widget_location_off_detail">アプリで 位置情報を 許可するか 都市を選択</string>
+    <string name="widget_no_data_detail">まだデータなし。 接続時に 読み込みます。</string>
+    <string name="widget_no_hourly">時間別データなし</string>
+    <string name="widget_high_low">最高:%1$s 最低:%2$s</string>
+    <string name="widget_updated_today">更新 %1$s</string>
+    <string name="widget_updated_day">更新 %1$s %2$s</string>
+    <string name="widget_cd_summary">%1$s、%2$s、%3$s。最高%4$s、最低%5$s。</string>
+    <string name="widget_cd_next_hours">今後数時間: %1$s。</string>
+    <string name="widget_cd_next_days">今後数日間: %1$s。</string>
+    <string name="widget_cd_day_range">%1$s %2$sから%3$s</string>
+
+</resources>

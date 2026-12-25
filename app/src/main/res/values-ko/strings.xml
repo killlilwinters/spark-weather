@@ -1,0 +1,957 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- =================================================================== -->
+    <!-- Common, dates and time                                              -->
+    <!-- =================================================================== -->
+    <!-- The language of this file, for dates and for names of places. Not a text -->
+    <string name="language_tag" translatable="true">ko</string>
+    <!-- How dates are written: java.time patterns, not texts. Change the order and add words as the
+         language needs them, with letters that are not a pattern in single quotes, written \' here -->
+    <string name="date_full">yyyy년 M월 d일 EEEE</string>
+    <string name="date_weekday_month">M월 d일 EEEE</string>
+    <string name="date_weekday_month_short">M월 d일 (EEE)</string>
+    <string name="date_day_month">M월 d일</string>
+    <string name="date_short">M월 d일</string>
+    <string name="date_short_year">yyyy년 M월 d일</string>
+    <string name="date_month_year">yyyy년 M월</string>
+    <string name="today">오늘</string>
+    <!-- The same where there is room for about 8 letters -->
+    <string name="today_short">오늘</string>
+    <string name="yesterday">어제</string>
+    <string name="tomorrow">내일</string>
+    <!-- Short label for the current hour in forecast strips, map timeline and widgets -->
+    <string name="time_now">지금</string>
+    <string name="this_day">이날</string>
+    <string name="this_date">이날</string>
+    <string name="action_close">닫기</string>
+    <string name="action_done">완료</string>
+    <string name="action_retry">다시 시도</string>
+    <string name="action_try_again">다시 시도</string>
+    <string name="state_loading">불러오는 중…</string>
+    <string name="state_updating">업데이트 중</string>
+    <!-- Shown until the phone's own location is known -->
+    <string name="default_city">로스앤젤레스</string>
+    <string name="my_location">나의 위치</string>
+    <!-- Small uppercase kicker above the current city name -->
+    <string name="my_location_kicker">나의 위치</string>
+    <string name="no_weather_data">날씨 데이터 없음</string>
+    <string name="no_data_yet">아직 데이터 없음</string>
+    <string name="not_available">사용할 수 없음</string>
+    <string name="unknown">알 수 없음</string>
+
+    <!-- Opening phrase for a weekday in summary sentences ("On Monday, ...") -->
+    <string name="weekday_on_mon">월요일</string>
+    <string name="weekday_on_tue">화요일</string>
+    <string name="weekday_on_wed">수요일</string>
+    <string name="weekday_on_thu">목요일</string>
+    <string name="weekday_on_fri">금요일</string>
+    <string name="weekday_on_sat">토요일</string>
+    <string name="weekday_on_sun">일요일</string>
+
+    <!-- A percentage by itself. Keep the sign next to the number, on the side your language wants -->
+    <string name="percent">%1$d%%</string>
+
+    <!-- Two sentences of one paragraph. Leave out the space where your language has none -->
+    <string name="sentence_after_sentence">%1$s %2$s</string>
+
+    <!-- Opening phrase for a month in climate average summaries ("For January, ...") -->
+    <string name="month_for_1">1월</string>
+    <string name="month_for_2">2월</string>
+    <string name="month_for_3">3월</string>
+    <string name="month_for_4">4월</string>
+    <string name="month_for_5">5월</string>
+    <string name="month_for_6">6월</string>
+    <string name="month_for_7">7월</string>
+    <string name="month_for_8">8월</string>
+    <string name="month_for_9">9월</string>
+    <string name="month_for_10">10월</string>
+    <string name="month_for_11">11월</string>
+    <string name="month_for_12">12월</string>
+
+    <!-- Spoken temperature for TalkBack -->
+    <string name="spoken_temp_minus">마이너스 %1$s</string>
+    <plurals name="spoken_temp_degrees">
+        <item quantity="other">%1$d도</item>
+    </plurals>
+
+    <!-- =================================================================== -->
+    <!-- Units and compass directions                                        -->
+    <!-- =================================================================== -->
+    <!-- Keep unit abbreviations short: they appear in narrow cards, pins and chart axes -->
+    <string name="unit_ms">m/s</string>
+    <string name="unit_kmh">km/h</string>
+    <string name="unit_mph">mph</string>
+    <string name="unit_mm">mm</string>
+    <string name="unit_cm">cm</string>
+    <string name="unit_in">in</string>
+    <string name="unit_mm_cm">mm, cm</string>
+    <string name="unit_mm_per_hour">mm/h</string>
+    <string name="unit_in_per_hour">in/h</string>
+    <string name="unit_hpa">hPa</string>
+    <string name="unit_mbar">mbar</string>
+    <string name="unit_mmhg">mmHg</string>
+    <string name="unit_inhg">inHg</string>
+    <string name="unit_km">km</string>
+    <string name="unit_mi">mi</string>
+    <string name="unit_ug_m3">µg/m³</string>
+    <string name="unit_celsius_full">섭씨 (°C)</string>
+    <string name="unit_fahrenheit_full">화씨 (°F)</string>
+    <string name="unit_system_setting">시스템 설정 사용 (%1$s)</string>
+    <!-- Replaces leading "<" in a sentence: "<1 mm" -> "less than 1 mm" -->
+    <string name="unit_less_than">%1$s 미만</string>
+
+    <!-- Short compass directions (1–3 chars, used on the wind dial and map pins) -->
+    <string name="compass_short_n">북</string>
+    <string name="compass_short_nne">북북동</string>
+    <string name="compass_short_ne">북동</string>
+    <string name="compass_short_ene">동북동</string>
+    <string name="compass_short_e">동</string>
+    <string name="compass_short_ese">동남동</string>
+    <string name="compass_short_se">남동</string>
+    <string name="compass_short_sse">남남동</string>
+    <string name="compass_short_s">남</string>
+    <string name="compass_short_ssw">남남서</string>
+    <string name="compass_short_sw">남서</string>
+    <string name="compass_short_wsw">서남서</string>
+    <string name="compass_short_w">서</string>
+    <string name="compass_short_wnw">서북서</string>
+    <string name="compass_short_nw">북서</string>
+    <string name="compass_short_nnw">북북서</string>
+
+    <!-- Full compass directions used inside wind summary sentences -->
+    <string name="compass_long_n">북쪽</string>
+    <string name="compass_long_nne">북북동쪽</string>
+    <string name="compass_long_ne">북동쪽</string>
+    <string name="compass_long_ene">동북동쪽</string>
+    <string name="compass_long_e">동쪽</string>
+    <string name="compass_long_ese">동남동쪽</string>
+    <string name="compass_long_se">남동쪽</string>
+    <string name="compass_long_sse">남남동쪽</string>
+    <string name="compass_long_s">남쪽</string>
+    <string name="compass_long_ssw">남남서쪽</string>
+    <string name="compass_long_sw">남서쪽</string>
+    <string name="compass_long_wsw">서남서쪽</string>
+    <string name="compass_long_w">서쪽</string>
+    <string name="compass_long_wnw">서북서쪽</string>
+    <string name="compass_long_nw">북서쪽</string>
+    <string name="compass_long_nnw">북북서쪽</string>
+
+    <!-- =================================================================== -->
+    <!-- Weather conditions, levels, Beaufort scale and Moon phases          -->
+    <!-- =================================================================== -->
+    <string name="condition_clear">맑음</string>
+    <string name="condition_clear_night">맑은 밤</string>
+    <string name="condition_sunny">맑음</string>
+    <string name="condition_mainly_clear">대체로 맑음</string>
+    <string name="condition_partly_cloudy">구름 조금</string>
+    <string name="condition_cloudy">구름 많음</string>
+    <string name="condition_cloudy_night">구름 많은 밤</string>
+    <string name="condition_overcast">흐림</string>
+    <string name="condition_sunrise">일출</string>
+    <string name="condition_sunset">일몰</string>
+    <string name="condition_fog">안개</string>
+    <string name="condition_rime_fog">어는 안개</string>
+    <string name="condition_morning_mist">아침 안개</string>
+    <string name="condition_drizzle">이슬비</string>
+    <string name="condition_dense_drizzle">강한 이슬비</string>
+    <string name="condition_freezing_drizzle">어는 이슬비</string>
+    <string name="condition_light_rain">약한 비</string>
+    <string name="condition_rain">비</string>
+    <string name="condition_heavy_rain">강한 비</string>
+    <string name="condition_freezing_rain">어는 비</string>
+    <string name="condition_heavy_freezing_rain">강한 어는 비</string>
+    <string name="condition_light_snow">약한 눈</string>
+    <string name="condition_snow">눈</string>
+    <string name="condition_heavy_snow">강한 눈</string>
+    <string name="condition_snow_grains">쌀알눈</string>
+    <string name="condition_thunderstorm">뇌우</string>
+    <string name="condition_severe_storm">강한 뇌우</string>
+    <string name="condition_out_of_date">오래된 정보</string>
+
+    <!-- TalkBack names for weather icons -->
+    <string name="icon_spoken_sun">맑음</string>
+    <string name="icon_spoken_partly_cloudy_night">구름 조금</string>
+    <string name="icon_spoken_cloudy">흐림</string>
+    <string name="icon_spoken_light_rain">약한 비</string>
+    <string name="icon_spoken_mod_rain">비</string>
+    <string name="icon_spoken_heavy_rain">강한 비</string>
+    <string name="icon_spoken_thunderstorm">뇌우</string>
+    <string name="icon_spoken_snow">눈</string>
+    <string name="icon_spoken_fog">안개</string>
+    <string name="icon_spoken_clear_night">맑음</string>
+
+    <!-- Hourly precipitation intensity (TalkBack) -->
+    <string name="precip_intensity_heavy">강함</string>
+    <string name="precip_intensity_mod">보통</string>
+    <string name="precip_intensity_light">약함</string>
+    <string name="precip_intensity_chance">가능성 있음</string>
+    <string name="precip_intensity_none">없음</string>
+    <string name="precip_intensity_flurry">눈 날림</string>
+    <string name="precip_intensity_cloudy">흐림</string>
+
+    <!-- UV levels (also drawn on the UV chart) -->
+    <string name="uv_low">낮음</string>
+    <string name="uv_moderate">보통</string>
+    <string name="uv_high">높음</string>
+    <string name="uv_very_high">매우 높음</string>
+    <string name="uv_extreme">위험</string>
+
+    <!-- Air quality levels (European AQI) -->
+    <string name="aqi_good">좋음</string>
+    <string name="aqi_fair">양호</string>
+    <string name="aqi_moderate">보통</string>
+    <string name="aqi_poor">나쁨</string>
+    <string name="aqi_very_poor">매우 나쁨</string>
+    <string name="aqi_extremely_poor">극히 나쁨</string>
+    <string name="aqi_hazardous">위험</string>
+    <!-- Lowercase / sentence-case AQI names used in map pin descriptions and sentences -->
+    <string name="aqi_map_very_poor">매우 나쁨</string>
+    <string name="aqi_map_extremely_poor">극히 나쁨</string>
+    <string name="aqi_inline_good">좋음</string>
+    <string name="aqi_inline_fair">양호</string>
+    <string name="aqi_inline_moderate">보통</string>
+    <string name="aqi_inline_poor">나쁨</string>
+    <string name="aqi_inline_very_poor">매우 나쁨</string>
+    <string name="aqi_inline_extremely_poor">극히 나쁨</string>
+
+    <!-- Barometric pressure trend -->
+    <string name="pressure_trend_rising">상승 중</string>
+    <string name="pressure_trend_steady">안정적</string>
+    <string name="pressure_trend_falling">하강 중</string>
+    <string name="pressure_trend_inline_rising">상승 중</string>
+    <string name="pressure_trend_inline_steady">안정적</string>
+    <string name="pressure_trend_inline_falling">하강 중</string>
+
+    <!-- Visibility descriptions: lowercase in sentences, title-case in headlines -->
+    <string name="visibility_very_poor">매우 나쁨</string>
+    <string name="visibility_poor">나쁨</string>
+    <string name="visibility_fairly_clear">보통</string>
+    <string name="visibility_clear">좋음</string>
+    <string name="visibility_perfectly_clear">매우 좋음</string>
+    <string name="visibility_title_very_poor">매우 나쁨</string>
+    <string name="visibility_title_poor">나쁨</string>
+    <string name="visibility_title_fairly_clear">보통</string>
+    <string name="visibility_title_clear">좋음</string>
+    <string name="visibility_title_perfectly_clear">매우 좋음</string>
+
+    <!-- Beaufort wind scale forces 0 to 12 -->
+    <string name="beaufort_0">고요</string>
+    <string name="beaufort_1">실바람</string>
+    <string name="beaufort_2">남실바람</string>
+    <string name="beaufort_3">산들바람</string>
+    <string name="beaufort_4">건들바람</string>
+    <string name="beaufort_5">흔들바람</string>
+    <string name="beaufort_6">된바람</string>
+    <string name="beaufort_7">센바람</string>
+    <string name="beaufort_8">큰바람</string>
+    <string name="beaufort_9">큰센바람</string>
+    <string name="beaufort_10">노대바람</string>
+    <string name="beaufort_11">왕바람</string>
+    <string name="beaufort_12">싹쓸바람</string>
+
+    <!-- Moon phases (keep short: shown as a square card title in uppercase) -->
+    <string name="moon_phase_new">삭</string>
+    <string name="moon_phase_waxing_crescent">초승달</string>
+    <string name="moon_phase_first_quarter">상현달</string>
+    <string name="moon_phase_waxing_gibbous">차오르는 달</string>
+    <string name="moon_phase_full">보름달</string>
+    <string name="moon_phase_waning_gibbous">기우는 달</string>
+    <string name="moon_phase_last_quarter">하현달</string>
+    <string name="moon_phase_waning_crescent">그믐달</string>
+
+    <!-- =================================================================== -->
+    <!-- Main screen: hero header, status notes, dock and footer             -->
+    <!-- =================================================================== -->
+    <string name="header_feels_like">체감 온도: %1$s</string>
+    <!-- High and low temperature pair on the hero header and city cards -->
+    <string name="header_high_low">최고:%1$s  최저:%2$s</string>
+    <string name="header_spoken_missing">%1$s, %2$s. %3$s</string>
+    <string name="header_spoken_with_feels">%1$s, %2$s. %3$s, %4$s. 체감 온도 %5$s. 최고 %6$s, 최저 %7$s.</string>
+    <string name="header_spoken_no_feels">%1$s, %2$s. %3$s, %4$s. 최고 %5$s, 최저 %6$s.</string>
+
+    <string name="status_cached_at">저장됨 · %1$s</string>
+    <string name="status_live_at">실시간 · %1$s</string>
+    <string name="status_cached_offline">저장됨 · 오프라인</string>
+    <string name="status_updating_open_meteo">Open-Meteo에서 업데이트 중…</string>
+    <string name="status_demo_preview">데모 미리보기 · %1$s  ·  Lab에서 Live를 탭하세요</string>
+    <string name="status_saved_forecast">%1$s에 저장된 예보를 표시합니다.</string>
+
+    <string name="dock_weather_map_cd">날씨 지도</string>
+    <string name="dock_pages_cd">도시 %2$d곳 중 %1$d번째, %3$s. 나의 위치 및 새로고침</string>
+    <string name="dock_your_cities_cd">내 도시</string>
+
+    <string name="footer_report_issue_title">문제 신고</string>
+    <string name="footer_report_issue_body">앱에 문제가 있나요? GitHub에 이슈를 남겨 Spark를 개선하는 데 도움을 주세요.</string>
+    <string name="footer_open_in_maps">지도 앱에서 열기</string>
+    <!-- Credits sentence: [prefix][Open-Meteo][middle][SunCalc] -->
+    <string name="footer_credits_prefix">날씨 데이터:\u0020</string>
+    <string name="footer_credits_middle">\u0020· 천문 계산:\u0020</string>
+    <string name="footer_credits_detail">날씨 데이터: Open-Meteo.com</string>
+
+    <!-- =================================================================== -->
+    <!-- Hourly and 10-day forecast cards                                    -->
+    <!-- =================================================================== -->
+    <string name="tab_conditions">날씨</string>
+    <string name="tab_precipitation">강수</string>
+    <string name="tab_wind">바람</string>
+    <string name="tab_wind_gusts">바람 · 돌풍</string>
+    <string name="tab_wind_gusts_spoken">바람 및 돌풍</string>
+
+    <!-- Keep short: sits beside the 3-icon selector pill when pinned -->
+    <string name="hourly_title_pinned">시간별 예보</string>
+    <string name="hourly_subtitle_temp">기온 (°%1$s)</string>
+    <string name="hourly_subtitle_precip">강도 · 강수 확률</string>
+    <string name="hourly_subtitle_wind">풍속 (%1$s) · 돌풍</string>
+    <string name="hourly_header_cd">시간별 예보, %1$s. %2$s</string>
+    <string name="hourly_open_details_action">세부 정보 열기</string>
+    <string name="hourly_empty">저장된 시간별 예보가 끝났습니다.</string>
+    <!-- Keep short: sits inside a 56 dp strip column -->
+    <string name="hourly_strip_sunrise">일출</string>
+    <string name="hourly_strip_sunset">일몰</string>
+    <string name="hourly_hour_conditions_cd">%1$s, %2$s, %3$s</string>
+    <string name="hourly_hour_sun_cd">%1$s, %2$s</string>
+    <string name="hourly_hour_precip_rain_cd">%1$s, %2$s, 비 올 확률 %3$d퍼센트</string>
+    <string name="hourly_hour_precip_snow_cd">%1$s, %2$s, 눈 올 확률 %3$d퍼센트</string>
+    <string name="hourly_hour_wind_cd">%1$s, 바람 %2$s, 돌풍 %3$s</string>
+
+    <string name="ten_day_heading_cd">10일간의 예보</string>
+    <string name="ten_day_reading_conditions_cd">최저 %1$s, 최고 %2$s</string>
+    <string name="ten_day_reading_wind_cd">바람 %1$s에서 %2$s까지</string>
+    <string name="ten_day_row_rain_cd">%1$s, %2$s, 비 올 확률 %3$d퍼센트, %4$s</string>
+    <string name="ten_day_row_snow_cd">%1$s, %2$s, 눈 올 확률 %3$d퍼센트, %4$s</string>
+
+    <!-- =================================================================== -->
+    <!-- Metric cards (bento grid)                                           -->
+    <!-- =================================================================== -->
+    <string name="card_air_quality_title">대기질</string>
+    <string name="card_aqi_detail_good">미세먼지 농도가 낮아 공기가 깨끗합니다.</string>
+    <string name="card_aqi_detail_fair">대기질이 양호해 야외 활동을 하기에 적합합니다.</string>
+    <string name="card_aqi_detail_moderate">이 지역의 미세먼지 농도는 보통입니다.</string>
+    <string name="card_aqi_detail_poor">미세먼지 농도가 높습니다. 장시간 격한 활동은 줄이는 것이 좋습니다.</string>
+    <string name="card_aqi_particles">PM2.5 %1$s · PM10 %2$s %3$s</string>
+    <string name="card_aqi_us">US %1$d</string>
+
+    <string name="card_feels_like_title">체감 온도</string>
+    <!-- Keep short: sits on one 20 sp line inside a square card -->
+    <string name="card_feels_like_actual">실제: %1$s</string>
+
+    <string name="card_uv_title">자외선 지수</string>
+    <string name="card_precip_title">강수량</string>
+    <string name="card_humidity_title">습도</string>
+    <string name="card_visibility_title">가시거리</string>
+    <string name="card_sunrise_title">일출</string>
+    <string name="card_sunset_title">일몰</string>
+    <string name="card_sun_up_all_day">종일 해가 떠 있음</string>
+    <string name="card_sun_down_all_day">종일 해가 뜨지 않음</string>
+    <string name="card_sun_sunrise_note">일출: %1$s</string>
+    <string name="card_sun_sunset_note">일몰: %1$s</string>
+    <string name="card_moon_rise_note">월출: %1$s</string>
+    <string name="card_moon_set_note">월몰: %1$s</string>
+
+    <string name="card_averages_title">평균</string>
+    <string name="card_averages_loading">지난 기록 읽는 중…</string>
+    <string name="card_averages_none">아직 비교할 수 없음</string>
+    <string name="card_averages_above">평균 최고 기온보다 높음</string>
+    <string name="card_averages_below">평균 최고 기온보다 낮음</string>
+    <string name="card_averages_same">평균 최고 기온과 같음</string>
+    <string name="card_averages_row_average">평균</string>
+    <string name="card_averages_high">최고:%1$s</string>
+
+    <string name="card_wind_title">바람</string>
+    <string name="card_wind_gusts">돌풍: %1$s</string>
+    <string name="card_wind_gusts_dir">돌풍: %1$s %2$s</string>
+    <string name="card_wind_cd">바람 %1$s, 돌풍 %2$s</string>
+    <string name="card_wind_dir_cd">%2$s풍 %1$s, 돌풍 %3$s</string>
+
+    <string name="card_pressure_title">기압</string>
+    <!-- Short labels at the bottom ends of the barometer arc -->
+    <string name="card_pressure_low">낮음</string>
+    <string name="card_pressure_high">높음</string>
+    <string name="card_pressure_cd">기압 %1$s</string>
+    <string name="card_pressure_trend_cd">기압 %1$s, %2$s</string>
+
+    <string name="card_wind_map_title">바람 지도</string>
+
+    <!-- Short sentences at the foot of the square metric cards -->
+    <string name="note_not_saved">저장된 예보에 없습니다.</string>
+    <string name="note_feels_wind_colder">바람 때문에 체감 온도가 더 낮습니다.</string>
+    <string name="note_feels_colder">체감 온도가 실제보다 낮습니다.</string>
+    <string name="note_feels_humidity_warmer">습도 때문에 체감 온도가 더 높습니다.</string>
+    <string name="note_feels_warmer">체감 온도가 실제보다 높습니다.</string>
+    <string name="note_feels_similar">실제 기온과 비슷합니다.</string>
+    <string name="note_dew_point">현재 이슬점은 %1$s입니다.</string>
+    <string name="note_uv_low_all_day">종일 낮은 수준입니다.</string>
+    <string name="note_uv_peak_today">오늘 최고: %1$d</string>
+    <string name="note_precip_none_tomorrow">내일은 강수가 없겠습니다.</string>
+    <string name="note_precip_expected_tomorrow">내일 강수량 %1$s 예상</string>
+    <string name="note_visibility_perfect">시야가 매우 맑습니다.</string>
+    <string name="note_visibility_clear">시야가 맑습니다.</string>
+    <string name="note_visibility_light_haze">옅은 연무가 시야에 영향을 줍니다.</string>
+    <string name="note_visibility_haze_rain">연무나 비가 시야에 영향을 줍니다.</string>
+    <string name="note_visibility_fog">안개가 시야에 영향을 줍니다.</string>
+
+    <!-- =================================================================== -->
+    <!-- City list, search, editing and menus                                -->
+    <!-- =================================================================== -->
+    <string name="locations_title">날씨</string>
+    <string name="locations_more_cd">옵션 더 보기</string>
+    <string name="locations_search_hint">도시 또는 공항 검색</string>
+    <string name="locations_clear_search_cd">검색어 지우기</string>
+    <string name="locations_voice_search_cd">음성 검색</string>
+    <string name="locations_searching">검색 중…</string>
+    <string name="locations_search_offline">도시를 검색할 수 없습니다. 연결 상태를 확인하세요.</string>
+    <string name="locations_search_airports_only">도시를 검색할 수 없습니다. 공항만 표시합니다.</string>
+    <string name="locations_search_empty">일치하는 도시나 공항 없음</string>
+    <string name="locations_airport_cd">공항</string>
+    <string name="locations_reorder_cd">%1$s 순서 변경</string>
+    <string name="locations_move_up">위로 이동</string>
+    <string name="locations_move_down">아래로 이동</string>
+    <string name="locations_remove_cd">%1$s 제거</string>
+    <string name="locations_delete_cd">%1$s 삭제</string>
+
+    <string name="menu_close_cd">메뉴 닫기</string>
+    <string name="menu_edit_list">목록 편집</string>
+    <string name="menu_celsius">섭씨</string>
+    <string name="menu_fahrenheit">화씨</string>
+    <string name="menu_units">단위</string>
+    <string name="menu_settings">설정</string>
+    <string name="menu_report_issue">문제 신고</string>
+
+    <!-- =================================================================== -->
+    <!-- Settings and Units sheets                                           -->
+    <!-- =================================================================== -->
+    <string name="settings_title">설정</string>
+    <string name="settings_easier_text_title">읽기 쉬운 텍스트</string>
+    <string name="settings_easier_text_summary">작은 글씨에 일반 서체를 사용합니다. 제목은 픽셀 서체로 유지됩니다.</string>
+    <string name="settings_hdr_title">HDR (실험적 기능)</string>
+    <string name="settings_hdr_summary">해, 달, 별과 손이 닿은 유리가 흰색보다 밝게 빛납니다.</string>
+    <string name="settings_hdr_unavailable">사용할 수 없음: 이 휴대전화는 앱에 HDR 밝기를 제공하지 않습니다.</string>
+    <string name="settings_vibrations_title">진동</string>
+    <string name="settings_vibrations_summary">앱에서 느껴지는 모든 진동입니다.</string>
+    <string name="settings_section_immersive">몰입형 효과</string>
+    <string name="settings_frozen_glass_title">얼어붙는 유리</string>
+    <string name="settings_frozen_glass_summary">추울 때 버튼이 얼어붙습니다. 세게 당기면 얼음이 깨집니다.</string>
+    <string name="settings_gravity_title">중력 효과</string>
+    <string name="settings_gravity_summary">휴대전화를 기울이는 방향으로 비와 눈이 내립니다. 머리 위로 들면 화면에 떨어집니다.</string>
+    <string name="settings_section_appearance">화면 스타일</string>
+    <string name="settings_preview_cd">유리 미리보기</string>
+    <string name="settings_preview_title">미리보기</string>
+    <string name="settings_preview_caption">하늘 위의 유리</string>
+    <string name="settings_glass_opacity">유리 불투명도</string>
+    <string name="settings_percent_spoken">%1$d퍼센트</string>
+    <string name="settings_opacity_clear">투명</string>
+    <string name="settings_opacity_frosted">반투명</string>
+    <string name="settings_reduce_transparency_note">투명도 줄이기가 켜져 있어 유리가 불투명하게 유지됩니다.</string>
+    <string name="settings_pixel_size">픽셀 크기</string>
+    <string name="settings_pixel_scale_spoken">%1$s배</string>
+    <string name="settings_pixel_fine">작게</string>
+    <string name="settings_pixel_bold">크게</string>
+    <string name="settings_reset">기본값으로 재설정</string>
+
+    <string name="units_title">단위</string>
+    <string name="units_temperature">기온</string>
+    <string name="units_other">기타 단위</string>
+    <string name="units_wind">바람</string>
+    <string name="units_precipitation">강수량</string>
+    <string name="units_pressure">기압</string>
+    <string name="units_distance">거리</string>
+    <string name="units_single_label">단위</string>
+    <string name="units_options_title">옵션</string>
+    <string name="units_restore_defaults">기본값 복원</string>
+    <string name="units_restore_defaults_note">모든 날씨 단위를 사용 지역의 기본값으로 설정합니다.</string>
+
+    <!-- =================================================================== -->
+    <!-- Detail sheets: titles, controls, headlines and errors               -->
+    <!-- =================================================================== -->
+    <string name="detail_metric_conditions">날씨</string>
+    <string name="detail_metric_uv">자외선 지수</string>
+    <string name="detail_metric_wind">바람</string>
+    <string name="detail_metric_precipitation">강수량</string>
+    <string name="detail_metric_humidity">습도</string>
+    <string name="detail_metric_visibility">가시거리</string>
+    <string name="detail_metric_pressure">기압</string>
+    <string name="detail_metric_air_quality">대기질</string>
+    <string name="detail_metric_averages">평균</string>
+    <string name="detail_metric_sunrise">일출</string>
+    <string name="detail_metric_sunset">일몰</string>
+    <string name="detail_metric_moon">달</string>
+    <string name="detail_switcher_conditions_subtitle">실제 기온 · 체감 온도</string>
+    <string name="detail_switcher_cd">%1$s 표시 중, 다른 항목 선택</string>
+
+    <string name="detail_section_forecast">예보</string>
+    <string name="detail_section_daily_summary">일일 요약</string>
+    <string name="detail_section_summary">요약</string>
+    <string name="detail_section_daily_comparison">어제와 비교</string>
+    <string name="detail_section_map">지도</string>
+
+    <string name="detail_stale_failed">업데이트하지 못했습니다. %1$s에 저장된 예보를 표시합니다.</string>
+    <string name="detail_stale_saved">%1$s에 저장된 예보를 표시합니다.</string>
+    <string name="detail_climate_stale">과거 기록을 업데이트하지 못했습니다. %1$s</string>
+    <string name="detail_climate_failed_title">과거 기후 기록을 불러오지 못했습니다</string>
+    <string name="detail_climate_loading">수십 년의 기록을 읽고 있습니다. 처음에는 1분 정도 걸릴 수 있습니다…</string>
+    <string name="detail_forecast_failed_title">예보를 불러오지 못했습니다</string>
+    <string name="error_rate_limit">Open-Meteo의 무료 요청 한도에 도달했습니다. 나중에 다시 시도하세요.</string>
+    <string name="error_server">지금은 Open-Meteo가 응답하지 않습니다. 잠시 후 다시 시도하세요.</string>
+    <string name="error_network">연결 상태를 확인하고 다시 시도하세요.</string>
+    <string name="error_generic">데이터를 읽지 못했습니다. 잠시 후 다시 시도하세요.</string>
+
+    <!-- Conditions sheet -->
+    <string name="conditions_toggle_actual">실제 기온</string>
+    <string name="conditions_toggle_feels_like">체감 온도</string>
+    <string name="conditions_footnote_actual">실제 기온입니다.</string>
+    <string name="conditions_footnote_feels_like">습도, 햇볕, 바람을 고려했을 때 몸으로 느끼는 온도입니다.</string>
+    <string name="conditions_actual_caption">실제 기온: %1$s</string>
+    <string name="conditions_high_low_caption">최고:%1$s 최저:%2$s</string>
+    <string name="conditions_feels_like_caption">체감 온도</string>
+    <!-- Single-letter or very short high/low markers on the temperature curve -->
+    <string name="chart_marker_high">최고</string>
+    <string name="chart_marker_low">최저</string>
+    <string name="conditions_empty">이날의 기온 데이터가 없습니다</string>
+    <string name="about_feels_like_title">체감 온도 정보</string>
+    <string name="about_feels_like_body">체감 온도는 피부에 닿는 공기가 얼마나 따뜻하거나 차갑게 느껴지는지를 추정한 값입니다. 바람은 열을 빼앗아 더 춥게 만듭니다. 습도가 높으면 땀이 천천히 마르고, 직사광선은 따뜻함을 더합니다.</string>
+
+    <!-- Precipitation sheet -->
+    <string name="precip_total_day">하루 총강수량</string>
+    <string name="precip_total_day_snow">하루 총강수량(눈 포함)</string>
+    <string name="precip_scrub_snow">눈: %1$s</string>
+    <string name="precip_level_heavy">강함</string>
+    <string name="precip_level_moderate">보통</string>
+    <string name="precip_level_light">약함</string>
+    <string name="precip_empty">이날의 강수 데이터가 없습니다</string>
+    <string name="precip_chance_title">강수 확률</string>
+    <string name="precip_chance_subtitle_today">오늘 확률: %1$s</string>
+    <string name="precip_chance_subtitle_yesterday">어제 확률: %1$s</string>
+    <string name="precip_chance_subtitle_mon">월요일 확률: %1$s</string>
+    <string name="precip_chance_subtitle_tue">화요일 확률: %1$s</string>
+    <string name="precip_chance_subtitle_wed">수요일 확률: %1$s</string>
+    <string name="precip_chance_subtitle_thu">목요일 확률: %1$s</string>
+    <string name="precip_chance_subtitle_fri">금요일 확률: %1$s</string>
+    <string name="precip_chance_subtitle_sat">토요일 확률: %1$s</string>
+    <string name="precip_chance_subtitle_sun">일요일 확률: %1$s</string>
+    <string name="precip_chance_subtitle_other">이날 확률: %1$s</string>
+    <string name="precip_chance_footnote">하루 전체의 확률은 보통 시간별 확률보다 높습니다.</string>
+    <string name="precip_totals_title_today">총강수량</string>
+    <string name="precip_totals_title_day">총강수량</string>
+    <string name="precip_last_24h">지난 24시간</string>
+    <string name="precip_next_24h">앞으로 24시간</string>
+    <string name="precip_row_rain">비</string>
+    <string name="precip_row_snow">눈</string>
+    <string name="about_precip_title">강수 강도 정보</string>
+    <string name="about_precip_body">막대 하나는 1시간 동안 내리는 물의 양입니다. %1$s까지는 약함, %2$s까지는 보통, 그보다 많으면 강함으로 봅니다. 눈은 흰색으로 표시하며 녹은 물의 양으로 잽니다. 단, 눈의 합계는 쌓이는 깊이로 나타냅니다.</string>
+
+    <!-- UV sheet -->
+    <string name="uv_who_caption">세계보건기구 자외선 지수</string>
+    <string name="uv_empty">이날의 자외선 데이터가 없습니다</string>
+    <string name="uv_now_at">지금, %1$s</string>
+    <string name="uv_scrub_at">%1$s, %2$s</string>
+    <string name="about_uv_title">자외선 지수 정보</string>
+    <string name="about_uv_body">자외선 지수는 태양 자외선이 얼마나 강한지를 세계보건기구가 정한 척도로 나타냅니다. 지수가 높을수록 보호하지 않은 피부가 더 빨리 화상을 입습니다. 3 이상이면 한낮에는 그늘을 찾고, 자외선 차단제를 바르고, 모자와 몸을 가리는 옷을 착용하세요.</string>
+
+    <!-- Wind sheet -->
+    <string name="wind_gusts_caption">돌풍: %1$s</string>
+    <string name="wind_gusts_up_to">돌풍 최대 %1$s</string>
+    <string name="wind_chart_cd">풍속 선과 그 위의 돌풍 그래프. 화살표는 바람이 불어 가는 방향을 가리킵니다.</string>
+    <string name="wind_empty">이날의 바람 데이터가 없습니다</string>
+    <string name="about_wind_title">풍속 및 돌풍 정보</string>
+    <string name="about_wind_body">풍속은 탁 트인 땅 위 10미터 높이에서 몇 분 동안 측정한 평균값입니다. 돌풍은 이 평균보다 훨씬 강하게 잠깐 부는 바람으로, 보통 몇 초 안에 사라집니다.</string>
+    <string name="beaufort_title">보퍼트 풍력 계급</string>
+    <string name="beaufort_col_force">계급</string>
+    <string name="beaufort_col_description">설명</string>
+    <string name="about_beaufort_title">보퍼트 풍력 계급 정보</string>
+    <string name="about_beaufort_body">보퍼트 풍력 계급은 연기가 똑바로 올라가는 상태부터 광범위한 피해가 생기는 상태까지, 바람이 일으키는 현상에 따라 바람을 13단계로 나눕니다.</string>
+
+    <!-- Humidity sheet -->
+    <string name="humidity_dew_point_caption">이슬점: %1$s</string>
+    <string name="humidity_average_caption">평균</string>
+    <string name="humidity_empty">이날의 습도 데이터가 없습니다</string>
+    <string name="about_humidity_title">상대 습도 정보</string>
+    <string name="about_humidity_body" formatted="false">상대 습도는 해당 기온에서 공기가 최대로 품을 수 있는 수증기량에 비해 실제로 얼마나 품고 있는지를 나타냅니다. 따뜻한 공기는 수증기를 더 많이 품을 수 있습니다. 100%에 가까우면 이슬이나 안개가 생기기 쉽습니다.</string>
+    <string name="about_dew_point_title">이슬점 정보</string>
+    <string name="about_dew_point_body">이슬점은 공기가 식으면서 수증기가 물방울로 맺히기 시작하는 온도입니다. 이슬점이 높을수록 더 후텁지근하고, 섭씨 약 10도보다 낮으면 공기가 건조하게 느껴집니다.</string>
+
+    <!-- Visibility sheet -->
+    <string name="visibility_range_value">%1$s~%2$s</string>
+    <string name="visibility_range_caption">%1$s~%2$s</string>
+    <string name="visibility_empty">이날의 가시거리 데이터가 없습니다</string>
+    <string name="about_visibility_title">가시거리 정보</string>
+    <string name="about_visibility_body">가시거리는 큰 물체를 알아볼 수 있는 가장 먼 거리입니다. 안개, 비, 눈, 연기, 연무가 있으면 짧아지며, 주위가 얼마나 어두운지와는 관계가 없습니다. 10킬로미터 이상이면 시야가 맑다고 봅니다.</string>
+
+    <!-- Pressure sheet -->
+    <string name="pressure_average_caption">평균</string>
+    <string name="pressure_empty">이날의 기압 데이터가 없습니다</string>
+    <string name="about_pressure_title">기압 정보</string>
+    <string name="about_pressure_body">기압은 머리 위 대기의 무게로, 여러 장소를 비교할 수 있도록 해수면 기준으로 환산한 값입니다. 기압이 빠르게 떨어지면 비바람이 뒤따르는 경우가 많고, 꾸준히 오르면 대개 더 잔잔하고 건조한 날씨가 됩니다.</string>
+
+    <!-- Air Quality sheet -->
+    <string name="aqi_now_caption">지금, 유럽 AQI</string>
+    <string name="aqi_peak_caption">최고, 유럽 AQI</string>
+    <string name="aqi_empty">이날의 대기질 예보가 없습니다</string>
+    <string name="aqi_health_advice_title">건강 조언</string>
+    <string name="aqi_advice_good">야외 활동을 하기 좋은 날입니다.</string>
+    <string name="aqi_advice_moderate">대부분의 사람에게는 괜찮습니다. 민감한 편이라면 야외에서 오래 하는 격한 운동을 줄이세요.</string>
+    <string name="aqi_advice_poor">야외 운동은 더 짧거나 가볍게 하는 것이 좋습니다. 천식이나 심장 질환이 있다면 특히 주의하세요.</string>
+    <string name="aqi_advice_very_poor">야외에 있는 시간을 줄이고 가능하면 창문을 닫아 두세요.</string>
+    <string name="aqi_pollutants_title">현재 오염 물질</string>
+    <string name="aqi_pm25">PM2.5 (초미세먼지)</string>
+    <string name="aqi_pm10">PM10 (미세먼지)</string>
+    <string name="aqi_no2">이산화질소</string>
+    <string name="aqi_o3">오존</string>
+    <string name="about_aqi_title">대기질 정보</string>
+    <string name="about_aqi_body">유럽 대기질 지수는 미세먼지, 이산화질소, 오존, 이산화황 가운데 가장 나쁜 값을 골라 하나의 숫자로 나타냅니다. 숫자가 낮을수록 깨끗합니다. 20까지는 좋음이며, 60을 넘으면 공기가 나쁩니다.</string>
+
+    <!-- Averages sheet -->
+    <string name="averages_tab_temp">기온</string>
+    <string name="averages_tab_precip">강수량</string>
+    <string name="averages_todays_high_figure">오늘 최고 기온</string>
+    <string name="averages_normal_range_scrub">평년 범위: %1$s~%2$s</string>
+    <string name="averages_on_average">평균과 같음</string>
+    <string name="averages_above_average">평균보다 %1$d° 높음</string>
+    <string name="averages_below_average">평균보다 %1$d° 낮음</string>
+    <string name="averages_avg_high_caption">평균 최고 기온: %1$s</string>
+    <string name="averages_temp_chart_cd">평년 범위 위에 표시된 오늘 기온. 오늘 최고 기온 %1$s.</string>
+    <string name="averages_legend_normal_range">평년 범위(%1$s~%2$s)</string>
+    <string name="averages_monthly_title">월별 평균</string>
+    <string name="about_normal_range_title">평년 범위 정보</string>
+    <string name="about_normal_range_hourly">음영 띠는 %1$d~%2$d년 이 날짜 무렵의 시간별 기온 가운데 약 80%%를 포함합니다. 선이 띠보다 위에 있으면 10년 중 9년보다 따뜻하고, 아래에 있으면 10년 중 9년보다 춥다는 뜻입니다.</string>
+    <string name="about_normal_range_daily">지금은 시간별 과거 기록을 사용할 수 없어 띠가 평평합니다. 띠의 위쪽 끝은 %1$d~%2$d년 이 날짜 무렵의 일 최고 기온 열 중 아홉보다 높고, 아래쪽 끝은 일 최저 기온 열 중 아홉보다 낮습니다.</string>
+    <string name="about_avg_temp_title">평균 기온 정보</string>
+    <string name="about_avg_temp_body">평균 최고 기온은 %1$d~%2$d년 이 날짜의 일반적인 최고 기온입니다. 월별 수치는 같은 기간 그달의 일 최저 기온과 일 최고 기온을 각각 평균한 값입니다. 이 값은 한 관측소의 기록이 아니라 과거 날씨를 재분석한 자료에서 가져옵니다.</string>
+    <string name="averages_30d_ago">30일 전</string>
+    <string name="averages_precip_scrub_avg">평균: %1$s</string>
+    <plurals name="days_ago">
+        <item quantity="other">%1$d일 전</item>
+    </plurals>
+    <plurals name="in_days">
+        <item quantity="other">%1$d일 후</item>
+    </plurals>
+    <string name="averages_precip_close">평균과 비슷함</string>
+    <string name="averages_precip_above">평균보다 %1$s 많음</string>
+    <string name="averages_precip_below">평균보다 %1$s 적음</string>
+    <string name="averages_30d_avg_caption">30일 평균: %1$s</string>
+    <string name="averages_precip_chart_cd">30일 동안의 비와 눈 누적량. 지난 30일 %1$s, 평균 %2$s.</string>
+    <string name="averages_legend_last_30">지난 30일</string>
+    <string name="averages_legend_average">평균</string>
+    <string name="averages_recent_missing">최근의 비와 눈 데이터를 불러오지 못해 평균만 표시합니다.</string>
+    <string name="about_avg_precip_title">평균 강수량 정보</string>
+    <string name="about_avg_precip_body">평균은 %1$d~%2$d년의 값이며, 눈은 깊이가 아니라 녹은 물의 양으로 계산합니다. 그래프는 지난 30일 동안 내린 비와 눈을 하루씩 더해 같은 기간의 평소 강수량과 비교합니다.</string>
+
+    <!-- Sun sheet -->
+    <string name="sun_scrub_above">태양 고도: 지평선 위 %1$d°</string>
+    <string name="sun_scrub_below">태양 고도: 지평선 아래 %1$d°</string>
+    <string name="sun_stays_up">해가 지지 않음</string>
+    <string name="sun_no_sunrise">해가 뜨지 않음</string>
+    <string name="sun_total_daylight_caption">낮의 길이: %1$s</string>
+    <string name="sun_headline_cd">%1$s %2$s. %3$s</string>
+    <string name="sun_chart_cd">하루 동안의 태양 높이와 지평선 그래프. 길게 누르면 태양의 움직임을 따라갑니다.</string>
+    <string name="sun_row_first_light">여명</string>
+    <string name="sun_row_sunrise_today">오늘 일출</string>
+    <string name="sun_row_sunset_today">오늘 일몰</string>
+    <string name="sun_row_last_light">황혼</string>
+    <string name="sun_row_total_daylight">낮의 길이</string>
+    <string name="sun_averages_title">평균 일출 및 일몰</string>
+    <string name="sun_longest_daylight">낮이 가장 긴 날: %2$s, %1$s</string>
+    <string name="sun_duration">%1$d시간 %2$d분</string>
+    <!-- Short unit tokens for small-caps styling of durations -->
+    <string name="unit_hr_short">시간</string>
+    <string name="unit_min_short">분</string>
+
+    <!-- Moon sheet -->
+    <string name="moon_calendar_title">달력</string>
+    <string name="moon_row_illumination">밝은 면 비율</string>
+    <string name="moon_row_moonset">월몰</string>
+    <string name="moon_row_moonrise">월출</string>
+    <string name="moon_row_next_full">다음 보름달</string>
+    <string name="moon_row_distance">거리</string>
+    <string name="moon_compact_illumination">밝은 면</string>
+    <string name="moon_compact_moonset">월몰</string>
+    <string name="moon_compact_moonrise">월출</string>
+    <string name="moon_no_rise">월출 없음</string>
+    <string name="moon_no_set">월몰 없음</string>
+    <string name="moon_up_all_day">종일 떠 있음</string>
+    <string name="moon_below_horizon">지평선 아래</string>
+    <string name="moon_date_at_time">%1$s %2$s</string>
+    <plurals name="days_count">
+        <item quantity="other">%1$d일 후</item>
+    </plurals>
+    <string name="moon_return_to_now_cd">현재로 돌아가기</string>
+    <string name="moon_dial_cd">날짜 및 시간</string>
+    <string name="moon_prev_month_cd">이전 달</string>
+    <string name="moon_next_month_cd">다음 달</string>
+    <string name="moon_phases_in_month_cd">%1$s 달의 위상</string>
+    <string name="about_illumination_title">밝은 면 비율 정보</string>
+    <string name="about_illumination_body" formatted="false">달의 절반은 항상 햇빛을 받습니다. 밝은 면 비율은 그 밝은 절반이 지구 쪽으로 얼마나 향해 있는지를 나타냅니다. 삭 무렵에는 0%에 가깝고, 상현달과 하현달에는 50%, 보름달에는 100%입니다. 달 자체를 나타내는 값이므로 달이 지평선 위에 있든 아래에 있든, 구름에 가려져 있든 똑같습니다.</string>
+    <string name="about_moon_distance_title">달까지의 거리 정보</string>
+    <string name="about_moon_distance_body">달은 살짝 늘어난 궤도를 돌며, 약 4주에 한 번씩 가까워졌다가 다시 멀어집니다. 여기에 표시된 거리는 지구 중심에서 달 중심까지의 거리입니다. 대략 %1$s에서 %2$s까지 변하며, 이 때문에 가장 가까운 보름달은 가장 먼 보름달보다 지름이 약 14%% 커 보입니다.</string>
+
+    <!-- =================================================================== -->
+    <!-- Detail sheet generated summaries                                    -->
+    <!-- =================================================================== -->
+    <!-- Temperature summary -->
+    <string name="summary_temp_empty">이날의 기온 데이터를 사용할 수 없습니다.</string>
+    <string name="summary_temp_now_plain">현재 기온은 %1$s입니다.</string>
+    <string name="summary_temp_now_sun">현재 기온은 %1$s이며 맑습니다.</string>
+    <string name="summary_temp_now_clear_night">현재 기온은 %1$s이며 맑습니다.</string>
+    <string name="summary_temp_now_partly_cloudy">현재 기온은 %1$s이며 구름이 조금 끼어 있습니다.</string>
+    <string name="summary_temp_now_cloudy">현재 기온은 %1$s이며 흐립니다.</string>
+    <string name="summary_temp_now_light_rain">현재 기온은 %1$s이며 약한 비가 내립니다.</string>
+    <string name="summary_temp_now_rain">현재 기온은 %1$s이며 비가 내립니다.</string>
+    <string name="summary_temp_now_heavy_rain">현재 기온은 %1$s이며 강한 비가 내립니다.</string>
+    <string name="summary_temp_now_thunderstorm">현재 기온은 %1$s이며 뇌우가 칩니다.</string>
+    <string name="summary_temp_now_snow">현재 기온은 %1$s이며 눈이 내립니다.</string>
+    <string name="summary_temp_now_fog">현재 기온은 %1$s이며 안개가 끼어 있습니다.</string>
+
+    <string name="summary_temp_felt_wind_colder">바람 때문에 체감 온도는 약 %1$s로 더 낮습니다.</string>
+    <string name="summary_temp_felt_colder">체감 온도는 약 %1$s로 더 낮습니다.</string>
+    <string name="summary_temp_felt_humidity_warmer">습도 때문에 체감 온도는 약 %1$s로 더 높습니다.</string>
+    <string name="summary_temp_felt_warmer">체감 온도는 약 %1$s로 더 높습니다.</string>
+
+    <string name="summary_sky_clear">맑은 날씨가</string>
+    <string name="summary_sky_partly_cloudy">구름이 조금 낀 날씨가</string>
+    <string name="summary_sky_cloudy">흐린 날씨가</string>
+    <string name="summary_sky_rain">비가</string>
+    <string name="summary_sky_thunderstorms">뇌우가</string>
+    <string name="summary_sky_snow">눈이</string>
+    <string name="summary_sky_fog">안개가</string>
+    <string name="summary_outlook_change">%2$s 무렵에는 %1$s 예상됩니다.</string>
+    <string name="summary_outlook_morning">오전부터 오후까지 %1$s 이어지겠습니다.</string>
+    <string name="summary_outlook_afternoon">오후부터 저녁까지 %1$s 이어지겠습니다.</string>
+    <string name="summary_outlook_evening">저녁부터 밤까지 %1$s 이어지겠습니다.</string>
+    <string name="summary_outlook_night">밤부터 아침까지 %1$s 이어지겠습니다.</string>
+
+    <string name="summary_temp_range_to">%1$s~%2$s</string>
+    <string name="summary_temp_today_stays">오늘 기온은 %1$s 안팎을 유지하겠습니다.</string>
+    <string name="summary_temp_today_stays_felt">오늘 기온은 %1$s 안팎을 유지하고, 체감 온도는 %2$s입니다.</string>
+    <string name="summary_temp_today_range">오늘 기온은 %1$s입니다.</string>
+    <string name="summary_temp_today_range_felt">오늘 기온은 %1$s, 체감 온도는 %2$s입니다.</string>
+
+    <!-- Day possessive forms for non-today summaries ("Yesterday's", "Saturday's") -->
+    <string name="day_possessive_today">오늘</string>
+    <string name="day_possessive_yesterday">어제</string>
+    <string name="day_possessive_mon">월요일</string>
+    <string name="day_possessive_tue">화요일</string>
+    <string name="day_possessive_wed">수요일</string>
+    <string name="day_possessive_thu">목요일</string>
+    <string name="day_possessive_fri">금요일</string>
+    <string name="day_possessive_sat">토요일</string>
+    <string name="day_possessive_sun">일요일</string>
+    <string name="day_possessive_other">이날</string>
+
+    <string name="summary_temp_day_past_times">%1$s 최저 기온은 %3$s~%4$s 사이에 %2$s, 최고 기온은 %6$s~%7$s 사이에 %5$s였습니다.</string>
+    <string name="summary_temp_day_future_times">%1$s 최저 기온은 %3$s~%4$s 사이에 %2$s, 최고 기온은 %6$s~%7$s 사이에 %5$s로 예상됩니다.</string>
+    <string name="summary_temp_day_past_plain">%1$s 최저 기온은 %2$s, 최고 기온은 %3$s였습니다.</string>
+    <string name="summary_temp_day_future_plain">%1$s 최저 기온은 %2$s, 최고 기온은 %3$s로 예상됩니다.</string>
+    <string name="summary_temp_felt_range_past">체감 온도는 %1$s였습니다.</string>
+    <string name="summary_temp_felt_range_future">체감 온도는 %1$s로 예상됩니다.</string>
+    <string name="summary_temp_cause_wind_past">바람 때문에 체감 온도가 실제 기온보다 낮았습니다.</string>
+    <string name="summary_temp_cause_wind_future">바람 때문에 체감 온도가 실제 기온보다 낮겠습니다.</string>
+    <string name="summary_temp_cause_humidity_past">습도 때문에 체감 온도가 실제 기온보다 높았습니다.</string>
+    <string name="summary_temp_cause_humidity_future">습도 때문에 체감 온도가 실제 기온보다 높겠습니다.</string>
+
+    <!-- Day subject forms for "dry" sentences ("Today will be dry", "Monday will be dry") -->
+    <string name="day_subject_today">오늘은</string>
+    <string name="day_subject_yesterday">어제는</string>
+    <string name="day_subject_mon">월요일은</string>
+    <string name="day_subject_tue">화요일은</string>
+    <string name="day_subject_wed">수요일은</string>
+    <string name="day_subject_thu">목요일은</string>
+    <string name="day_subject_fri">금요일은</string>
+    <string name="day_subject_sat">토요일은</string>
+    <string name="day_subject_sun">일요일은</string>
+    <string name="day_subject_other">이날은</string>
+
+    <!-- Precipitation summary -->
+    <string name="summary_precip_empty">이날의 강수 데이터를 사용할 수 없습니다.</string>
+    <string name="summary_precip_last_24h_none">지난 24시간 동안 비나 눈이 내리지 않았습니다.</string>
+    <string name="summary_precip_last_24h_amount">지난 24시간 강수량은 %1$s입니다.</string>
+    <string name="summary_precip_dry_past">%1$s 비나 눈이 내리지 않았습니다.</string>
+    <string name="summary_precip_dry_future">%1$s 비나 눈이 내리지 않겠습니다.</string>
+    <string name="summary_precip_total_past">%1$s 총 %2$s의 강수가 기록되었습니다.</string>
+    <string name="summary_precip_total_future">%1$s 예상 총강수량은 %2$s입니다.</string>
+    <string name="summary_precip_snow_past">%1$s 눈이 %2$s 내렸고, 눈을 녹은 물로 환산해 총 %3$s의 강수가 기록되었습니다.</string>
+    <string name="summary_precip_snow_future">%1$s 눈이 %2$s 내리고, 눈을 녹은 물로 환산한 총강수량은 %3$s입니다.</string>
+    <string name="summary_precip_next_24h_none">앞으로 24시간 동안 비나 눈 예보가 없습니다.</string>
+    <string name="summary_precip_next_24h_amount">앞으로 24시간 예상 강수량은 %1$s입니다.</string>
+    <string name="summary_precip_next_24h_snow">앞으로 24시간 동안 눈이 %1$s 내리고, 눈을 녹은 물로 환산한 총강수량은 %2$s입니다.</string>
+
+    <!-- Wind summary -->
+    <string name="summary_wind_empty">이날의 바람 데이터를 사용할 수 없습니다.</string>
+    <string name="summary_wind_now_calm">현재 바람이 거의 없습니다.</string>
+    <string name="summary_wind_now">현재 풍속은 %1$s입니다.</string>
+    <string name="summary_wind_now_dir">현재 %2$s에서 %1$s의 바람이 불고 있습니다.</string>
+    <string name="summary_wind_range_to">%1$s~%2$s</string>
+    <string name="summary_wind_past">%1$s 풍속은 %2$s로 기록되었습니다.</string>
+    <string name="summary_wind_today">%1$s 풍속은 %2$s입니다.</string>
+    <string name="summary_wind_future">%1$s 풍속은 %2$s로 예상됩니다.</string>
+    <string name="summary_wind_past_gusts">%1$s 풍속은 %2$s, 돌풍은 최대 %3$s로 기록되었습니다.</string>
+    <string name="summary_wind_today_gusts">%1$s 풍속은 %2$s, 돌풍은 최대 %3$s입니다.</string>
+    <string name="summary_wind_future_gusts">%1$s 풍속은 %2$s, 돌풍은 최대 %3$s로 예상됩니다.</string>
+    <string name="summary_wind_gusts_only_past">%1$s 돌풍은 최대 %2$s로 기록되었습니다.</string>
+    <string name="summary_wind_gusts_only_today">%1$s 돌풍은 최대 %2$s입니다.</string>
+    <string name="summary_wind_gusts_only_future">%1$s 돌풍은 최대 %2$s로 예상됩니다.</string>
+
+    <!-- UV summary -->
+    <string name="summary_uv_empty">이날의 자외선 데이터를 사용할 수 없습니다.</string>
+    <string name="summary_uv_low">종일 낮은 수준입니다.</string>
+    <string name="summary_uv_peak">%3$s 무렵 최고 %1$d(%2$s)에 이릅니다.</string>
+    <string name="summary_uv_peak_protect">%3$s 무렵 최고 %1$d(%2$s)에 이릅니다. %4$s~%5$s 사이에는 자외선 차단이 권장됩니다.</string>
+
+    <!-- Humidity summary -->
+    <string name="summary_humidity_empty">이날의 습도 데이터를 사용할 수 없습니다.</string>
+    <string name="summary_humidity_avg_past">%1$s 평균 습도는 %2$d%%였습니다.</string>
+    <string name="summary_humidity_avg_today">%1$s 평균 습도는 %2$d%%입니다.</string>
+    <string name="summary_humidity_avg_future">%1$s 평균 습도는 %2$d%%로 예상됩니다.</string>
+    <string name="summary_dew_point_past">이슬점은 %1$s였습니다.</string>
+    <string name="summary_dew_point_today">이슬점은 %1$s입니다.</string>
+    <string name="summary_dew_point_future">이슬점은 %1$s로 예상됩니다.</string>
+
+    <!-- Visibility summary -->
+    <string name="summary_visibility_empty">이날의 가시거리 데이터를 사용할 수 없습니다.</string>
+    <string name="summary_visibility_past">%1$s 가시거리는 최저 %3$s(%2$s), 최고 %5$s(%4$s) 사이였습니다.</string>
+    <string name="summary_visibility_future">%1$s 가시거리는 최저 %3$s(%2$s), 최고 %5$s(%4$s) 사이로 예상됩니다.</string>
+
+    <!-- Pressure summary -->
+    <string name="summary_pressure_empty">이날의 기압 데이터를 사용할 수 없습니다.</string>
+    <string name="summary_pressure_now">현재 기압은 %1$s입니다.</string>
+    <string name="summary_pressure_now_trend">현재 기압은 %1$s이며 %2$s입니다.</string>
+    <string name="summary_pressure_day_past">%1$s 평균 기압은 %2$s, 최저 기압은 %3$s로 기록되었습니다.</string>
+    <string name="summary_pressure_day_future">%1$s 평균 기압은 %2$s, 최저 기압은 %3$s로 예상됩니다.</string>
+
+    <!-- Air quality summary -->
+    <string name="summary_aqi_empty">이날의 대기질 예보가 없습니다.</string>
+    <string name="summary_aqi_now">현재 대기질은 %1$s 수준이며, 지수는 %2$d입니다.</string>
+    <string name="summary_aqi_peak_past">%1$s 지수는 %4$s 무렵 최고 %2$d(%3$s)에 이르렀습니다.</string>
+    <string name="summary_aqi_peak_future">%1$s 지수는 %4$s 무렵 최고 %2$d(%3$s)에 이릅니다.</string>
+
+    <!-- Daily comparison (whole sentences per metric so gender/agreement stays natural) -->
+    <string name="comparison_missing">비교할 어제 데이터가 없습니다.</string>
+    <string name="comparison_temp_similar">오늘 최고 기온은 어제와 비슷합니다.</string>
+    <string name="comparison_temp_higher">오늘 최고 기온은 어제보다 높습니다.</string>
+    <string name="comparison_temp_lower">오늘 최고 기온은 어제보다 낮습니다.</string>
+    <string name="comparison_uv_similar">오늘 최고 자외선 지수는 어제와 비슷합니다.</string>
+    <string name="comparison_uv_higher">오늘 최고 자외선 지수는 어제보다 높습니다.</string>
+    <string name="comparison_uv_lower">오늘 최고 자외선 지수는 어제보다 낮습니다.</string>
+    <string name="comparison_wind_similar">오늘 최대 돌풍은 어제와 비슷합니다.</string>
+    <string name="comparison_wind_higher">오늘 최대 돌풍은 어제보다 강합니다.</string>
+    <string name="comparison_wind_lower">오늘 최대 돌풍은 어제보다 약합니다.</string>
+    <string name="comparison_humidity_similar">오늘 평균 습도는 어제와 비슷합니다.</string>
+    <string name="comparison_humidity_higher">오늘 평균 습도는 어제보다 높습니다.</string>
+    <string name="comparison_humidity_lower">오늘 평균 습도는 어제보다 낮습니다.</string>
+    <string name="comparison_visibility_similar">오늘 가시거리는 어제와 비슷합니다.</string>
+    <string name="comparison_visibility_higher">오늘 가시거리는 어제보다 깁니다.</string>
+    <string name="comparison_visibility_lower">오늘 가시거리는 어제보다 짧습니다.</string>
+    <string name="comparison_aqi_similar">오늘 최고 대기질 지수는 어제와 비슷합니다.</string>
+    <string name="comparison_aqi_higher">오늘 최고 대기질 지수는 어제보다 높습니다.</string>
+    <string name="comparison_aqi_lower">오늘 최고 대기질 지수는 어제보다 낮습니다.</string>
+
+    <!-- Averages summaries -->
+    <string name="summary_avg_temp">%1$s의 평년 기온 범위는 %2$s~%3$s이며, 평균 최고 기온은 %4$s입니다.</string>
+    <string name="summary_avg_temp_with_today">%1$s의 평년 기온 범위는 %2$s~%3$s이며, 평균 최고 기온은 %4$s입니다. 오늘 최고 기온은 %5$s입니다.</string>
+    <string name="summary_avg_precip_empty">과거 강수 기록을 사용할 수 없습니다.</string>
+    <string name="summary_avg_precip_history">과거 기록에 따르면 %1$s부터 %2$s까지의 평균 총강수량은 %3$s입니다.</string>
+    <string name="summary_avg_precip_today">오늘까지 지난 30일의 총강수량은 %1$s입니다.</string>
+    <string name="summary_monthly_temp">%1$s의 평균 일 최저 기온은 %2$s, 평균 일 최고 기온은 %3$s입니다.</string>
+    <string name="summary_monthly_precip">%1$s의 평균 총강수량은 %2$s입니다.</string>
+
+    <!-- =================================================================== -->
+    <!-- Weather map                                                         -->
+    <!-- =================================================================== -->
+    <string name="map_layer_precipitation">강수</string>
+    <string name="map_layer_temperature">기온</string>
+    <string name="map_layer_air_quality">대기질</string>
+    <string name="map_layer_wind">바람</string>
+    <string name="map_timeline_precipitation">예보</string>
+    <string name="map_timeline_temperature">기온</string>
+    <string name="map_timeline_wind">풍속</string>
+    <string name="map_timeline_air_quality">대기질</string>
+    <string name="map_legend_precipitation">강수</string>
+    <string name="map_legend_temp_c">기온 (°C)</string>
+    <string name="map_legend_temp_f">기온 (°F)</string>
+    <string name="map_legend_wind">바람 (%1$s)</string>
+    <string name="map_legend_aqi">EU AQI</string>
+    <string name="map_rain_extreme">매우 강함</string>
+    <string name="map_rain_heavy">강함</string>
+    <string name="map_rain_moderate">보통</string>
+    <string name="map_rain_light">약함</string>
+    <string name="map_reading_dry">강수 없음</string>
+    <string name="map_reading_rain">비</string>
+    <string name="map_reading_snow">눈</string>
+    <string name="map_reading_thunderstorm">뇌우</string>
+    <string name="map_reading_precip_desc">%1$s, %2$s %3$s</string>
+    <string name="map_reading_wind_desc">%2$s풍 %1$s</string>
+    <string name="map_span_1h">1h</string>
+    <string name="map_span_12h">12h</string>
+    <string name="map_span_1h_cd">앞으로 1시간</string>
+    <string name="map_span_12h_cd">앞으로 12시간</string>
+    <plurals name="map_card_in_hours">
+        <item quantity="other">%1$d시간 후</item>
+    </plurals>
+    <string name="map_loading">지도 불러오는 중…</string>
+    <string name="map_unavailable">지도 사용 불가</string>
+    <string name="map_no_forecast">예보 없음</string>
+    <string name="map_card_cd">%1$s 지도, %2$s: %3$s. 전체 지도를 엽니다</string>
+    <string name="map_precip_card_cd">강수 지도, %1$s. 전체 지도를 엽니다</string>
+    <string name="map_precip_card_storms_cd">강수 지도, %1$s. 앞으로 12시간 안에 지도에 뇌우가 나타납니다. 전체 지도를 엽니다</string>
+    <string name="map_pin_cd">%1$s, %2$s: %3$s</string>
+    <string name="map_close_cd">지도 닫기</string>
+    <string name="map_choose_layer_cd">레이어 선택, 현재 %1$s</string>
+    <string name="map_centre_on_cd">%1$s 중심으로 보기</string>
+    <string name="map_your_locations_cd">내 위치 목록</string>
+    <string name="map_your_locations_title">내 위치 목록</string>
+    <string name="map_close_locations_cd">위치 목록 닫기</string>
+    <string name="map_data_link">지도 데이터</string>
+    <string name="map_show_sources_action">데이터 출처 보기</string>
+    <string name="map_close_sources_cd">지도 데이터 닫기</string>
+    <string name="map_attribution">OpenFreeMap © OpenMapTiles  데이터: OpenStreetMap · Open-Meteo</string>
+    <string name="map_sources_body">날씨 레이어는 레이더가 아니라 모델 예보입니다. 1시간 간격이며, 1h를 선택할 수 있는 곳에서는 15분 간격입니다. 예보 지점 사이의 색은 보간한 값입니다. 빗금 친 지역에는 데이터가 없습니다.</string>
+    <string name="map_source_open_meteo_role">예보 및 대기질(CAMS)</string>
+    <string name="map_source_openfreemap_role">지도 타일</string>
+    <string name="map_source_openmaptiles_role">타일 스키마</string>
+    <string name="map_source_osm_name">© OpenStreetMap 기여자</string>
+    <string name="map_source_osm_role">지도 데이터</string>
+    <string name="map_open_website_action">웹사이트 열기</string>
+    <string name="map_play_cd">예보 재생</string>
+    <string name="map_pause_cd">예보 일시 정지</string>
+    <string name="map_forecast_time_cd">예보 시각</string>
+    <string name="map_status_loading">예보 불러오는 중…</string>
+    <string name="map_status_tiles_unavailable">지도 타일 사용 불가</string>
+    <string name="map_status_partial">빗금 친 지역은 데이터 없음</string>
+    <string name="map_status_offline_saved">오프라인 · %1$s 저장됨</string>
+    <string name="map_status_offline_none">오프라인 · 저장된 예보 없음</string>
+    <plurals name="map_status_rate_limit_sec">
+        <item quantity="other">데이터 한도 · %1$d초 남음</item>
+    </plurals>
+    <plurals name="map_status_rate_limit_min">
+        <item quantity="other">데이터 한도 · %1$d분 남음</item>
+    </plurals>
+    <string name="map_status_failed">예보 사용 불가</string>
+    <string name="map_legend_rain_cd">비</string>
+    <string name="map_legend_snow_cd">눈</string>
+
+    <!-- =================================================================== -->
+    <!-- Home-screen widgets                                                 -->
+    <!-- =================================================================== -->
+    <string name="widget_small_name">날씨 · 소형</string>
+    <string name="widget_small_description">한 도시의 기온, 날씨, 최고/최저 기온</string>
+    <string name="widget_medium_name">날씨 · 시간별</string>
+    <string name="widget_medium_description">현재 날씨와 다음 몇 시간의 예보</string>
+    <string name="widget_large_name">날씨 · 예보</string>
+    <string name="widget_large_description">현재 날씨와 다음 몇 시간, 며칠의 예보</string>
+    <string name="widget_config_title">위젯 도시</string>
+    <string name="widget_app_name">Spark</string>
+    <string name="widget_choose_city">탭하여 도시 선택</string>
+    <string name="widget_city_removed">도시가 제거됨</string>
+    <string name="widget_choose_another">탭하여 다른 도시 선택</string>
+    <string name="widget_location_off">위치 꺼짐</string>
+    <string name="widget_location_off_detail">앱에서 위치 접근을 허용하거나 도시를 선택하세요</string>
+    <string name="widget_no_data_detail">아직 데이터가 없습니다. 온라인 상태가 되면 불러옵니다.</string>
+    <string name="widget_no_hourly">시간별 데이터 없음</string>
+    <string name="widget_high_low">최고:%1$s 최저:%2$s</string>
+    <string name="widget_updated_today">%1$s 업데이트</string>
+    <string name="widget_updated_day">%1$s %2$s 업데이트</string>
+    <string name="widget_cd_summary">%1$s, %2$s, %3$s. 최고 %4$s, 최저 %5$s.</string>
+    <string name="widget_cd_next_hours">다음 몇 시간: %1$s.</string>
+    <string name="widget_cd_next_days">다음 며칠: %1$s.</string>
+    <string name="widget_cd_day_range">%1$s %2$s에서 %3$s까지</string>
+
+</resources>

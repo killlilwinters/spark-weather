@@ -1,0 +1,957 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- =================================================================== -->
+    <!-- Common, dates and time                                              -->
+    <!-- =================================================================== -->
+    <!-- The language of this file, for dates and for names of places. Not a text -->
+    <string name="language_tag" translatable="true">zh-CN</string>
+    <!-- How dates are written: java.time patterns, not texts. Change the order and add words as the
+         language needs them, with letters that are not a pattern in single quotes, written \' here -->
+    <string name="date_full">yyyy年M月d日EEEE</string>
+    <string name="date_weekday_month">M月d日EEEE</string>
+    <string name="date_weekday_month_short">M月d日EEE</string>
+    <string name="date_day_month">M月d日</string>
+    <string name="date_short">M月d日</string>
+    <string name="date_short_year">yyyy年M月d日</string>
+    <string name="date_month_year">yyyy年M月</string>
+    <string name="today">今天</string>
+    <!-- The same where there is room for about 8 letters -->
+    <string name="today_short">今天</string>
+    <string name="yesterday">昨天</string>
+    <string name="tomorrow">明天</string>
+    <!-- Short label for the current hour in forecast strips, map timeline and widgets -->
+    <string name="time_now">现在</string>
+    <string name="this_day">当天</string>
+    <string name="this_date">这一天</string>
+    <string name="action_close">关闭</string>
+    <string name="action_done">完成</string>
+    <string name="action_retry">重试</string>
+    <string name="action_try_again">再试一次</string>
+    <string name="state_loading">正在加载…</string>
+    <string name="state_updating">正在更新</string>
+    <!-- Shown until the phone's own location is known -->
+    <string name="default_city">洛杉矶</string>
+    <string name="my_location">我的位置</string>
+    <!-- Small uppercase kicker above the current city name -->
+    <string name="my_location_kicker">我的位置</string>
+    <string name="no_weather_data">没有天气数据</string>
+    <string name="no_data_yet">暂无数据</string>
+    <string name="not_available">不可用</string>
+    <string name="unknown">未知</string>
+
+    <!-- Opening phrase for a weekday in summary sentences ("On Monday, ...") -->
+    <string name="weekday_on_mon">周一</string>
+    <string name="weekday_on_tue">周二</string>
+    <string name="weekday_on_wed">周三</string>
+    <string name="weekday_on_thu">周四</string>
+    <string name="weekday_on_fri">周五</string>
+    <string name="weekday_on_sat">周六</string>
+    <string name="weekday_on_sun">周日</string>
+
+    <!-- A percentage by itself. Keep the sign next to the number, on the side your language wants -->
+    <string name="percent">%1$d%%</string>
+
+    <!-- Two sentences of one paragraph. Leave out the space where your language has none -->
+    <string name="sentence_after_sentence">%1$s%2$s</string>
+
+    <!-- Opening phrase for a month in climate average summaries ("For January, ...") -->
+    <string name="month_for_1">1月</string>
+    <string name="month_for_2">2月</string>
+    <string name="month_for_3">3月</string>
+    <string name="month_for_4">4月</string>
+    <string name="month_for_5">5月</string>
+    <string name="month_for_6">6月</string>
+    <string name="month_for_7">7月</string>
+    <string name="month_for_8">8月</string>
+    <string name="month_for_9">9月</string>
+    <string name="month_for_10">10月</string>
+    <string name="month_for_11">11月</string>
+    <string name="month_for_12">12月</string>
+
+    <!-- Spoken temperature for TalkBack -->
+    <string name="spoken_temp_minus">零下 %1$s</string>
+    <plurals name="spoken_temp_degrees">
+        <item quantity="other">%1$d 度</item>
+    </plurals>
+
+    <!-- =================================================================== -->
+    <!-- Units and compass directions                                        -->
+    <!-- =================================================================== -->
+    <!-- Keep unit abbreviations short: they appear in narrow cards, pins and chart axes -->
+    <string name="unit_ms">m/s</string>
+    <string name="unit_kmh">km/h</string>
+    <string name="unit_mph">mph</string>
+    <string name="unit_mm">mm</string>
+    <string name="unit_cm">cm</string>
+    <string name="unit_in">英寸</string>
+    <string name="unit_mm_cm">mm、cm</string>
+    <string name="unit_mm_per_hour">mm/h</string>
+    <string name="unit_in_per_hour">英寸/时</string>
+    <string name="unit_hpa">hPa</string>
+    <string name="unit_mbar">mbar</string>
+    <string name="unit_mmhg">mmHg</string>
+    <string name="unit_inhg">inHg</string>
+    <string name="unit_km">km</string>
+    <string name="unit_mi">英里</string>
+    <string name="unit_ug_m3">µg/m³</string>
+    <string name="unit_celsius_full">摄氏度（°C）</string>
+    <string name="unit_fahrenheit_full">华氏度（°F）</string>
+    <string name="unit_system_setting">跟随系统设置（%1$s）</string>
+    <!-- Replaces leading "<" in a sentence: "<1 mm" -> "less than 1 mm" -->
+    <string name="unit_less_than">%1$s 以下</string>
+
+    <!-- Short compass directions (1–3 chars, used on the wind dial and map pins) -->
+    <string name="compass_short_n">北</string>
+    <string name="compass_short_nne">北东北</string>
+    <string name="compass_short_ne">东北</string>
+    <string name="compass_short_ene">东东北</string>
+    <string name="compass_short_e">东</string>
+    <string name="compass_short_ese">东东南</string>
+    <string name="compass_short_se">东南</string>
+    <string name="compass_short_sse">南东南</string>
+    <string name="compass_short_s">南</string>
+    <string name="compass_short_ssw">南西南</string>
+    <string name="compass_short_sw">西南</string>
+    <string name="compass_short_wsw">西西南</string>
+    <string name="compass_short_w">西</string>
+    <string name="compass_short_wnw">西西北</string>
+    <string name="compass_short_nw">西北</string>
+    <string name="compass_short_nnw">北西北</string>
+
+    <!-- Full compass directions used inside wind summary sentences -->
+    <string name="compass_long_n">北</string>
+    <string name="compass_long_nne">北东北</string>
+    <string name="compass_long_ne">东北</string>
+    <string name="compass_long_ene">东东北</string>
+    <string name="compass_long_e">东</string>
+    <string name="compass_long_ese">东东南</string>
+    <string name="compass_long_se">东南</string>
+    <string name="compass_long_sse">南东南</string>
+    <string name="compass_long_s">南</string>
+    <string name="compass_long_ssw">南西南</string>
+    <string name="compass_long_sw">西南</string>
+    <string name="compass_long_wsw">西西南</string>
+    <string name="compass_long_w">西</string>
+    <string name="compass_long_wnw">西西北</string>
+    <string name="compass_long_nw">西北</string>
+    <string name="compass_long_nnw">北西北</string>
+
+    <!-- =================================================================== -->
+    <!-- Weather conditions, levels, Beaufort scale and Moon phases          -->
+    <!-- =================================================================== -->
+    <string name="condition_clear">晴</string>
+    <string name="condition_clear_night">夜间晴</string>
+    <string name="condition_sunny">晴</string>
+    <string name="condition_mainly_clear">大部晴朗</string>
+    <string name="condition_partly_cloudy">晴间多云</string>
+    <string name="condition_cloudy">多云</string>
+    <string name="condition_cloudy_night">夜间多云</string>
+    <string name="condition_overcast">阴</string>
+    <string name="condition_sunrise">日出</string>
+    <string name="condition_sunset">日落</string>
+    <string name="condition_fog">雾</string>
+    <string name="condition_rime_fog">冻雾</string>
+    <string name="condition_morning_mist">晨间薄雾</string>
+    <string name="condition_drizzle">毛毛雨</string>
+    <string name="condition_dense_drizzle">密集毛毛雨</string>
+    <string name="condition_freezing_drizzle">冻毛毛雨</string>
+    <string name="condition_light_rain">小雨</string>
+    <string name="condition_rain">雨</string>
+    <string name="condition_heavy_rain">大雨</string>
+    <string name="condition_freezing_rain">冻雨</string>
+    <string name="condition_heavy_freezing_rain">强冻雨</string>
+    <string name="condition_light_snow">小雪</string>
+    <string name="condition_snow">雪</string>
+    <string name="condition_heavy_snow">大雪</string>
+    <string name="condition_snow_grains">米雪</string>
+    <string name="condition_thunderstorm">雷暴</string>
+    <string name="condition_severe_storm">强雷暴</string>
+    <string name="condition_out_of_date">数据已过期</string>
+
+    <!-- TalkBack names for weather icons -->
+    <string name="icon_spoken_sun">晴</string>
+    <string name="icon_spoken_partly_cloudy_night">晴间多云</string>
+    <string name="icon_spoken_cloudy">多云</string>
+    <string name="icon_spoken_light_rain">小雨</string>
+    <string name="icon_spoken_mod_rain">雨</string>
+    <string name="icon_spoken_heavy_rain">大雨</string>
+    <string name="icon_spoken_thunderstorm">雷暴</string>
+    <string name="icon_spoken_snow">雪</string>
+    <string name="icon_spoken_fog">雾</string>
+    <string name="icon_spoken_clear_night">晴</string>
+
+    <!-- Hourly precipitation intensity (TalkBack) -->
+    <string name="precip_intensity_heavy">强降水</string>
+    <string name="precip_intensity_mod">中等降水</string>
+    <string name="precip_intensity_light">弱降水</string>
+    <string name="precip_intensity_chance">可能有降水</string>
+    <string name="precip_intensity_none">无降水</string>
+    <string name="precip_intensity_flurry">零星小雪</string>
+    <string name="precip_intensity_cloudy">多云</string>
+
+    <!-- UV levels (also drawn on the UV chart) -->
+    <string name="uv_low">低</string>
+    <string name="uv_moderate">中等</string>
+    <string name="uv_high">高</string>
+    <string name="uv_very_high">很高</string>
+    <string name="uv_extreme">极高</string>
+
+    <!-- Air quality levels (European AQI) -->
+    <string name="aqi_good">优</string>
+    <string name="aqi_fair">良</string>
+    <string name="aqi_moderate">中等</string>
+    <string name="aqi_poor">差</string>
+    <string name="aqi_very_poor">很差</string>
+    <string name="aqi_extremely_poor">极差</string>
+    <string name="aqi_hazardous">危险</string>
+    <!-- Lowercase / sentence-case AQI names used in map pin descriptions and sentences -->
+    <string name="aqi_map_very_poor">很差</string>
+    <string name="aqi_map_extremely_poor">极差</string>
+    <string name="aqi_inline_good">优</string>
+    <string name="aqi_inline_fair">良</string>
+    <string name="aqi_inline_moderate">中等</string>
+    <string name="aqi_inline_poor">差</string>
+    <string name="aqi_inline_very_poor">很差</string>
+    <string name="aqi_inline_extremely_poor">极差</string>
+
+    <!-- Barometric pressure trend -->
+    <string name="pressure_trend_rising">上升</string>
+    <string name="pressure_trend_steady">平稳</string>
+    <string name="pressure_trend_falling">下降</string>
+    <string name="pressure_trend_inline_rising">正在上升</string>
+    <string name="pressure_trend_inline_steady">保持平稳</string>
+    <string name="pressure_trend_inline_falling">正在下降</string>
+
+    <!-- Visibility descriptions: lowercase in sentences, title-case in headlines -->
+    <string name="visibility_very_poor">很差</string>
+    <string name="visibility_poor">较差</string>
+    <string name="visibility_fairly_clear">较好</string>
+    <string name="visibility_clear">良好</string>
+    <string name="visibility_perfectly_clear">极佳</string>
+    <string name="visibility_title_very_poor">很差</string>
+    <string name="visibility_title_poor">较差</string>
+    <string name="visibility_title_fairly_clear">较好</string>
+    <string name="visibility_title_clear">良好</string>
+    <string name="visibility_title_perfectly_clear">极佳</string>
+
+    <!-- Beaufort wind scale forces 0 to 12 -->
+    <string name="beaufort_0">无风</string>
+    <string name="beaufort_1">软风</string>
+    <string name="beaufort_2">轻风</string>
+    <string name="beaufort_3">微风</string>
+    <string name="beaufort_4">和风</string>
+    <string name="beaufort_5">清劲风</string>
+    <string name="beaufort_6">强风</string>
+    <string name="beaufort_7">疾风</string>
+    <string name="beaufort_8">大风</string>
+    <string name="beaufort_9">烈风</string>
+    <string name="beaufort_10">狂风</string>
+    <string name="beaufort_11">暴风</string>
+    <string name="beaufort_12">飓风</string>
+
+    <!-- Moon phases (keep short: shown as a square card title in uppercase) -->
+    <string name="moon_phase_new">新月</string>
+    <string name="moon_phase_waxing_crescent">蛾眉月</string>
+    <string name="moon_phase_first_quarter">上弦月</string>
+    <string name="moon_phase_waxing_gibbous">盈凸月</string>
+    <string name="moon_phase_full">满月</string>
+    <string name="moon_phase_waning_gibbous">亏凸月</string>
+    <string name="moon_phase_last_quarter">下弦月</string>
+    <string name="moon_phase_waning_crescent">残月</string>
+
+    <!-- =================================================================== -->
+    <!-- Main screen: hero header, status notes, dock and footer             -->
+    <!-- =================================================================== -->
+    <string name="header_feels_like">体感温度：%1$s</string>
+    <!-- High and low temperature pair on the hero header and city cards -->
+    <string name="header_high_low">最高 %1$s  最低 %2$s</string>
+    <string name="header_spoken_missing">%1$s，%2$s。%3$s</string>
+    <string name="header_spoken_with_feels">%1$s，%2$s。%3$s，%4$s。体感温度 %5$s。最高 %6$s，最低 %7$s。</string>
+    <string name="header_spoken_no_feels">%1$s，%2$s。%3$s，%4$s。最高 %5$s，最低 %6$s。</string>
+
+    <string name="status_cached_at">缓存 · %1$s</string>
+    <string name="status_live_at">实时 · %1$s</string>
+    <string name="status_cached_offline">缓存 · 离线</string>
+    <string name="status_updating_open_meteo">正在从 Open-Meteo 更新…</string>
+    <string name="status_demo_preview">演示预览 · %1$s  ·  在 Lab 中轻点 Live</string>
+    <string name="status_saved_forecast">显示的是 %1$s 保存的预报。</string>
+
+    <string name="dock_weather_map_cd">天气地图</string>
+    <string name="dock_pages_cd">第 %1$d 个城市，共 %2$d 个，%3$s。我的位置和刷新</string>
+    <string name="dock_your_cities_cd">你的城市</string>
+
+    <string name="footer_report_issue_title">报告问题</string>
+    <string name="footer_report_issue_body">使用中遇到问题？欢迎在我们的 GitHub 上提交 issue，帮助改进 Spark。</string>
+    <string name="footer_open_in_maps">在地图中打开</string>
+    <!-- Credits sentence: [prefix][Open-Meteo][middle][SunCalc] -->
+    <string name="footer_credits_prefix">天气数据来自\u0020</string>
+    <string name="footer_credits_middle">\u0020· 天文数据来自\u0020</string>
+    <string name="footer_credits_detail">天气数据来自 Open-Meteo.com</string>
+
+    <!-- =================================================================== -->
+    <!-- Hourly and 10-day forecast cards                                    -->
+    <!-- =================================================================== -->
+    <string name="tab_conditions">天气</string>
+    <string name="tab_precipitation">降水</string>
+    <string name="tab_wind">风</string>
+    <string name="tab_wind_gusts">风 · 阵风</string>
+    <string name="tab_wind_gusts_spoken">风和阵风</string>
+
+    <!-- Keep short: sits beside the 3-icon selector pill when pinned -->
+    <string name="hourly_title_pinned">逐小时预报</string>
+    <string name="hourly_subtitle_temp">气温（°%1$s）</string>
+    <string name="hourly_subtitle_precip">强度 · 降水概率</string>
+    <string name="hourly_subtitle_wind">风速（%1$s）· 阵风</string>
+    <string name="hourly_header_cd">逐小时预报，%1$s。%2$s</string>
+    <string name="hourly_open_details_action">打开详情</string>
+    <string name="hourly_empty">已保存的逐小时预报已结束。</string>
+    <!-- Keep short: sits inside a 56 dp strip column -->
+    <string name="hourly_strip_sunrise">日出</string>
+    <string name="hourly_strip_sunset">日落</string>
+    <string name="hourly_hour_conditions_cd">%1$s，%2$s，%3$s</string>
+    <string name="hourly_hour_sun_cd">%1$s，%2$s</string>
+    <string name="hourly_hour_precip_rain_cd">%1$s，%2$s，降雨概率 %3$d%%</string>
+    <string name="hourly_hour_precip_snow_cd">%1$s，%2$s，降雪概率 %3$d%%</string>
+    <string name="hourly_hour_wind_cd">%1$s，风速 %2$s，阵风 %3$s</string>
+
+    <string name="ten_day_heading_cd">10 天预报</string>
+    <string name="ten_day_reading_conditions_cd">最低 %1$s，最高 %2$s</string>
+    <string name="ten_day_reading_wind_cd">风速 %1$s 至 %2$s</string>
+    <string name="ten_day_row_rain_cd">%1$s，%2$s，降雨概率 %3$d%%，%4$s</string>
+    <string name="ten_day_row_snow_cd">%1$s，%2$s，降雪概率 %3$d%%，%4$s</string>
+
+    <!-- =================================================================== -->
+    <!-- Metric cards (bento grid)                                           -->
+    <!-- =================================================================== -->
+    <string name="card_air_quality_title">空气质量</string>
+    <string name="card_aqi_detail_good">空气清洁，颗粒物浓度低。</string>
+    <string name="card_aqi_detail_fair">空气质量良，适合户外活动。</string>
+    <string name="card_aqi_detail_moderate">本地颗粒物浓度中等。</string>
+    <string name="card_aqi_detail_poor">颗粒物浓度偏高，请考虑减少长时间的剧烈活动。</string>
+    <string name="card_aqi_particles">PM2.5 %1$s · PM10 %2$s %3$s</string>
+    <string name="card_aqi_us">US %1$d</string>
+
+    <string name="card_feels_like_title">体感温度</string>
+    <!-- Keep short: sits on one 20 sp line inside a square card -->
+    <string name="card_feels_like_actual">实际：%1$s</string>
+
+    <string name="card_uv_title">紫外线指数</string>
+    <string name="card_precip_title">降水</string>
+    <string name="card_humidity_title">湿度</string>
+    <string name="card_visibility_title">能见度</string>
+    <string name="card_sunrise_title">日出</string>
+    <string name="card_sunset_title">日落</string>
+    <string name="card_sun_up_all_day">太阳全天不落</string>
+    <string name="card_sun_down_all_day">太阳全天不升</string>
+    <string name="card_sun_sunrise_note">日出：%1$s</string>
+    <string name="card_sun_sunset_note">日落：%1$s</string>
+    <string name="card_moon_rise_note">月出：%1$s</string>
+    <string name="card_moon_set_note">月落：%1$s</string>
+
+    <string name="card_averages_title">平均值</string>
+    <string name="card_averages_loading">正在读取往年数据…</string>
+    <string name="card_averages_none">暂无对比</string>
+    <string name="card_averages_above">高于平均最高气温</string>
+    <string name="card_averages_below">低于平均最高气温</string>
+    <string name="card_averages_same">与平均最高气温持平</string>
+    <string name="card_averages_row_average">平均</string>
+    <string name="card_averages_high">最高 %1$s</string>
+
+    <string name="card_wind_title">风</string>
+    <string name="card_wind_gusts">阵风：%1$s</string>
+    <string name="card_wind_gusts_dir">阵风：%1$s %2$s</string>
+    <string name="card_wind_cd">风速 %1$s，阵风 %2$s</string>
+    <string name="card_wind_dir_cd">%2$s风，风速 %1$s，阵风 %3$s</string>
+
+    <string name="card_pressure_title">气压</string>
+    <!-- Short labels at the bottom ends of the barometer arc -->
+    <string name="card_pressure_low">低</string>
+    <string name="card_pressure_high">高</string>
+    <string name="card_pressure_cd">气压 %1$s</string>
+    <string name="card_pressure_trend_cd">气压 %1$s，%2$s</string>
+
+    <string name="card_wind_map_title">风力地图</string>
+
+    <!-- Short sentences at the foot of the square metric cards -->
+    <string name="note_not_saved">已保存的预报中没有此项。</string>
+    <string name="note_feels_wind_colder">有风，体感更冷。</string>
+    <string name="note_feels_colder">体感比实际气温更冷。</string>
+    <string name="note_feels_humidity_warmer">湿度较高，体感更暖。</string>
+    <string name="note_feels_warmer">体感比实际气温更暖。</string>
+    <string name="note_feels_similar">与实际气温接近。</string>
+    <string name="note_dew_point">目前露点为 %1$s。</string>
+    <string name="note_uv_low_all_day">全天较低。</string>
+    <string name="note_uv_peak_today">今天峰值：%1$d</string>
+    <string name="note_precip_none_tomorrow">预计明天无降水。</string>
+    <string name="note_precip_expected_tomorrow">预计明天降水 %1$s。</string>
+    <string name="note_visibility_perfect">能见度极佳。</string>
+    <string name="note_visibility_clear">能见度良好。</string>
+    <string name="note_visibility_light_haze">轻微的霾影响能见度。</string>
+    <string name="note_visibility_haze_rain">霾或降雨影响能见度。</string>
+    <string name="note_visibility_fog">雾影响能见度。</string>
+
+    <!-- =================================================================== -->
+    <!-- City list, search, editing and menus                                -->
+    <!-- =================================================================== -->
+    <string name="locations_title">天气</string>
+    <string name="locations_more_cd">更多选项</string>
+    <string name="locations_search_hint">搜索城市或机场</string>
+    <string name="locations_clear_search_cd">清除搜索内容</string>
+    <string name="locations_voice_search_cd">语音搜索</string>
+    <string name="locations_searching">正在搜索…</string>
+    <string name="locations_search_offline">无法搜索城市，请检查网络连接。</string>
+    <string name="locations_search_airports_only">无法搜索城市，仅显示机场。</string>
+    <string name="locations_search_empty">没有匹配的城市或机场</string>
+    <string name="locations_airport_cd">机场</string>
+    <string name="locations_reorder_cd">调整%1$s的顺序</string>
+    <string name="locations_move_up">上移</string>
+    <string name="locations_move_down">下移</string>
+    <string name="locations_remove_cd">移除%1$s</string>
+    <string name="locations_delete_cd">删除%1$s</string>
+
+    <string name="menu_close_cd">关闭菜单</string>
+    <string name="menu_edit_list">编辑列表</string>
+    <string name="menu_celsius">摄氏度</string>
+    <string name="menu_fahrenheit">华氏度</string>
+    <string name="menu_units">单位</string>
+    <string name="menu_settings">设置</string>
+    <string name="menu_report_issue">报告问题</string>
+
+    <!-- =================================================================== -->
+    <!-- Settings and Units sheets                                           -->
+    <!-- =================================================================== -->
+    <string name="settings_title">设置</string>
+    <string name="settings_easier_text_title">易读文字</string>
+    <string name="settings_easier_text_summary">小号文字使用常规字体，标题仍为像素风格。</string>
+    <string name="settings_hdr_title">HDR（实验性）</string>
+    <string name="settings_hdr_summary">太阳、月亮、星星和被触碰的玻璃会比白色更亮。</string>
+    <string name="settings_hdr_unavailable">不可用：这部手机未向应用开放 HDR 亮度。</string>
+    <string name="settings_vibrations_title">振动</string>
+    <string name="settings_vibrations_summary">应用内的所有触感反馈。</string>
+    <string name="settings_section_immersive">沉浸效果</string>
+    <string name="settings_frozen_glass_title">结冰玻璃</string>
+    <string name="settings_frozen_glass_summary">天冷时按钮会结冰。用力拉动按钮，就能把冰拉碎。</string>
+    <string name="settings_gravity_title">重力效果</string>
+    <string name="settings_gravity_summary">雨雪会朝手机倾斜的方向飘落。把手机举过头顶，雨雪会落在屏幕上。</string>
+    <string name="settings_section_appearance">外观</string>
+    <string name="settings_preview_cd">玻璃预览</string>
+    <string name="settings_preview_title">预览</string>
+    <string name="settings_preview_caption">天空前的玻璃</string>
+    <string name="settings_glass_opacity">玻璃不透明度</string>
+    <string name="settings_percent_spoken">%1$d%%</string>
+    <string name="settings_opacity_clear">透明</string>
+    <string name="settings_opacity_frosted">磨砂</string>
+    <string name="settings_reduce_transparency_note">“降低透明度”已开启，因此玻璃保持不透明。</string>
+    <string name="settings_pixel_size">像素大小</string>
+    <string name="settings_pixel_scale_spoken">%1$s 倍</string>
+    <string name="settings_pixel_fine">精细</string>
+    <string name="settings_pixel_bold">粗大</string>
+    <string name="settings_reset">恢复默认设置</string>
+
+    <string name="units_title">单位</string>
+    <string name="units_temperature">温度</string>
+    <string name="units_other">其他单位</string>
+    <string name="units_wind">风速</string>
+    <string name="units_precipitation">降水</string>
+    <string name="units_pressure">气压</string>
+    <string name="units_distance">距离</string>
+    <string name="units_single_label">单位</string>
+    <string name="units_options_title">选项</string>
+    <string name="units_restore_defaults">恢复默认</string>
+    <string name="units_restore_defaults_note">将所有天气单位设为你所在地区的默认单位。</string>
+
+    <!-- =================================================================== -->
+    <!-- Detail sheets: titles, controls, headlines and errors               -->
+    <!-- =================================================================== -->
+    <string name="detail_metric_conditions">天气</string>
+    <string name="detail_metric_uv">紫外线指数</string>
+    <string name="detail_metric_wind">风</string>
+    <string name="detail_metric_precipitation">降水</string>
+    <string name="detail_metric_humidity">湿度</string>
+    <string name="detail_metric_visibility">能见度</string>
+    <string name="detail_metric_pressure">气压</string>
+    <string name="detail_metric_air_quality">空气质量</string>
+    <string name="detail_metric_averages">平均值</string>
+    <string name="detail_metric_sunrise">日出</string>
+    <string name="detail_metric_sunset">日落</string>
+    <string name="detail_metric_moon">月球</string>
+    <string name="detail_switcher_conditions_subtitle">实际 · 体感</string>
+    <string name="detail_switcher_cd">正在显示%1$s，选择其他项目</string>
+
+    <string name="detail_section_forecast">预报</string>
+    <string name="detail_section_daily_summary">每日概况</string>
+    <string name="detail_section_summary">概况</string>
+    <string name="detail_section_daily_comparison">每日对比</string>
+    <string name="detail_section_map">地图</string>
+
+    <string name="detail_stale_failed">无法更新。显示的是 %1$s 保存的预报。</string>
+    <string name="detail_stale_saved">显示的是 %1$s 保存的预报。</string>
+    <string name="detail_climate_stale">无法更新历史数据。%1$s</string>
+    <string name="detail_climate_failed_title">无法加载气候历史数据</string>
+    <string name="detail_climate_loading">正在读取数十年的历史数据，首次加载可能需要一分钟…</string>
+    <string name="detail_forecast_failed_title">无法加载预报</string>
+    <string name="error_rate_limit">已达到 Open-Meteo 的免费请求上限，请稍后再试。</string>
+    <string name="error_server">Open-Meteo 暂时无法响应，请过一会儿再试。</string>
+    <string name="error_network">请检查网络连接，然后重试。</string>
+    <string name="error_generic">无法读取数据，请过一会儿再试。</string>
+
+    <!-- Conditions sheet -->
+    <string name="conditions_toggle_actual">实际</string>
+    <string name="conditions_toggle_feels_like">体感</string>
+    <string name="conditions_footnote_actual">实际气温。</string>
+    <string name="conditions_footnote_feels_like">综合湿度、阳光和风之后，人体对气温的感受。</string>
+    <string name="conditions_actual_caption">实际：%1$s</string>
+    <string name="conditions_high_low_caption">最高 %1$s 最低 %2$s</string>
+    <string name="conditions_feels_like_caption">体感温度</string>
+    <!-- Single-letter or very short high/low markers on the temperature curve -->
+    <string name="chart_marker_high">高</string>
+    <string name="chart_marker_low">低</string>
+    <string name="conditions_empty">当天没有气温数据</string>
+    <string name="about_feels_like_title">关于体感温度</string>
+    <string name="about_feels_like_body">体感温度估算的是皮肤感受到的冷暖。风会带走热量，让人感觉更冷；湿度会减慢汗水蒸发，阳光直射也会增添暖意。</string>
+
+    <!-- Precipitation sheet -->
+    <string name="precip_total_day">当天总量</string>
+    <string name="precip_total_day_snow">当天总量，含降雪</string>
+    <string name="precip_scrub_snow">雪：%1$s</string>
+    <string name="precip_level_heavy">强</string>
+    <string name="precip_level_moderate">中等</string>
+    <string name="precip_level_light">弱</string>
+    <string name="precip_empty">当天没有降水数据</string>
+    <string name="precip_chance_title">降水概率</string>
+    <string name="precip_chance_subtitle_today">今天的概率：%1$s</string>
+    <string name="precip_chance_subtitle_yesterday">昨天的概率：%1$s</string>
+    <string name="precip_chance_subtitle_mon">周一的概率：%1$s</string>
+    <string name="precip_chance_subtitle_tue">周二的概率：%1$s</string>
+    <string name="precip_chance_subtitle_wed">周三的概率：%1$s</string>
+    <string name="precip_chance_subtitle_thu">周四的概率：%1$s</string>
+    <string name="precip_chance_subtitle_fri">周五的概率：%1$s</string>
+    <string name="precip_chance_subtitle_sat">周六的概率：%1$s</string>
+    <string name="precip_chance_subtitle_sun">周日的概率：%1$s</string>
+    <string name="precip_chance_subtitle_other">当天的概率：%1$s</string>
+    <string name="precip_chance_footnote">全天的降水概率通常高于各个小时的概率。</string>
+    <string name="precip_totals_title_today">总降水量</string>
+    <string name="precip_totals_title_day">总降水量</string>
+    <string name="precip_last_24h">过去 24 小时</string>
+    <string name="precip_next_24h">未来 24 小时</string>
+    <string name="precip_row_rain">雨</string>
+    <string name="precip_row_snow">雪</string>
+    <string name="about_precip_title">关于降水强度</string>
+    <string name="about_precip_body">每根柱子表示一小时内的降水量。不超过 %1$s 为弱，不超过 %2$s 为中等，更高则为强。雪以白色显示，按融化后的水量计算；降雪总量则表示积雪深度。</string>
+
+    <!-- UV sheet -->
+    <string name="uv_who_caption">世界卫生组织紫外线指数</string>
+    <string name="uv_empty">当天没有紫外线数据</string>
+    <string name="uv_now_at">现在，%1$s</string>
+    <string name="uv_scrub_at">%1$s，%2$s</string>
+    <string name="about_uv_title">关于紫外线指数</string>
+    <string name="about_uv_body">紫外线指数按照世界卫生组织制定的等级，表示太阳紫外线辐射的强弱。指数越高，未加防护的皮肤晒伤得越快。达到 3 或以上时，正午前后请尽量待在阴凉处，并使用防晒霜，戴帽子，穿能遮住皮肤的衣物。</string>
+
+    <!-- Wind sheet -->
+    <string name="wind_gusts_caption">阵风：%1$s</string>
+    <string name="wind_gusts_up_to">阵风最高 %1$s</string>
+    <string name="wind_chart_cd">风速曲线，上方为阵风。箭头指向风吹去的方向。</string>
+    <string name="wind_empty">当天没有风的数据</string>
+    <string name="about_wind_title">关于风速和阵风</string>
+    <string name="about_wind_body">风速是在开阔地面上方十米处测得的几分钟平均值。阵风是明显高于这一平均值的短暂强风，通常几秒内就会过去。</string>
+    <string name="beaufort_title">蒲福风级</string>
+    <string name="beaufort_col_force">级</string>
+    <string name="beaufort_col_description">名称</string>
+    <string name="about_beaufort_title">关于蒲福风级</string>
+    <string name="about_beaufort_body">蒲福风级根据风造成的影响，把风分为十三个等级，从炊烟直上到大范围破坏。</string>
+
+    <!-- Humidity sheet -->
+    <string name="humidity_dew_point_caption">露点：%1$s</string>
+    <string name="humidity_average_caption">平均</string>
+    <string name="humidity_empty">当天没有湿度数据</string>
+    <string name="about_humidity_title">关于相对湿度</string>
+    <string name="about_humidity_body" formatted="false">相对湿度表示空气中的水汽含量与该温度下所能容纳的最大水汽量之比。暖空气能容纳更多水汽。接近 100% 时，很可能出现露水或雾。</string>
+    <string name="about_dew_point_title">关于露点</string>
+    <string name="about_dew_point_body">露点是空气中的水汽开始凝结时，空气需要降到的温度。露点越高，感觉越闷热；低于约 10 摄氏度时，空气会让人感觉干燥。</string>
+
+    <!-- Visibility sheet -->
+    <string name="visibility_range_value">%1$s 至 %2$s</string>
+    <string name="visibility_range_caption">%1$s至%2$s</string>
+    <string name="visibility_empty">当天没有能见度数据</string>
+    <string name="about_visibility_title">关于能见度</string>
+    <string name="about_visibility_body">能见度是指仍能辨认出大型物体的最远距离。雾、雨、雪、烟和霾都会使它降低，但它并不反映天色有多暗。达到或超过十公里即视为能见度良好。</string>
+
+    <!-- Pressure sheet -->
+    <string name="pressure_average_caption">平均</string>
+    <string name="pressure_empty">当天没有气压数据</string>
+    <string name="about_pressure_title">关于气压</string>
+    <string name="about_pressure_body">气压是你上方大气的重量，这里换算到海平面，方便比较不同地点。气压快速下降往往预示着风雨将至；稳步上升通常意味着天气更平静、更干燥。</string>
+
+    <!-- Air Quality sheet -->
+    <string name="aqi_now_caption">现在，欧洲 AQI</string>
+    <string name="aqi_peak_caption">峰值，欧洲 AQI</string>
+    <string name="aqi_empty">当天没有空气质量预报</string>
+    <string name="aqi_health_advice_title">健康建议</string>
+    <string name="aqi_advice_good">适合户外活动的好日子。</string>
+    <string name="aqi_advice_moderate">对大多数人来说没有问题。如果你属于敏感人群，请减少长时间、高强度的户外运动。</string>
+    <string name="aqi_advice_poor">请考虑缩短户外运动时间或降低强度，有哮喘或心脏疾病的人尤其应注意。</string>
+    <string name="aqi_advice_very_poor">请减少户外停留时间，并尽可能关好窗户。</string>
+    <string name="aqi_pollutants_title">当前污染物</string>
+    <string name="aqi_pm25">PM2.5（细颗粒物）</string>
+    <string name="aqi_pm10">PM10（粗颗粒物）</string>
+    <string name="aqi_no2">二氧化氮</string>
+    <string name="aqi_o3">臭氧</string>
+    <string name="about_aqi_title">关于空气质量</string>
+    <string name="about_aqi_body">欧洲空气质量指数把颗粒物、二氧化氮、臭氧和二氧化硫合并为一个数值，以其中最差的一项为准。数值越低，空气越清洁：不超过 20 为优，超过 60 则空气质量差。</string>
+
+    <!-- Averages sheet -->
+    <string name="averages_tab_temp">气温</string>
+    <string name="averages_tab_precip">降水</string>
+    <string name="averages_todays_high_figure">今天最高</string>
+    <string name="averages_normal_range_scrub">正常范围：%1$s 至 %2$s</string>
+    <string name="averages_on_average">与平均值持平</string>
+    <string name="averages_above_average">比平均值高 %1$d°</string>
+    <string name="averages_below_average">比平均值低 %1$d°</string>
+    <string name="averages_avg_high_caption">平均最高气温：%1$s</string>
+    <string name="averages_temp_chart_cd">今天的气温与正常范围对比。今天最高气温 %1$s。</string>
+    <string name="averages_legend_normal_range">正常范围（%1$s 至 %2$s）</string>
+    <string name="averages_monthly_title">月平均值</string>
+    <string name="about_normal_range_title">关于正常范围</string>
+    <string name="about_normal_range_hourly">阴影带涵盖了 %1$d 年至 %2$d 年间，每年这一天前后各个小时约八成的气温。曲线高于阴影带，表示比十年中的九年更暖；低于阴影带，则表示比十年中的九年更冷。</string>
+    <string name="about_normal_range_daily">目前没有逐小时的历史数据，因此阴影带是平的。它的上沿高于 %1$d 年至 %2$d 年间每年这一天前后九成的每日最高气温，下沿则低于九成的每日最低气温。</string>
+    <string name="about_avg_temp_title">关于平均气温</string>
+    <string name="about_avg_temp_body">平均最高气温是 %1$d–%2$d 年间这一天通常的最高气温。每月数值是同一时期内该月每天最低和最高气温的平均值。这些数据来自对过往天气的再分析，而非某一个气象站。</string>
+    <string name="averages_30d_ago">30 天前</string>
+    <string name="averages_precip_scrub_avg">平均：%1$s</string>
+    <plurals name="days_ago">
+        <item quantity="other">%1$d 天前</item>
+    </plurals>
+    <plurals name="in_days">
+        <item quantity="other">%1$d 天后</item>
+    </plurals>
+    <string name="averages_precip_close">接近平均值</string>
+    <string name="averages_precip_above">比平均值多 %1$s</string>
+    <string name="averages_precip_below">比平均值少 %1$s</string>
+    <string name="averages_30d_avg_caption">30 天平均：%1$s</string>
+    <string name="averages_precip_chart_cd">30 天内累计的雨雪量。过去 30 天为 %1$s，平均值为 %2$s。</string>
+    <string name="averages_legend_last_30">过去 30 天</string>
+    <string name="averages_legend_average">平均</string>
+    <string name="averages_recent_missing">无法加载近期的雨雪数据，因此只绘制平均值。</string>
+    <string name="about_avg_precip_title">关于平均降水量</string>
+    <string name="about_avg_precip_body">平均值涵盖 %1$d–%2$d 年，雪按融化后的水量计算，而非积雪深度。图表逐日累计过去 30 天的雨雪量，并与往年同期的通常水平对比。</string>
+
+    <!-- Sun sheet -->
+    <string name="sun_scrub_above">太阳在地平线上方 %1$d°</string>
+    <string name="sun_scrub_below">太阳在地平线下方 %1$d°</string>
+    <string name="sun_stays_up">太阳不落</string>
+    <string name="sun_no_sunrise">无日出</string>
+    <string name="sun_total_daylight_caption">白昼时长：%1$s</string>
+    <string name="sun_headline_cd">%1$s：%2$s。%3$s</string>
+    <string name="sun_chart_cd">太阳一天中的高度变化，横线为地平线。按住可跟随太阳。</string>
+    <string name="sun_row_first_light">天亮</string>
+    <string name="sun_row_sunrise_today">今天日出</string>
+    <string name="sun_row_sunset_today">今天日落</string>
+    <string name="sun_row_last_light">天黑</string>
+    <string name="sun_row_total_daylight">白昼时长</string>
+    <string name="sun_averages_title">平均日出和日落时间</string>
+    <string name="sun_longest_daylight">最长白昼：%1$s %2$s</string>
+    <string name="sun_duration">%1$d小时 %2$d分</string>
+    <!-- Short unit tokens for small-caps styling of durations -->
+    <string name="unit_hr_short">小时</string>
+    <string name="unit_min_short">分</string>
+
+    <!-- Moon sheet -->
+    <string name="moon_calendar_title">日历</string>
+    <string name="moon_row_illumination">照亮比例</string>
+    <string name="moon_row_moonset">月落</string>
+    <string name="moon_row_moonrise">月出</string>
+    <string name="moon_row_next_full">下次满月</string>
+    <string name="moon_row_distance">距离</string>
+    <string name="moon_compact_illumination">照亮比例</string>
+    <string name="moon_compact_moonset">月落</string>
+    <string name="moon_compact_moonrise">月出</string>
+    <string name="moon_no_rise">无月出</string>
+    <string name="moon_no_set">无月落</string>
+    <string name="moon_up_all_day">全天在地平线上</string>
+    <string name="moon_below_horizon">在地平线下</string>
+    <string name="moon_date_at_time">%1$s %2$s</string>
+    <plurals name="days_count">
+        <item quantity="other">%1$d 天</item>
+    </plurals>
+    <string name="moon_return_to_now_cd">回到现在</string>
+    <string name="moon_dial_cd">日期和时间</string>
+    <string name="moon_prev_month_cd">上个月</string>
+    <string name="moon_next_month_cd">下个月</string>
+    <string name="moon_phases_in_month_cd">%1$s的月相</string>
+    <string name="about_illumination_title">关于照亮比例</string>
+    <string name="about_illumination_body" formatted="false">月球总有一半被阳光照亮。照亮比例表示这明亮的一半有多少朝向地球：新月前后接近 0%，上弦和下弦时为 50%，满月时为 100%。它描述的是月球本身，所以无论月球在地平线之上、之下，还是被云遮住，数值都不变。</string>
+    <string name="about_moon_distance_title">关于月球距离</string>
+    <string name="about_moon_distance_body">月球的轨道略呈椭圆形，大约每四周就会靠近再远离一次。这里的距离是从地球中心到月球中心，大致在 %1$s 到 %2$s 之间变化，因此最近的满月看起来比最远的满月宽约 14%%。</string>
+
+    <!-- =================================================================== -->
+    <!-- Detail sheet generated summaries                                    -->
+    <!-- =================================================================== -->
+    <!-- Temperature summary -->
+    <string name="summary_temp_empty">没有当天的气温数据。</string>
+    <string name="summary_temp_now_plain">目前 %1$s。</string>
+    <string name="summary_temp_now_sun">目前 %1$s，晴。</string>
+    <string name="summary_temp_now_clear_night">目前 %1$s，晴。</string>
+    <string name="summary_temp_now_partly_cloudy">目前 %1$s，晴间多云。</string>
+    <string name="summary_temp_now_cloudy">目前 %1$s，多云。</string>
+    <string name="summary_temp_now_light_rain">目前 %1$s，有小雨。</string>
+    <string name="summary_temp_now_rain">目前 %1$s，有雨。</string>
+    <string name="summary_temp_now_heavy_rain">目前 %1$s，有大雨。</string>
+    <string name="summary_temp_now_thunderstorm">目前 %1$s，有雷暴。</string>
+    <string name="summary_temp_now_snow">目前 %1$s，有雪。</string>
+    <string name="summary_temp_now_fog">目前 %1$s，有雾。</string>
+
+    <string name="summary_temp_felt_wind_colder">受风影响，体感更冷，约 %1$s。</string>
+    <string name="summary_temp_felt_colder">体感更冷，约 %1$s。</string>
+    <string name="summary_temp_felt_humidity_warmer">受湿度影响，体感更暖，约 %1$s。</string>
+    <string name="summary_temp_felt_warmer">体感更暖，约 %1$s。</string>
+
+    <string name="summary_sky_clear">天气晴朗</string>
+    <string name="summary_sky_partly_cloudy">晴间多云</string>
+    <string name="summary_sky_cloudy">多云</string>
+    <string name="summary_sky_rain">有雨</string>
+    <string name="summary_sky_thunderstorms">有雷暴</string>
+    <string name="summary_sky_snow">有雪</string>
+    <string name="summary_sky_fog">有雾</string>
+    <string name="summary_outlook_change">预计 %2$s 左右%1$s。</string>
+    <string name="summary_outlook_morning">今天上午%1$s，并将持续到下午。</string>
+    <string name="summary_outlook_afternoon">今天下午%1$s，并将持续到晚上。</string>
+    <string name="summary_outlook_evening">今天傍晚%1$s，并将持续到夜间。</string>
+    <string name="summary_outlook_night">今夜%1$s，并将持续到早晨。</string>
+
+    <string name="summary_temp_range_to">%1$s 至 %2$s</string>
+    <string name="summary_temp_today_stays">今天气温保持在 %1$s 左右。</string>
+    <string name="summary_temp_today_stays_felt">今天气温保持在 %1$s 左右，体感温度为 %2$s。</string>
+    <string name="summary_temp_today_range">今天气温为 %1$s。</string>
+    <string name="summary_temp_today_range_felt">今天气温为 %1$s，体感温度为 %2$s。</string>
+
+    <!-- Day possessive forms for non-today summaries ("Yesterday's", "Saturday's") -->
+    <string name="day_possessive_today">今天</string>
+    <string name="day_possessive_yesterday">昨天</string>
+    <string name="day_possessive_mon">周一</string>
+    <string name="day_possessive_tue">周二</string>
+    <string name="day_possessive_wed">周三</string>
+    <string name="day_possessive_thu">周四</string>
+    <string name="day_possessive_fri">周五</string>
+    <string name="day_possessive_sat">周六</string>
+    <string name="day_possessive_sun">周日</string>
+    <string name="day_possessive_other">当天</string>
+
+    <string name="summary_temp_day_past_times">%1$s最低气温为 %2$s，出现在 %3$s 至 %4$s 之间；最高气温为 %5$s，出现在 %6$s 至 %7$s 之间。</string>
+    <string name="summary_temp_day_future_times">预计%1$s最低气温为 %2$s，出现在 %3$s 至 %4$s 之间；最高气温为 %5$s，出现在 %6$s 至 %7$s 之间。</string>
+    <string name="summary_temp_day_past_plain">%1$s最低气温为 %2$s，最高气温为 %3$s。</string>
+    <string name="summary_temp_day_future_plain">预计%1$s最低气温为 %2$s，最高气温为 %3$s。</string>
+    <string name="summary_temp_felt_range_past">体感温度为 %1$s。</string>
+    <string name="summary_temp_felt_range_future">体感温度将为 %1$s。</string>
+    <string name="summary_temp_cause_wind_past">受风影响，体感比实际气温更冷。</string>
+    <string name="summary_temp_cause_wind_future">受风影响，体感将比实际气温更冷。</string>
+    <string name="summary_temp_cause_humidity_past">受湿度影响，体感比实际气温更暖。</string>
+    <string name="summary_temp_cause_humidity_future">受湿度影响，体感将比实际气温更暖。</string>
+
+    <!-- Day subject forms for "dry" sentences ("Today will be dry", "Monday will be dry") -->
+    <string name="day_subject_today">今天</string>
+    <string name="day_subject_yesterday">昨天</string>
+    <string name="day_subject_mon">周一</string>
+    <string name="day_subject_tue">周二</string>
+    <string name="day_subject_wed">周三</string>
+    <string name="day_subject_thu">周四</string>
+    <string name="day_subject_fri">周五</string>
+    <string name="day_subject_sat">周六</string>
+    <string name="day_subject_sun">周日</string>
+    <string name="day_subject_other">当天</string>
+
+    <!-- Precipitation summary -->
+    <string name="summary_precip_empty">没有当天的降水数据。</string>
+    <string name="summary_precip_last_24h_none">过去 24 小时没有降水。</string>
+    <string name="summary_precip_last_24h_amount">过去 24 小时累计降水 %1$s。</string>
+    <string name="summary_precip_dry_past">%1$s没有降水。</string>
+    <string name="summary_precip_dry_future">预计%1$s没有降水。</string>
+    <string name="summary_precip_total_past">%1$s总降水量为 %2$s。</string>
+    <string name="summary_precip_total_future">预计%1$s总降水量为 %2$s。</string>
+    <string name="summary_precip_snow_past">%1$s降雪 %2$s，总降水量折合液态水为 %3$s。</string>
+    <string name="summary_precip_snow_future">预计%1$s降雪 %2$s，总降水量折合液态水为 %3$s。</string>
+    <string name="summary_precip_next_24h_none">预计未来 24 小时没有降水。</string>
+    <string name="summary_precip_next_24h_amount">预计未来 24 小时累计降水 %1$s。</string>
+    <string name="summary_precip_next_24h_snow">预计未来 24 小时降雪 %1$s，总降水量折合液态水为 %2$s。</string>
+
+    <!-- Wind summary -->
+    <string name="summary_wind_empty">没有当天的风力数据。</string>
+    <string name="summary_wind_now_calm">目前无风。</string>
+    <string name="summary_wind_now">目前风速为 %1$s。</string>
+    <string name="summary_wind_now_dir">目前为%2$s风，风速 %1$s。</string>
+    <string name="summary_wind_range_to">%1$s 至 %2$s</string>
+    <string name="summary_wind_past">%1$s风速为 %2$s。</string>
+    <string name="summary_wind_today">%1$s风速为 %2$s。</string>
+    <string name="summary_wind_future">预计%1$s风速为 %2$s。</string>
+    <string name="summary_wind_past_gusts">%1$s风速为 %2$s，阵风最高 %3$s。</string>
+    <string name="summary_wind_today_gusts">%1$s风速为 %2$s，阵风最高 %3$s。</string>
+    <string name="summary_wind_future_gusts">预计%1$s风速为 %2$s，阵风最高 %3$s。</string>
+    <string name="summary_wind_gusts_only_past">%1$s阵风最高 %2$s。</string>
+    <string name="summary_wind_gusts_only_today">%1$s阵风最高 %2$s。</string>
+    <string name="summary_wind_gusts_only_future">预计%1$s阵风最高 %2$s。</string>
+
+    <!-- UV summary -->
+    <string name="summary_uv_empty">没有当天的紫外线数据。</string>
+    <string name="summary_uv_low">全天较低。</string>
+    <string name="summary_uv_peak">%3$s 左右达到峰值 %1$d（%2$s）。</string>
+    <string name="summary_uv_peak_protect">%3$s 左右达到峰值 %1$d（%2$s）。建议在 %4$s 至 %5$s 期间做好防晒。</string>
+
+    <!-- Humidity summary -->
+    <string name="summary_humidity_empty">没有当天的湿度数据。</string>
+    <string name="summary_humidity_avg_past">%1$s平均湿度为 %2$d%%。</string>
+    <string name="summary_humidity_avg_today">%1$s平均湿度为 %2$d%%。</string>
+    <string name="summary_humidity_avg_future">预计%1$s平均湿度为 %2$d%%。</string>
+    <string name="summary_dew_point_past">露点为 %1$s。</string>
+    <string name="summary_dew_point_today">露点为 %1$s。</string>
+    <string name="summary_dew_point_future">露点将为 %1$s。</string>
+
+    <!-- Visibility summary -->
+    <string name="summary_visibility_empty">没有当天的能见度数据。</string>
+    <string name="summary_visibility_past">%1$s能见度最低为 %3$s（%2$s），最高为 %5$s（%4$s）。</string>
+    <string name="summary_visibility_future">预计%1$s能见度最低为 %3$s（%2$s），最高为 %5$s（%4$s）。</string>
+
+    <!-- Pressure summary -->
+    <string name="summary_pressure_empty">没有当天的气压数据。</string>
+    <string name="summary_pressure_now">目前气压为 %1$s。</string>
+    <string name="summary_pressure_now_trend">目前气压为 %1$s，%2$s。</string>
+    <string name="summary_pressure_day_past">%1$s平均气压为 %2$s，最低气压为 %3$s。</string>
+    <string name="summary_pressure_day_future">预计%1$s平均气压为 %2$s，最低气压为 %3$s。</string>
+
+    <!-- Air quality summary -->
+    <string name="summary_aqi_empty">没有当天的空气质量预报。</string>
+    <string name="summary_aqi_now">目前空气质量%1$s，指数为 %2$d。</string>
+    <string name="summary_aqi_peak_past">%1$s指数在 %4$s 左右达到峰值 %2$d（%3$s）。</string>
+    <string name="summary_aqi_peak_future">预计%1$s指数在 %4$s 左右达到峰值 %2$d（%3$s）。</string>
+
+    <!-- Daily comparison (whole sentences per metric so gender/agreement stays natural) -->
+    <string name="comparison_missing">没有昨天的数据可供对比。</string>
+    <string name="comparison_temp_similar">今天的最高气温与昨天相近。</string>
+    <string name="comparison_temp_higher">今天的最高气温比昨天高。</string>
+    <string name="comparison_temp_lower">今天的最高气温比昨天低。</string>
+    <string name="comparison_uv_similar">今天的紫外线指数峰值与昨天相近。</string>
+    <string name="comparison_uv_higher">今天的紫外线指数峰值比昨天高。</string>
+    <string name="comparison_uv_lower">今天的紫外线指数峰值比昨天低。</string>
+    <string name="comparison_wind_similar">今天的最大阵风风速与昨天相近。</string>
+    <string name="comparison_wind_higher">今天的最大阵风风速比昨天高。</string>
+    <string name="comparison_wind_lower">今天的最大阵风风速比昨天低。</string>
+    <string name="comparison_humidity_similar">今天的平均湿度与昨天相近。</string>
+    <string name="comparison_humidity_higher">今天的平均湿度比昨天高。</string>
+    <string name="comparison_humidity_lower">今天的平均湿度比昨天低。</string>
+    <string name="comparison_visibility_similar">今天的能见度与昨天相近。</string>
+    <string name="comparison_visibility_higher">今天的能见度比昨天高。</string>
+    <string name="comparison_visibility_lower">今天的能见度比昨天低。</string>
+    <string name="comparison_aqi_similar">今天的空气质量指数峰值与昨天相近。</string>
+    <string name="comparison_aqi_higher">今天的空气质量指数峰值比昨天高。</string>
+    <string name="comparison_aqi_lower">今天的空气质量指数峰值比昨天低。</string>
+
+    <!-- Averages summaries -->
+    <string name="summary_avg_temp">%1$s的正常气温范围为 %2$s 至 %3$s，平均最高气温为 %4$s。</string>
+    <string name="summary_avg_temp_with_today">%1$s的正常气温范围为 %2$s 至 %3$s，平均最高气温为 %4$s。今天的最高气温为 %5$s。</string>
+    <string name="summary_avg_precip_empty">没有降水历史数据。</string>
+    <string name="summary_avg_precip_history">从历史数据看，%1$s至%2$s的平均总降水量为 %3$s。</string>
+    <string name="summary_avg_precip_today">截至今天，过去 30 天的总降水量为 %1$s。</string>
+    <string name="summary_monthly_temp">%1$s的平均最低气温为 %2$s，平均最高气温为 %3$s。</string>
+    <string name="summary_monthly_precip">%1$s的平均总降水量为 %2$s。</string>
+
+    <!-- =================================================================== -->
+    <!-- Weather map                                                         -->
+    <!-- =================================================================== -->
+    <string name="map_layer_precipitation">降水</string>
+    <string name="map_layer_temperature">气温</string>
+    <string name="map_layer_air_quality">空气质量</string>
+    <string name="map_layer_wind">风</string>
+    <string name="map_timeline_precipitation">预报</string>
+    <string name="map_timeline_temperature">气温</string>
+    <string name="map_timeline_wind">风速</string>
+    <string name="map_timeline_air_quality">空气质量</string>
+    <string name="map_legend_precipitation">降水</string>
+    <string name="map_legend_temp_c">气温（°C）</string>
+    <string name="map_legend_temp_f">气温（°F）</string>
+    <string name="map_legend_wind">风速（%1$s）</string>
+    <string name="map_legend_aqi">欧洲 AQI</string>
+    <string name="map_rain_extreme">极强</string>
+    <string name="map_rain_heavy">强</string>
+    <string name="map_rain_moderate">中等</string>
+    <string name="map_rain_light">弱</string>
+    <string name="map_reading_dry">无降水</string>
+    <string name="map_reading_rain">雨</string>
+    <string name="map_reading_snow">雪</string>
+    <string name="map_reading_thunderstorm">雷暴</string>
+    <string name="map_reading_precip_desc">%1$s，%2$s %3$s</string>
+    <string name="map_reading_wind_desc">%2$s风，%1$s</string>
+    <string name="map_span_1h">1h</string>
+    <string name="map_span_12h">12h</string>
+    <string name="map_span_1h_cd">未来 1 小时</string>
+    <string name="map_span_12h_cd">未来 12 小时</string>
+    <plurals name="map_card_in_hours">
+        <item quantity="other">%1$d 小时后</item>
+    </plurals>
+    <string name="map_loading">正在加载地图…</string>
+    <string name="map_unavailable">地图不可用</string>
+    <string name="map_no_forecast">没有预报</string>
+    <string name="map_card_cd">地图（%1$s），%2$s：%3$s。打开完整地图</string>
+    <string name="map_precip_card_cd">降水地图，%1$s。打开完整地图</string>
+    <string name="map_precip_card_storms_cd">降水地图，%1$s。未来 12 小时图上有雷暴。打开完整地图</string>
+    <string name="map_pin_cd">%1$s，%2$s：%3$s</string>
+    <string name="map_close_cd">关闭地图</string>
+    <string name="map_choose_layer_cd">选择图层，当前为%1$s</string>
+    <string name="map_centre_on_cd">将%1$s移到地图中心</string>
+    <string name="map_your_locations_cd">你的地点</string>
+    <string name="map_your_locations_title">你的地点</string>
+    <string name="map_close_locations_cd">关闭地点列表</string>
+    <string name="map_data_link">地图数据</string>
+    <string name="map_show_sources_action">显示数据来源</string>
+    <string name="map_close_sources_cd">关闭地图数据</string>
+    <string name="map_attribution">OpenFreeMap © OpenMapTiles  数据来自 OpenStreetMap · Open-Meteo</string>
+    <string name="map_sources_body">天气图层是模式预报，不是雷达图：每小时一个时次，可选 1h 的地方则为每 15 分钟一个。预报点之间的颜色由插值得出。斜线区域没有数据。</string>
+    <string name="map_source_open_meteo_role">预报和空气质量（CAMS）</string>
+    <string name="map_source_openfreemap_role">地图瓦片</string>
+    <string name="map_source_openmaptiles_role">瓦片架构</string>
+    <string name="map_source_osm_name">© OpenStreetMap 贡献者</string>
+    <string name="map_source_osm_role">地图数据</string>
+    <string name="map_open_website_action">打开网站</string>
+    <string name="map_play_cd">播放预报</string>
+    <string name="map_pause_cd">暂停播放预报</string>
+    <string name="map_forecast_time_cd">预报时间</string>
+    <string name="map_status_loading">正在加载预报…</string>
+    <string name="map_status_tiles_unavailable">地图瓦片不可用</string>
+    <string name="map_status_partial">斜线区域没有数据</string>
+    <string name="map_status_offline_saved">离线 · 保存于 %1$s</string>
+    <string name="map_status_offline_none">离线 · 没有已保存的预报</string>
+    <plurals name="map_status_rate_limit_sec">
+        <item quantity="other">数据请求受限 · 还剩 %1$d 秒</item>
+    </plurals>
+    <plurals name="map_status_rate_limit_min">
+        <item quantity="other">数据请求受限 · 还剩 %1$d 分钟</item>
+    </plurals>
+    <string name="map_status_failed">预报不可用</string>
+    <string name="map_legend_rain_cd">雨</string>
+    <string name="map_legend_snow_cd">雪</string>
+
+    <!-- =================================================================== -->
+    <!-- Home-screen widgets                                                 -->
+    <!-- =================================================================== -->
+    <string name="widget_small_name">天气 · 小号</string>
+    <string name="widget_small_description">一个城市的气温、天气和最高/最低气温</string>
+    <string name="widget_medium_name">天气 · 逐小时</string>
+    <string name="widget_medium_description">当前天气和未来几小时的预报</string>
+    <string name="widget_large_name">天气 · 预报</string>
+    <string name="widget_large_description">当前天气、未来几小时和未来几天的预报</string>
+    <string name="widget_config_title">小组件城市</string>
+    <string name="widget_app_name">Spark</string>
+    <string name="widget_choose_city">轻点以选择城市</string>
+    <string name="widget_city_removed">城市已移除</string>
+    <string name="widget_choose_another">轻点以选择其他城市</string>
+    <string name="widget_location_off">定位已关闭</string>
+    <string name="widget_location_off_detail">请在应用中允许定位，或选择一个城市</string>
+    <string name="widget_no_data_detail">暂无数据，联网后会加载。</string>
+    <string name="widget_no_hourly">没有逐小时数据</string>
+    <string name="widget_high_low">最高%1$s 最低%2$s</string>
+    <string name="widget_updated_today">更新于 %1$s</string>
+    <string name="widget_updated_day">更新于%1$s %2$s</string>
+    <string name="widget_cd_summary">%1$s，%2$s，%3$s。最高 %4$s，最低 %5$s。</string>
+    <string name="widget_cd_next_hours">未来几小时：%1$s。</string>
+    <string name="widget_cd_next_days">未来几天：%1$s。</string>
+    <string name="widget_cd_day_range">%1$s %2$s 至 %3$s</string>
+
+</resources>

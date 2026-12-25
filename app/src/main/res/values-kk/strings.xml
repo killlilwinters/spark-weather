@@ -1,0 +1,964 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- =================================================================== -->
+    <!-- Common, dates and time                                              -->
+    <!-- =================================================================== -->
+    <!-- The language of this file, for dates and for names of places. Not a text -->
+    <string name="language_tag" translatable="true">kk</string>
+    <!-- How dates are written: java.time patterns, not texts. Change the order and add words as the
+         language needs them, with letters that are not a pattern in single quotes, written \' here -->
+    <string name="date_full">yyyy \'ж.\' d MMMM, EEEE</string>
+    <string name="date_weekday_month">d MMMM, EEEE</string>
+    <string name="date_weekday_month_short">d MMM, EEE</string>
+    <string name="date_day_month">d MMMM</string>
+    <string name="date_short">d MMM</string>
+    <string name="date_short_year">yyyy \'ж.\' d MMM</string>
+    <string name="date_month_year">yyyy \'ж.\' LLLL</string>
+    <string name="today">Бүгін</string>
+    <!-- The same where there is room for about 8 letters -->
+    <string name="today_short">Бүгін</string>
+    <string name="yesterday">Кеше</string>
+    <string name="tomorrow">Ертең</string>
+    <!-- Short label for the current hour in forecast strips, map timeline and widgets -->
+    <string name="time_now">Қазір</string>
+    <string name="this_day">Осы күні</string>
+    <string name="this_date">осы күн</string>
+    <string name="action_close">Жабу</string>
+    <string name="action_done">Дайын</string>
+    <string name="action_retry">Қайталау</string>
+    <string name="action_try_again">Қайта көру</string>
+    <string name="state_loading">Жүктелуде…</string>
+    <string name="state_updating">Жаңартылуда</string>
+    <!-- Shown until the phone's own location is known -->
+    <string name="default_city">Лос-Анджелес</string>
+    <string name="my_location">Менің орным</string>
+    <!-- Small uppercase kicker above the current city name -->
+    <string name="my_location_kicker">МЕНІҢ ОРНЫМ</string>
+    <string name="no_weather_data">Ауа райы деректері жоқ</string>
+    <string name="no_data_yet">Әзірге дерек жоқ</string>
+    <string name="not_available">Қолжетімсіз</string>
+    <string name="unknown">белгісіз</string>
+
+    <!-- Opening phrase for a weekday in summary sentences ("On Monday, ...") -->
+    <string name="weekday_on_mon">Дүйсенбі күні</string>
+    <string name="weekday_on_tue">Сейсенбі күні</string>
+    <string name="weekday_on_wed">Сәрсенбі күні</string>
+    <string name="weekday_on_thu">Бейсенбі күні</string>
+    <string name="weekday_on_fri">Жұма күні</string>
+    <string name="weekday_on_sat">Сенбі күні</string>
+    <string name="weekday_on_sun">Жексенбі күні</string>
+
+    <!-- A percentage by itself. Keep the sign next to the number, on the side your language wants -->
+    <string name="percent">%1$d%%</string>
+
+    <!-- Two sentences of one paragraph. Leave out the space where your language has none -->
+    <string name="sentence_after_sentence">%1$s %2$s</string>
+
+    <!-- Opening phrase for a month in climate average summaries ("For January, ...") -->
+    <string name="month_for_1">Қаңтарда</string>
+    <string name="month_for_2">Ақпанда</string>
+    <string name="month_for_3">Наурызда</string>
+    <string name="month_for_4">Сәуірде</string>
+    <string name="month_for_5">Мамырда</string>
+    <string name="month_for_6">Маусымда</string>
+    <string name="month_for_7">Шілдеде</string>
+    <string name="month_for_8">Тамызда</string>
+    <string name="month_for_9">Қыркүйекте</string>
+    <string name="month_for_10">Қазанда</string>
+    <string name="month_for_11">Қарашада</string>
+    <string name="month_for_12">Желтоқсанда</string>
+
+    <!-- Spoken temperature for TalkBack -->
+    <string name="spoken_temp_minus">минус %1$s</string>
+    <plurals name="spoken_temp_degrees">
+        <item quantity="one">%1$d градус</item>
+        <item quantity="other">%1$d градус</item>
+    </plurals>
+
+    <!-- =================================================================== -->
+    <!-- Units and compass directions                                        -->
+    <!-- =================================================================== -->
+    <!-- Keep unit abbreviations short: they appear in narrow cards, pins and chart axes -->
+    <string name="unit_ms">м/с</string>
+    <string name="unit_kmh">км/сағ</string>
+    <string name="unit_mph">миль/сағ</string>
+    <string name="unit_mm">мм</string>
+    <string name="unit_cm">см</string>
+    <string name="unit_in">дюйм</string>
+    <string name="unit_mm_cm">мм, см</string>
+    <string name="unit_mm_per_hour">мм/сағ</string>
+    <string name="unit_in_per_hour">дюйм/сағ</string>
+    <string name="unit_hpa">гПа</string>
+    <string name="unit_mbar">мбар</string>
+    <string name="unit_mmhg">мм с.б.</string>
+    <string name="unit_inhg">дюйм с.б.</string>
+    <string name="unit_km">км</string>
+    <string name="unit_mi">миль</string>
+    <string name="unit_ug_m3">мкг/м³</string>
+    <string name="unit_celsius_full">Цельсий (°C)</string>
+    <string name="unit_fahrenheit_full">Фаренгейт (°F)</string>
+    <string name="unit_system_setting">Жүйедегідей (%1$s)</string>
+    <!-- Replaces leading "<" in a sentence: "<1 mm" -> "less than 1 mm" -->
+    <string name="unit_less_than">%1$s мөлшерінен аз</string>
+
+    <!-- Short compass directions (1–3 chars, used on the wind dial and map pins) -->
+    <string name="compass_short_n">С</string>
+    <string name="compass_short_nne">ССШ</string>
+    <string name="compass_short_ne">СШ</string>
+    <string name="compass_short_ene">ШСШ</string>
+    <string name="compass_short_e">Ш</string>
+    <string name="compass_short_ese">ШОШ</string>
+    <string name="compass_short_se">ОШ</string>
+    <string name="compass_short_sse">ООШ</string>
+    <string name="compass_short_s">О</string>
+    <string name="compass_short_ssw">ООБ</string>
+    <string name="compass_short_sw">ОБ</string>
+    <string name="compass_short_wsw">БОБ</string>
+    <string name="compass_short_w">Б</string>
+    <string name="compass_short_wnw">БСБ</string>
+    <string name="compass_short_nw">СБ</string>
+    <string name="compass_short_nnw">ССБ</string>
+
+    <!-- Full compass directions used inside wind summary sentences -->
+    <string name="compass_long_n">солтүстік</string>
+    <string name="compass_long_nne">солтүстік-солтүстік-шығыс</string>
+    <string name="compass_long_ne">солтүстік-шығыс</string>
+    <string name="compass_long_ene">шығыс-солтүстік-шығыс</string>
+    <string name="compass_long_e">шығыс</string>
+    <string name="compass_long_ese">шығыс-оңтүстік-шығыс</string>
+    <string name="compass_long_se">оңтүстік-шығыс</string>
+    <string name="compass_long_sse">оңтүстік-оңтүстік-шығыс</string>
+    <string name="compass_long_s">оңтүстік</string>
+    <string name="compass_long_ssw">оңтүстік-оңтүстік-батыс</string>
+    <string name="compass_long_sw">оңтүстік-батыс</string>
+    <string name="compass_long_wsw">батыс-оңтүстік-батыс</string>
+    <string name="compass_long_w">батыс</string>
+    <string name="compass_long_wnw">батыс-солтүстік-батыс</string>
+    <string name="compass_long_nw">солтүстік-батыс</string>
+    <string name="compass_long_nnw">солтүстік-солтүстік-батыс</string>
+
+    <!-- =================================================================== -->
+    <!-- Weather conditions, levels, Beaufort scale and Moon phases          -->
+    <!-- =================================================================== -->
+    <string name="condition_clear">Ашық</string>
+    <string name="condition_clear_night">Ашық түн</string>
+    <string name="condition_sunny">Күн ашық</string>
+    <string name="condition_mainly_clear">Негізінен ашық</string>
+    <string name="condition_partly_cloudy">Көшпелі бұлтты</string>
+    <string name="condition_cloudy">Бұлтты</string>
+    <string name="condition_cloudy_night">Бұлтты түн</string>
+    <string name="condition_overcast">Тұтас бұлтты</string>
+    <string name="condition_sunrise">Күннің шығуы</string>
+    <string name="condition_sunset">Күннің батуы</string>
+    <string name="condition_fog">Тұман</string>
+    <string name="condition_rime_fog">Қыраулы тұман</string>
+    <string name="condition_morning_mist">Таңғы мұнар</string>
+    <string name="condition_drizzle">Сіркіреме</string>
+    <string name="condition_dense_drizzle">Қалың сіркіреме</string>
+    <string name="condition_freezing_drizzle">Мұзды сіркіреме</string>
+    <string name="condition_light_rain">Аздаған жаңбыр</string>
+    <string name="condition_rain">Жаңбыр</string>
+    <string name="condition_heavy_rain">Қатты жаңбыр</string>
+    <string name="condition_freezing_rain">Мұзды жаңбыр</string>
+    <string name="condition_heavy_freezing_rain">Қатты мұзды жаңбыр</string>
+    <string name="condition_light_snow">Аздаған қар</string>
+    <string name="condition_snow">Қар</string>
+    <string name="condition_heavy_snow">Қалың қар</string>
+    <string name="condition_snow_grains">Қар түйіршіктері</string>
+    <string name="condition_thunderstorm">Найзағай</string>
+    <string name="condition_severe_storm">Қатты найзағай</string>
+    <string name="condition_out_of_date">Ескірген</string>
+
+    <!-- TalkBack names for weather icons -->
+    <string name="icon_spoken_sun">күн ашық</string>
+    <string name="icon_spoken_partly_cloudy_night">көшпелі бұлтты</string>
+    <string name="icon_spoken_cloudy">бұлтты</string>
+    <string name="icon_spoken_light_rain">аздаған жаңбыр</string>
+    <string name="icon_spoken_mod_rain">жаңбыр</string>
+    <string name="icon_spoken_heavy_rain">қатты жаңбыр</string>
+    <string name="icon_spoken_thunderstorm">найзағай</string>
+    <string name="icon_spoken_snow">қар</string>
+    <string name="icon_spoken_fog">тұман</string>
+    <string name="icon_spoken_clear_night">ашық</string>
+
+    <!-- Hourly precipitation intensity (TalkBack) -->
+    <string name="precip_intensity_heavy">Қатты</string>
+    <string name="precip_intensity_mod">Орташа</string>
+    <string name="precip_intensity_light">Әлсіз</string>
+    <string name="precip_intensity_chance">Мүмкін</string>
+    <string name="precip_intensity_none">Жауынсыз</string>
+    <string name="precip_intensity_flurry">Қар ұшқыны</string>
+    <string name="precip_intensity_cloudy">Бұлтты</string>
+
+    <!-- UV levels (also drawn on the UV chart) -->
+    <string name="uv_low">Төмен</string>
+    <string name="uv_moderate">Орташа</string>
+    <string name="uv_high">Жоғары</string>
+    <string name="uv_very_high">Өте жоғары</string>
+    <string name="uv_extreme">Шектен тыс</string>
+
+    <!-- Air quality levels (European AQI) -->
+    <string name="aqi_good">Жақсы</string>
+    <string name="aqi_fair">Жарамды</string>
+    <string name="aqi_moderate">Орташа</string>
+    <string name="aqi_poor">Нашар</string>
+    <string name="aqi_very_poor">Өте нашар</string>
+    <string name="aqi_extremely_poor">Аса нашар</string>
+    <string name="aqi_hazardous">Қауіпті</string>
+    <!-- Lowercase / sentence-case AQI names used in map pin descriptions and sentences -->
+    <string name="aqi_map_very_poor">Өте нашар</string>
+    <string name="aqi_map_extremely_poor">Аса нашар</string>
+    <string name="aqi_inline_good">жақсы</string>
+    <string name="aqi_inline_fair">жарамды</string>
+    <string name="aqi_inline_moderate">орташа</string>
+    <string name="aqi_inline_poor">нашар</string>
+    <string name="aqi_inline_very_poor">өте нашар</string>
+    <string name="aqi_inline_extremely_poor">аса нашар</string>
+
+    <!-- Barometric pressure trend -->
+    <string name="pressure_trend_rising">Өсуде</string>
+    <string name="pressure_trend_steady">Тұрақты</string>
+    <string name="pressure_trend_falling">Түсуде</string>
+    <string name="pressure_trend_inline_rising">өсуде</string>
+    <string name="pressure_trend_inline_steady">тұрақты</string>
+    <string name="pressure_trend_inline_falling">түсуде</string>
+
+    <!-- Visibility descriptions: lowercase in sentences, title-case in headlines -->
+    <string name="visibility_very_poor">өте нашар</string>
+    <string name="visibility_poor">нашар</string>
+    <string name="visibility_fairly_clear">орташа</string>
+    <string name="visibility_clear">жақсы</string>
+    <string name="visibility_perfectly_clear">тамаша</string>
+    <string name="visibility_title_very_poor">Өте нашар</string>
+    <string name="visibility_title_poor">Нашар</string>
+    <string name="visibility_title_fairly_clear">Орташа</string>
+    <string name="visibility_title_clear">Жақсы</string>
+    <string name="visibility_title_perfectly_clear">Тамаша</string>
+
+    <!-- Beaufort wind scale forces 0 to 12 -->
+    <string name="beaufort_0">Тымық</string>
+    <string name="beaufort_1">Болмашы жел</string>
+    <string name="beaufort_2">Жеңіл самал</string>
+    <string name="beaufort_3">Баяу жел</string>
+    <string name="beaufort_4">Орташа жел</string>
+    <string name="beaufort_5">Едәуір жел</string>
+    <string name="beaufort_6">Күшті жел</string>
+    <string name="beaufort_7">Қатты жел</string>
+    <string name="beaufort_8">Өте қатты жел</string>
+    <string name="beaufort_9">Дауыл</string>
+    <string name="beaufort_10">Қатты дауыл</string>
+    <string name="beaufort_11">Сұрапыл дауыл</string>
+    <string name="beaufort_12">Дүлей дауыл</string>
+
+    <!-- Moon phases (keep short: shown as a square card title in uppercase) -->
+    <string name="moon_phase_new">Жаңа ай</string>
+    <string name="moon_phase_waxing_crescent">Өспелі орақ ай</string>
+    <string name="moon_phase_first_quarter">Бірінші ширек</string>
+    <string name="moon_phase_waxing_gibbous">Өспелі ай</string>
+    <string name="moon_phase_full">Толған ай</string>
+    <string name="moon_phase_waning_gibbous">Кемімелі ай</string>
+    <string name="moon_phase_last_quarter">Соңғы ширек</string>
+    <string name="moon_phase_waning_crescent">Кемімелі орақ ай</string>
+
+    <!-- =================================================================== -->
+    <!-- Main screen: hero header, status notes, dock and footer             -->
+    <!-- =================================================================== -->
+    <string name="header_feels_like">Сезілуі: %1$s</string>
+    <!-- High and low temperature pair on the hero header and city cards -->
+    <string name="header_high_low">Макс:%1$s  Мин:%2$s</string>
+    <string name="header_spoken_missing">%1$s, %2$s. %3$s</string>
+    <string name="header_spoken_with_feels">%1$s, %2$s. %3$s, %4$s. Сезілуі: %5$s. Ең жоғарысы %6$s, ең төмені %7$s.</string>
+    <string name="header_spoken_no_feels">%1$s, %2$s. %3$s, %4$s. Ең жоғарысы %5$s, ең төмені %6$s.</string>
+
+    <string name="status_cached_at">Сақталған · %1$s</string>
+    <string name="status_live_at">Тікелей · %1$s</string>
+    <string name="status_cached_offline">Сақталған · Офлайн</string>
+    <string name="status_updating_open_meteo">Open-Meteo деректері жаңартылуда…</string>
+    <string name="status_demo_preview">Демо · %1$s  ·  Lab ішінен Live түймесін түртіңіз</string>
+    <string name="status_saved_forecast">Сақталған болжам көрсетілген (%1$s).</string>
+
+    <string name="dock_weather_map_cd">Ауа райы картасы</string>
+    <string name="dock_pages_cd">Қала: %1$d, барлығы %2$d, %3$s. Менің орным және жаңарту</string>
+    <string name="dock_your_cities_cd">Қалаларыңыз</string>
+
+    <string name="footer_report_issue_title">Ақау туралы хабарлау</string>
+    <string name="footer_report_issue_body">Қолданбада ақау шықты ма? GitHub парақшамызға жазыңыз, сол арқылы Spark қолданбасын жақсартуға көмектесесіз.</string>
+    <string name="footer_open_in_maps">Картадан ашу</string>
+    <!-- Credits sentence: [prefix][Open-Meteo][middle][SunCalc] -->
+    <string name="footer_credits_prefix">Ауа райы:\u0020</string>
+    <string name="footer_credits_middle">\u0020· Астрономия:\u0020</string>
+    <string name="footer_credits_detail">Ауа райы деректері: Open-Meteo.com</string>
+
+    <!-- =================================================================== -->
+    <!-- Hourly and 10-day forecast cards                                    -->
+    <!-- =================================================================== -->
+    <string name="tab_conditions">Ауа райы</string>
+    <string name="tab_precipitation">Жауын-шашын</string>
+    <string name="tab_wind">Жел</string>
+    <string name="tab_wind_gusts">Жел · Екпін</string>
+    <string name="tab_wind_gusts_spoken">Жел мен екпін</string>
+
+    <!-- Keep short: sits beside the 3-icon selector pill when pinned -->
+    <string name="hourly_title_pinned">САҒАТТЫҚ БОЛЖАМ</string>
+    <string name="hourly_subtitle_temp">Температура (°%1$s)</string>
+    <string name="hourly_subtitle_precip">Қарқыны · Ықтималдығы</string>
+    <string name="hourly_subtitle_wind">Жылд. (%1$s) · Екпін</string>
+    <string name="hourly_header_cd">Сағаттық болжам, %1$s. %2$s</string>
+    <string name="hourly_open_details_action">толығырақ ашу</string>
+    <string name="hourly_empty">Сақталған сағаттық болжамның мерзімі өтті.</string>
+    <!-- Keep short: sits inside a 56 dp strip column -->
+    <string name="hourly_strip_sunrise">Шығуы</string>
+    <string name="hourly_strip_sunset">Батуы</string>
+    <string name="hourly_hour_conditions_cd">%1$s, %2$s, %3$s</string>
+    <string name="hourly_hour_sun_cd">%1$s, %2$s</string>
+    <string name="hourly_hour_precip_rain_cd">%1$s, %2$s, жаңбыр ықтималдығы %3$d пайыз</string>
+    <string name="hourly_hour_precip_snow_cd">%1$s, %2$s, қар ықтималдығы %3$d пайыз</string>
+    <string name="hourly_hour_wind_cd">%1$s, жел %2$s, екпіні %3$s</string>
+
+    <string name="ten_day_heading_cd">10 күндік болжам</string>
+    <string name="ten_day_reading_conditions_cd">ең төмені %1$s, ең жоғарысы %2$s</string>
+    <string name="ten_day_reading_wind_cd">жел %1$s және %2$s аралығында</string>
+    <string name="ten_day_row_rain_cd">%1$s, %2$s, жаңбыр ықтималдығы %3$d пайыз, %4$s</string>
+    <string name="ten_day_row_snow_cd">%1$s, %2$s, қар ықтималдығы %3$d пайыз, %4$s</string>
+
+    <!-- =================================================================== -->
+    <!-- Metric cards (bento grid)                                           -->
+    <!-- =================================================================== -->
+    <string name="card_air_quality_title">АУА САПАСЫ</string>
+    <string name="card_aqi_detail_good">Ауа таза, ұсақ бөлшектер аз.</string>
+    <string name="card_aqi_detail_fair">Ауа сапасы далада белсенді болуға жарайды.</string>
+    <string name="card_aqi_detail_moderate">Бұл маңда ауадағы бөлшектер деңгейі орташа.</string>
+    <string name="card_aqi_detail_poor">Ауада бөлшектер көп — ұзақ күш түсіруді азайтқан жөн.</string>
+    <string name="card_aqi_particles">PM2.5 %1$s · PM10 %2$s %3$s</string>
+    <string name="card_aqi_us">US %1$d</string>
+
+    <string name="card_feels_like_title">СЕЗІЛУІ</string>
+    <!-- Keep short: sits on one 20 sp line inside a square card -->
+    <string name="card_feels_like_actual">Нақты: %1$s</string>
+
+    <string name="card_uv_title">УК ИНДЕКСІ</string>
+    <string name="card_precip_title">ЖАУЫН-ШАШЫН</string>
+    <string name="card_humidity_title">ЫЛҒАЛДЫЛЫҚ</string>
+    <string name="card_visibility_title">КӨРІНУ</string>
+    <string name="card_sunrise_title">КҮННІҢ ШЫҒУЫ</string>
+    <string name="card_sunset_title">КҮННІҢ БАТУЫ</string>
+    <string name="card_sun_up_all_day">Күні бойы батпайды</string>
+    <string name="card_sun_down_all_day">Күні бойы шықпайды</string>
+    <string name="card_sun_sunrise_note">Шығуы: %1$s</string>
+    <string name="card_sun_sunset_note">Батуы: %1$s</string>
+    <string name="card_moon_rise_note">Шығуы: %1$s</string>
+    <string name="card_moon_set_note">Батуы: %1$s</string>
+
+    <string name="card_averages_title">ОРТАША</string>
+    <string name="card_averages_loading">Өткен жылдар оқылуда…</string>
+    <string name="card_averages_none">Әзірге салыстыру жоқ</string>
+    <string name="card_averages_above">орташадан жоғары</string>
+    <string name="card_averages_below">орташадан төмен</string>
+    <string name="card_averages_same">орташаға тең</string>
+    <string name="card_averages_row_average">Орташа</string>
+    <string name="card_averages_high">Макс:%1$s</string>
+
+    <string name="card_wind_title">ЖЕЛ</string>
+    <string name="card_wind_gusts">Екпіні: %1$s</string>
+    <string name="card_wind_gusts_dir">Екпіні: %1$s %2$s</string>
+    <string name="card_wind_cd">Жел %1$s, екпіні %2$s</string>
+    <string name="card_wind_dir_cd">Жел %1$s, %2$s жақтан, екпіні %3$s</string>
+
+    <string name="card_pressure_title">ҚЫСЫМ</string>
+    <!-- Short labels at the bottom ends of the barometer arc -->
+    <string name="card_pressure_low">Төм.</string>
+    <string name="card_pressure_high">Жоғ.</string>
+    <string name="card_pressure_cd">Қысым %1$s</string>
+    <string name="card_pressure_trend_cd">Қысым %1$s, %2$s</string>
+
+    <string name="card_wind_map_title">ЖЕЛ КАРТАСЫ</string>
+
+    <!-- Short sentences at the foot of the square metric cards -->
+    <string name="note_not_saved">Сақталған болжамда жоқ.</string>
+    <string name="note_feels_wind_colder">Жел әсерінен суығырақ сезіледі.</string>
+    <string name="note_feels_colder">Нақтысынан суығырақ сезіледі.</string>
+    <string name="note_feels_humidity_warmer">Ылғал әсерінен жылырақ сезіледі.</string>
+    <string name="note_feels_warmer">Нақтысынан жылырақ сезіледі.</string>
+    <string name="note_feels_similar">Нақтысына жақын.</string>
+    <string name="note_dew_point">Шық нүктесі қазір %1$s.</string>
+    <string name="note_uv_low_all_day">Күні бойы төмен.</string>
+    <string name="note_uv_peak_today">Бүгін ең көбі: %1$d</string>
+    <string name="note_precip_none_tomorrow">Ертең жауын-шашынсыз.</string>
+    <string name="note_precip_expected_tomorrow">Ертең %1$s күтіледі.</string>
+    <string name="note_visibility_perfect">Айнала тамаша көрінеді.</string>
+    <string name="note_visibility_clear">Айнала жақсы көрінеді.</string>
+    <string name="note_visibility_light_haze">Жеңіл мұнар көрінуді нашарлатып тұр.</string>
+    <string name="note_visibility_haze_rain">Мұнар не жаңбыр көрінуді нашарлатып тұр.</string>
+    <string name="note_visibility_fog">Тұман көрінуді нашарлатып тұр.</string>
+
+    <!-- =================================================================== -->
+    <!-- City list, search, editing and menus                                -->
+    <!-- =================================================================== -->
+    <string name="locations_title">Ауа райы</string>
+    <string name="locations_more_cd">Басқа опциялар</string>
+    <string name="locations_search_hint">Қала не әуежай іздеу</string>
+    <string name="locations_clear_search_cd">Іздеуді тазалау</string>
+    <string name="locations_voice_search_cd">Дауыспен іздеу</string>
+    <string name="locations_searching">Ізделуде…</string>
+    <string name="locations_search_offline">Қала іздеу қолжетімсіз. Байланысты тексеріңіз.</string>
+    <string name="locations_search_airports_only">Қала іздеу қолжетімсіз. Тек әуежайлар көрсетілген.</string>
+    <string name="locations_search_empty">Ондай қала не әуежай табылмады</string>
+    <string name="locations_airport_cd">Әуежай</string>
+    <string name="locations_reorder_cd">Ретін өзгерту: %1$s</string>
+    <string name="locations_move_up">Жоғары жылжыту</string>
+    <string name="locations_move_down">Төмен жылжыту</string>
+    <string name="locations_remove_cd">Алып тастау: %1$s</string>
+    <string name="locations_delete_cd">Жою: %1$s</string>
+
+    <string name="menu_close_cd">Мәзірді жабу</string>
+    <string name="menu_edit_list">Тізімді өңдеу</string>
+    <string name="menu_celsius">Цельсий</string>
+    <string name="menu_fahrenheit">Фаренгейт</string>
+    <string name="menu_units">Бірліктер</string>
+    <string name="menu_settings">Баптаулар</string>
+    <string name="menu_report_issue">Ақау туралы хабарлау</string>
+
+    <!-- =================================================================== -->
+    <!-- Settings and Units sheets                                           -->
+    <!-- =================================================================== -->
+    <string name="settings_title">Баптаулар</string>
+    <string name="settings_easier_text_title">Оқуға жеңіл мәтін</string>
+    <string name="settings_easier_text_summary">Ұсақ мәтін кәдімгі қаріппен жазылады. Тақырыптар пиксельді күйінде қалады.</string>
+    <string name="settings_hdr_title">HDR (эксперименттік)</string>
+    <string name="settings_hdr_summary">Күн, ай, жұлдыздар және саусақ тиген шыны ақ түстен де жарық болып көрінеді.</string>
+    <string name="settings_hdr_unavailable">Қолжетімсіз: бұл телефон қолданбаларға HDR жарықтығын бермейді.</string>
+    <string name="settings_vibrations_title">Діріл</string>
+    <string name="settings_vibrations_summary">Қолданбада қолға білінетін дірілдің бәрі.</string>
+    <string name="settings_section_immersive">Әсерлі эффектілер</string>
+    <string name="settings_frozen_glass_title">Мұзды шыны</string>
+    <string name="settings_frozen_glass_summary">Аязда түймелерге мұз қатады. Мұзды жару үшін түймені қатты тартыңыз.</string>
+    <string name="settings_gravity_title">Тартылыс эффектілері</string>
+    <string name="settings_gravity_summary">Жаңбыр мен қар телефон еңкейген жаққа қарай жауады. Телефонды төбеңізге көтерсеңіз, олар экранға түседі.</string>
+    <string name="settings_section_appearance">Көрініс</string>
+    <string name="settings_preview_cd">Шыны үлгісі</string>
+    <string name="settings_preview_title">Үлгі</string>
+    <string name="settings_preview_caption">Аспан үстіндегі шыны</string>
+    <string name="settings_glass_opacity">Шынының тығыздығы</string>
+    <string name="settings_percent_spoken">%1$d пайыз</string>
+    <string name="settings_opacity_clear">Мөлдір</string>
+    <string name="settings_opacity_frosted">Күңгірт</string>
+    <string name="settings_reduce_transparency_note">Мөлдірлікті азайту қосулы, сондықтан шыны мөлдір емес.</string>
+    <string name="settings_pixel_size">Пиксель өлшемі</string>
+    <string name="settings_pixel_scale_spoken">%1$s есе</string>
+    <string name="settings_pixel_fine">Ұсақ</string>
+    <string name="settings_pixel_bold">Ірі</string>
+    <string name="settings_reset">Әдепкі күйге қайтару</string>
+
+    <string name="units_title">Бірліктер</string>
+    <string name="units_temperature">Температура</string>
+    <string name="units_other">Басқа бірліктер</string>
+    <string name="units_wind">Жел</string>
+    <string name="units_precipitation">Жауын-шашын</string>
+    <string name="units_pressure">Қысым</string>
+    <string name="units_distance">Қашықтық</string>
+    <string name="units_single_label">Бірлік</string>
+    <string name="units_options_title">Опциялар</string>
+    <string name="units_restore_defaults">Әдепкіге қайтару</string>
+    <string name="units_restore_defaults_note">Барлық өлшем бірлігін аймағыңызға сай әдепкі күйге қайтару.</string>
+
+    <!-- =================================================================== -->
+    <!-- Detail sheets: titles, controls, headlines and errors               -->
+    <!-- =================================================================== -->
+    <string name="detail_metric_conditions">Ауа райы</string>
+    <string name="detail_metric_uv">УК индексі</string>
+    <string name="detail_metric_wind">Жел</string>
+    <string name="detail_metric_precipitation">Жауын-шашын</string>
+    <string name="detail_metric_humidity">Ылғалдылық</string>
+    <string name="detail_metric_visibility">Көріну</string>
+    <string name="detail_metric_pressure">Қысым</string>
+    <string name="detail_metric_air_quality">Ауа сапасы</string>
+    <string name="detail_metric_averages">Орташа</string>
+    <string name="detail_metric_sunrise">Күннің шығуы</string>
+    <string name="detail_metric_sunset">Күннің батуы</string>
+    <string name="detail_metric_moon">Ай</string>
+    <string name="detail_switcher_conditions_subtitle">Нақты · Сезілуі</string>
+    <string name="detail_switcher_cd">Көрсетілген: %1$s, басқасын таңдау</string>
+
+    <string name="detail_section_forecast">Болжам</string>
+    <string name="detail_section_daily_summary">Күн қорытындысы</string>
+    <string name="detail_section_summary">Қорытынды</string>
+    <string name="detail_section_daily_comparison">Кешегімен салыстыру</string>
+    <string name="detail_section_map">Карта</string>
+
+    <string name="detail_stale_failed">Жаңарту мүмкін болмады. Сақталған болжам көрсетілген (%1$s).</string>
+    <string name="detail_stale_saved">Сақталған болжам көрсетілген (%1$s).</string>
+    <string name="detail_climate_stale">Климат тарихын жаңарту мүмкін болмады. %1$s</string>
+    <string name="detail_climate_failed_title">Климат тарихы жүктелмеді</string>
+    <string name="detail_climate_loading">Ондаған жылдың деректері оқылуда. Алғашқыда бір минуттай уақыт кетуі мүмкін…</string>
+    <string name="detail_forecast_failed_title">Болжам жүктелмеді</string>
+    <string name="error_rate_limit">Open-Meteo тегін сұрауларының шегі таусылды. Кейінірек қайталап көріңіз.</string>
+    <string name="error_server">Open-Meteo қазір жауап бере алмады. Біраздан кейін қайталап көріңіз.</string>
+    <string name="error_network">Байланысты тексеріп, қайталап көріңіз.</string>
+    <string name="error_generic">Деректерді оқу мүмкін болмады. Біраздан кейін қайталап көріңіз.</string>
+
+    <!-- Conditions sheet -->
+    <string name="conditions_toggle_actual">Нақты</string>
+    <string name="conditions_toggle_feels_like">Сезілуі</string>
+    <string name="conditions_footnote_actual">Ауаның нақты температурасы.</string>
+    <string name="conditions_footnote_feels_like">Ылғалдылықты, күн мен желді ескергенде ауаның қалай сезілетіні.</string>
+    <string name="conditions_actual_caption">Нақты: %1$s</string>
+    <string name="conditions_high_low_caption">Макс:%1$s Мин:%2$s</string>
+    <string name="conditions_feels_like_caption">Сезілуі</string>
+    <!-- Single-letter or very short high/low markers on the temperature curve -->
+    <string name="chart_marker_high">Макс</string>
+    <string name="chart_marker_low">Мин</string>
+    <string name="conditions_empty">Бұл күнге температура деректері жоқ</string>
+    <string name="about_feels_like_title">Сезілетін температура туралы</string>
+    <string name="about_feels_like_body">Сезілетін температура ауаның теріге қаншалықты жылы не суық болып білінетінін шамамен көрсетеді. Жел жылуды алып кетіп, суығырақ сездіреді; ылғалдылық тердің кебуін баяулатады, ал тік түскен күн жылу қосады.</string>
+
+    <!-- Precipitation sheet -->
+    <string name="precip_total_day">Тәуліктік мөлшері</string>
+    <string name="precip_total_day_snow">Тәуліктік мөлшері, аздап қармен</string>
+    <string name="precip_scrub_snow">Қар: %1$s</string>
+    <string name="precip_level_heavy">Қатты</string>
+    <string name="precip_level_moderate">Орташа</string>
+    <string name="precip_level_light">Әлсіз</string>
+    <string name="precip_empty">Бұл күнге жауын-шашын деректері жоқ</string>
+    <string name="precip_chance_title">Жауын-шашын ықтималдығы</string>
+    <string name="precip_chance_subtitle_today">Бүгінгі ықтималдық: %1$s</string>
+    <string name="precip_chance_subtitle_yesterday">Кешегі ықтималдық: %1$s</string>
+    <string name="precip_chance_subtitle_mon">Дүйсенбідегі ықтималдық: %1$s</string>
+    <string name="precip_chance_subtitle_tue">Сейсенбідегі ықтималдық: %1$s</string>
+    <string name="precip_chance_subtitle_wed">Сәрсенбідегі ықтималдық: %1$s</string>
+    <string name="precip_chance_subtitle_thu">Бейсенбідегі ықтималдық: %1$s</string>
+    <string name="precip_chance_subtitle_fri">Жұмадағы ықтималдық: %1$s</string>
+    <string name="precip_chance_subtitle_sat">Сенбідегі ықтималдық: %1$s</string>
+    <string name="precip_chance_subtitle_sun">Жексенбідегі ықтималдық: %1$s</string>
+    <string name="precip_chance_subtitle_other">Осы күнгі ықтималдық: %1$s</string>
+    <string name="precip_chance_footnote">Тұтас күнге берілген ықтималдық әдетте әр сағаттағыдан жоғары болады.</string>
+    <string name="precip_totals_title_today">Жауын-шашын мөлшері</string>
+    <string name="precip_totals_title_day">Жауын-шашын мөлшері</string>
+    <string name="precip_last_24h">СОҢҒЫ 24 САҒАТ</string>
+    <string name="precip_next_24h">КЕЛЕСІ 24 САҒАТ</string>
+    <string name="precip_row_rain">Жаңбыр</string>
+    <string name="precip_row_snow">Қар</string>
+    <string name="about_precip_title">Жауын-шашын қарқыны туралы</string>
+    <string name="about_precip_body">Әр баған бір сағатта түсетін су мөлшерін көрсетеді. Әлсіз жауын-шашынның жоғарғы шегі — %1$s, орташасынікі — %2$s, одан асқаны қатты саналады. Қар ақ түспен көрсетіліп, еріген су ретінде өлшенеді, ал қардың жалпы мөлшері жатқан қардың қалыңдығын білдіреді.</string>
+
+    <!-- UV sheet -->
+    <string name="uv_who_caption">ДДСҰ бойынша УК индексі</string>
+    <string name="uv_empty">Бұл күнге УК деректері жоқ</string>
+    <string name="uv_now_at">Қазір, %1$s</string>
+    <string name="uv_scrub_at">%1$s, %2$s</string>
+    <string name="about_uv_title">УК индексі туралы</string>
+    <string name="about_uv_body">УК индексі күннің ультракүлгін сәулесінің күшін Дүниежүзілік денсаулық сақтау ұйымы белгілеген шкаламен бағалайды. Индекс неғұрлым жоғары болса, қорғалмаған тері соғұрлым тез күйеді. 3 және одан жоғары болғанда түс кезінде көлеңкеде болып, күннен қорғайтын крем жағыңыз, бас киім мен денені жабатын киім киіңіз.</string>
+
+    <!-- Wind sheet -->
+    <string name="wind_gusts_caption">Екпіні: %1$s</string>
+    <string name="wind_gusts_up_to">Ең қатты екпіні: %1$s</string>
+    <string name="wind_chart_cd">Жел жылдамдығының сызығы, оның үстінде екпіні. Көрсеткілер жел соғып бара жатқан жақты көрсетеді.</string>
+    <string name="wind_empty">Бұл күнге жел деректері жоқ</string>
+    <string name="about_wind_title">Жел жылдамдығы мен екпіні туралы</string>
+    <string name="about_wind_body">Жел жылдамдығы — ашық жерде, он метр биіктікте өлшенген бірнеше минуттық орташа мән. Екпін — желдің сол орташадан әлдеқайда қатты, қысқа сәтке күшеюі, әдетте бірнеше секундта басылады.</string>
+    <string name="beaufort_title">Бофорт шкаласы</string>
+    <string name="beaufort_col_force">балл</string>
+    <string name="beaufort_col_description">Сипаттамасы</string>
+    <string name="about_beaufort_title">Бофорт шкаласы туралы</string>
+    <string name="about_beaufort_body">Бофорт шкаласы желді әсеріне қарай он үш деңгейге бөледі: түтіннің тік көтерілуінен бастап жаппай қиратуға дейін.</string>
+
+    <!-- Humidity sheet -->
+    <string name="humidity_dew_point_caption">Шық нүктесі: %1$s</string>
+    <string name="humidity_average_caption">Орташа</string>
+    <string name="humidity_empty">Бұл күнге ылғалдылық деректері жоқ</string>
+    <string name="about_humidity_title">Салыстырмалы ылғалдылық туралы</string>
+    <string name="about_humidity_body" formatted="false">Салыстырмалы ылғалдылық ауадағы су буының мөлшерін сол температурада ауаға сыятын ең көп мөлшермен салыстырып көрсетеді. Жылы ауаға көбірек бу сыяды. 100% шамасына жақындағанда шық не тұман түсуі ықтимал.</string>
+    <string name="about_dew_point_title">Шық нүктесі туралы</string>
+    <string name="about_dew_point_body">Шық нүктесі — ауадағы будың суға айнала бастауы үшін ауа салқындауы керек температура. Ол неғұрлым жоғары болса, ауа соғұрлым тымырсық сезіледі; Цельсий бойынша шамамен 10 градустан төмен болса, ауа құрғақ сезіледі.</string>
+
+    <!-- Visibility sheet -->
+    <string name="visibility_range_value">%1$s–%2$s</string>
+    <string name="visibility_range_caption">%1$s – %2$s</string>
+    <string name="visibility_empty">Бұл күнге көріну деректері жоқ</string>
+    <string name="about_visibility_title">Көріну туралы</string>
+    <string name="about_visibility_body">Көріну — үлкен нысанды әлі де ажыратуға болатын қашықтық. Ол тұман, жаңбыр, қар, түтін мен мұнар кезінде азаяды, ал қараңғылыққа қатысы жоқ. Он километр және одан көп болса, көріну жақсы саналады.</string>
+
+    <!-- Pressure sheet -->
+    <string name="pressure_average_caption">Орташа</string>
+    <string name="pressure_empty">Бұл күнге қысым деректері жоқ</string>
+    <string name="about_pressure_title">Қысым туралы</string>
+    <string name="about_pressure_body">Ауа қысымы — үстіңіздегі атмосфераның салмағы. Әр жерді салыстыруға болуы үшін ол теңіз деңгейіне келтіріледі. Қысымның тез түсуі көбіне жел мен жаңбырдың алдында болады; бірқалыпты көтерілуі әдетте тынышырақ әрі құрғағырақ ауа райын білдіреді.</string>
+
+    <!-- Air Quality sheet -->
+    <string name="aqi_now_caption">Қазір, еуропалық AQI</string>
+    <string name="aqi_peak_caption">Ең жоғарысы, еуропалық AQI</string>
+    <string name="aqi_empty">Бұл күнге ауа сапасы болжамы жоқ</string>
+    <string name="aqi_health_advice_title">Денсаулық кеңестері</string>
+    <string name="aqi_advice_good">Далада жүруге жақсы күн.</string>
+    <string name="aqi_advice_moderate">Адамдардың көбіне зияны жоқ. Ауа сапасына сезімтал болсаңыз, далада ұзақ әрі ауыр жаттығуды азайтыңыз.</string>
+    <string name="aqi_advice_poor">Далада қысқарақ не жеңілірек жаттығу жасаған жөн, әсіресе демікпе не жүрек ауруы болса.</string>
+    <string name="aqi_advice_very_poor">Далада аз болыңыз және мүмкіндігінше терезелерді жабық ұстаңыз.</string>
+    <string name="aqi_pollutants_title">Қазіргі ластағыш заттар</string>
+    <string name="aqi_pm25">PM2.5 (ұсақ бөлшектер)</string>
+    <string name="aqi_pm10">PM10 (ірі бөлшектер)</string>
+    <string name="aqi_no2">Азот диоксиді</string>
+    <string name="aqi_o3">Озон</string>
+    <string name="about_aqi_title">Ауа сапасы туралы</string>
+    <string name="about_aqi_body">Еуропалық ауа сапасы индексі бөлшектерді, азот диоксидін, озон мен күкірт диоксидін бір санға біріктіреді, ол ең нашар көрсеткіш бойынша алынады. Сан неғұрлым аз болса, ауа соғұрлым таза: 20-ға дейін — жақсы, 60-тан жоғары — нашар.</string>
+
+    <!-- Averages sheet -->
+    <string name="averages_tab_temp">Температура</string>
+    <string name="averages_tab_precip">Жауын-шашын</string>
+    <string name="averages_todays_high_figure">Бүгінгі макс.</string>
+    <string name="averages_normal_range_scrub">Қалыпты аралық: %1$s…%2$s</string>
+    <string name="averages_on_average">Дәл орташа деңгейде</string>
+    <string name="averages_above_average">Орташадан %1$d° жоғары</string>
+    <string name="averages_below_average">Орташадан %1$d° төмен</string>
+    <string name="averages_avg_high_caption">Орташа максимум: %1$s</string>
+    <string name="averages_temp_chart_cd">Қалыпты аралық аясындағы бүгінгі температура. Бүгінгі максимум: %1$s.</string>
+    <string name="averages_legend_normal_range">Қалыпты аралық (%1$s…%2$s)</string>
+    <string name="averages_monthly_title">Айлық орташа мәндер</string>
+    <string name="about_normal_range_title">Қалыпты аралық туралы</string>
+    <string name="about_normal_range_hourly">Боялған жолақ %1$d–%2$d жылдары осы күнге жақын күндердің әр сағатында байқалған температуралардың оннан сегізіне жуығын қамтиды. Сызық жолақтан жоғары болса, он жылдың тоғызынан жылырақ; төмен болса, оннан тоғызынан суығырақ.</string>
+    <string name="about_normal_range_daily">Сағаттық тарих қазір қолжетімсіз, сондықтан жолақ тегіс. Оның жоғарғы шегі %1$d–%2$d жылдары осы күнге жақын күндердегі тәуліктік максимумдардың оннан тоғызынан жылырақ, ал төменгі шегі тәуліктік минимумдардың оннан тоғызынан суығырақ.</string>
+    <string name="about_avg_temp_title">Орташа температура туралы</string>
+    <string name="about_avg_temp_body">Орташа максимум — %1$d–%2$d жылдары осы күнге тән ең жоғары температура. Айлық көрсеткіштер сол жылдардағы айдың әр күнінің минимумы мен максимумын орташалайды. Олар бір станциядан емес, өткен ауа райының реанализінен алынған.</string>
+    <string name="averages_30d_ago">30 күн бұрын</string>
+    <string name="averages_precip_scrub_avg">Орташа: %1$s</string>
+    <plurals name="days_ago">
+        <item quantity="one">%1$d күн бұрын</item>
+        <item quantity="other">%1$d күн бұрын</item>
+    </plurals>
+    <plurals name="in_days">
+        <item quantity="one">%1$d күннен кейін</item>
+        <item quantity="other">%1$d күннен кейін</item>
+    </plurals>
+    <string name="averages_precip_close">Орташаға жақын</string>
+    <string name="averages_precip_above">Орташадан %1$s артық</string>
+    <string name="averages_precip_below">Орташадан %1$s кем</string>
+    <string name="averages_30d_avg_caption">30 күндік орташа: %1$s</string>
+    <string name="averages_precip_chart_cd">30 күнде жиналған жаңбыр мен қар. Соңғы 30 күнде %1$s, орташа %2$s.</string>
+    <string name="averages_legend_last_30">Соңғы 30 күн</string>
+    <string name="averages_legend_average">Орташа</string>
+    <string name="averages_recent_missing">Соңғы жаңбыр мен қар деректері жүктелмеді, сондықтан тек орташа мән сызылған.</string>
+    <string name="about_avg_precip_title">Орташа жауын-шашын туралы</string>
+    <string name="about_avg_precip_body">Орташа мәндер %1$d–%2$d жылдарды қамтиды, қар қалыңдығымен емес, еріген суымен есептеледі. График соңғы 30 күндегі жаңбыр мен қарды күн сайын қосып, оны осындай мерзімде әдетте түсетін мөлшермен салыстырады.</string>
+
+    <!-- Sun sheet -->
+    <string name="sun_scrub_above">Күн көкжиектен %1$d° жоғары</string>
+    <string name="sun_scrub_below">Күн көкжиектен %1$d° төмен</string>
+    <string name="sun_stays_up">Күн батпайды</string>
+    <string name="sun_no_sunrise">Күн шықпайды</string>
+    <string name="sun_total_daylight_caption">Күн ұзақтығы: %1$s</string>
+    <string name="sun_headline_cd">%1$s: %2$s. %3$s</string>
+    <string name="sun_chart_cd">Күннің тәулік бойғы биіктігі және көкжиек сызығы. Күннің қозғалысын көру үшін басып тұрыңыз.</string>
+    <string name="sun_row_first_light">Алғашқы жарық</string>
+    <string name="sun_row_sunrise_today">Бүгін күннің шығуы</string>
+    <string name="sun_row_sunset_today">Бүгін күннің батуы</string>
+    <string name="sun_row_last_light">Соңғы жарық</string>
+    <string name="sun_row_total_daylight">Күн ұзақтығы</string>
+    <string name="sun_averages_title">Күн шығуы мен батуының орташа уақыты</string>
+    <string name="sun_longest_daylight">Ең ұзақ күн: %1$s, %2$s</string>
+    <string name="sun_duration">%1$dСАҒ %2$dМИН</string>
+    <!-- Short unit tokens for small-caps styling of durations -->
+    <string name="unit_hr_short">САҒ</string>
+    <string name="unit_min_short">МИН</string>
+
+    <!-- Moon sheet -->
+    <string name="moon_calendar_title">Күнтізбе</string>
+    <string name="moon_row_illumination">Жарықтануы</string>
+    <string name="moon_row_moonset">Айдың батуы</string>
+    <string name="moon_row_moonrise">Айдың шығуы</string>
+    <string name="moon_row_next_full">Келесі толған ай</string>
+    <string name="moon_row_distance">Қашықтық</string>
+    <string name="moon_compact_illumination">ЖАРЫҚТАНУЫ</string>
+    <string name="moon_compact_moonset">БАТУЫ</string>
+    <string name="moon_compact_moonrise">ШЫҒУЫ</string>
+    <string name="moon_no_rise">Ай шықпайды</string>
+    <string name="moon_no_set">Ай батпайды</string>
+    <string name="moon_up_all_day">Күні бойы көкте</string>
+    <string name="moon_below_horizon">Көкжиектен төмен</string>
+    <string name="moon_date_at_time">%1$s, %2$s</string>
+    <plurals name="days_count">
+        <item quantity="one">%1$d күн</item>
+        <item quantity="other">%1$d күн</item>
+    </plurals>
+    <string name="moon_return_to_now_cd">Қазіргі уақытқа оралу</string>
+    <string name="moon_dial_cd">Күні мен уақыты</string>
+    <string name="moon_prev_month_cd">Алдыңғы ай</string>
+    <string name="moon_next_month_cd">Келесі ай</string>
+    <string name="moon_phases_in_month_cd">Ай фазалары: %1$s</string>
+    <string name="about_illumination_title">Айдың жарықтануы туралы</string>
+    <string name="about_illumination_body" formatted="false">Айдың жартысына әрдайым Күн сәулесі түсіп тұрады. Жарықтануы сол жарық жартының қанша бөлігі Жерге қарап тұрғанын көрсетеді: жаңа ай кезінде 0% шамасында, ширектерде 50%, ал толған айда 100%. Бұл Айдың өзіне қатысты көрсеткіш, сондықтан Ай көкжиектен жоғары, төмен не бұлт артында болса да өзгермейді.</string>
+    <string name="about_moon_distance_title">Айға дейінгі қашықтық туралы</string>
+    <string name="about_moon_distance_body">Ай сәл созылыңқы орбитамен қозғалып, шамамен төрт аптада бір рет жақындап, қайта алыстайды. Мұндағы қашықтық Жердің центрінен Айдың центріне дейін өлшенеді. Ол шамамен %1$s және %2$s аралығында өзгереді, сондықтан ең жақын толған айдың ені ең алысынан 14%% шамасында үлкен болып көрінеді.</string>
+
+    <!-- =================================================================== -->
+    <!-- Detail sheet generated summaries                                    -->
+    <!-- =================================================================== -->
+    <!-- Temperature summary -->
+    <string name="summary_temp_empty">Бұл күнге температура деректері қолжетімсіз.</string>
+    <string name="summary_temp_now_plain">Қазір %1$s.</string>
+    <string name="summary_temp_now_sun">Қазір %1$s, күн ашық.</string>
+    <string name="summary_temp_now_clear_night">Қазір %1$s, аспан ашық.</string>
+    <string name="summary_temp_now_partly_cloudy">Қазір %1$s, көшпелі бұлтты.</string>
+    <string name="summary_temp_now_cloudy">Қазір %1$s, бұлтты.</string>
+    <string name="summary_temp_now_light_rain">Қазір %1$s, аздаған жаңбыр.</string>
+    <string name="summary_temp_now_rain">Қазір %1$s, жаңбыр.</string>
+    <string name="summary_temp_now_heavy_rain">Қазір %1$s, қатты жаңбыр.</string>
+    <string name="summary_temp_now_thunderstorm">Қазір %1$s, найзағай.</string>
+    <string name="summary_temp_now_snow">Қазір %1$s, қар.</string>
+    <string name="summary_temp_now_fog">Қазір %1$s, тұман.</string>
+
+    <string name="summary_temp_felt_wind_colder">Жел әсерінен суығырақ, шамамен %1$s болып сезіледі.</string>
+    <string name="summary_temp_felt_colder">Суығырақ, шамамен %1$s болып сезіледі.</string>
+    <string name="summary_temp_felt_humidity_warmer">Ылғал әсерінен жылырақ, шамамен %1$s болып сезіледі.</string>
+    <string name="summary_temp_felt_warmer">Жылырақ, шамамен %1$s болып сезіледі.</string>
+
+    <string name="summary_sky_clear">Ашық аспан</string>
+    <string name="summary_sky_partly_cloudy">Көшпелі бұлт</string>
+    <string name="summary_sky_cloudy">Бұлтты ауа райы</string>
+    <string name="summary_sky_rain">Жаңбыр</string>
+    <string name="summary_sky_thunderstorms">Найзағай</string>
+    <string name="summary_sky_snow">Қар</string>
+    <string name="summary_sky_fog">Тұман</string>
+    <string name="summary_outlook_change">%1$s %2$s шамасында күтіледі.</string>
+    <string name="summary_outlook_morning">%1$s бүгін таңертең де, түстен кейін де сақталады.</string>
+    <string name="summary_outlook_afternoon">%1$s бүгін түстен кейін де, кешке де сақталады.</string>
+    <string name="summary_outlook_evening">%1$s бүгін кешке де, түнде де сақталады.</string>
+    <string name="summary_outlook_night">%1$s бүгін түнде де, таңертең де сақталады.</string>
+
+    <string name="summary_temp_range_to">%1$s және %2$s аралығында</string>
+    <string name="summary_temp_today_stays">Бүгін температура %1$s шамасында болады.</string>
+    <string name="summary_temp_today_stays_felt">Бүгін температура %1$s шамасында, ал сезілетін температура %2$s болады.</string>
+    <string name="summary_temp_today_range">Бүгін температура %1$s болады.</string>
+    <string name="summary_temp_today_range_felt">Бүгін температура %1$s, ал сезілетін температура %2$s болады.</string>
+
+    <!-- Day possessive forms for non-today summaries ("Yesterday's", "Saturday's") -->
+    <string name="day_possessive_today">Бүгін</string>
+    <string name="day_possessive_yesterday">Кеше</string>
+    <string name="day_possessive_mon">Дүйсенбі күні</string>
+    <string name="day_possessive_tue">Сейсенбі күні</string>
+    <string name="day_possessive_wed">Сәрсенбі күні</string>
+    <string name="day_possessive_thu">Бейсенбі күні</string>
+    <string name="day_possessive_fri">Жұма күні</string>
+    <string name="day_possessive_sat">Сенбі күні</string>
+    <string name="day_possessive_sun">Жексенбі күні</string>
+    <string name="day_possessive_other">Осы күні</string>
+
+    <string name="summary_temp_day_past_times">%1$s ең төмен температура %2$s болды (%3$s–%4$s), ал ең жоғарысы %5$s болды (%6$s–%7$s).</string>
+    <string name="summary_temp_day_future_times">%1$s ең төмен температура %2$s болады (%3$s–%4$s), ал ең жоғарысы %5$s болады (%6$s–%7$s).</string>
+    <string name="summary_temp_day_past_plain">%1$s ең төмен температура %2$s, ал ең жоғарысы %3$s болды.</string>
+    <string name="summary_temp_day_future_plain">%1$s ең төмен температура %2$s, ал ең жоғарысы %3$s болады.</string>
+    <string name="summary_temp_felt_range_past">Сезілетін температура %1$s болды.</string>
+    <string name="summary_temp_felt_range_future">Сезілетін температура %1$s болады.</string>
+    <string name="summary_temp_cause_wind_past">Жел әсерінен нақты температурадан суығырақ сезілді.</string>
+    <string name="summary_temp_cause_wind_future">Жел әсерінен нақты температурадан суығырақ сезіледі.</string>
+    <string name="summary_temp_cause_humidity_past">Ылғал әсерінен нақты температурадан жылырақ сезілді.</string>
+    <string name="summary_temp_cause_humidity_future">Ылғал әсерінен нақты температурадан жылырақ сезіледі.</string>
+
+    <!-- Day subject forms for "dry" sentences ("Today will be dry", "Monday will be dry") -->
+    <string name="day_subject_today">Бүгін</string>
+    <string name="day_subject_yesterday">Кеше</string>
+    <string name="day_subject_mon">Дүйсенбі күні</string>
+    <string name="day_subject_tue">Сейсенбі күні</string>
+    <string name="day_subject_wed">Сәрсенбі күні</string>
+    <string name="day_subject_thu">Бейсенбі күні</string>
+    <string name="day_subject_fri">Жұма күні</string>
+    <string name="day_subject_sat">Сенбі күні</string>
+    <string name="day_subject_sun">Жексенбі күні</string>
+    <string name="day_subject_other">Осы күні</string>
+
+    <!-- Precipitation summary -->
+    <string name="summary_precip_empty">Бұл күнге жауын-шашын деректері қолжетімсіз.</string>
+    <string name="summary_precip_last_24h_none">Соңғы 24 сағатта жауын-шашын болған жоқ.</string>
+    <string name="summary_precip_last_24h_amount">Соңғы 24 сағатта %1$s жауын-шашын түсті.</string>
+    <string name="summary_precip_dry_past">%1$s жауын-шашын болған жоқ.</string>
+    <string name="summary_precip_dry_future">%1$s жауын-шашын болмайды.</string>
+    <string name="summary_precip_total_past">%1$s барлығы %2$s жауын-шашын түсті.</string>
+    <string name="summary_precip_total_future">%1$s барлығы %2$s жауын-шашын түседі.</string>
+    <string name="summary_precip_snow_past">%1$s %2$s қар жауды; суға шаққанда барлығы %3$s жауын-шашын түсті.</string>
+    <string name="summary_precip_snow_future">%1$s %2$s қар жауады; суға шаққанда барлығы %3$s жауын-шашын түседі.</string>
+    <string name="summary_precip_next_24h_none">Келесі 24 сағатта жауын-шашын күтілмейді.</string>
+    <string name="summary_precip_next_24h_amount">Келесі 24 сағатта %1$s жауын-шашын күтіледі.</string>
+    <string name="summary_precip_next_24h_snow">Келесі 24 сағатта %1$s қар күтіледі; суға шаққанда барлығы %2$s жауын-шашын түседі.</string>
+
+    <!-- Wind summary -->
+    <string name="summary_wind_empty">Бұл күнге жел деректері қолжетімсіз.</string>
+    <string name="summary_wind_now_calm">Қазір жел жоқ.</string>
+    <string name="summary_wind_now">Қазір жел жылдамдығы %1$s.</string>
+    <string name="summary_wind_now_dir">Қазір %2$s жақтан %1$s жел соғып тұр.</string>
+    <string name="summary_wind_range_to">%1$s–%2$s</string>
+    <string name="summary_wind_past">%1$s жел жылдамдығы %2$s болды.</string>
+    <string name="summary_wind_today">%1$s жел жылдамдығы %2$s.</string>
+    <string name="summary_wind_future">%1$s жел жылдамдығы %2$s болады.</string>
+    <string name="summary_wind_past_gusts">%1$s жел жылдамдығы %2$s, ал ең қатты екпіні %3$s болды.</string>
+    <string name="summary_wind_today_gusts">%1$s жел жылдамдығы %2$s, ал ең қатты екпіні %3$s.</string>
+    <string name="summary_wind_future_gusts">%1$s жел жылдамдығы %2$s, ал ең қатты екпіні %3$s болады.</string>
+    <string name="summary_wind_gusts_only_past">%1$s желдің ең қатты екпіні %2$s болды.</string>
+    <string name="summary_wind_gusts_only_today">%1$s желдің ең қатты екпіні %2$s.</string>
+    <string name="summary_wind_gusts_only_future">%1$s желдің ең қатты екпіні %2$s болады.</string>
+
+    <!-- UV summary -->
+    <string name="summary_uv_empty">Бұл күнге УК деректері қолжетімсіз.</string>
+    <string name="summary_uv_low">Күні бойы төмен.</string>
+    <string name="summary_uv_peak">Ең жоғары мәні %3$s шамасында: %1$d (%2$s).</string>
+    <string name="summary_uv_peak_protect">Ең жоғары мәні %3$s шамасында: %1$d (%2$s). %4$s және %5$s аралығында күннен қорғанған жөн.</string>
+
+    <!-- Humidity summary -->
+    <string name="summary_humidity_empty">Бұл күнге ылғалдылық деректері қолжетімсіз.</string>
+    <string name="summary_humidity_avg_past">%1$s орташа ылғалдылық %2$d%% болды.</string>
+    <string name="summary_humidity_avg_today">%1$s орташа ылғалдылық %2$d%%.</string>
+    <string name="summary_humidity_avg_future">%1$s орташа ылғалдылық %2$d%% болады.</string>
+    <string name="summary_dew_point_past">Шық нүктесі %1$s болды.</string>
+    <string name="summary_dew_point_today">Бүгін шық нүктесі %1$s.</string>
+    <string name="summary_dew_point_future">Шық нүктесі %1$s болады.</string>
+
+    <!-- Visibility summary -->
+    <string name="summary_visibility_empty">Бұл күнге көріну деректері қолжетімсіз.</string>
+    <string name="summary_visibility_past">%1$s ең аз көріну қашықтығы %3$s (%2$s), ал ең көбі %5$s (%4$s) болды.</string>
+    <string name="summary_visibility_future">%1$s ең аз көріну қашықтығы %3$s (%2$s), ал ең көбі %5$s (%4$s) болады.</string>
+
+    <!-- Pressure summary -->
+    <string name="summary_pressure_empty">Бұл күнге қысым деректері қолжетімсіз.</string>
+    <string name="summary_pressure_now">Қазір қысым %1$s.</string>
+    <string name="summary_pressure_now_trend">Қазір қысым %1$s, %2$s.</string>
+    <string name="summary_pressure_day_past">%1$s орташа қысым %2$s, ал ең төмен қысым %3$s болды.</string>
+    <string name="summary_pressure_day_future">%1$s орташа қысым %2$s, ал ең төмен қысым %3$s болады.</string>
+
+    <!-- Air quality summary -->
+    <string name="summary_aqi_empty">Бұл күнге ауа сапасы болжамы жоқ.</string>
+    <string name="summary_aqi_now">Қазір ауа сапасы %1$s, индексі %2$d.</string>
+    <string name="summary_aqi_peak_past">%1$s индекс %4$s шамасында ең жоғары мәніне жетті: %2$d (%3$s).</string>
+    <string name="summary_aqi_peak_future">%1$s индекс %4$s шамасында ең жоғары мәніне жетеді: %2$d (%3$s).</string>
+
+    <!-- Daily comparison (whole sentences per metric so gender/agreement stays natural) -->
+    <string name="comparison_missing">Салыстыратын кешегі деректер жоқ.</string>
+    <string name="comparison_temp_similar">Бүгінгі ең жоғары температура кешегімен шамалас.</string>
+    <string name="comparison_temp_higher">Бүгінгі ең жоғары температура кешегіден жоғары.</string>
+    <string name="comparison_temp_lower">Бүгінгі ең жоғары температура кешегіден төмен.</string>
+    <string name="comparison_uv_similar">Бүгінгі ең жоғары УК индексі кешегімен шамалас.</string>
+    <string name="comparison_uv_higher">Бүгінгі ең жоғары УК индексі кешегіден жоғары.</string>
+    <string name="comparison_uv_lower">Бүгінгі ең жоғары УК индексі кешегіден төмен.</string>
+    <string name="comparison_wind_similar">Бүгінгі ең қатты жел екпіні кешегімен шамалас.</string>
+    <string name="comparison_wind_higher">Бүгінгі ең қатты жел екпіні кешегіден күшті.</string>
+    <string name="comparison_wind_lower">Бүгінгі ең қатты жел екпіні кешегіден әлсіз.</string>
+    <string name="comparison_humidity_similar">Бүгінгі орташа ылғалдылық кешегімен шамалас.</string>
+    <string name="comparison_humidity_higher">Бүгінгі орташа ылғалдылық кешегіден жоғары.</string>
+    <string name="comparison_humidity_lower">Бүгінгі орташа ылғалдылық кешегіден төмен.</string>
+    <string name="comparison_visibility_similar">Бүгінгі көріну кешегімен шамалас.</string>
+    <string name="comparison_visibility_higher">Бүгінгі көріну кешегіден жақсы.</string>
+    <string name="comparison_visibility_lower">Бүгінгі көріну кешегіден нашар.</string>
+    <string name="comparison_aqi_similar">Бүгінгі ең жоғары ауа сапасы индексі кешегімен шамалас.</string>
+    <string name="comparison_aqi_higher">Бүгінгі ең жоғары ауа сапасы индексі кешегіден жоғары.</string>
+    <string name="comparison_aqi_lower">Бүгінгі ең жоғары ауа сапасы индексі кешегіден төмен.</string>
+
+    <!-- Averages summaries -->
+    <string name="summary_avg_temp">%1$s үшін қалыпты температура %2$s және %3$s аралығында, ал орташа максимум %4$s.</string>
+    <string name="summary_avg_temp_with_today">%1$s үшін қалыпты температура %2$s және %3$s аралығында, ал орташа максимум %4$s. Бүгінгі ең жоғары температура %5$s.</string>
+    <string name="summary_avg_precip_empty">Жауын-шашын тарихы қолжетімсіз.</string>
+    <string name="summary_avg_precip_history">Көпжылдық деректер бойынша %1$s және %2$s аралығында орта есеппен барлығы %3$s жауын-шашын түседі.</string>
+    <string name="summary_avg_precip_today">Бүгінгі күнге дейінгі соңғы 30 күнде барлығы %1$s түсті.</string>
+    <string name="summary_monthly_temp">%1$s орташа тәуліктік минимум %2$s, ал орташа тәуліктік максимум %3$s.</string>
+    <string name="summary_monthly_precip">%1$s орта есеппен барлығы %2$s жауын-шашын түседі.</string>
+
+    <!-- =================================================================== -->
+    <!-- Weather map                                                         -->
+    <!-- =================================================================== -->
+    <string name="map_layer_precipitation">Жауын-шашын</string>
+    <string name="map_layer_temperature">Температура</string>
+    <string name="map_layer_air_quality">Ауа сапасы</string>
+    <string name="map_layer_wind">Жел</string>
+    <string name="map_timeline_precipitation">Болжам</string>
+    <string name="map_timeline_temperature">Температура</string>
+    <string name="map_timeline_wind">Жел жылдамдығы</string>
+    <string name="map_timeline_air_quality">Ауа сапасы</string>
+    <string name="map_legend_precipitation">Жауын-шашын</string>
+    <string name="map_legend_temp_c">Темп. (°C)</string>
+    <string name="map_legend_temp_f">Темп. (°F)</string>
+    <string name="map_legend_wind">Жел (%1$s)</string>
+    <string name="map_legend_aqi">ЕО AQI</string>
+    <string name="map_rain_extreme">Аса қатты</string>
+    <string name="map_rain_heavy">Қатты</string>
+    <string name="map_rain_moderate">Орташа</string>
+    <string name="map_rain_light">Әлсіз</string>
+    <string name="map_reading_dry">Жауынсыз</string>
+    <string name="map_reading_rain">Жаңбыр</string>
+    <string name="map_reading_snow">Қар</string>
+    <string name="map_reading_thunderstorm">Найзағай</string>
+    <string name="map_reading_precip_desc">%1$s, %2$s %3$s</string>
+    <string name="map_reading_wind_desc">%1$s, %2$s жақтан</string>
+    <string name="map_span_1h">1сағ</string>
+    <string name="map_span_12h">12сағ</string>
+    <string name="map_span_1h_cd">Келесі сағат</string>
+    <string name="map_span_12h_cd">Келесі 12 сағат</string>
+    <plurals name="map_card_in_hours">
+        <item quantity="one">%1$d сағаттан кейін</item>
+        <item quantity="other">%1$d сағаттан кейін</item>
+    </plurals>
+    <string name="map_loading">Карта жүктелуде…</string>
+    <string name="map_unavailable">Карта қолжетімсіз</string>
+    <string name="map_no_forecast">Болжам жоқ</string>
+    <string name="map_card_cd">Карта (%1$s), %2$s: %3$s. Толық картаны ашады</string>
+    <string name="map_precip_card_cd">Жауын-шашын картасы, %1$s. Толық картаны ашады</string>
+    <string name="map_precip_card_storms_cd">Жауын-шашын картасы, %1$s. Келесі 12 сағатта картада найзағай бар. Толық картаны ашады</string>
+    <string name="map_pin_cd">%1$s, %2$s: %3$s</string>
+    <string name="map_close_cd">Картаны жабу</string>
+    <string name="map_choose_layer_cd">Қабатты таңдау, қазір: %1$s</string>
+    <string name="map_centre_on_cd">Ортаға қою: %1$s</string>
+    <string name="map_your_locations_cd">Орындарыңыз</string>
+    <string name="map_your_locations_title">Орындарыңыз</string>
+    <string name="map_close_locations_cd">Орындарды жабу</string>
+    <string name="map_data_link">Деректер</string>
+    <string name="map_show_sources_action">Дереккөздерді көрсету</string>
+    <string name="map_close_sources_cd">Карта деректерін жабу</string>
+    <string name="map_attribution">OpenFreeMap © OpenMapTiles  Деректер: OpenStreetMap · Open-Meteo</string>
+    <string name="map_sources_body">Ауа райы қабаттары — радар емес, модель болжамы: сағат сайын, ал 1сағ режимі бар жерде 15 минут сайын. Болжам нүктелерінің арасындағы түстер интерполяцияланған. Штрихталған аумақтарда дерек жоқ.</string>
+    <string name="map_source_open_meteo_role">Болжам және ауа сапасы (CAMS)</string>
+    <string name="map_source_openfreemap_role">Карта тайлдары</string>
+    <string name="map_source_openmaptiles_role">Тайл схемасы</string>
+    <string name="map_source_osm_name">© OpenStreetMap қатысушылары</string>
+    <string name="map_source_osm_role">Карта деректері</string>
+    <string name="map_open_website_action">Сайтты ашу</string>
+    <string name="map_play_cd">Болжамды ойнату</string>
+    <string name="map_pause_cd">Болжамды кідірту</string>
+    <string name="map_forecast_time_cd">Болжам уақыты</string>
+    <string name="map_status_loading">Болжам жүктелуде…</string>
+    <string name="map_status_tiles_unavailable">Карта тайлдары қолжетімсіз</string>
+    <string name="map_status_partial">Штрихталған аумақтарда дерек жоқ</string>
+    <string name="map_status_offline_saved">Офлайн · сақталған %1$s</string>
+    <string name="map_status_offline_none">Офлайн · сақталған болжам жоқ</string>
+    <plurals name="map_status_rate_limit_sec">
+        <item quantity="one">Дерек шегі · %1$d с қалды</item>
+        <item quantity="other">Дерек шегі · %1$d с қалды</item>
+    </plurals>
+    <plurals name="map_status_rate_limit_min">
+        <item quantity="one">Дерек шегі · %1$d мин қалды</item>
+        <item quantity="other">Дерек шегі · %1$d мин қалды</item>
+    </plurals>
+    <string name="map_status_failed">Болжам қолжетімсіз</string>
+    <string name="map_legend_rain_cd">Жаңбыр</string>
+    <string name="map_legend_snow_cd">Қар</string>
+
+    <!-- =================================================================== -->
+    <!-- Home-screen widgets                                                 -->
+    <!-- =================================================================== -->
+    <string name="widget_small_name">Ауа райы · Шағын</string>
+    <string name="widget_small_description">Бір қаланың температурасы, ауа райы және макс./мин.</string>
+    <string name="widget_medium_name">Ауа райы · Сағаттық</string>
+    <string name="widget_medium_description">Қазіргі ауа райы және келесі сағаттар</string>
+    <string name="widget_large_name">Ауа райы · Болжам</string>
+    <string name="widget_large_description">Қазіргі ауа райы, келесі сағаттар мен алдағы күндер</string>
+    <string name="widget_config_title">Виджет қаласы</string>
+    <string name="widget_app_name">Spark</string>
+    <string name="widget_choose_city">Қала таңдау үшін түртіңіз</string>
+    <string name="widget_city_removed">Қала жойылды</string>
+    <string name="widget_choose_another">Басқасын таңдау: түртіңіз</string>
+    <string name="widget_location_off">Геолокация өшірулі</string>
+    <string name="widget_location_off_detail">Қолданбада геолокацияға рұқсат беріңіз не қала таңдаңыз</string>
+    <string name="widget_no_data_detail">Әзірге дерек жоқ. Желіге қосылғанда жүктеледі.</string>
+    <string name="widget_no_hourly">Сағаттық дерек жоқ</string>
+    <string name="widget_high_low">Макс:%1$s Мин:%2$s</string>
+    <string name="widget_updated_today">Жаңартылды %1$s</string>
+    <string name="widget_updated_day">Жаңартылды %1$s %2$s</string>
+    <string name="widget_cd_summary">%1$s, %2$s, %3$s. Ең жоғарысы %4$s, ең төмені %5$s.</string>
+    <string name="widget_cd_next_hours">Келесі сағаттар: %1$s.</string>
+    <string name="widget_cd_next_days">Келесі күндер: %1$s.</string>
+    <string name="widget_cd_day_range">%1$s %2$s және %3$s аралығында</string>
+
+</resources>

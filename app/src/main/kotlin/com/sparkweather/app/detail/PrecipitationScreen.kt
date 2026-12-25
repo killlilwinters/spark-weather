@@ -13,6 +13,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.sparkweather.app.R
 import com.sparkweather.app.chanceSubtitleRes
+import com.sparkweather.app.percent
 import com.sparkweather.core.model.DetailDay
 import com.sparkweather.core.model.HourPoint
 import com.sparkweather.core.model.PrecipUnit
@@ -96,7 +97,7 @@ private fun rememberChanceChart(ctx: SheetContext, day: DetailDay) =
             ),
             hatched = true,
             axisWidth = PercentAxisWidth,
-            yTicks = (0..5).map { ChartTick(it * 20f, "${it * 20}%") },
+            yTicks = (0..5).map { ChartTick(it * 20f, ctx.strings.percent(it * 20)) },
             xTicks = ctx.xTicks(day),
             now = day.nowPosition(ctx.nowSec)
         )
@@ -109,7 +110,7 @@ internal fun ChanceOfPrecipitationSection(ctx: SheetContext, day: DetailDay, sli
     val chance = day.precipChancePct ?: day.hours.span { it.precipChancePct?.toFloat() }?.max?.value?.roundToInt()
     ChartTitle(
         stringResource(R.string.precip_chance_title),
-        subtitle = stringResource(chanceSubtitleRes(day), chance?.let { "$it%" } ?: NO_VALUE),
+        subtitle = stringResource(chanceSubtitleRes(day), chance?.let(ctx.strings::percent) ?: NO_VALUE),
         reading = if (!scrub.isActive) {
             null
         } else {
@@ -117,7 +118,7 @@ internal fun ChanceOfPrecipitationSection(ctx: SheetContext, day: DetailDay, sli
                 val value = curveAt(values, scrub.position, smooth = false)
                 ScrubReadout(
                     Headline(
-                        value = if (value.isNaN()) NO_VALUE else "${value.roundToInt()}%",
+                        value = if (value.isNaN()) NO_VALUE else ctx.strings.percent(value.roundToInt()),
                         caption = "",
                         time = ctx.timeAt(day, scrub.position)
                     ),

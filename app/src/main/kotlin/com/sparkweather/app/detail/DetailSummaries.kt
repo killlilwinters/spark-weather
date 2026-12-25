@@ -6,7 +6,7 @@ import com.sparkweather.app.R
 import com.sparkweather.app.aqiInlineRes
 import com.sparkweather.app.compassLongRes
 import com.sparkweather.app.forMonthRes
-import com.sparkweather.app.formatDayAndMonth
+import com.sparkweather.app.dayAndMonth
 import com.sparkweather.app.inlineRes
 import com.sparkweather.app.onWeekdayRes
 import com.sparkweather.app.possessiveDayRes
@@ -453,11 +453,11 @@ internal class DetailSummaries(
     }
 
     fun dayAndMonth(isoDate: String): String = runCatching {
-        formatDayAndMonth(LocalDate.parse(isoDate), strings.locale)
+        strings.dayAndMonth(LocalDate.parse(isoDate))
     }.getOrDefault(strings.get(R.string.this_date))
 
     private fun List<String>.joined(fallback: String): String =
-        if (isEmpty()) fallback else joinToString(" ")
+        if (isEmpty()) fallback else reduce { text, next -> strings.get(R.string.sentence_after_sentence, text, next) }
 
     /** "<1 mm" reads as "less than 1 mm" in a sentence. */
     private fun String.inSentence(): String =

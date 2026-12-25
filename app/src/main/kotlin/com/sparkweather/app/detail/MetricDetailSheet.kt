@@ -37,7 +37,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.sparkweather.app.AppStrings
 import com.sparkweather.app.R
-import com.sparkweather.app.formatShortDate
+import com.sparkweather.app.shortDate
 import com.sparkweather.app.rememberAppStrings
 import com.sparkweather.app.titleRes
 import com.sparkweather.core.data.PreferencesRepository
@@ -243,6 +243,6 @@ private fun staleMessage(
     val isToday = fetched.toLocalDate() == Instant.now().atZone(zone).toLocalDate()
     val timePattern = if (is24Hour) "HH:mm" else "h:mm a"
     val time = fetched.format(DateTimeFormatter.ofPattern(timePattern, Locale.US))
-    val saved = if (isToday) time else "${formatShortDate(fetched.toLocalDate(), strings.locale)}, $time"
+    val saved = if (isToday) time else "${strings.shortDate(fetched.toLocalDate())}, $time"
     return strings.get(if (failed) R.string.detail_stale_failed else R.string.detail_stale_saved, saved)
 }

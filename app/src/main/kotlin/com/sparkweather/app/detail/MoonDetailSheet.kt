@@ -59,10 +59,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import com.sparkweather.app.AppStrings
 import com.sparkweather.app.R
-import com.sparkweather.app.formatDayAndMonth
-import com.sparkweather.app.formatEventDate
+import com.sparkweather.app.dayAndMonth
+import com.sparkweather.app.eventDate
+import com.sparkweather.app.percent
 import com.sparkweather.app.rememberAppStrings
-import com.sparkweather.app.titleFirst
+import com.sparkweather.app.weekdayAndDate
 import com.sparkweather.app.titleRes
 import com.sparkweather.core.data.PreferencesRepository
 import com.sparkweather.core.designsystem.PixelTheme
@@ -226,11 +227,9 @@ private class MoonReadout(
     private val strings: AppStrings,
     private val units: () -> UnitFormat
 ) {
-    private val locale = strings.locale
     private val timeFormatter = DateTimeFormatter.ofPattern(if (is24Hour) "HH:mm" else "h:mm a", Locale.US)
     // The dial moves in steps of two hours, so minutes would say more than it knows
     private val hourFormatter = DateTimeFormatter.ofPattern(if (is24Hour) "HH:mm" else "h a", Locale.US)
-    private val todayDateFormatter = DateTimeFormatter.ofPattern("EEEE, d MMMM", locale)
 
     private val zone: ZoneId = timeline.zone
     private val day = derivedStateOf { timeline.day(timeline.selectedDay) }
@@ -245,15 +244,15 @@ private class MoonReadout(
         epochSec.value?.let { sec ->
             val zoned = Instant.ofEpochSecond(sec).atZone(zone)
             val datePart = if (isToday.value) {
-                zoned.format(todayDateFormatter).titleFirst(locale)
+                strings.weekdayAndDate(zoned.toLocalDate())
             } else {
-                formatDayAndMonth(zoned.toLocalDate(), locale)
+                strings.dayAndMonth(zoned.toLocalDate())
             }
             strings.get(R.string.moon_date_at_time, datePart, zoned.format(hourFormatter))
         } ?: ""
     }
     val illumination = text {
-        day.value?.let { "${(it.illuminationAt(tick.value) * 100f).roundToInt()}%" } ?: MISSING
+        day.value?.let { strings.percent((it.illuminationAt(tick.value) * 100f).roundToInt()) } ?: MISSING
     }
     val distance = text {
         day.value?.let { distanceText(it.distanceKmAt(tick.value).toFloat(), units()) } ?: MISSING
@@ -291,7 +290,7 @@ private class MoonReadout(
 
     private fun eventDate(kind: MoonPhaseKind): String {
         val event: MoonPhaseEvent? = epochSec.value?.let { timeline.phases?.next(kind, it) }
-        return event?.let { formatEventDate(Instant.ofEpochSecond(it.epochSec).atZone(zone), locale) } ?: MISSING
+        return event?.let { strings.eventDate(Instant.ofEpochSecond(it.epochSec).atZone(zone).toLocalDate()) } ?: MISSING
     }
 
     private fun format(epochSec: Long, formatter: DateTimeFormatter): String =

@@ -10,4 +10,7 @@ import java.util.Locale
 object ShownLanguage {
     @Volatile
     var locale: Locale = Locale.ENGLISH
+
+    /** As Open-Meteo and OpenStreetMap file their names: both know Norwegian as a whole, not Bokmål. */
+    val ofPlaceNames: String get() = locale.language.let { if (it == "nb") "no" else it }
 }

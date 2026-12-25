@@ -27,6 +27,7 @@ import com.sparkweather.core.model.WindUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.awt.Font
 import java.io.File
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -80,7 +81,7 @@ class LocalizationResourcesTest {
         val errors = mutableListOf<String>()
 
         for (dir in translatedDirs) {
-            val lang = dir.name.removePrefix("values-").substringBefore('-')
+            val lang = dir.name.removePrefix("values-").removePrefix("b+").substringBefore('-').substringBefore('+')
             val translated = TestAppStrings.parseStringsXml(File(dir, "strings.xml"))
 
             val missingStrings = base.strings.keys - translated.strings.keys
@@ -124,6 +125,32 @@ class LocalizationResourcesTest {
         }
 
         assertEquals("Localization resource mismatches:\n${errors.joinToString("\n")}", emptyList<String>(), errors)
+    }
+
+    /** What it lacks would come from the phone's smooth font. */
+    @Test
+    fun thePixelFontHasEveryLetterOfTheTexts() {
+        val resDir = TestAppStrings.resDir()
+        val font = Font.createFont(
+            Font.TRUETYPE_FONT,
+            File(resDir, "../../../../core/designsystem/src/main/res/font/dotgothic16_regular.ttf")
+        )
+        val missing = resDir.listFiles { dir -> File(dir, "strings.xml").isFile }.orEmpty().sorted().mapNotNull { dir ->
+            val file = TestAppStrings.parseStringsXml(File(dir, "strings.xml"))
+            val text = (file.strings.values + file.plurals.values.flatMap { it.values }).joinToString("")
+            val letters = (text + text.uppercase()).toSet().filterNot { it.isWhitespace() || font.canDisplay(it) }
+            if (letters.isEmpty()) null else "${dir.name}: ${letters.joinToString("")}"
+        }
+        assertEquals("Add them with tools/extend_dotgothic16.py", emptyList<String>(), missing)
+    }
+
+    @Test
+    fun sentencesFollowEachOtherAsTheLanguageWants() {
+        fun joined(folder: String) = TestAppStrings.parseStringsXml(File(TestAppStrings.resDir(), "$folder/strings.xml"))
+            .strings.getValue("sentence_after_sentence")
+        assertEquals("%1\$s %2\$s", joined("values"))
+        assertEquals("%1\$s%2\$s", joined("values-ja"))
+        assertEquals("%1\$s%2\$s", joined("values-zh-rCN"))
     }
 
     /** Android drops them, which glued "Weather data by" to the name after it. */
@@ -260,21 +287,21 @@ class LocalizationResourcesTest {
         val enLocale = en.locale
 
         // Ukrainian: genitive with day number ("26 грудня"), nominative standalone ("Грудень 2026")
-        assertEquals("26 грудня", formatDayAndMonth(dec26, ukLocale))
-        assertEquals("Грудень 2026", formatMonthYear(dec2026, ukLocale))
+        assertEquals("26 грудня", uk.dayAndMonth(dec26))
+        assertEquals("Грудень 2026", uk.monthAndYear(dec2026))
         assertEquals("Гру", formatShortMonth(Month.DECEMBER, ukLocale))
-        assertEquals("Субота, 26 грудня 2026", formatFullDate(dec26, ukLocale))
-        assertEquals("Сб, 26 груд.", formatEventDate(dec26.atTime(12, 0).atZone(ZoneOffset.UTC), ukLocale))
+        assertEquals("Субота, 26 грудня 2026", uk.fullDate(dec26))
+        assertEquals("Сб, 26 груд.", uk.eventDate(dec26))
         assertEquals("Пн", formatShortWeekday(DayOfWeek.MONDAY, ukLocale))
         assertEquals("П", formatNarrowWeekday(DayOfWeek.MONDAY, ukLocale))
         assertEquals("Н", formatNarrowWeekday(DayOfWeek.SUNDAY, ukLocale))
 
         // English stays identical
-        assertEquals("26 December", formatDayAndMonth(dec26, enLocale))
-        assertEquals("December 2026", formatMonthYear(dec2026, enLocale))
+        assertEquals("26 December", en.dayAndMonth(dec26))
+        assertEquals("December 2026", en.monthAndYear(dec2026))
         assertEquals("Dec", formatShortMonth(Month.DECEMBER, enLocale))
-        assertEquals("Saturday, 26 December 2026", formatFullDate(dec26, enLocale))
-        assertEquals("Sat, 26 Dec", formatEventDate(dec26.atTime(12, 0).atZone(ZoneOffset.UTC), enLocale))
+        assertEquals("Saturday, 26 December 2026", en.fullDate(dec26))
+        assertEquals("Sat, 26 Dec", en.eventDate(dec26))
         assertEquals("Mon", formatShortWeekday(DayOfWeek.MONDAY, enLocale))
     }
 
@@ -308,7 +335,7 @@ class LocalizationResourcesTest {
         assertEquals("Хмарно", HeaderText.second(0, -2, uk.displayCondition("Cloudy"), useFahrenheit = false, strings = uk))
         assertEquals("Низький рівень увесь день.", MetricNotes.uv(0.5f, 0.9f, uk))
         assertEquals("Пік сьогодні: 6", MetricNotes.uv(6.4f, 6f, uk))
-        assertEquals("Завтра очікується <1 мм.", MetricNotes.precipitation(0.2f, units, uk))
+        assertEquals("Завтра очікується <1\u00a0мм.", MetricNotes.precipitation(0.2f, units, uk))
         assertEquals("Завтра без опадів.", MetricNotes.precipitation(0f, units, uk))
 
         val day = LocalDate.of(2026, 12, 25)
@@ -439,6 +466,9 @@ class LocalizationResourcesTest {
     private fun requiredPluralQuantities(language: String): Set<String> = when (language) {
         "uk", "ru", "pl", "be", "hr", "sr", "bs" -> setOf("one", "few", "many", "other")
         "cs", "sk" -> setOf("one", "few", "many", "other")
+        "lt" -> setOf("one", "few", "many", "other")
+        "lv" -> setOf("zero", "one", "other")
+        "ja", "ko", "zh" -> setOf("other")
         "ar" -> setOf("zero", "one", "two", "few", "many", "other")
         else -> setOf("one", "other")
     }
