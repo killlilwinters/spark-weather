@@ -33,10 +33,10 @@ float3 clearGlass(float3 lin, float y, float milk) {
 /**
  * Frosted glass fill, premultiplied, at [p] px from the centre of a pixel-stepped rounded box.
  * The including shader declares uDensity, uPixelSize, uIsDark, uTintAmount, uSpecularBoost and
- * uCustomTint.
+ * uCustomTint. `edge` is the strength of its bright rim and dark contour, 0..1.
  */
 private const val FROSTED_GLASS_AGSL = """
-half4 frostedGlass(float2 p, float2 halfSize, float radiusPx) {
+half4 frostedGlass(float2 p, float2 halfSize, float radiusPx, float edge) {
     float px = max(uPixelSize, 1.0);
     float3 shp = sdRoundBoxGrad(p, halfSize, radiusPx);
     float d = shp.x;
@@ -68,16 +68,22 @@ half4 frostedGlass(float2 p, float2 halfSize, float radiusPx) {
     float specLobe = pow(max(dot(n, L1), 0.0), 4.0) + 0.65 * pow(max(dot(n, L2), 0.0), 4.0);
 
     // Subtle dark inner contour on perpendicular flanks (iOS 27 depth separation)
-    float contourMask = smoothstep(2.6 * uDensity, 0.5 * uDensity, depthPx) * (1.0 - clamp(specLobe * 2.0, 0.0, 1.0));
+    float contourMask = edge * smoothstep(2.6 * uDensity, 0.5 * uDensity, depthPx) * (1.0 - clamp(specLobe * 2.0, 0.0, 1.0));
     rgb = mix(rgb, float3(0.02, 0.04, 0.07), contourMask * 0.8);
     a = mix(a, 0.72, contourMask * uIsDark);
 
+    outerCell *= edge;
+    rimMask *= edge;
     float rimBoost = (outerCell * (0.08 + 0.42 * specLobe) + rimMask * specLobe * 0.30) * uSpecularBoost;
     rgb = clamp(rgb + float3(0.88, 0.94, 1.0) * rimBoost, 0.0, 1.0);
     a = clamp(a + outerCell * (0.34 + 0.28 * specLobe) + rimMask * specLobe * 0.20, 0.0, 0.98);
 
     float outA = a * cov;
     return half4(half3(rgb * outA), half(outA));
+}
+
+half4 frostedGlass(float2 p, float2 halfSize, float radiusPx) {
+    return frostedGlass(p, halfSize, radiusPx, 1.0);
 }
 """
 
@@ -365,9 +371,11 @@ float bayer8(float2 p) {
 }
 
 $TOUCH_SHINE_AGSL
-half4 track(float2 pos) {
+// Seen through the lens the track has no `edge`: on the iPhone its fill just ends there, in a soft
+// step of shade, and its rim never shows as a line inside the lens
+half4 track(float2 pos, float edge) {
     float2 p = pos - uTrackCenter;
-    half4 o = frostedGlass(p, uTrackHalf, uTrackHalf.y);
+    half4 o = frostedGlass(p, uTrackHalf, uTrackHalf.y, edge);
     if (o.a <= 0.0) return o;
     float px = max(uPixelSize, 1.0);
     float3 shape = sdRoundBoxGrad(p, uTrackHalf, uTrackHalf.y);
@@ -387,14 +395,9 @@ half4 track(float2 pos) {
         float2 cell = floor(pos / px);
         float2 dt = (pos - uTouchPos) / (1.5 * uTrackHalf.y);
         float d2 = dot(dt, dt);
-        float rim = step(depth, max(px * 1.35, uDensity * 0.9));
-        float g = 0.10 * exp(-0.5 * d2) + 0.07 * exp(-2.5 * d2) + rim * 0.44 * exp(-0.9 * d2);
+        float g = edge * (0.10 * exp(-0.5 * d2) + 0.07 * exp(-2.5 * d2));
         half glow = half(floor(g * uPressProgress * 32.0 + bayer8(cell)) / 32.0);
         o = half4(half3(0.90, 0.96, 1.0) * glow, glow) + o * (1.0 - glow);
-        if (uShinePeak > 1.0) {
-            float light = shineLight(pos - uTouchPos, 56.0 * uDensity, uShine, bayer8(cell));
-            o = touchShineOver(o, light, lensEdge(depth, uTrackHalf.y, rim, 0.0));
-        }
     }
     return o;
 }
@@ -411,7 +414,7 @@ half4 main(float2 fragCoord) {
     float depth = -shape.x;
 
     if (depth < 0.0) {
-        half4 plain = track(cellCenter);
+        half4 plain = track(cellCenter, 1.0);
         half4 ic = uIcons.eval(fragCoord);
         half4 o = ic + plain * (1.0 - ic.a);
         // One dark cell hugging the lifted silhouette
@@ -423,7 +426,7 @@ half4 main(float2 fragCoord) {
 
     // Track: outward
     float tu = 1.0 - clamp(depth / R, 0.0, 1.0);
-    half4 o = track(cellCenter + n * (0.45 * R * uLift * tu * tu));
+    half4 o = track(cellCenter + n * (0.45 * R * uLift * tu * tu), 1.0 - uLift);
 
     // Resting selection fill thins into nearly clear glass as the lens lifts, and sits below
     // the icons so they keep their colour

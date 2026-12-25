@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -185,7 +186,8 @@ private fun SwitchRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     pixelSizePx: Float,
-    tint: Float
+    tint: Float,
+    enabled: Boolean = true
 ) {
     val typo = PixelTheme.typography
     Row(
@@ -195,9 +197,11 @@ private fun SwitchRow(
                 value = checked,
                 interactionSource = null,
                 indication = null,
+                enabled = enabled,
                 role = Role.Switch,
                 onValueChange = onCheckedChange
             )
+            .alpha(if (enabled) 1f else 0.5f)
             .heightIn(min = 60.dp)
             .padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -211,6 +215,7 @@ private fun SwitchRow(
             PixelLiquidGlassSwitch(
                 checked = checked,
                 onCheckedChange = onCheckedChange,
+                enabled = enabled,
                 onColor = SwitchOnTrack,
                 pixelSizePxOverride = pixelSizePx,
                 tintAmountOverride = tint
@@ -267,16 +272,19 @@ private fun AppSettingsContent(
                     pixelSizePx = prefs.pixelSizePx,
                     tint = tint
                 )
-                if (isHdrSupported) {
-                    SwitchRow(
-                        title = "HDR",
-                        caption = "The sun, moon, stars and touched glass shine brighter than white.",
-                        checked = prefs.hdrEnabled,
-                        onCheckedChange = onHdr,
-                        pixelSizePx = prefs.pixelSizePx,
-                        tint = tint
-                    )
-                }
+                SwitchRow(
+                    title = "HDR (Experimental)",
+                    caption = if (isHdrSupported) {
+                        "The sun, moon, stars and touched glass shine brighter than white."
+                    } else {
+                        "Not available: this phone does not offer HDR brightness to apps."
+                    },
+                    checked = isHdrSupported && prefs.hdrEnabled,
+                    onCheckedChange = onHdr,
+                    pixelSizePx = prefs.pixelSizePx,
+                    tint = tint,
+                    enabled = isHdrSupported
+                )
             }
 
             Text(
