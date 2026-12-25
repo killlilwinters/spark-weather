@@ -257,7 +257,7 @@ private fun HourlyHeader(
             }
             PixelTinyIcon(
                 type = type,
-                tint = if (isSelected) Color.White else PixelWeatherPalette.TextMuted,
+                tint = Color.White,
                 modifier = Modifier.size(17.dp)
             )
         }
