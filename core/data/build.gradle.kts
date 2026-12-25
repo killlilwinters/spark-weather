@@ -34,6 +34,6 @@ dependencies {
     implementation(libs.commons.suncalc)
     implementation(libs.androidx.datastore.preferences)
 
-    testImplementation("junit:junit:4.13.2")
+    testImplementation(libs.junit)
     testImplementation("org.xerial:sqlite-jdbc:3.46.1.3")
 }
