@@ -71,10 +71,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.sunsetweather.app.detail.UnitFormat
 import com.sunsetweather.app.detail.DetailStore
 import com.sunsetweather.app.detail.WeatherDetailHost
 import com.sunsetweather.app.detail.unitFormat
+import com.sunsetweather.app.detail.AppSettingsSheet
 import com.sunsetweather.app.detail.UnitsSheet
 import com.sunsetweather.app.detail.visibleWhen
 import com.sunsetweather.app.map.WeatherMapCard
@@ -155,6 +157,7 @@ fun Phase1ShowcaseScreen(
     var forecastTab by remember { mutableStateOf(ForecastTab.CONDITIONS) }
     var showTuningDrawer by remember { mutableStateOf(false) }
     var showUnits by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
     var openDetail by remember { mutableStateOf<DetailRequest?>(null) }
     var showMap by remember { mutableStateOf(false) }
     var detailCovering by remember { mutableStateOf(false) }
@@ -245,6 +248,7 @@ fun Phase1ShowcaseScreen(
             showMap = false
             showTuningDrawer = false
             showUnits = false
+            showSettings = false
             pagerState.scrollToPage(index)
             if (transitionState.isShowingLocations) transitionState.openFromCard(id)
         }
@@ -321,6 +325,7 @@ fun Phase1ShowcaseScreen(
                 onSearch = repository::search,
                 onSelectFahrenheit = { scope.launch { prefsRepo.setUseFahrenheit(it) } },
                 onOpenUnits = { showUnits = true },
+                onOpenSettings = { showSettings = true },
                 onAddCity = { geo ->
                     val newId = geo.locationId
                     val existingIdx = savedLocations.indexOfFirst { it.id == newId }
@@ -606,6 +611,14 @@ fun Phase1ShowcaseScreen(
                 onDismiss = { showUnits = false }
             )
 
+            AppSettingsSheet(
+                visible = showSettings,
+                prefs = prefs,
+                prefsRepository = prefsRepo,
+                scene = scene,
+                onDismiss = { showSettings = false }
+            )
+
             // Shader, Units & Font Lab drawer rendered ABOVE both detail & locations screens
             AnimatedVisibility(
                 visible = showTuningDrawer,
@@ -817,7 +830,11 @@ private fun HourlyForecastCard(
                             } else {
                                 tab.title
                             },
-                            style = typo.sectionLabel,
+                            style = typo.heading.copy(
+                                fontSize = 14.sp,
+                                lineHeight = 18.sp,
+                                color = PixelWeatherPalette.TextSecondary
+                            ),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -1237,7 +1254,7 @@ private fun ShaderTuningSheet(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(text = "iOS 27 Glass Transparency", style = typo.caption)
+                    Text(text = "Glass Opacity", style = typo.caption)
                     Text(text = "${(prefs.tintAmount * 100).roundToInt()}", style = typo.caption)
                 }
                 PixelLiquidGlassSlider(

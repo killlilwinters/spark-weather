@@ -2,6 +2,7 @@ package com.sunsetweather.app.detail
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -75,15 +76,17 @@ internal fun WeatherDetailHost(
             if (current.request.metric == DetailMetric.MOON) {
                 MoonDetailSheet(snapshot = live, onDismiss = onDismiss)
             } else {
-                MetricDetailSheet(
-                    request = current.request,
-                    snapshot = live,
-                    store = store,
-                    prefs = prefs,
-                    prefsRepository = prefsRepository,
-                    onOpenWindMap = onOpenWindMap,
-                    onDismiss = onDismiss
-                )
+                CompositionLocalProvider(LocalGlassTint provides prefs.tintAmount) {
+                    MetricDetailSheet(
+                        request = current.request,
+                        snapshot = live,
+                        store = store,
+                        prefs = prefs,
+                        prefsRepository = prefsRepository,
+                        onOpenWindMap = onOpenWindMap,
+                        onDismiss = onDismiss
+                    )
+                }
             }
         }
     }
