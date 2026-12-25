@@ -36,7 +36,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sunsetweather.core.designsystem.PixelTheme
@@ -45,11 +47,11 @@ import com.sunsetweather.core.designsystem.PixelWeatherPalette
 import com.sunsetweather.core.shaders.PixelLiquidGlassToggle
 
 @Composable
-internal fun SectionTitle(text: String, subtitle: String? = null) {
-    Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 9.dp)) {
-        Text(text = text, style = PixelTheme.typography.heading)
+internal fun SectionTitle(text: String, subtitle: String? = null, inset: Dp = HeadingInset) {
+    Column(modifier = Modifier.padding(start = inset, end = SheetMargin, top = 28.dp, bottom = 12.dp)) {
+        Text(text = text, style = SheetText.heading)
         if (subtitle != null) {
-            Text(text = subtitle, style = PixelTheme.typography.caption.copy(color = DetailColors.Muted))
+            Text(text = subtitle, style = SheetText.subtitle)
         }
     }
 }
@@ -57,13 +59,14 @@ internal fun SectionTitle(text: String, subtitle: String? = null) {
 @Composable
 internal fun DetailCard(
     modifier: Modifier = Modifier,
-    padding: androidx.compose.ui.unit.Dp = 16.dp,
+    padding: Dp = 16.dp,
+    margin: Dp = SheetMargin,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp)
+            .padding(horizontal = margin)
             .pixelBackground(DetailColors.Card, 18.dp)
             .padding(padding),
         content = content
@@ -74,7 +77,7 @@ internal fun DetailCard(
 internal fun TextSection(title: String, text: String) {
     SectionTitle(title)
     DetailCard {
-        Text(text = text, style = PixelTheme.typography.body.copy(color = PixelWeatherPalette.TextPrimary))
+        Text(text = text, style = SheetText.body.copy(color = PixelWeatherPalette.TextPrimary))
     }
 }
 
@@ -82,8 +85,8 @@ internal fun TextSection(title: String, text: String) {
 internal fun Footnote(text: String) {
     Text(
         text = text,
-        style = PixelTheme.typography.caption.copy(color = DetailColors.Muted),
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+        style = SheetText.note,
+        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
     )
 }
 
@@ -99,7 +102,7 @@ internal fun PixelDivider() {
 }
 
 @Composable
-internal fun PixelDot(color: Color, size: androidx.compose.ui.unit.Dp = 10.dp) {
+internal fun PixelDot(color: Color, size: Dp = 10.dp) {
     Spacer(modifier = Modifier.size(size).pixelBackground(color, size / 2))
 }
 
@@ -119,9 +122,9 @@ internal fun ValueRow(
             PixelDot(dot)
             Spacer(Modifier.width(9.dp))
         }
-        Text(text = label, style = PixelTheme.typography.metricValue, modifier = Modifier.weight(1f))
+        Text(text = label, style = SheetText.row, modifier = Modifier.weight(1f))
         Spacer(Modifier.width(10.dp))
-        Text(text = value, style = PixelTheme.typography.metricValue.copy(color = valueColor))
+        Text(text = withSmallUnit(value), style = SheetText.row.copy(color = valueColor))
     }
 }
 
@@ -141,7 +144,7 @@ internal fun SegmentedToggle(
         pixelSizePx = LocalPixelCell.current,
         tintAmount = tintAmount,
         trackTint = ToggleTrack.copy(alpha = 0.4f + 0.6f * tintAmount),
-        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp)
+        modifier = modifier.fillMaxWidth().padding(horizontal = SheetMargin)
     ) { index ->
         Text(
             text = options[index],
@@ -156,20 +159,22 @@ private val ToggleTrack = Color(0xFF3A3D45)
 
 /** Text whose characters roll over individually when they change. */
 @Composable
-internal fun RollingText(text: String, style: TextStyle, modifier: Modifier = Modifier) {
+internal fun RollingText(text: AnnotatedString, style: TextStyle, modifier: Modifier = Modifier) {
     Row(modifier = modifier) {
-        text.forEachIndexed { index, char ->
+        repeat(text.length) { index ->
             key(index) {
                 AnimatedContent(
-                    targetState = char,
+                    targetState = text.subSequence(index, index + 1),
+                    // A small unit sits on the same line as its number
+                    modifier = Modifier.alignByBaseline(),
                     transitionSpec = {
-                        val up = targetState > initialState
+                        val up = targetState.text > initialState.text
                         slideInVertically(tween(90)) { if (up) it else -it } togetherWith
                             slideOutVertically(tween(90)) { if (up) -it else it } using
                             SizeTransform(clip = true) { _, _ -> tween(0) }
                     },
                     label = "digit"
-                ) { Text(text = it.toString(), style = style, softWrap = false) }
+                ) { Text(text = it, style = style, softWrap = false) }
             }
         }
     }
@@ -187,8 +192,8 @@ internal fun OptionRow(label: String, value: String, onClick: (Rect) -> Unit) {
             .padding(horizontal = 16.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text = label, style = PixelTheme.typography.metricValue, modifier = Modifier.weight(1f))
-        Text(text = value, style = PixelTheme.typography.metricValue.copy(color = DetailColors.Muted))
+        Text(text = label, style = SheetText.row, modifier = Modifier.weight(1f))
+        Text(text = value, style = SheetText.row.copy(color = DetailColors.Muted))
         Spacer(Modifier.width(7.dp))
         PixelTinyIcon(type = "updown", tint = DetailColors.Muted, modifier = Modifier.size(14.dp))
     }

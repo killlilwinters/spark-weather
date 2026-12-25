@@ -11,7 +11,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.sunsetweather.core.model.PrecipUnit
-import com.sunsetweather.core.designsystem.PixelTheme
 import com.sunsetweather.core.model.DetailDay
 import com.sunsetweather.core.model.HourPoint
 import kotlin.math.roundToInt
@@ -82,7 +81,7 @@ internal fun ChanceOfPrecipitationSection(ctx: SheetContext, day: DetailDay) {
             min = 0f,
             max = 100f,
             lines = listOf(
-                ChartLine(values, solid(0xFF45D6F7), fill = ChartFill(intArrayOf(0x7045D6F7, 0x2045D6F7)))
+                ChartLine(values, solid(0xFF45D6F7), width = 2.5f, fill = ChartFill(intArrayOf(0x7045D6F7, 0x2045D6F7)))
             ),
             yTicks = (0..5).map { ChartTick(it * 20f, "${it * 20}%") },
             xTicks = ctx.xTicks(day),
@@ -93,19 +92,18 @@ internal fun ChanceOfPrecipitationSection(ctx: SheetContext, day: DetailDay) {
     val chance = day.precipChancePct ?: day.hours.span { it.precipChancePct?.toFloat() }?.max?.value?.roundToInt()
     val name = ctx.summaries.dayName(day)
     val index = scrub.index
-    SectionTitle("Chance of Precipitation")
-    Text(
-        text = if (index >= 0) {
+    // Lined up with the chart under it rather than with the cards
+    SectionTitle(
+        "Chance of Precipitation",
+        subtitle = if (index >= 0) {
             "${ctx.timeAt(day, index)}: ${day.hours.getOrNull(index)?.precipChancePct?.let { "$it%" } ?: NO_VALUE}"
         } else {
             "$name's chance: ${chance?.let { "$it%" } ?: NO_VALUE}"
         },
-        style = PixelTheme.typography.caption.copy(color = DetailColors.Muted),
-        modifier = Modifier.padding(horizontal = 16.dp)
+        inset = SheetMargin + 4.dp
     )
-    Spacer(Modifier.height(6.dp))
-    Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
-        PixelChart(spec = spec, scrub = scrub, plotHeight = 150.dp)
+    Box(Modifier.fillMaxWidth().padding(horizontal = SheetMargin)) {
+        PixelChart(spec = spec, scrub = scrub, plotHeight = 180.dp)
     }
     Footnote("The chance for a whole day is usually higher than for any single hour in it.")
 }
@@ -127,7 +125,7 @@ internal fun PrecipitationTotalsSection(ctx: SheetContext, day: DetailDay) {
 @Composable
 private fun TotalsBlock(ctx: SheetContext, title: String?, hours: List<HourPoint>, minCount: Int) {
     if (title != null) {
-        Text(text = title, style = PixelTheme.typography.caption.copy(color = DetailColors.Muted))
+        Text(text = title, style = SheetText.note)
     }
     val rain = hours.totalOf(minCount) { it.rainMm }
     val snow = hours.totalOf(minCount) { it.snowCm }

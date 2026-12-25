@@ -33,9 +33,12 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -70,8 +73,12 @@ internal class ScrubState {
 }
 
 internal val ChartAxisWidth = 40.dp
-private val TopStripHeight = 24.dp
-private val AxisLabelHeight = 20.dp
+private val TopStripHeight = 32.dp
+private val AxisLabelHeight = 28.dp
+
+/** How tall a chart is altogether, for a container that must reserve its room. */
+internal fun chartHeight(plotHeight: Dp, hasTopStrip: Boolean): Dp =
+    plotHeight + AxisLabelHeight + if (hasTopStrip) TopStripHeight else 0.dp
 
 /** The chart shared by every detail screen. */
 @Composable
@@ -79,13 +86,18 @@ internal fun PixelChart(
     spec: ChartSpec,
     scrub: ScrubState,
     modifier: Modifier = Modifier,
-    plotHeight: androidx.compose.ui.unit.Dp = 190.dp
+    plotHeight: Dp = 240.dp,
+    /** What the chart shows, for screen readers. */
+    description: String? = null
 ) {
     val cell = LocalPixelCell.current
     val measurer = rememberTextMeasurer(cacheSize = 48)
     val typo = PixelTheme.typography
-    val labelStyle = remember(typo) { typo.caption.copy(color = DetailColors.Muted, fontSize = 11.sp) }
-    val strongStyle = remember(typo) { typo.caption.copy(color = Color.White, fontSize = 12.sp) }
+    val labelStyle = remember(typo) { typo.caption.copy(color = DetailColors.Muted, fontSize = 12.5.sp) }
+    val strongStyle = remember(typo) { typo.caption.copy(color = Color.White, fontSize = 12.5.sp) }
+    val figureStyle = remember(typo) {
+        typo.metricValueLarge.copy(color = Color.White, fontSize = 28.sp, lineHeight = 32.sp)
+    }
     val view = LocalView.current
     val currentSpec by rememberUpdatedState(spec)
     val icons = spec.top as? ChartTop.Icons
@@ -93,15 +105,15 @@ internal fun PixelChart(
 
     Column(modifier = modifier.fillMaxWidth()) {
         if (icons != null) IconStrip(icons)
-        val height = plotHeight + AxisLabelHeight + if (hasTopStrip) TopStripHeight else 0.dp
         Spacer(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(height)
+                .height(chartHeight(plotHeight, hasTopStrip))
+                .then(if (description != null) Modifier.semantics { contentDescription = description } else Modifier)
                 .pointerInput(scrub) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
-                        val plotWidth = size.width - ChartAxisWidth.toPx()
+                        val plotWidth = size.width - if (currentSpec.hasAxis) ChartAxisWidth.toPx() else 0f
                         if (down.position.x > plotWidth) return@awaitEachGesture
                         // A quick swipe belongs to the pager or the scroll; a resting finger scrubs
                         if (!awaitHold(down.id, down.position, viewConfiguration.touchSlop)) {
@@ -128,26 +140,33 @@ internal fun PixelChart(
                 }
                 .drawWithCache {
                     val topPx = if (hasTopStrip) TopStripHeight.toPx() else 0f
-                    val plotW = size.width - ChartAxisWidth.toPx()
+                    val plotW = size.width - if (spec.hasAxis) ChartAxisWidth.toPx() else 0f
                     val plotH = size.height - topPx - AxisLabelHeight.toPx()
                     val columns = (plotW / cell).toInt().coerceAtLeast(1)
-                    val rows = (plotH / cell).toInt().coerceAtLeast(ChartRaster.TOP_PAD + 2)
-                    val raster = ChartRaster(spec, columns, rows)
+                    val perDp = 1.dp.toPx() / cell
+                    val rows = (plotH / cell).toInt().coerceAtLeast((ChartRaster.RING_RADIUS_DP * perDp).toInt() + 4)
+                    val raster = ChartRaster(spec, columns, rows, perDp)
                     val image = raster.render().asImageBitmap()
-                    val imageSize = IntSize((columns * cell).roundToInt(), (rows * cell).roundToInt())
+                    val plotSize = IntSize((columns * cell).roundToInt(), (rows * cell).roundToInt())
+                    val bleedPx = raster.bleed * cell
+                    val imageOffset = IntOffset((-bleedPx).roundToInt(), topPx.roundToInt())
+                    val imageSize = IntSize(
+                        (raster.bitmapWidth * cell).roundToInt(),
+                        (raster.bitmapHeight * cell).roundToInt()
+                    )
 
                     fun measure(text: String, strong: Boolean = false) =
-                        measurer.measure(text, if (strong) strongStyle else labelStyle, maxLines = 1)
+                        measurer.measure(withSmallPeriod(text), if (strong) strongStyle else labelStyle, maxLines = 1)
 
                     fun rowPx(value: Float) = topPx + raster.rowOf(value) * cell
-                    fun slotPx(slot: Float) = slot / spec.slots * imageSize.width
+                    fun slotPx(slot: Float) = slot / spec.slots * plotSize.width
 
-                    val yLabels = spec.yTicks.map { measure(it.label) to rowPx(it.at) }
+                    val yLabels = spec.yTicks.filter { it.label.isNotEmpty() }.map { measure(it.label) to rowPx(it.at) }
                     val levelLabels = spec.levels.map { measure(it.label) to rowPx(it.at) }
                     val xLabels = spec.xTicks.map { measure(it.label) to slotPx(it.at) }
                     val markerLabels = spec.markers.mapNotNull { marker ->
                         val text = marker.label ?: return@mapNotNull null
-                        Triple(measure(text, strong = true), slotPx(marker.slot), rowPx(marker.value))
+                        Triple(measure(text), slotPx(marker.slot), rowPx(marker.value))
                     }
                     val topLabels = (spec.top as? ChartTop.Labels)?.labels?.mapIndexedNotNull { i, text ->
                         text?.let { measure(it) to slotPx(i + 0.5f) }
@@ -157,26 +176,47 @@ internal fun PixelChart(
                         is ChartTop.Trends -> everyOther(top.trends) { ChartGlyphs.trend(it) }
                         else -> emptyList()
                     }.map { (slot, bitmap) -> bitmap.asImageBitmap() to slotPx(slot + 0.5f) }
+                    val figures = spec.figures.map { figure ->
+                        Triple(
+                            figure,
+                            figure.title?.let { measure(it, strong = true) },
+                            measurer.measure(
+                                withSmallUnit(figure.value),
+                                figureStyle.copy(color = if (figure.muted) DetailColors.Muted else Color.White),
+                                maxLines = 1
+                            )
+                        )
+                    }
 
                     onDrawBehind {
                         drawImage(
                             image = image,
-                            dstOffset = IntOffset(0, topPx.roundToInt()),
+                            dstOffset = imageOffset,
                             dstSize = imageSize,
                             filterQuality = FilterQuality.None
                         )
+                        if (spec.axisRule) {
+                            drawRect(DetailColors.Divider, Offset(plotSize.width.toFloat(), 0f), Size(cell, size.height))
+                        }
                         yLabels.forEach { (text, y) ->
-                            drawLabel(text, imageSize.width + 6.dp.toPx(), y - text.size.height / 2f)
+                            drawLabel(text, plotSize.width + 8.dp.toPx(), y - text.size.height / 2f)
+                        }
+                        figures.forEach { (figure, title, value) ->
+                            fun left(text: TextLayoutResult) =
+                                if (figure.atEnd) plotSize.width - 14.dp.toPx() - text.size.width else 14.dp.toPx()
+                            val top = topPx + 10.dp.toPx()
+                            title?.let { drawLabel(it, left(it), top) }
+                            drawLabel(value, left(value), top + (title?.size?.height ?: 0))
                         }
                         levelLabels.forEach { (text, y) ->
                             drawLabel(text, 4.dp.toPx(), y + 2.dp.toPx())
                         }
                         xLabels.forEach { (text, x) ->
-                            drawLabel(text, x + 3.dp.toPx(), topPx + imageSize.height + 2.dp.toPx())
+                            drawLabel(text, x + 4.dp.toPx(), topPx + plotSize.height + 6.dp.toPx())
                         }
                         markerLabels.forEach { (text, x, y) ->
                             val left = (x - text.size.width / 2f).coerceIn(0f, plotW - text.size.width)
-                            drawLabel(text, left, y - text.size.height - 7.dp.toPx())
+                            drawLabel(text, left, y - text.size.height - (ChartRaster.RING_RADIUS_DP + 2).dp.toPx())
                         }
                         topLabels.forEach { (text, x) ->
                             drawLabel(text, x - text.size.width / 2f, (topPx - text.size.height) / 2f)
@@ -193,7 +233,7 @@ internal fun PixelChart(
 
                         val index = scrub.index
                         if (index >= 0 && index < spec.slots) {
-                            drawCrosshair(spec, raster, index, cell, topPx, imageSize.width.toFloat())
+                            drawCrosshair(spec, raster, index, cell, topPx, plotSize.width.toFloat())
                         }
                     }
                 }
@@ -221,8 +261,9 @@ private fun DrawScope.drawCrosshair(
         val value = line.values.getOrNull(index)
         if (!line.tracked || value == null || value.isNaN()) return@forEach
         val y = top + raster.rowOf(value) * cell
-        pixelDot(x, y, 4, cell, Color(0xFF12161C))
-        pixelDot(x, y, 3, cell, Color.White)
+        val radius = (ChartRaster.RING_RADIUS_DP.dp.toPx() / cell).roundToInt()
+        pixelDot(x, y, radius, cell, Color(0xFF12161C))
+        pixelDot(x, y, (radius - 1).coerceAtLeast(1), cell, Color.White)
     }
 }
 

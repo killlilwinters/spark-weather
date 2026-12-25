@@ -107,7 +107,7 @@ internal fun DetailHeader(
             pixelSizePxOverride = glass.pixelSizePx,
             tintAmountOverride = glass.tintAmount,
             customTint = glassButtonTint(glass.tintAmount),
-            modifier = Modifier.align(Alignment.CenterStart).padding(start = 12.dp)
+            modifier = Modifier.align(Alignment.CenterStart).padding(start = SheetMargin)
         ) {
             PixelTinyIcon(type = "close", modifier = Modifier.size(20.dp))
         }

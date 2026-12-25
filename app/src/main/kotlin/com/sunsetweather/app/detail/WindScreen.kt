@@ -14,7 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.sunsetweather.core.designsystem.PixelTheme
 import com.sunsetweather.core.designsystem.PixelWeatherPalette
 import com.sunsetweather.core.model.DetailDay
 import kotlin.math.roundToInt
@@ -61,9 +60,9 @@ internal fun SheetContext.windPage(day: DetailDay): HourlyPage {
             min = 0f,
             max = axis.max,
             lines = listOf(
-                ChartLine(gust, solid(0xFF2F7A4E), thickness = 3),
+                ChartLine(gust, solid(0xFF2F7A4E)),
                 ChartLine(
-                    speed, solid(0xFF2FE0B0), thickness = 3,
+                    speed, solid(0xFF2FE0B0),
                     fill = ChartFill(intArrayOf(0xA02FE0B0.toInt(), 0x3824A6B8))
                 )
             ),
@@ -78,12 +77,11 @@ internal fun SheetContext.windPage(day: DetailDay): HourlyPage {
 
 @Composable
 internal fun WindSections(ctx: SheetContext, day: DetailDay, windMap: @Composable () -> Unit) {
-    Footnote("Bright line: sustained wind. Dim line: gusts. Arrows point the way the wind blows.")
     TextSection("Daily Summary", ctx.summaries.wind(day, ctx.current(day)))
     // The card shows the wind right now, which says nothing about another day
     if (day.dayOffset == 0) {
-        SectionTitle("Wind Map")
-        Box(Modifier.padding(horizontal = 12.dp)) { windMap() }
+        SectionTitle("Map")
+        Box(Modifier.padding(horizontal = SheetMargin)) { windMap() }
     }
     if (day.dayOffset == 0) {
         val today = day.hours.span { it.gustMs }?.max?.value
@@ -112,8 +110,8 @@ internal fun WindSections(ctx: SheetContext, day: DetailDay, windMap: @Composabl
 @Composable
 private fun BeaufortTable(units: UnitFormat, currentMs: Float?) {
     val current = currentMs?.let { beaufortOf(it).force }
-    val header = PixelTheme.typography.caption.copy(color = DetailColors.Muted)
-    val style = PixelTheme.typography.metricValue
+    val header = SheetText.note
+    val style = SheetText.row
 
     SectionTitle("Beaufort Scale")
     DetailCard(padding = 0.dp) {

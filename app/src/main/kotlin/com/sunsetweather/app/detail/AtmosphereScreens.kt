@@ -25,7 +25,8 @@ internal fun SheetContext.uvPage(day: DetailDay): HourlyPage {
     fun headline(value: Float?, caption: String) = Headline(
         value = value?.roundToInt()?.toString() ?: NO_VALUE,
         secondary = value?.let { uvCategory(it.roundToInt()) },
-        caption = caption
+        caption = caption,
+        secondaryIsLevel = true
     )
 
     return HourlyPage(
@@ -37,7 +38,7 @@ internal fun SheetContext.uvPage(day: DetailDay): HourlyPage {
             max = top,
             lines = listOf(
                 ChartLine(
-                    values, ::uvColor, thickness = 3,
+                    values, ::uvColor,
                     fill = range?.let { (_, high) ->
                         ChartFill(intArrayOf(withAlpha(uvColor(high), 0xB0), 0x3845E06A))
                     }
@@ -121,7 +122,7 @@ internal fun SheetContext.humidityPage(day: DetailDay): HourlyPage {
             max = 100f,
             lines = listOf(
                 ChartLine(
-                    values, solid(0xFF9B6BFF), thickness = 3,
+                    values, solid(0xFF9B6BFF),
                     fill = ChartFill(
                         intArrayOf(0xB08A4FD8.toInt(), 0xB01F5F96.toInt(), 0xA02C7C8E.toInt(), 0x982E7D45.toInt())
                     )
@@ -202,7 +203,7 @@ internal fun SheetContext.visibilityPage(day: DetailDay): HourlyPage {
             max = axis.max,
             lines = listOf(
                 ChartLine(
-                    values, solid(0xFFF2F7FF), thickness = 3,
+                    values, solid(0xFFF2F7FF),
                     fill = ChartFill(intArrayOf(0x50C9D4E3, 0x90A7B4C6.toInt()))
                 )
             ),
@@ -278,7 +279,7 @@ internal fun SheetContext.pressurePage(day: DetailDay): HourlyPage {
             max = axis.max,
             lines = listOf(
                 ChartLine(
-                    values, solid(0xFFD02BEA), thickness = 3,
+                    values, solid(0xFFD02BEA),
                     fill = ChartFill(intArrayOf(0x88A020C0.toInt(), 0x60701888))
                 )
             ),
