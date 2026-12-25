@@ -258,8 +258,9 @@ private fun WeatherMapScreen(
             )
             morph.origin?.badge?.let { badge ->
                 Box(Modifier.align(Alignment.Center).graphicsLayer {
-                    // Gone at the first touch, back as the pin leaves
-                    alpha = if (morph.isClosing) (1f - 2f * morph.pin.value).coerceIn(0f, 1f) else 0f
+                    // Gone at the first touch, back as the pin leaves and the map nears the card
+                    alpha = if (!morph.isClosing) 0f else
+                        (1f - 2f * morph.pin.value).coerceIn(0f, 1f) * (1f - 2f * morph.box.value).coerceIn(0f, 1f)
                 }) { badge() }
             }
         }

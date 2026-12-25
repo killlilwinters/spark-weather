@@ -325,14 +325,14 @@ internal fun PinBubble(layer: WeatherMapLayer, reading: PlaceReading, isSelected
         ) {
             val small = typography.caption.copy(
                 color = LabelInk.copy(alpha = 0.78f),
-                fontSize = typography.caption.fontSize * 0.82f,
-                lineHeight = typography.caption.lineHeight * 0.75f
+                fontSize = typography.caption.fontSize * 0.74f,
+                lineHeight = typography.caption.lineHeight * 0.6f
             )
             if (isSelected && reading.above.isNotEmpty()) Text(reading.above, style = small, maxLines = 1)
             Text(
                 text = reading.value,
                 style = (if (isSelected) typography.metricValueLarge else typography.metricValue).let {
-                    it.copy(color = LabelInk, fontWeight = FontWeight.Bold, lineHeight = it.lineHeight * 0.86f)
+                    it.copy(color = LabelInk, fontWeight = FontWeight.Bold, lineHeight = it.lineHeight * 0.8f)
                 },
                 maxLines = 1,
                 softWrap = false
