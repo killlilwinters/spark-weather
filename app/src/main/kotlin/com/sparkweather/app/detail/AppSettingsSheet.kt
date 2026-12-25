@@ -134,6 +134,7 @@ internal fun AppSettingsSheet(
             pixels = pixels.shown(storedPixels),
             scene = scene,
             onEasierText = { on -> scope.launch { prefsRepository.setTypographyMode(typographyFor(on)) } },
+            onStore = { change -> scope.launch { prefsRepository.change() } },
             onHdr = { on -> scope.launch { prefsRepository.setHdrEnabled(on) } },
             onTintChange = draft::drag,
             onPixelsChange = pixels::drag,
@@ -145,6 +146,7 @@ internal fun AppSettingsSheet(
                 commit()
                 scope.launch {
                     prefsRepository.setTypographyMode(defaults.typographyMode)
+                    prefsRepository.setFrozenGlass(defaults.frozenGlass)
                     prefsRepository.setHdrEnabled(defaults.hdrEnabled)
                 }
             },
@@ -244,6 +246,7 @@ private fun AppSettingsContent(
     pixels: Float,
     scene: WeatherSceneState,
     onEasierText: (Boolean) -> Unit,
+    onStore: (suspend PreferencesRepository.() -> Unit) -> Unit,
     onHdr: (Boolean) -> Unit,
     onTintChange: (Float) -> Unit,
     onPixelsChange: (Float) -> Unit,
@@ -302,6 +305,13 @@ private fun AppSettingsContent(
                     enabled = isHdrSupported
                 )
             }
+
+            Text(
+                text = "Immersive Effects",
+                style = typo.heading,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 9.dp)
+            )
+            ImmersiveEffects(prefs, tint, onStore)
 
             Text(
                 text = "Appearance",
@@ -367,6 +377,28 @@ private fun AppSettingsContent(
         ) {
             PixelTinyIcon(type = "close", modifier = Modifier.align(Alignment.Center).size(20.dp))
         }
+    }
+}
+
+/**
+ * The effects that bring the weather on to the screen itself, one [SwitchRow] each. A new one needs
+ * its row here and its line in the sheet's reset.
+ */
+@Composable
+private fun ImmersiveEffects(
+    prefs: AppPreferences,
+    tint: Float,
+    onStore: (suspend PreferencesRepository.() -> Unit) -> Unit
+) {
+    DetailCard(padding = 0.dp, margin = 12.dp) {
+        SwitchRow(
+            title = "Frozen Glass",
+            caption = "Buttons ice over in cities below freezing. Pull one hard to break the ice.",
+            checked = prefs.frozenGlass,
+            onCheckedChange = { on -> onStore { setFrozenGlass(on) } },
+            pixelSizePx = prefs.pixelSizePx,
+            tint = tint
+        )
     }
 }
 

@@ -161,7 +161,9 @@ data class AppPreferences(
     val reduceMotion: Boolean = false,
     val increaseContrast: Boolean = false,
     /** Light brighter than white, on displays that can show it. */
-    val hdrEnabled: Boolean = false
+    val hdrEnabled: Boolean = false,
+    /** Glass buttons of a city below zero are iced over. */
+    val frozenGlass: Boolean = true
 )
 
 object DefaultLocations {
