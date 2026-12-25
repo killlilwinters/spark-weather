@@ -98,7 +98,7 @@ internal class MoonDialHaptics(context: Context, private val view: View) {
     fun confirm() = play(DialPulse.DAY)
 
     private fun play(pulse: DialPulse) {
-        if (pulse == DialPulse.NONE) return
+        if (pulse == DialPulse.NONE || !view.isHapticFeedbackEnabled) return
         val effect = if (pulse == DialPulse.DAY) day else tick
         if (vibrator != null && effect != null) {
             vibrator.vibrate(effect, attributes)

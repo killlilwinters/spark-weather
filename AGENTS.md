@@ -95,7 +95,7 @@ Hold the phone above you, screen down, and it rains onto the glass: drops splash
 - **Optics** are worked out on the CPU, once per cell (`GlassDropRaster`, `DropOptics`: Snell, total reflection for the dark rim, Fresnel), into one int per cell. `GLASS_DROPS_AGSL` only looks up what a cell shows, in steps through the Bayer matrix. The scene behind is drawn for it one pixel to a cell.
 - **Cost.** `GlassDropOverlay` exists only while there is water, redraws only while it moves, and its frame loop sleeps when the sky is dry and the glass too. At most 128 drops and beads, and no new drops on a glass that holds 40.
 - **It lies under the dock and menus**, takes no touches, and does not move or stretch with the pages. It refracts `sceneLayer`, so it must stay outside it.
-- **Haptics** (`GlassDropHaptics`, `DropTickGate`): a tick far lighter than a button's for a drop that lands, lighter still for snow, never two within 90 ms and about 3.5 a second at most. Sent as touch feedback, so the system's setting decides, and not at all while the view's own haptic feedback is off, which is what the app's switch for vibrations does.
+- **Haptics** (`GlassDropHaptics`, `DropTickGate`): a tick far lighter than a button's for a drop that lands, lighter still for snow, never two within 90 ms and about 3.5 a second at most. Sent as touch feedback, so the system's setting decides, and silent while Vibrations is off in Settings.
 - Look at a change offline first: `GlassDropPreview` renders the simulation over any screenshot (`DROP_PREVIEW_OUT`, `DROP_PREVIEW_BG`, `DROP_PREVIEW_PX`).
 
 ### Approved: do not change
@@ -162,6 +162,8 @@ Read `LocalAccessibilityStyle`:
 - `reduceMotion` (also on when Android's animations are off): no large moves, a plain fade instead. Rain and snow don't lean, and no motion sensor listens. No water lands on the glass.
 - `reduceTransparency`: near-opaque glass without refraction.
 - `increaseContrast`: brighter secondary text and visible edges.
+
+**Vibrations** (Settings, on by default) silences everything that can be felt. It sets `isHapticFeedbackEnabled` of the window's view (`ObeyVibrations`), so `performHapticFeedback` follows by itself. Whatever uses the `Vibrator` directly must ask `view.isHapticFeedbackEnabled` first, and send its effects with `USAGE_TOUCH` so that Android's own switch counts too.
 
 Also give controls a content description, a role and a 48 dp touch target. HDR is experimental and off by default: only light sources, their light in glass, touched glass and the middle of a flash on the map may go above white. SDR must look exactly the same as without it.
 

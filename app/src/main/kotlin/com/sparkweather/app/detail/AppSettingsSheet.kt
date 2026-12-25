@@ -149,6 +149,7 @@ internal fun AppSettingsSheet(
                     prefsRepository.setFrozenGlass(defaults.frozenGlass)
                     prefsRepository.setWaterDroplets(defaults.waterDroplets)
                     prefsRepository.setHdrEnabled(defaults.hdrEnabled)
+                    prefsRepository.setVibrations(defaults.vibrations)
                 }
             },
             onDismiss = onDismiss
@@ -304,6 +305,14 @@ private fun AppSettingsContent(
                     pixelSizePx = prefs.pixelSizePx,
                     tint = tint,
                     enabled = isHdrSupported
+                )
+                SwitchRow(
+                    title = "Vibrations",
+                    caption = "Everything in the app that you can feel.",
+                    checked = prefs.vibrations,
+                    onCheckedChange = { on -> onStore { setVibrations(on) } },
+                    pixelSizePx = prefs.pixelSizePx,
+                    tint = tint
                 )
             }
 

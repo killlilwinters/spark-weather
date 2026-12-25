@@ -168,6 +168,7 @@ internal fun Phase1ShowcaseScreen(
     val repository = remember(context) { WeatherRepository(context.applicationContext) }
     val prefsRepo = remember(context) { PreferencesRepository(context.applicationContext) }
     val prefs by prefsRepo.preferences.collectAsState(initial = start.prefs)
+    ObeyVibrations(prefs.vibrations)
 
     var savedLocations by remember { mutableStateOf(start.locations) }
     // Fetched forecasts go in; what comes out reads them for the present, see [PresentSnapshots]
