@@ -1,0 +1,476 @@
+package com.pixelweather.core.designsystem
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import com.pixelweather.core.model.HourlyIconKind
+import kotlin.math.floor
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPixelMatrix(
+    rows: List<String>,
+    palette: Map<Char, Color>
+) {
+    val h = rows.size
+    val w = rows.firstOrNull()?.length ?: return
+    val cell = minOf(size.width / w, size.height / h)
+    val startX = (size.width - cell * w) * 0.5f
+    val startY = (size.height - cell * h) * 0.5f
+
+    for (y in 0 until h) {
+        val row = rows[y]
+        for (x in 0 until row.length) {
+            val col = palette[row[x]] ?: continue
+            drawRect(
+                color = col,
+                topLeft = Offset(floor(startX + x * cell), floor(startY + y * cell)),
+                size = Size(cell + 0.6f, cell + 0.6f)
+            )
+        }
+    }
+}
+
+private val WeatherPalette = mapOf(
+    'W' to Color(0xFFF6FAFF),
+    'L' to Color(0xFFD2DFEC),
+    'M' to Color(0xFF93A8BD),
+    'D' to Color(0xFF566B7F),
+    'S' to Color(0xFF3A4C5D),
+    'B' to Color(0xFF64CBFF),
+    'C' to Color(0xFFBDEEFF),
+    'Y' to Color(0xFFFFDE6B),
+    'O' to Color(0xFFF2AA4C)
+)
+
+/**
+ * Upgraded high-DPI 20x18 pixel-art weather icons matching 32352.png / t6346346.png.
+ */
+@Composable
+fun PixelWeatherIcon(
+    kind: HourlyIconKind,
+    modifier: Modifier = Modifier
+) {
+    val grid = when (kind) {
+        HourlyIconKind.SUN -> listOf(
+            "....................",
+            ".........Y..........",
+            ".........Y..........",
+            "....Y....O....Y.....",
+            ".....O.......O......",
+            ".......OYYYO........",
+            "......OYYYYYO.......",
+            "......YYYYYYY.......",
+            "..YYO.YYYYYYY.OYY...",
+            "......YYYYYYY.......",
+            "......OYYYYYO.......",
+            ".......OYYYO........",
+            ".....O.......O......",
+            "....Y....O....Y.....",
+            ".........Y..........",
+            ".........Y..........",
+            "....................",
+            "...................."
+        )
+        HourlyIconKind.CLEAR_NIGHT -> listOf(
+            "........YYYY........",
+            "......YYYYY.........",
+            ".....YYYY...........",
+            "....YYYY............",
+            "...YYYY........W....",
+            "...YYYY.......WWW...",
+            "...YYYY........W....",
+            "...YYYY.............",
+            "....YYYY......W.....",
+            "....YYYYY....WWW....",
+            ".....YYYYY....W.....",
+            "......YYYYYYYYYY....",
+            ".......YYYYYYYYY....",
+            ".........YYYYYY.....",
+            "....................",
+            "....................",
+            "....................",
+            "...................."
+        )
+        HourlyIconKind.PARTLY_CLOUDY_NIGHT -> listOf(
+            "..............YYY...",
+            ".............YYYY...",
+            "............YYYY....",
+            "............YYYYY...",
+            "......LLLL..YYYYY...",
+            "....LLWWWWL.YYYYYY..",
+            "...LWWWWWWWWYYYYYY..",
+            "..LWWWWWWWWWWYYYY...",
+            ".WWWWWWWWWWWWWLL....",
+            ".WWWWWWWWWWWWWWWL...",
+            "WWWWWWWWWWWWWWWWWW..",
+            "LWWWWWWWWWWWWWWWWL..",
+            ".LLLLLLLLLLLLLLLL...",
+            "..MMMMMMMMMMMMMM....",
+            "....................",
+            "....................",
+            "....................",
+            "...................."
+        )
+        HourlyIconKind.CLOUDY -> listOf(
+            "....................",
+            "....................",
+            ".......LLLLLL.......",
+            ".....LLWWWWWWL......",
+            "....LWWWWWWWWWL.....",
+            "...LWWWWWWWWWWWL....",
+            "..LWWWWWWWWWWWWLL...",
+            ".WWWWWWWWWWWWWWWWL..",
+            ".WWWWWWWWWWWWWWWWW..",
+            "WWWWWWWWWWWWWWWWWWW.",
+            "LWWWWWWWWWWWWWWWWWL.",
+            ".LLLLLLLLLLLLLLLLL..",
+            "..MMMMMMMMMMMMMMM...",
+            "....................",
+            "....................",
+            "....................",
+            "....................",
+            "...................."
+        )
+        HourlyIconKind.LIGHT_RAIN -> listOf(
+            "......LLLLL.........",
+            "....LLWWWWWWL.......",
+            "...LWWWWWWWWWL......",
+            "...WWWWWWWWWWLLL....",
+            "..LWWWWWWWWWWWWWL...",
+            ".LWWWWWWWWWWWWWWWL..",
+            ".WWWWWWWWWWWWWWWWW..",
+            ".LWWWWWWWWWWWWWWWL..",
+            "..LLLLLLLLLLLLLLL...",
+            "...MMMMMMMMMMMMM....",
+            "....................",
+            ".....B.........B....",
+            "....C.....B...C.....",
+            ".........C..........",
+            "....................",
+            "....................",
+            "....................",
+            "...................."
+        )
+        HourlyIconKind.MOD_RAIN -> listOf(
+            "......LLLLL.........",
+            "....LLWWWWLL........",
+            "...LWWWWLLLLL.......",
+            "...LWWWWLLLLLLLL....",
+            "..MLLLLLLLLLLLLLL...",
+            ".MLLLLLLLLLLLLLLLM..",
+            ".LLLLLLMMMMMMMMMMM..",
+            ".MMMMMMMMMMMMMMMMM..",
+            "..DDDDDDDDDDDDDDD...",
+            "...DDDDDDDDDDDDD....",
+            "....................",
+            ".....B.......B......",
+            "....B.......B.......",
+            "...C.......C........",
+            ".........B......B...",
+            "........B......B....",
+            ".......C......C.....",
+            "...................."
+        )
+        HourlyIconKind.HEAVY_RAIN -> listOf(
+            "......LLLLL.........",
+            "....LLMMMMMM........",
+            "...LMMMMMMMMM.......",
+            "...LMMMMMMMMMLLL....",
+            "..DMMMMMMMMMMMMMM...",
+            ".DMMMMMMDDDDDDDDDM..",
+            ".DDDDDDDDDDDDDDDDD..",
+            ".DDDDDDDDDDDDDDDDD..",
+            "..SSSSSSSSSSSSSSS...",
+            "...SSSSSSSSSSSSS....",
+            "....................",
+            ".....B....B....B....",
+            "....B....B....B.....",
+            "...C....C....C......",
+            "....................",
+            "........B....B......",
+            ".......B....B.......",
+            "......C....C........"
+        )
+        HourlyIconKind.THUNDERSTORM -> listOf(
+            "......LLLLL.........",
+            "....LLMMMMMM........",
+            "...LMMMMMMMMM.......",
+            "...LMMMMMMMMMLLL....",
+            "..DMMMMMMMMMMMMMM...",
+            ".DMMMMMMDDDDDDDDDM..",
+            ".DDDDDDDDDDDDDDDDD..",
+            "..SSSSSSSSSSSSSSS...",
+            ".........YYY........",
+            "........YYW.........",
+            "....B..YYW..........",
+            "...B..YYYYYY....B...",
+            "..C......WY....B....",
+            "........YY....C.....",
+            ".......OY...........",
+            "......OO............",
+            ".....O..............",
+            "...................."
+        )
+        HourlyIconKind.SNOW -> listOf(
+            ".........WW.........",
+            ".....W...WW...W.....",
+            "......W..WW..W......",
+            "...W...WWWWWW...W...",
+            "....W...CCCC...W....",
+            "..WWW..WWCCWW..WWW..",
+            "....WWWWWWWWWWWW....",
+            "WWWWWWCCWWWWCCWWWWWW",
+            "....WWWWWWWWWWWW....",
+            "..WWW..WWCCWW..WWW..",
+            "....W...CCCC...W....",
+            "...W...WWWWWW...W...",
+            "......W..WW..W......",
+            ".....W...WW...W.....",
+            ".........WW.........",
+            "....................",
+            "....................",
+            "...................."
+        )
+        HourlyIconKind.FOG -> listOf(
+            "....................",
+            "....................",
+            "...LLLLLLLLLLLLLL...",
+            "..WWWWWWWWWWWWWWWW..",
+            "....................",
+            ".WWWWWWWWWWWWWWWWWW.",
+            "....................",
+            "...LLLLLLLLLLLLLL...",
+            "....................",
+            "..MMMMMMMMMMMMMMMM..",
+            "....................",
+            "....LLLLLLLLLLLL....",
+            "....................",
+            "....................",
+            "....................",
+            "....................",
+            "....................",
+            "...................."
+        )
+    }
+
+    Canvas(modifier = modifier) {
+        drawPixelMatrix(grid, WeatherPalette)
+    }
+}
+
+/**
+ * Upgraded high-DPI 20x20 outline UI & dock icons matching 32352.png cleanly.
+ */
+@Composable
+fun PixelTinyIcon(
+    type: String,
+    tint: Color = PixelWeatherPalette.TextPrimary,
+    modifier: Modifier = Modifier
+) {
+    val grid = when (type) {
+        "map" -> listOf(
+            "....................",
+            "....................",
+            "....................",
+            "......WWW........WW.",
+            "....WW.W.WW....WW.W.",
+            "..WW...W..WW.WW...W.",
+            ".WW....W...WWW....W.",
+            ".W.....W....W.....W.",
+            ".W.....W....W.....W.",
+            ".W.....W....W.....W.",
+            ".W.....W....W.....W.",
+            ".W.....W....W.....W.",
+            ".W.....W....W.....W.",
+            ".W.....W....W.....W.",
+            ".W....WWW...W...WWW.",
+            ".W..WW...WW.W.WW....",
+            ".WWW......WWWW......",
+            "....................",
+            "....................",
+            "...................."
+        )
+        "nav" -> listOf(
+            "....................",
+            "....................",
+            "....................",
+            "..............WWW...",
+            "............WWWWW...",
+            "..........WWW..WW...",
+            "........WWW....WW...",
+            "......WWW.....WW....",
+            "....WWW.......WW....",
+            "..WWW........WW.....",
+            "..WWWWWWWW...WW.....",
+            "........WW..WW......",
+            "........WW..WW......",
+            "........WW.WW.......",
+            "........WW.WW.......",
+            ".........WWW........",
+            ".........WWW........",
+            "..........W.........",
+            "....................",
+            "...................."
+        )
+        "list" -> listOf(
+            "....................",
+            "....................",
+            "....................",
+            "....................",
+            ".WW...WWWWWWWWWWWWW.",
+            ".WW...WWWWWWWWWWWWW.",
+            "....................",
+            "....................",
+            "....................",
+            ".WW...WWWWWWWWWWWWW.",
+            ".WW...WWWWWWWWWWWWW.",
+            "....................",
+            "....................",
+            "....................",
+            ".WW...WWWWWWWWWWWWW.",
+            ".WW...WWWWWWWWWWWWW.",
+            "....................",
+            "....................",
+            "....................",
+            "...................."
+        )
+        "cloud" -> listOf(
+            "....................",
+            "....................",
+            "....................",
+            "....................",
+            ".......WWWWWW.......",
+            ".....WWWWWWWWWW.....",
+            "....WWWWWWWWWWWW....",
+            "...WWWWWWWWWWWWWW...",
+            "..WWWWWWWWWWWWWWWW..",
+            ".WWWWWWWWWWWWWWWWWW.",
+            ".WWWWWWWWWWWWWWWWWW.",
+            "WWWWWWWWWWWWWWWWWWWW",
+            "WWWWWWWWWWWWWWWWWWWW",
+            ".WWWWWWWWWWWWWWWWWW.",
+            "..WWWWWWWWWWWWWWWW..",
+            "....................",
+            "....................",
+            "....................",
+            "....................",
+            "...................."
+        )
+        "drop", "drop_blue" -> listOf(
+            "....................",
+            ".........WW.........",
+            "........WWWW........",
+            ".......WWWWWW.......",
+            "......WWWWWWWW......",
+            ".....WWWCWWWWWW.....",
+            "....WWWCWWWWWWWW....",
+            "...WWWCCWWWWWWWWW...",
+            "...WWCCWWWWWWWWWW...",
+            "..WWWCCWWWWWWWWWWW..",
+            "..WWWCCWWWWWWWWWWW..",
+            "..WWWWWWWWWWWWWWWW..",
+            "..WWWWWWWWWWWWWWWW..",
+            "...WWWWWWWWWWWWWW...",
+            "...WWWWWWWWWWWWWW...",
+            "....WWWWWWWWWWWW....",
+            ".....WWWWWWWWWW.....",
+            ".......WWWWWW.......",
+            "....................",
+            "...................."
+        )
+        "wind" -> listOf(
+            "....................",
+            "....................",
+            "....................",
+            "...........WWW......",
+            "..........WW.WW.....",
+            "............WW......",
+            ".WWWWWWWWWWWW.......",
+            "....................",
+            "....................",
+            ".WWWWWWWWWWWWWWWW...",
+            "................WW..",
+            "...............WW...",
+            "....................",
+            ".WWWWWWWWWWWWW......",
+            ".............WW.....",
+            ".............WW.....",
+            "...........WWW......",
+            "....................",
+            "....................",
+            "...................."
+        )
+        "calendar" -> listOf(
+            "....................",
+            "....WW........WW....",
+            "..WWWWWWWWWWWWWWWW..",
+            ".WW..WW......WW..WW.",
+            ".WWWWWWWWWWWWWWWWWW.",
+            ".WW..............WW.",
+            ".WW..WW..WW..WW..WW.",
+            ".WW..WW..WW..WW..WW.",
+            ".WW..............WW.",
+            ".WW..WW..WW..WW..WW.",
+            ".WW..WW..WW..WW..WW.",
+            ".WW..............WW.",
+            ".WW..WW..WW..WW..WW.",
+            ".WW..WW..WW..WW..WW.",
+            ".WW..............WW.",
+            ".WWWWWWWWWWWWWWWWWW.",
+            "..WWWWWWWWWWWWWWWW..",
+            "....................",
+            "....................",
+            "...................."
+        )
+        "snow" -> listOf(
+            ".........WW.........",
+            ".....W...WW...W.....",
+            "......W..WW..W......",
+            "...W...WWWWWW...W...",
+            "....W...WWWW...W....",
+            "..WWW..WWWWWW..WWW..",
+            "....WWWWWWWWWWWW....",
+            "WWWWWWWWWWWWWWWWWWWW",
+            "....WWWWWWWWWWWW....",
+            "..WWW..WWWWWW..WWW..",
+            "....W...WWWW...W....",
+            "...W...WWWWWW...W...",
+            "......W..WW..W......",
+            ".....W...WW...W.....",
+            ".........WW.........",
+            "....................",
+            "....................",
+            "....................",
+            "....................",
+            "...................."
+        )
+        else -> listOf(
+            "....WWWW....",
+            "..WW....WW..",
+            ".W..WWWW..W.",
+            ".W.W....W.W.",
+            ".W.W....W.W.",
+            ".W..WWWW..W.",
+            "..WW....WW..",
+            "....WWWW...."
+        )
+    }
+
+    val palette = if (type == "drop_blue") {
+        mapOf(
+            'W' to Color(0xFF5DC4FF),
+            'C' to Color(0xFFD8F5FF)
+        )
+    } else {
+        mapOf(
+            'W' to tint,
+            'C' to tint.copy(alpha = 0.72f)
+        )
+    }
+
+    Canvas(modifier = modifier) {
+        drawPixelMatrix(grid, palette)
+    }
+}
