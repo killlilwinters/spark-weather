@@ -33,68 +33,27 @@ float3 clearGlass(float3 lin, float y, float milk) {
 /**
  * Frosted glass fill, premultiplied, at [p] px from the centre of a pixel-stepped rounded box.
  * The including shader declares uDensity, uPixelSize, uIsDark, uTintAmount, uSpecularBoost and
- * uCustomTint. `edge` is the strength of its bright rim and dark contour, 0..1.
+ * uCustomTint. `edge` is the strength of its rim, 0..1. The rim is only ever light: a dark contour
+ * looks like a black outline on a bright sky.
  */
 private const val FROSTED_GLASS_AGSL = """
 half4 frostedGlass(float2 p, float2 halfSize, float radiusPx, float edge) {
     float px = max(uPixelSize, 1.0);
     float3 shp = sdRoundBoxGrad(p, halfSize, radiusPx);
-    float d = shp.x;
-    float cov = step(d, 0.0);
-    if (cov <= 0.001) return half4(0.0);
-
-    float2 n = shp.yz;
-    float depthPx = max(-d, 0.0);
+    if (shp.x > 0.0) return half4(0.0);
 
     // Base iOS 27 translucent glass veil driven by Transparency Slider (uTintAmount)
-    float baseAlpha = mix(0.20, 0.58, clamp(uTintAmount, 0.0, 1.0));
-    float3 baseCol = mix(float3(0.88, 0.92, 0.96), float3(0.10, 0.14, 0.19), uIsDark);
-    float3 rgb = baseCol;
-    float a = baseAlpha;
-
+    float a = mix(0.20, 0.58, clamp(uTintAmount, 0.0, 1.0));
+    float3 rgb = mix(float3(0.88, 0.92, 0.96), float3(0.10, 0.14, 0.19), uIsDark);
     if (uCustomTint.a > 0.001) {
         float ta = float(uCustomTint.a);
-        float3 tRgb = float3(uCustomTint.rgb);
-        rgb = mix(rgb, tRgb, ta * 0.82);
+        rgb = mix(rgb, float3(uCustomTint.rgb), ta * 0.82);
         a = clamp(a + ta * 0.36, 0.0, 0.92);
     }
+    half4 o = half4(half3(rgb * a), half(a));
+    if (edge <= 0.001) return o;
 
     // Crisp all-around pixelated rounded rim + opposing +45°/-135° specular glints
-    float outerCell = step(depthPx, max(px * 1.25, uDensity * 0.85));
-    float rimPx = max(1.8 * uDensity, px * 2.5);
-    float rimMask = smoothstep(rimPx, px * 0.35, depthPx);
-    float2 L1 = float2(-0.70710678, -0.70710678);
-    float2 L2 = float2( 0.70710678,  0.70710678);
-    float specLobe = pow(max(dot(n, L1), 0.0), 4.0) + 0.65 * pow(max(dot(n, L2), 0.0), 4.0);
-
-    // Subtle dark inner contour on perpendicular flanks (iOS 27 depth separation)
-    float contourMask = edge * smoothstep(2.6 * uDensity, 0.5 * uDensity, depthPx) * (1.0 - clamp(specLobe * 2.0, 0.0, 1.0));
-    rgb = mix(rgb, float3(0.02, 0.04, 0.07), contourMask * 0.8);
-    a = mix(a, 0.72, contourMask * uIsDark);
-
-    outerCell *= edge;
-    rimMask *= edge;
-    float rimBoost = (outerCell * (0.08 + 0.42 * specLobe) + rimMask * specLobe * 0.30) * uSpecularBoost;
-    rgb = clamp(rgb + float3(0.88, 0.94, 1.0) * rimBoost, 0.0, 1.0);
-    a = clamp(a + outerCell * (0.34 + 0.28 * specLobe) + rimMask * specLobe * 0.20, 0.0, 0.98);
-
-    float outA = a * cov;
-    return half4(half3(rgb * outA), half(outA));
-}
-
-half4 frostedGlass(float2 p, float2 halfSize, float radiusPx) {
-    return frostedGlass(p, halfSize, radiusPx, 1.0);
-}
-
-/**
- * Translucent glass pill without the card's dark flank contour, so a control sitting on a bright
- * sky reflects a delicate light rim instead of drawing a black outline.
- */
-half4 frostedGlassLightRim(float2 p, float2 halfSize, float radiusPx, float edge) {
-    half4 o = frostedGlass(p, halfSize, radiusPx, 0.0);
-    if (o.a <= 0.0 || edge <= 0.001) return o;
-    float px = max(uPixelSize, 1.0);
-    float3 shp = sdRoundBoxGrad(p, halfSize, radiusPx);
     float depthPx = max(-shp.x, 0.0);
     float2 n = shp.yz;
     float outerCell = step(depthPx, max(px * 1.25, uDensity * 0.85));
@@ -110,8 +69,8 @@ half4 frostedGlassLightRim(float2 p, float2 halfSize, float radiusPx, float edge
 
 /**
  * 1. ZERO-FBO card glass overlay (ShaderBrush drawn directly over clipped blurred sky).
- *    Delivers exact pixelated rounded corners, iOS 27 frost tint, opposing +45°/-135°
- *    specular rims, and dark flank contour with ZERO RenderEffect FBO allocations!
+ *    Delivers exact pixelated rounded corners, iOS 27 frost tint, and opposing
+ *    +45°/-135° specular rims with ZERO RenderEffect FBO allocations!
  */
 internal const val CARD_GLASS_OVERLAY_AGSL = """
 uniform float2 uSize;
@@ -134,7 +93,7 @@ half4 main(float2 fragCoord) {
     float2 halfSize = 0.5 * (uSize - origin);
     float2 p = cellCenter - origin - halfSize;
     float radius = min(uRadiusPx, min(halfSize.x, halfSize.y));
-    half4 o = (uFill > 0.5) ? frostedGlass(p, halfSize, radius) : half4(0.0);
+    half4 o = (uFill > 0.5) ? frostedGlass(p, halfSize, radius, 1.0) : half4(0.0);
     if (uEdge > 0.5) {
         float d = sdRoundBoxGrad(p, halfSize, radius).x;
         if (d <= 0.0 && d > -1.05 * max(px, uDensity)) {
@@ -393,11 +352,10 @@ float bayer8(float2 p) {
 
 $TOUCH_SHINE_AGSL
 // Seen through the lens the track has no `edge`: on the iPhone its fill just ends there, in a soft
-// step of shade, and its rim never shows as a line inside the lens. Even at rest the track omits
-// the card's dark flank contour so it never draws a black outline on bright daytime skies.
+// step of shade, and its rim never shows as a line inside the lens
 half4 track(float2 pos, float edge) {
     float2 p = pos - uTrackCenter;
-    half4 o = frostedGlassLightRim(p, uTrackHalf, uTrackHalf.y, edge);
+    half4 o = frostedGlass(p, uTrackHalf, uTrackHalf.y, edge);
     if (o.a <= 0.0) return o;
     float px = max(uPixelSize, 1.0);
     float3 shape = sdRoundBoxGrad(p, uTrackHalf, uTrackHalf.y);

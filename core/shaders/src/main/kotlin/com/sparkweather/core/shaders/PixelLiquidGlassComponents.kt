@@ -846,7 +846,7 @@ private fun RuntimeShader.setCardUniforms(
 /**
  * ZERO-FBO fast pixelated Liquid Glass platter card.
  * Draws the shared 180x360 blurred sky scaled directly, then composites CARD_GLASS_OVERLAY_AGSL
- * (pixelated rounded silhouette + opposing +45°/-135° specular rims + dark inner flank contour)
+ * (pixelated rounded silhouette + opposing +45°/-135° specular rims)
  * with ZERO RenderEffect FBO allocations!
  *
  * All cards register their bounds so precipitation falls cleanly behind them. Only cards with
@@ -968,7 +968,7 @@ internal fun LayoutCoordinates.isOnScreen(position: Offset): Boolean {
         position.y < window.height && position.y + size.height > 0f
 }
 
-/** What [FROSTED_GLASS_AGSL] gives everywhere further in than its rim and contour. */
+/** What [FROSTED_GLASS_AGSL] gives everywhere further in than its rim. */
 private fun frostFill(isDark: Boolean, tintAmount: Float, tint: Color): Color {
     val base = if (isDark) Color(0.10f, 0.14f, 0.19f) else Color(0.88f, 0.92f, 0.96f)
     val alpha = 0.20f + 0.38f * tintAmount.coerceIn(0f, 1f)
