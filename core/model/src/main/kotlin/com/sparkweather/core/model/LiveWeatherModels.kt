@@ -119,7 +119,9 @@ data class CurrentWeatherMetrics(
     val dewPointC: Int,
     val visibilityKm: Float,
     val pressureHpa: Int,
-    val pressureTrend: String
+    val pressureTrend: String,
+    /** Unrounded, for what turns on a threshold. Null in forecasts stored by older versions. */
+    val tempExactC: Float? = null
 )
 
 @Serializable
@@ -163,7 +165,9 @@ data class AppPreferences(
     val reduceMotion: Boolean = false,
     val increaseContrast: Boolean = false,
     /** Light brighter than white, on displays that can show it. */
-    val hdrEnabled: Boolean = false
+    val hdrEnabled: Boolean = false,
+    /** Glass buttons of a city below zero are iced over. */
+    val frozenGlass: Boolean = true
 )
 
 object DefaultLocations {

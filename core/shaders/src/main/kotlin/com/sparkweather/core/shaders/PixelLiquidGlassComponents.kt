@@ -1002,6 +1002,8 @@ fun PixelLiquidGlassCircleButton(
     customTint: Color = Color(0x1C263442),
     /** Pressed, it swells and lights up as a button that is about to turn into its menu. */
     opensMenu: Boolean = false,
+    /** How much of a drag, in px, the glass gives way to: less of it is stiffer glass. Null is all of it. */
+    yieldTo: ((drag: Offset) -> Offset)? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
     val density = LocalDensity.current
@@ -1013,14 +1015,15 @@ fun PixelLiquidGlassCircleButton(
     var isPressed by remember { mutableStateOf(false) }
     var lastTouch by remember { mutableStateOf(Offset.Zero) }
     var rawDrag by remember { mutableStateOf(Offset.Zero) }
+    val drag = if (yieldTo == null) rawDrag else yieldTo(rawDrag)
 
-    val targetPull = remember(rawDrag, maxPullPx) {
-        val dist = hypot(rawDrag.x, rawDrag.y)
+    val targetPull = remember(drag, maxPullPx) {
+        val dist = hypot(drag.x, drag.y)
         if (dist < 0.001f) {
             Offset.Zero
         } else {
             val damped = maxPullPx * (1f - exp(-dist / (maxPullPx * 2.1f)))
-            Offset(rawDrag.x / dist * damped, rawDrag.y / dist * damped)
+            Offset(drag.x / dist * damped, drag.y / dist * damped)
         }
     }
 
