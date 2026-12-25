@@ -11,8 +11,8 @@ internal fun SheetContext.conditionsPage(day: DetailDay, feelsLike: Boolean): Ho
     val shown = if (feelsLike) feels else actual
     val count = day.hours.size
 
-    val range = finiteRange(actual, feels)
-    val axis = niceAxis(range?.first ?: 0f, range?.second ?: 10f, count = 6)
+    val range = temperatureRange
+    val axis = temperatureAxis(range?.first ?: 0f, range?.second ?: 10f, units.useFahrenheit)
     val color: (Float) -> Int = { value ->
         temperatureColor(if (units.useFahrenheit) (value - 32f) * 5f / 9f else value)
     }
@@ -24,14 +24,14 @@ internal fun SheetContext.conditionsPage(day: DetailDay, feelsLike: Boolean): Ho
     val lines = if (feelsLike) {
         listOf(
             ChartLine(actual, solid(0x66C4CEDB), tracked = true),
-            ChartLine(feels, color, thickness = 3)
+            ChartLine(feels, color)
         )
     } else {
-        listOf(ChartLine(actual, color, thickness = 3, fill = fill))
+        listOf(ChartLine(actual, color, fill = fill))
     }
     val markers = listOfNotNull(
-        indexOfMin(shown, count)?.let { ChartMarker(it.toFloat(), shown[it], "L") },
-        indexOfMax(shown, count)?.let { ChartMarker(it.toFloat(), shown[it], "H") }
+        indexOfMin(shown, count)?.let { ChartMarker(it.toFloat(), shown[it], "L", color = color(shown[it])) },
+        indexOfMax(shown, count)?.let { ChartMarker(it.toFloat(), shown[it], "H", color = color(shown[it])) }
     )
 
     fun temp(value: Float?) = value?.let { "${it.roundToInt()}°" } ?: NO_VALUE
@@ -44,7 +44,7 @@ internal fun SheetContext.conditionsPage(day: DetailDay, feelsLike: Boolean): Ho
     val headline = if (current != null) {
         Headline(
             value = units.temp(currentValue),
-            caption = "${if (feelsLike) "Feels like now" else "Now"} · H:${temp(high)} L:${temp(low)}",
+            caption = if (feelsLike) "Actual: ${units.temp(current.tempC)}" else "H:${temp(high)} L:${temp(low)}",
             icon = current.icon
         )
     } else {

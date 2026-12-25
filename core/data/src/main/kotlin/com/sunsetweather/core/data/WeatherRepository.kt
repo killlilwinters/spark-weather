@@ -45,7 +45,10 @@ class WeatherRepository(
                 longitude = cached.location.longitude,
                 timezoneId = cached.location.timezoneId
             )
-            return cached.copy(astronomy = freshAstro)
+            val sunEvents = sunCalc.sunEvents(
+                cached.location.latitude, cached.location.longitude, cached.location.timezoneId
+            )
+            return cached.copy(astronomy = freshAstro, sunEvents = sunEvents)
         }
         return DefaultLocations.fallbackSnapshot(location)
     }
@@ -68,7 +71,7 @@ class WeatherRepository(
                 astronomy = astronomy,
                 airQuality = aqi,
                 fetchedAtEpochMs = System.currentTimeMillis()
-            )
+            ).copy(sunEvents = sunCalc.sunEvents(location.latitude, location.longitude, tz))
             cache.saveSnapshot(snapshot)
             // The list may have been reordered, or this place removed, while the request ran
             cache.updateLocation(snapshot.location)

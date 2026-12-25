@@ -41,6 +41,7 @@ import com.sunsetweather.core.model.formatTemp
 import com.sunsetweather.core.shaders.CardPinLine
 import com.sunsetweather.core.shaders.LocalGlassBackdrop
 import com.sunsetweather.core.shaders.PixelQuantizedBox
+import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
@@ -62,6 +63,15 @@ internal object HeaderCollapse {
     } else {
         (gap / span).coerceIn(0f, 1f)
     }
+}
+
+internal object HeaderText {
+    /** From this difference on it matters more how it feels than what the sky does. */
+    private const val FELT_DIFFERENCE_C = 3
+
+    /** The line under the big temperature: how it feels when that is well off, else the condition. */
+    fun second(tempC: Int, feelsC: Int, condition: String, useFahrenheit: Boolean): String =
+        if (abs(tempC - feelsC) >= FELT_DIFFERENCE_C) "Feels Like: ${formatTemp(feelsC, useFahrenheit)}" else condition
 }
 
 /** Room above and below each part of the hero, so that quantising it clips no glyph or shadow. */
@@ -160,6 +170,14 @@ internal fun CollapsingWeatherHeader(
     val lowC = demoOverride?.lowC ?: snapshot.current.lowC
     val condLabel = demoOverride?.displayName ?: snapshot.current.conditionLabel
     val temperature = formatTemp(tempC, useFahrenheit)
+    val underLine = HeaderText.second(tempC, feelsC, condLabel, useFahrenheit)
+    val metaStyle = typo.heroMeta.copy(
+        fontSize = 20.sp,
+        lineHeight = 28.sp,
+        fontWeight = FontWeight.Medium,
+        color = PixelWeatherPalette.TextPrimary,
+        shadow = shadow
+    )
     val label = if (snapshot.location.isCurrentLocation) "MY LOCATION" else snapshot.location.country.uppercase()
     val spoken = "${if (snapshot.location.isCurrentLocation) "My location" else snapshot.location.country}, " +
         "${snapshot.location.name}. ${spokenTemp(temperature)}, $condLabel. " +
@@ -174,8 +192,7 @@ internal fun CollapsingWeatherHeader(
 
     // The hero's text, which large font settings must not let grow past the window
     val titleLines = typo.kicker.lineHeight.value + typo.cityTitle.lineHeight.value
-    val figureLines = typo.heroTemp.lineHeight.value + typo.heroCondition.lineHeight.value +
-        2 * typo.heroMeta.lineHeight.value
+    val figureLines = typo.heroTemp.lineHeight.value + 2 * metaStyle.lineHeight.value
     val fontScale = with(density) {
         HeroGeometry.fontScale(
             fontScale = density.fontScale,
@@ -270,7 +287,7 @@ internal fun CollapsingWeatherHeader(
                             }
                             .clearAndSetSemantics { }
                     ) {
-                        Text(text = condLabel, style = typo.heroCondition.copy(shadow = shadow))
+                        Text(text = underLine, style = metaStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     QuantizedPart(
                         onHeight = { heights.details = it },
@@ -278,14 +295,9 @@ internal fun CollapsingWeatherHeader(
                             .follows { HeaderCollapse.fade(gapBelow(heights.hero), detailFade) }
                             .clearAndSetSemantics { }
                     ) {
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = "Feels Like: ${formatTemp(feelsC, useFahrenheit)}",
-                            style = typo.heroMeta.copy(shadow = shadow)
-                        )
                         Text(
                             text = "H:${formatTemp(highC, useFahrenheit)}  L:${formatTemp(lowC, useFahrenheit)}",
-                            style = typo.heroMeta.copy(shadow = shadow)
+                            style = metaStyle
                         )
                     }
                 }
@@ -304,14 +316,8 @@ internal fun CollapsingWeatherHeader(
                         .clearAndSetSemantics { }
                 ) {
                     Text(
-                        text = "$temperature | Feels Like: ${formatTemp(feelsC, useFahrenheit)}",
-                        style = typo.heroMeta.copy(
-                            fontSize = 17.sp,
-                            lineHeight = 22.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = PixelWeatherPalette.TextSecondary,
-                            shadow = shadow
-                        ),
+                        text = "$temperature | $underLine",
+                        style = metaStyle.copy(lineHeight = 26.sp, color = PixelWeatherPalette.TextSecondary),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )

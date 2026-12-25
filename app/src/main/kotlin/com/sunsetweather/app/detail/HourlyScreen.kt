@@ -33,6 +33,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.sunsetweather.core.designsystem.PixelTheme
 import com.sunsetweather.core.designsystem.PixelTinyIcon
 import com.sunsetweather.core.designsystem.PixelWeatherIcon
@@ -44,8 +45,18 @@ import com.sunsetweather.core.shaders.PixelGlassControlPanel
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-private val HeadlineHeight = 72.dp
-private val ChartAreaHeight = 236.dp
+private val HeadlineHeight = 78.dp
+
+// Each holds a few dp of headroom for markers above its top gridline
+private fun plotHeight(metric: DetailMetric) = when (metric) {
+    // The toggle and its explanation follow, so this one is shorter
+    DetailMetric.CONDITIONS -> 184.dp
+    DetailMetric.PRECIPITATION -> 214.dp
+    else -> 247.dp
+}
+
+private fun hasTopStrip(metric: DetailMetric) =
+    metric != DetailMetric.PRECIPITATION && metric != DetailMetric.AIR_QUALITY
 
 /** Metrics offered by the switcher, in menu order. */
 internal val SwitchableMetrics = listOf(
@@ -107,7 +118,7 @@ internal fun HourlyScreen(
     DayStrip(days, pager.currentPage) { scope.launch { pager.animateScrollToPage(it) } }
     Text(
         text = fullDate(days.getOrNull(pager.currentPage)?.date ?: ""),
-        style = PixelTheme.typography.sectionLabel.copy(color = PixelWeatherPalette.TextPrimary),
+        style = SheetText.date.copy(color = PixelWeatherPalette.TextPrimary),
         textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
     )
@@ -118,7 +129,7 @@ internal fun HourlyScreen(
             state = pager,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(HeadlineHeight + ChartAreaHeight)
+                .height(HeadlineHeight + chartHeight(plotHeight(metric), hasTopStrip(metric)))
                 .onGloballyPositioned { pageOrigin = it.positionInRoot() }
                 .drawWithContent {
                     pageLayer.record { this@drawWithContent.drawContent() }
@@ -137,7 +148,7 @@ internal fun HourlyScreen(
             backdropOrigin = { pageOrigin },
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .padding(top = 16.dp, end = 14.dp)
+                .padding(top = 16.dp, end = SheetMargin)
                 .visibleWhen { !scrub.isActive },
             menus = ctx.menus,
             onMetric = onMetric
@@ -191,11 +202,13 @@ private fun DayPage(
     }
     Column(Modifier.fillMaxSize()) {
         HeadlineBlock(page, scrub)
-        Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().padding(horizontal = SheetMargin), contentAlignment = Alignment.Center) {
             PixelChart(
                 spec = page.chart,
                 scrub = scrub,
-                plotHeight = if (page.chart.top != null) 190.dp else 214.dp
+                plotHeight = plotHeight(metric),
+                description = "Wind speed line with gusts above it. Arrows point the way the wind blows."
+                    .takeIf { metric == DetailMetric.WIND }
             )
             if (page.emptyMessage != null) {
                 Text(
@@ -214,8 +227,7 @@ private fun DayPage(
 private fun HeadlineBlock(page: HourlyPage, scrub: ScrubState) {
     val index = scrub.index
     val shown = if (index >= 0) page.scrubbed(index) else page.headline
-    val typo = PixelTheme.typography
-    Box(Modifier.fillMaxWidth().height(HeadlineHeight).padding(horizontal = 16.dp, vertical = 6.dp)) {
+    Box(Modifier.fillMaxWidth().height(HeadlineHeight).padding(start = 20.dp, end = 20.dp, top = 10.dp)) {
         Column(
             modifier = Modifier.layout { measurable, constraints ->
                 val placeable = measurable.measure(constraints.copy(minWidth = 0))
@@ -233,20 +245,34 @@ private fun HeadlineBlock(page: HourlyPage, scrub: ScrubState) {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (index >= 0) {
-                    RollingText(shown.value, HeadlineStyle)
+                    RollingText(withSmallUnit(shown.value), HeadlineStyle, Modifier.alignByBaseline())
                 } else {
-                    Text(shown.value, style = HeadlineStyle, maxLines = 1)
+                    Text(
+                        withSmallUnit(shown.value),
+                        style = HeadlineStyle,
+                        maxLines = 1,
+                        modifier = Modifier.alignByBaseline()
+                    )
                 }
                 if (!shown.secondary.isNullOrEmpty()) {
                     Spacer(Modifier.width(6.dp))
-                    Text(shown.secondary, style = HeadlineStyle.copy(color = DetailColors.Muted), maxLines = 1)
+                    Text(
+                        shown.secondary,
+                        style = if (shown.secondaryIsLevel) {
+                            HeadlineStyle.copy(fontSize = 22.sp)
+                        } else {
+                            HeadlineStyle.copy(color = DetailColors.Muted)
+                        },
+                        maxLines = 1,
+                        modifier = Modifier.alignByBaseline()
+                    )
                 }
                 if (shown.icon != null) {
                     Spacer(Modifier.width(8.dp))
                     PixelWeatherIcon(kind = shown.icon, modifier = Modifier.size(28.dp))
                 }
             }
-            Text(shown.caption, style = typo.caption.copy(color = DetailColors.Muted), maxLines = 1)
+            Text(shown.caption, style = SheetText.subtitle, maxLines = 1)
         }
     }
 }

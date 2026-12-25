@@ -12,7 +12,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.sunsetweather.core.designsystem.PixelTheme
 import com.sunsetweather.core.model.DetailDay
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -37,7 +36,8 @@ internal fun SheetContext.airQualityPage(day: DetailDay): HourlyPage {
     fun headline(value: Float?, caption: String) = Headline(
         value = value?.roundToInt()?.toString() ?: NO_VALUE,
         secondary = value?.let { aqiCategory(it.roundToInt()) },
-        caption = caption
+        caption = caption,
+        secondaryIsLevel = true
     )
 
     return HourlyPage(
@@ -49,7 +49,7 @@ internal fun SheetContext.airQualityPage(day: DetailDay): HourlyPage {
             max = axis.max,
             lines = listOf(
                 ChartLine(
-                    values, ::aqiColor, thickness = 3,
+                    values, ::aqiColor,
                     fill = range?.let { (_, high) ->
                         ChartFill(intArrayOf(withAlpha(aqiColor(high), 0xA0), 0x3045D6C8))
                     }
@@ -75,7 +75,7 @@ internal fun AirQualitySections(ctx: SheetContext, day: DetailDay) {
         DetailCard {
             SpectrumScale(level / 120f)
             Spacer(Modifier.height(10.dp))
-            Text(text = aqiAdvice(level.roundToInt()), style = PixelTheme.typography.body)
+            Text(text = aqiAdvice(level.roundToInt()), style = SheetText.body)
         }
     }
 

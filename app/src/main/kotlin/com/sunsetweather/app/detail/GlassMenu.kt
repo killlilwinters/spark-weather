@@ -124,13 +124,13 @@ internal fun GlassMenuOverlay(
     LaunchedEffect(spec, isClosing) {
         if (isClosing) morph.close() else morph.open()
         var last = withFrameNanos { it }
-        var longest = GlassMenuMotion.FirstStepSeconds
+        var isFirst = true
         while (!morph.isSettled) {
             withFrameNanos { now ->
                 // A frame that took too long is not made up for by a jump
-                morph.advance(((now - last) / 1e9f).coerceAtMost(longest))
+                morph.advance(morph.stepFor((now - last) / 1e9f, isFirst))
                 last = now
-                longest = GlassMenuMotion.LongestStepSeconds
+                isFirst = false
             }
         }
         if (isClosing) dismiss()

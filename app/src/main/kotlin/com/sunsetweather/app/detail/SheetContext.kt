@@ -2,6 +2,8 @@ package com.sunsetweather.app.detail
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.sunsetweather.core.data.PreferencesRepository
 import com.sunsetweather.core.model.DetailDay
 import com.sunsetweather.core.model.DistanceUnit
@@ -36,6 +38,17 @@ internal class SheetContext(
     val menus: MenuHost
 ) {
     val summaries = DetailSummaries(units, zone, is24Hour)
+
+    /**
+     * Lowest and highest temperature, actual or felt, over every loaded day, in the chosen unit. The
+     * temperature charts share it, so a flat day looks flat beside a changeable one.
+     */
+    val temperatureRange: Pair<Float, Float>? by lazy {
+        val hours = data.allHours()
+        fun values(select: (HourPoint) -> Float?) =
+            FloatArray(hours.size) { i -> select(hours[i])?.let(units::tempValue) ?: Float.NaN }
+        finiteRange(values { it.tempC }, values { it.feelsLikeC })
+    }
 
     fun current(day: DetailDay): HourPoint? = if (day.dayOffset == 0) data.hourAt(nowSec) else null
 
@@ -76,9 +89,10 @@ internal class SheetContext(
 internal class Headline(
     val value: String,
     val caption: String,
-    /** Shown dimmed beside the value. */
+    /** Shown beside the value: dimmed, or if it names a level, white and smaller. */
     val secondary: String? = null,
-    val icon: HourlyIconKind? = null
+    val icon: HourlyIconKind? = null,
+    val secondaryIsLevel: Boolean = false
 )
 
 /** One day of one metric: the figure at the top and the chart under it. */
@@ -114,6 +128,35 @@ internal fun niceAxis(low: Float, high: Float, count: Int = 5, minStep: Float = 
     }
     return Axis(floor(lo / step) * step, ceil(hi / step) * step, step)
 }
+
+/**
+ * The axis of a temperature chart around [low]..[high], both in the chosen unit. Steps of 3° (5° in
+ * Fahrenheit), with a little room below, more above for the marker's letter, and at least seven
+ * intervals so a few degrees of change never fill the chart. A wider range takes a coarser step.
+ */
+internal fun temperatureAxis(low: Float, high: Float, fahrenheit: Boolean): Axis {
+    val steps = if (fahrenheit) floatArrayOf(5f, 10f, 20f, 50f) else floatArrayOf(3f, 5f, 10f, 20f)
+    val below = if (fahrenheit) 2f else 1f
+    val above = if (fahrenheit) 5f else 3f
+    var min = 0f
+    var max = 0f
+    var step = steps.first()
+    for (candidate in steps) {
+        step = candidate
+        min = floor((low - below) / step) * step
+        max = ceil((high + above) / step) * step
+        if ((max - min) / step <= MAX_TEMPERATURE_INTERVALS) break
+    }
+    var upward = true
+    while ((max - min) / step < MIN_TEMPERATURE_INTERVALS - 0.5f) {
+        if (upward) max += step else min -= step
+        upward = !upward
+    }
+    return Axis(min, max, step)
+}
+
+private const val MIN_TEMPERATURE_INTERVALS = 7
+private const val MAX_TEMPERATURE_INTERVALS = 9
 
 /** Lowest and highest finite value across several series, or null if there is none. */
 internal fun finiteRange(vararg series: FloatArray): Pair<Float, Float>? {
@@ -174,10 +217,11 @@ internal class UnitPickers(
 internal fun OptionsSection(
     menus: MenuHost,
     vararg options: UnitOption,
-    title: String? = "Options"
+    title: String? = "Options",
+    margin: Dp = SheetMargin
 ) {
     if (title != null) SectionTitle(title)
-    DetailCard(padding = androidx.compose.ui.unit.Dp(0f)) {
+    DetailCard(padding = 0.dp, margin = margin) {
         options.forEachIndexed { index, option ->
             if (index > 0) PixelDivider()
             OptionRow(menus, option.label, option.choices[option.selected]) {

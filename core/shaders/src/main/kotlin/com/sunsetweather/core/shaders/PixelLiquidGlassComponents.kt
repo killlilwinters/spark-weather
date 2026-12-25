@@ -461,6 +461,8 @@ fun PixelLiquidGlassSurface(
     isCompactPill: Boolean = true,
     /** Blurs the backdrop before it is refracted, for glass that carries text. Replaces [blurScale]. */
     frostRadius: Dp = 0.dp,
+    /** [customBackdropLayer] has already been blurred by [frostRadius], once for several controls. */
+    isBackdropFrosted: Boolean = false,
     content: @Composable BoxScope.() -> Unit = {}
 ) {
     val backdrop = LocalGlassBackdrop.current
@@ -505,7 +507,8 @@ fun PixelLiquidGlassSurface(
     val cachedEffect = remember(
         shinePeak, touchReachPx, litLuma, contentShines, w, h, density, pixelSizePx, cornerRadiusPx,
         isClear, foldStrength, dispersion, isDark, maxLuma,
-        tintAmount, pressProgress, touchPos, tintArgb, specularBoost, blurScale, isCompactPill, frostPx
+        tintAmount, pressProgress, touchPos, tintArgb, specularBoost, blurScale, isCompactPill, frostPx,
+        isBackdropFrosted
     ) {
         if (w <= 2f || h <= 2f) {
             null
@@ -556,7 +559,7 @@ fun PixelLiquidGlassSurface(
             shader.setColorUniform("uCustomTint", tintArgb)
 
             val glass = RenderEffect.createRuntimeShaderEffect(shader, "uSharp")
-            if (frostPx > 0.5f) {
+            if (frostPx > 0.5f && !isBackdropFrosted) {
                 val frost = RenderEffect.createBlurEffect(frostPx, frostPx, Shader.TileMode.CLAMP)
                 RenderEffect.createChainEffect(glass, frost).asComposeRenderEffect()
             } else {
@@ -814,6 +817,8 @@ fun PixelLiquidGlassCircleButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     size: Dp = 60.dp,
+    /** More than [size] makes it a pill. */
+    width: Dp = size,
     isClear: Boolean = true,
     customBackdropLayer: GraphicsLayer? = null,
     customBackdropRootOrigin: Offset? = null,
@@ -913,7 +918,7 @@ fun PixelLiquidGlassCircleButton(
         blurScale = 0.22f,
         customTint = customTint,
         modifier = modifier
-            .size(size)
+            .size(width, size)
             .semantics {
                 role = Role.Button
                 this.onClick {

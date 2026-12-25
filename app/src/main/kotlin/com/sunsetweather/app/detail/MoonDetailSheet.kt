@@ -511,8 +511,8 @@ private fun ValueRow(label: String, value: State<String>) {
             .height(52.dp)
             .padding(horizontal = 16.dp)
     ) {
-        Text(text = label, style = PixelTheme.typography.metricValue, modifier = Modifier.weight(1f))
-        LiveText(value, PixelTheme.typography.metricValue, MoonColors.Muted)
+        Text(text = label, style = SheetText.row, modifier = Modifier.weight(1f))
+        LiveText(value, SheetText.row, MoonColors.Muted)
     }
 }
 
@@ -524,10 +524,10 @@ private fun LiveText(text: State<String>, style: TextStyle, color: Color = Pixel
 
 @Composable
 private fun SectionTitle(text: String) {
-    PixelQuantizedBox(modifier = Modifier.padding(start = 28.dp, top = 22.dp, bottom = 10.dp)) {
+    PixelQuantizedBox(modifier = Modifier.padding(start = HeadingInset - QuantizeMargin, top = 28.dp, bottom = 12.dp)) {
         Text(
             text = text,
-            style = PixelTheme.typography.heroCondition,
+            style = SheetText.heading,
             modifier = Modifier.padding(horizontal = QuantizeMargin)
         )
     }
@@ -539,7 +539,7 @@ private fun AboutCard(title: String, text: String, px: Float) {
     MoonCard(px) {
         Text(
             text = text,
-            style = PixelTheme.typography.body,
+            style = SheetText.body,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp)
         )
     }

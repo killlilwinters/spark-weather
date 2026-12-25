@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -109,6 +110,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -362,7 +364,7 @@ private fun LocationsScene(
             start = CityCardSidePadding,
             end = CityCardSidePadding,
             top = statusBarPad,
-            bottom = navBarPad + 86.dp
+            bottom = Dock.cover(navBarPad)
         ),
         verticalArrangement = Arrangement.spacedBy(CardSpacing)
     ) {
@@ -452,9 +454,23 @@ private fun LocationsScene(
             Text(
                 text = "Weather data by Open-Meteo · Astronomy by SunCalc",
                 style = typo.caption.copy(color = Color(0x88DDE7F2)),
+                textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 4.dp)
+                    .graphicsLayer {
+                        val info = listState.layoutInfo
+                        val me = info.visibleItemsInfo.lastOrNull { it.key == "footer" }
+                        alpha = if (isEditing || me == null) {
+                            1f
+                        } else {
+                            Credits.alpha(
+                                bottom = (me.offset - info.viewportStartOffset + me.size).toFloat(),
+                                barTop = info.viewportSize.height - (Dock.bottom(navBarPad) + Dock.Height).toPx(),
+                                fade = 16.dp.toPx()
+                            )
+                        }
+                    }
+                    .padding(top = 14.dp)
             )
         }
     }
@@ -531,6 +547,7 @@ private fun LocationsSearchLayer(
         }
     }
 
+    val navBarPad = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     Box(modifier = Modifier.fillMaxSize()) {
         // Full-screen dark scrim + bounded scrollable Open-Meteo Geocoding search results
         AnimatedVisibility(
@@ -551,7 +568,7 @@ private fun LocationsSearchLayer(
                     )
                     .statusBarsPadding()
                     .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
-                    .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 70.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 72.dp),
                 contentAlignment = Alignment.BottomCenter
             ) {
                 PixelLiquidGlassPanel(
@@ -588,7 +605,7 @@ private fun LocationsSearchLayer(
         // The expansion is a draw-time scale rather than graphicsLayer.scaleX, which would make
         // Compose re-dispatch onGloballyPositioned and shift the refraction origin on every frame.
         PixelLiquidGlassCapsule(
-            cornerRadius = 25.dp,
+            cornerRadius = Dock.Height / 2,
             customBackdropLayer = sceneLayer,
             customBackdropRootOrigin = sceneOriginInRoot,
             backdropRevision = backdropRevision(),
@@ -598,10 +615,13 @@ private fun LocationsSearchLayer(
             customTint = if (isSearchActive) Color(0x8C0C141E) else Color(0x42151F2A),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
-                .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+                .windowInsetsPadding(
+                    WindowInsets(bottom = Dock.bottom(navBarPad))
+                        .union(WindowInsets.ime.add(WindowInsets(bottom = 10.dp)))
+                )
+                .padding(horizontal = Dock.Side)
                 .fillMaxWidth()
-                .height(50.dp)
+                .height(Dock.Height)
                 .graphicsLayer { alpha = smoothStep(0.02f, 0.25f, morphProvider()) }
                 .drawWithContent {
                     scale(scaleX = searchBarScale(morphProvider()), scaleY = 1f) {

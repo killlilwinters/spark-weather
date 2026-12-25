@@ -49,7 +49,7 @@ internal fun AveragesBentoCard(
     if (seen) LaunchedEffect(refreshKey) { onShown() }
 
     val typo = PixelTheme.typography
-    val delta = if (normals != null && todayHighC != null) units.tempDelta(todayHighC - normals.avgHighC) else null
+    val delta = if (normals != null && todayHighC != null) units.tempDifference(todayHighC, normals.avgHighC) else null
 
     val visibility = modifier.onGloballyPositioned {
         // Zero while scrolled out of sight or on a neighbouring city's page
@@ -59,10 +59,10 @@ internal fun AveragesBentoCard(
     PixelLiquidGlassCard(cornerRadius = 28.dp, modifier = visibility.aspectRatio(1f)) {
         PinnedCardColumn(
             header = { BentoHeader(iconType = "chart", title = "AVERAGES") },
-            modifier = Modifier.fillMaxSize().padding(16.dp),
+            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 14.dp),
             fillBody = true
         ) {
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = when {
                     delta == null -> NO_VALUE
