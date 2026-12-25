@@ -37,4 +37,15 @@ class UnitTextTest {
         assertEquals("PM2.5 is low", withSmallPeriods("PM2.5 is low").text)
         assertEquals(1, withSmallPeriods("Total daylight: 8HR").spanStyles.size)
     }
+
+    @Test
+    fun aSpeedStandsCloserToItsUnitAndRollsWithoutIt() {
+        for (text in listOf("3 m/s", "12 km/h", "7 mph")) {
+            val shown = withSmallUnit(text)
+            assertEquals(text, shown.text)
+            // Only the space is set small, and what is before it are the digits that roll
+            assertEquals(text.indexOf(' '), shown.spanStyles.single().start)
+            assertEquals(1, shown.spanStyles.single().let { it.end - it.start })
+        }
+    }
 }

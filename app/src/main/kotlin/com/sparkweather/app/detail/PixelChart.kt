@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sparkweather.core.designsystem.PixelTheme
 import com.sparkweather.core.designsystem.PixelWeatherIcon
+import com.sparkweather.core.shaders.cellUpTo
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -192,6 +193,8 @@ internal fun PixelChart(
                         )
                     }
 
+                    val glyphCell = cellUpTo(cell, ChartGlyphs.CoarsestCell)
+
                     onDrawBehind {
                         drawImage(
                             image = image,
@@ -221,7 +224,7 @@ internal fun PixelChart(
                             drawLabel(text, x - text.size.width / 2f, (firstLine - text.size.height) / 2f)
                         }
                         glyphs.forEach { (bitmap, x) ->
-                            val side = (bitmap.width * cell).roundToInt()
+                            val side = (bitmap.width * glyphCell).roundToInt()
                             drawImage(
                                 image = bitmap,
                                 dstOffset = IntOffset((x - side / 2f).roundToInt(), ((firstLine - side) / 2f).roundToInt()),

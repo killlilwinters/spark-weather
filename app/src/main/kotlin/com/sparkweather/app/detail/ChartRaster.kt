@@ -1,5 +1,6 @@
 package com.sparkweather.app.detail
 
+import androidx.compose.ui.unit.dp
 import android.graphics.Bitmap
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -378,25 +379,38 @@ internal class ChartRaster(private val spec: ChartSpec, val width: Int, val heig
 
 /** Arrows and trend signs for the strip above a chart, on the same pixel grid. */
 internal object ChartGlyphs {
-    /** Glyph side in cells; strokes are two cells thick so they read at a 2 px cell. */
+    /** Glyph side in cells. */
     private const val SIZE = 18
 
-    /** An arrow pointing the way the wind blows, given where it comes from. */
+    /** So a glyph is about 12 dp at every Pixel Size, as on the iPhone, and leaves room for its neighbours. */
+    val CoarsestCell = 0.75.dp
+
+    /**
+     * An arrow pointing the way the wind blows, given where it comes from. It has eight directions,
+     * like the iPhone's: at this size those between them are only crooked.
+     */
     fun arrow(fromDeg: Float): Bitmap {
         val pixels = IntArray(SIZE * SIZE)
-        val rad = Math.toRadians(fromDeg + 180.0 - 90.0)
+        val rad = Math.toRadians(eighth(fromDeg) * 45.0 + 180.0 - 90.0)
         val dx = cos(rad).toFloat()
         val dy = sin(rad).toFloat()
         val c = SIZE / 2f - 1f
-        val tipX = c + dx * 8f
-        val tipY = c + dy * 8f
-        line(pixels, c - dx * 8f, c - dy * 8f, tipX, tipY)
+        val tipX = c + dx * ARROW_HALF
+        val tipY = c + dy * ARROW_HALF
+        line(pixels, c - dx * ARROW_HALF, c - dy * ARROW_HALF, tipX, tipY, ARROW_STROKE)
         for (side in intArrayOf(-1, 1)) {
-            val head = rad + side * Math.toRadians(145.0)
-            line(pixels, tipX, tipY, tipX + cos(head).toFloat() * 7f, tipY + sin(head).toFloat() * 7f)
+            val head = rad + side * Math.toRadians(135.0)
+            line(pixels, tipX, tipY, tipX + cos(head).toFloat() * ARROW_HEAD, tipY + sin(head).toFloat() * ARROW_HEAD, ARROW_STROKE)
         }
         return Bitmap.createBitmap(pixels, SIZE, SIZE, Bitmap.Config.ARGB_8888)
     }
+
+    /** The nearest of eight directions, 0 for north and on clockwise. */
+    fun eighth(deg: Float): Int = Math.floorMod((deg / 45f).roundToInt(), 8)
+
+    private const val ARROW_HALF = 7f
+    private const val ARROW_HEAD = 7f
+    private const val ARROW_STROKE = 3
 
     fun trend(trend: Trend): Bitmap {
         val pixels = IntArray(SIZE * SIZE)
@@ -419,13 +433,14 @@ internal object ChartGlyphs {
         return Bitmap.createBitmap(pixels, SIZE, SIZE, Bitmap.Config.ARGB_8888)
     }
 
-    private fun line(pixels: IntArray, x0: Float, y0: Float, x1: Float, y1: Float) {
+    private fun line(pixels: IntArray, x0: Float, y0: Float, x1: Float, y1: Float, stroke: Int = 2) {
         val steps = max(abs(x1 - x0), abs(y1 - y0)).roundToInt().coerceAtLeast(1)
         for (i in 0..steps) {
             val x = (x0 + (x1 - x0) * i / steps).roundToInt()
             val y = (y0 + (y1 - y0) * i / steps).roundToInt()
-            // A 2x2 block per step
-            for (dy in 0..1) for (dx in 0..1) {
+            // A block per step, around the point if it has a middle
+            val from = -((stroke - 1) / 2)
+            for (dy in from until from + stroke) for (dx in from until from + stroke) {
                 val px = x + dx
                 val py = y + dy
                 if (px in 0 until SIZE && py in 0 until SIZE) pixels[py * SIZE + px] = 0xFFEAF2FC.toInt()

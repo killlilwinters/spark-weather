@@ -308,18 +308,20 @@ private fun HeadlineBlock(page: HourlyPage, scrub: ScrubState, modifier: Modifie
 @Composable
 private fun RowScope.FigureText(figure: Headline, style: TextStyle, rolls: Boolean) {
     if (rolls) {
-        RollingText(withSmallUnit(figure.value), style, Modifier.alignByBaseline())
+        val baseline = lineBaseline(style)
+        RollingText(withSmallUnit(figure.value), style, Modifier.alignBy { baseline })
     } else {
         Text(withSmallUnit(figure.value), style = style, maxLines = 1, modifier = Modifier.alignByBaseline())
     }
     if (figure.secondary.isNullOrEmpty()) return
     Spacer(Modifier.width(9.dp))
-    Text(
-        figure.secondary,
-        style = if (figure.secondaryIsLevel) style.copy(fontSize = 22.sp) else style.copy(color = DetailColors.Muted),
-        maxLines = 1,
-        modifier = Modifier.alignByBaseline()
-    )
+    val beside = if (figure.secondaryIsLevel) style.copy(fontSize = 22.sp) else style.copy(color = DetailColors.Muted)
+    if (rolls) {
+        val baseline = lineBaseline(beside)
+        FadingText(figure.secondary, beside, Modifier.alignBy { baseline })
+    } else {
+        Text(figure.secondary, style = beside, maxLines = 1, modifier = Modifier.alignByBaseline())
+    }
 }
 
 /**
