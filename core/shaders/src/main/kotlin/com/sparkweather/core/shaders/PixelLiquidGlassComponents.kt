@@ -200,6 +200,8 @@ fun HoistedBackdropHost(
     skyAim: ((SkyAim) -> Unit)? = null,
     /** Rain and snow fall where it pulls. */
     gravity: ScreenGravity = rememberScreenGravity(),
+    /** How the scrollable content stretches at its ends, so that rain and snow stay on its cards. */
+    stretch: SceneStretch? = null,
     scrollableContent: @Composable BoxScope.() -> Unit,
     overlayChrome: @Composable BoxScope.() -> Unit
 ) {
@@ -465,7 +467,7 @@ fun HoistedBackdropHost(
                     lean = lean,
                     gravity = gravity,
                     isPaused = isPaused,
-                    modifier = Modifier.matchParentSize()
+                    modifier = Modifier.matchParentSize().stretchesWithPages(stretch)
                 )
             }
 

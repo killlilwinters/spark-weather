@@ -344,8 +344,6 @@ private fun LocationsScene(
 
     LazyColumn(
         state = listState,
-        // Same as the detail pages: the stretch effect must not wrap content that glass samples
-        overscrollEffect = null,
         modifier = modifier.drawBehind {
             sheenLayer.record { drawPixelBitmap(sheen) }
             drawLayer(sheenLayer)
