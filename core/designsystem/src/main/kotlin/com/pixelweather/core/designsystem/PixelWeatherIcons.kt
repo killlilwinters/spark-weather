@@ -6,31 +6,50 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.pixelweather.core.model.HourlyIconKind
+import kotlin.math.abs
 import kotlin.math.floor
+import kotlin.math.roundToInt
 
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawPixelMatrix(
+/**
+ * Draws a string grid centred in the canvas. Cell edges sit on whole pixels and neighbours share
+ * them, so filled shapes have no anti-aliased seams and translucent colours never overlap.
+ */
+private fun DrawScope.drawPixelMatrix(
     rows: List<String>,
     palette: Map<Char, Color>
 ) {
     val h = rows.size
     val w = rows.firstOrNull()?.length ?: return
-    val cell = minOf(size.width / w, size.height / h)
-    val startX = (size.width - cell * w) * 0.5f
-    val startY = (size.height - cell * h) * 0.5f
+    val fit = minOf(size.width / w, size.height / h)
+    // Use whole-pixel cells, which all come out equal, when that barely changes the icon size.
+    val whole = fit.roundToInt()
+    val cell = if (whole > 0 && abs(whole - fit) <= fit * 0.05f) whole.toFloat() else fit
+    val spanX = (cell * w * 0.5f).roundToInt() * 2
+    val spanY = (cell * h * 0.5f).roundToInt() * 2
+    val startX = floor((size.width - spanX) * 0.5f)
+    val startY = floor((size.height - spanY) * 0.5f)
 
     for (y in 0 until h) {
         val row = rows[y]
+        val top = startY + pixelEdge(y, h, spanY)
+        val height = startY + pixelEdge(y + 1, h, spanY) - top
         for (x in 0 until row.length) {
             val col = palette[row[x]] ?: continue
+            val left = startX + pixelEdge(x, w, spanX)
             drawRect(
                 color = col,
-                topLeft = Offset(floor(startX + x * cell), floor(startY + y * cell)),
-                size = Size(cell + 0.6f, cell + 0.6f)
+                topLeft = Offset(left, top),
+                size = Size(startX + pixelEdge(x + 1, w, spanX) - left, height)
             )
         }
     }
 }
+
+/** Pixel position of edge [i] of [n] cells across [span], mirrored so symmetric art stays symmetric. */
+private fun pixelEdge(i: Int, n: Int, span: Int): Int =
+    if (2 * i <= n) (2 * i * span + n) / (2 * n) else span - (2 * (n - i) * span + n) / (2 * n)
 
 private val WeatherPalette = mapOf(
     'W' to Color(0xFFF6FAFF),
@@ -98,22 +117,22 @@ fun PixelWeatherIcon(
         )
         HourlyIconKind.PARTLY_CLOUDY_NIGHT -> listOf(
             "....................",
-            "....................",
-            "..............YYY...",
-            ".............YYYY...",
-            "............YYYY....",
-            "............YYYYY...",
-            "......LLLL..YYYYY...",
-            "....LLWWWWL.YYYYYY..",
-            "...LWWWWWWWWYYYYYY..",
-            "..LWWWWWWWWWWYYYY...",
-            ".WWWWWWWWWWWWWLL....",
+            "..........YYYY......",
+            "........YYYY........",
+            ".......YYYY.........",
+            "......YYYYY.........",
+            "......YYYYY.........",
+            "......YYYYYY.....YY.",
+            "....LL.YYYYYYYYYYYY.",
+            "...LWWL.YYYYYYYYYY..",
+            "..LWWWWL..YYYYYY....",
+            ".LWWWWWWLLLL........",
+            ".WWWWWWWWWWWWLL.....",
             ".WWWWWWWWWWWWWWWL...",
-            "WWWWWWWWWWWWWWWWWW..",
-            "LWWWWWWWWWWWWWWWWL..",
-            ".LLLLLLLLLLLLLLLL...",
-            "..MMMMMMMMMMMMMM....",
-            "....................",
+            ".WWWWWWWWWWWWWWWW...",
+            ".LWWWWWWWWWWWWWWL...",
+            "..LLLLLLLLLLLLLL....",
+            "...MMMMMMMMMMMM.....",
             "...................."
         )
         HourlyIconKind.CLOUDY -> listOf(
@@ -276,20 +295,20 @@ fun PixelTinyIcon(
             "....................",
             "....................",
             "....................",
-            "......WWW........WW.",
-            "....WW.W.WW....WW.W.",
-            "..WW...W..WW.WW...W.",
-            ".WW....W...WWW....W.",
-            ".W.....W....W.....W.",
-            ".W.....W....W.....W.",
-            ".W.....W....W.....W.",
-            ".W.....W....W.....W.",
-            ".W.....W....W.....W.",
-            ".W.....W....W.....W.",
-            ".W.....W....W.....W.",
-            ".W....WWW...W...WWW.",
-            ".W..WW...WW.W.WW....",
-            ".WWW......WWWW......",
+            ".....WWWW........WW.",
+            "...WWWWWWWW....WWWW.",
+            ".WWWW.WW.WWWWWWWWWW.",
+            ".WW...WW...WWWW..WW.",
+            ".WW...WW....WW...WW.",
+            ".WW...WW....WW...WW.",
+            ".WW...WW....WW...WW.",
+            ".WW...WW....WW...WW.",
+            ".WW...WW....WW...WW.",
+            ".WW...WW....WW...WW.",
+            ".WW..WWWW...WW...WW.",
+            ".WWWWWWWWWW.WW.WWWW.",
+            ".WWWW....WWWWWWWW...",
+            ".WW........WWWW.....",
             "....................",
             "....................",
             "...................."
@@ -488,44 +507,66 @@ fun PixelTinyIcon(
             "....................",
             "....................",
             ".........WW.........",
-            ".......WWWWWW.......",
-            "......WW.WW.WW......",
-            ".........WW.........",
-            ".........WW.........",
-            "....................",
-            "...WW....WW....WW...",
-            "....W..........W....",
+            "........WWWW........",
             ".......WWWWWW.......",
             "......WWWWWWWW......",
-            ".....WWWWWWWWWW.....",
-            ".WWWWWWWWWWWWWWWWWW.",
-            ".WWWWWWWWWWWWWWWWWW.",
+            ".........WW.........",
+            ".........WW.........",
+            ".........WW.........",
             "....................",
+            "....................",
+            ".......WWWWWW.......",
+            ".....WWWWWWWWWW.....",
+            ".WW.WWWWWWWWWWWW.WW.",
             "....WWWWWWWWWWWW....",
             "....................",
+            ".WWWWWWWWWWWWWWWWWW.",
+            ".WWWWWWWWWWWWWWWWWW.",
+            "....................",
+            "...................."
+        )
+        "sunset" -> listOf(
+            "....................",
+            "....................",
+            ".........WW.........",
+            ".........WW.........",
+            ".........WW.........",
+            "......WWWWWWWW......",
+            ".......WWWWWW.......",
+            "........WWWW........",
+            ".........WW.........",
+            "....................",
+            "....................",
+            ".......WWWWWW.......",
+            ".....WWWWWWWWWW.....",
+            ".WW.WWWWWWWWWWWW.WW.",
+            "....WWWWWWWWWWWW....",
+            "....................",
+            ".WWWWWWWWWWWWWWWWWW.",
+            ".WWWWWWWWWWWWWWWWWW.",
             "....................",
             "...................."
         )
         "thermo" -> listOf(
             "....................",
-            "....................",
             "........WWWW........",
-            ".......WW..WW.......",
-            ".......WW..WW.......",
-            ".......WW..WW.......",
-            ".......WW.WWW.......",
-            ".......WW.WWW.......",
-            ".......WW.WWW.......",
-            ".......WW.WWW.......",
-            ".......WW.WWW.......",
-            ".......WW.WWW.......",
-            "......WWW.WWWW......",
-            ".....WWWWWWWWW......",
-            ".....WWWWWWWWWW.....",
-            ".....WWWWWWWWWW.....",
-            "......WWWWWWWW......",
             ".......WWWWWW.......",
-            "....................",
+            "......WW....WW......",
+            "......WW....WW......",
+            "......WW....WW......",
+            "......WW.WW.WW......",
+            "......WW.WW.WW......",
+            "......WW.WW.WW......",
+            "......WW.WW.WW......",
+            "......WW.WW.WW......",
+            "......WW.WW.WW......",
+            ".....WW..WW..WW.....",
+            "....WW..WWWW..WW....",
+            "....WW.WWWWWW.WW....",
+            "....WW.WWWWWW.WW....",
+            "....WW..WWWW..WW....",
+            ".....WW......WW.....",
+            "......WWWWWWWW......",
             "...................."
         )
         "humidity" -> listOf(
@@ -597,22 +638,22 @@ fun PixelTinyIcon(
         "moon" -> listOf(
             "....................",
             "....................",
-            "....................",
-            "........WWWW........",
-            "......WWWWW.........",
-            ".....WWWW...........",
-            "....WWWW............",
+            ".......WW...........",
+            ".....WWW............",
+            "....WWW.............",
             "...WWWW.............",
             "...WWWW.............",
-            "...WWWW.............",
-            "...WWWW.............",
-            "...WWWW.............",
-            "....WWWW............",
-            "....WWWWW...........",
-            ".....WWWWWWW..WW....",
-            "......WWWWWWWWWW....",
-            "........WWWWWW......",
-            "....................",
+            "..WWWWW.............",
+            "..WWWWW.............",
+            "..WWWWW.............",
+            "..WWWWWW............",
+            "..WWWWWWW........W..",
+            "..WWWWWWWW......WW..",
+            "...WWWWWWWWWWWWWW...",
+            "...WWWWWWWWWWWWWW...",
+            "....WWWWWWWWWWWW....",
+            ".....WWWWWWWWWW.....",
+            ".......WWWWWW.......",
             "....................",
             "...................."
         )
