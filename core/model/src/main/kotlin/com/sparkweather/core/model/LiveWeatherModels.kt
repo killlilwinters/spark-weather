@@ -162,14 +162,15 @@ data class AppPreferences(
 object DefaultLocations {
     const val MY_LOCATION_ID = "my_location"
 
+    /** Stands in for the user's own place until the phone has been located. */
     val losAngeles = SavedLocation(
         id = MY_LOCATION_ID,
         name = "Los Angeles",
         admin1 = "California",
-        country = "Ukraine",
+        country = "United States",
         latitude = 34.0522,
         longitude = -118.2437,
-        timezoneId = "Europe/Kyiv",
+        timezoneId = "America/Los_Angeles",
         isCurrentLocation = true,
         sortOrder = 0
     )

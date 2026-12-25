@@ -8,28 +8,17 @@ Every atmospheric gradient, cloud layer, star, glass refraction bevel, rain spla
 
 ## Live Device Screenshots
 
-Captured wirelessly on a real **Xiaomi Mi MIX 2S** (`1080×2160`, `2.75×` density, Snapdragon 845 / Adreno 630, Android 13 / API 33):
+From an early build; newer ones will follow. Captured wirelessly on a real **Xiaomi Mi MIX 2S** (`1080×2160`, `2.75×` density, Snapdragon 845 / Adreno 630, Android 13 / API 33):
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/heavy-rain.png" width="210" alt="Heavy Rain with splashes and droplets"/><br/><b>Heavy Rain</b><br/><sub>Terminal-velocity rain, card splashes &amp; glass beads</sub></td>
-    <td align="center"><img src="docs/screenshots/snow-caps.png" width="210" alt="Snow with 3-tone card-top caps"/><br/><b>Snow</b><br/><sub>3-tier flakes &amp; scalloped 3-tone snow caps</sub></td>
-    <td align="center"><img src="docs/screenshots/clear-night.png" width="210" alt="Clear Night with cross stars and moon"/><br/><b>Clear Night</b><br/><sub>Curated pixel cross stars &amp; cratered Moon</sub></td>
-  </tr>
-  <tr>
     <td align="center"><img src="docs/screenshots/bento-scrolled.png" width="210" alt="Scrolled cards and dock refraction"/><br/><b>Scrolled &amp; Dock</b><br/><sub>Full-scene foreground refraction &amp; square Bento tiles</sub></td>
-    <td align="center"><img src="docs/screenshots/pill-refraction.png" width="210" alt="Segmented pill lifted lens drag"/><br/><b>Lifted Glass Lens</b><br/><sub>Crystal pill droplet actively dragging across tabs</sub></td>
-    <td align="center"><img src="docs/screenshots/live-weather.png" width="210" alt="Live Open-Meteo weather in Los Angeles"/><br/><b>Live Data (Open-Meteo)</b><br/><sub>Real-time forecast, 24h hourly &amp; 10-day outlook</sub></td>
-  </tr>
-  <tr>
     <td align="center"><img src="docs/screenshots/bento-grid.png" width="210" alt="Full squared Bento weather grid"/><br/><b>Squared Bento Grid</b><br/><sub>UV, Solar Arc, Wind Compass, Pressure &amp; more</sub></td>
     <td align="center"><img src="docs/screenshots/moon-card.png" width="210" alt="Real-geography 3D pixelated Moon card"/><br/><b>3D Pixelated Moon</b><br/><sub>Real near-side maria, Tycho rays &amp; Bayer dithering</sub></td>
-    <td align="center"><img src="docs/screenshots/city-tokyo.png" width="210" alt="Tokyo live weather via HorizontalPager"/><br/><b>Multi-City Pager (Tokyo)</b><br/><sub>Daylight overcast drizzle &amp; page-dot capsule</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/locations-list.png" width="210" alt="Saved Locations with Liquid Glass controls"/><br/><b>Liquid Glass Locations</b><br/><sub>Cached Bayer skies, glass <code>...</code> &amp; search capsule</sub></td>
+    <td align="center"><img src="docs/screenshots/city-tokyo.png" width="210" alt="Tokyo live weather via HorizontalPager"/><br/><b>Multi-City Pager (Tokyo)</b><br/><sub>Daylight overcast drizzle &amp; page-dot capsule</sub></td>
     <td align="center"><img src="docs/screenshots/city-search.png" width="210" alt="Live Open-Meteo city search"/><br/><b>Live Geocoding Search</b><br/><sub>Debounced Open-Meteo search over frosted scrim</sub></td>
-    <td align="center"><sub><i>Coming in Phases 4–5: interactive detail modal sheets, scrubbable 3D Moon timeline with watch-crown haptics, and radar map.</i></sub></td>
   </tr>
 </table>
 

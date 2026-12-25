@@ -10,25 +10,25 @@ import org.junit.Test
 
 class MapGeometryTest {
     private val density = 2.75f
-    private val losAngeles = MapCamera(WebMercator.x(-118.24), WebMercator.y(34.05), 5.15)
+    private val kyiv = MapCamera(WebMercator.x(30.52), WebMercator.y(50.45), 5.15)
 
     private fun plate(camera: MapCamera) = PlateGeometry.around(camera, 1080f, 2160f, density, 4, 0.28f)
 
     @Test
     fun plateCoversTheScreenWithMargin() {
-        val p = plate(losAngeles)
-        val halfX = 540 / pixelsPerWorld(losAngeles.zoom, density)
-        val halfY = 1080 / pixelsPerWorld(losAngeles.zoom, density)
-        assertTrue(p.left < losAngeles.x - halfX && p.right > losAngeles.x + halfX)
-        assertTrue(p.top < losAngeles.y - halfY && p.bottom > losAngeles.y + halfY)
+        val p = plate(kyiv)
+        val halfX = 540 / pixelsPerWorld(kyiv.zoom, density)
+        val halfY = 1080 / pixelsPerWorld(kyiv.zoom, density)
+        assertTrue(p.left < kyiv.x - halfX && p.right > kyiv.x + halfX)
+        assertTrue(p.top < kyiv.y - halfY && p.bottom > kyiv.y + halfY)
         assertTrue(p.columns in 270..460 && p.rows in 540..900)
     }
 
     @Test
     fun platesAtOneZoomShareTheSameGroundCells() {
         // A cell must cover the same ground before and after a new plate, or the map would twitch
-        val a = plate(losAngeles)
-        val b = plate(losAngeles.copy(x = losAngeles.x + 0.00137, y = losAngeles.y - 0.00071))
+        val a = plate(kyiv)
+        val b = plate(kyiv.copy(x = kyiv.x + 0.00137, y = kyiv.y - 0.00071))
         assertEquals(a.cellsPerWorld, b.cellsPerWorld, 0.0)
         for (p in listOf(a, b)) {
             assertEquals(0, Math.floorMod(p.firstCellX, 8L))
@@ -48,7 +48,7 @@ class MapGeometryTest {
     @Test
     fun gridWindowHoldsTheScreenAndStaysModest() {
         for (tenths in 26..100) {
-            val camera = losAngeles.copy(zoom = tenths / 10.0)
+            val camera = kyiv.copy(zoom = tenths / 10.0)
             val w = gridWindow(camera, 1080f, 2160f, density)
             val perWorld = WeatherGrid.pointsPerWorld(w.level)
             val halfX = 540 / pixelsPerWorld(camera.zoom, density)
@@ -78,8 +78,8 @@ class MapGeometryTest {
     @Test
     fun theCardsPointsAreAmongThoseOfTheFullMap() {
         // Or opening the map would download the middle again
-        val card = gridWindow(losAngeles, 876f, 876f, density)
-        val full = gridWindow(losAngeles, 1080f, 2160f, density)
+        val card = gridWindow(kyiv, 876f, 876f, density)
+        val full = gridWindow(kyiv, 1080f, 2160f, density)
         assertEquals(full.level, card.level)
         assertTrue(card.firstColumn >= full.firstColumn && card.firstRow >= full.firstRow)
         assertTrue(card.firstColumn + card.columns <= full.firstColumn + full.columns)
@@ -89,8 +89,8 @@ class MapGeometryTest {
 
     @Test
     fun withoutSparePointsTheWindowStillHoldsTheScreen() {
-        val exact = gridWindow(losAngeles, 1080f, 2160f, density, spare = 0)
-        val wide = gridWindow(losAngeles, 1080f, 2160f, density)
+        val exact = gridWindow(kyiv, 1080f, 2160f, density, spare = 0)
+        val wide = gridWindow(kyiv, 1080f, 2160f, density)
         assertEquals(wide.columns - 2, exact.columns)
         assertTrue(exact.stillServes(exact, spare = 0))
         assertTrue(wide.stillServes(exact, spare = 0))

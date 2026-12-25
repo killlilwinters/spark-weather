@@ -177,4 +177,4 @@ It must finish with no Kotlin warnings and all tests passing. `LiveEndpointsTest
 
 - Work on a branch or worktree. Merge into `main` only finished work that builds and passes its tests.
 - Commit subjects say what changed for the user, in plain words, such as "City list temperature at the iPhone's 38 pt height".
-- The repository is public. Keep personal data, device identifiers, local paths, and Apple's screenshots and recordings out of it.
+- The repository is public. Keep personal data, device identifiers, local paths, and Apple's screenshots and recordings out of it. That includes where a contributor lives: use Los Angeles or another large city in defaults, tests and screenshots, and check that "My Location" doesn't show in pictures you commit.

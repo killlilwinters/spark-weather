@@ -19,9 +19,9 @@ class WeatherMapTest {
 
     @Test
     fun mercatorMatchesKnownTilesAndRoundTrips() {
-        // The city is in tile 6/38/21 of the standard scheme
-        assertEquals(38, (WebMercator.x(-118.24) * 64).toInt())
-        assertEquals(21, (WebMercator.y(34.05) * 64).toInt())
+        // Kyiv is in tile 6/37/21 of the standard scheme
+        assertEquals(37, (WebMercator.x(30.52) * 64).toInt())
+        assertEquals(21, (WebMercator.y(50.45) * 64).toInt())
         assertEquals(0.5, WebMercator.y(0.0), 1e-12)
         assertEquals(0.0, WebMercator.y(WebMercator.MAX_LATITUDE), 1e-9)
         for (lat in -85..85 step 5) {

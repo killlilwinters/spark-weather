@@ -18,8 +18,9 @@ import kotlin.math.sqrt
 
 class MoonAstronomyTest {
     private val kyivZone = ZoneId.of("Europe/Kyiv")
-    private val losAngeles = MoonAstronomy(34.0522, -118.2437, kyivZone)
-    private val events = losAngeles.phaseEvents(epoch("2026-11-01T00:00:00Z"), epoch("2027-03-01T00:00:00Z"))
+    private val kyiv = MoonAstronomy(50.4501, 30.5234, kyivZone)
+    private val losAngeles = MoonAstronomy(34.0522, -118.2437, ZoneId.of("America/Los_Angeles"))
+    private val events = kyiv.phaseEvents(epoch("2026-11-01T00:00:00Z"), epoch("2027-03-01T00:00:00Z"))
     private val phases = MoonPhaseTable(events, kyivZone)
 
     @Test
@@ -40,14 +41,23 @@ class MoonAstronomyTest {
 
     @Test
     fun matchesTheIphoneOn25December() {
-        val day = losAngeles.day(LocalDate.of(2026, 12, 25))
+        val day = kyiv.day(LocalDate.of(2026, 12, 25))
         val at1am = 0.5f
         assertEquals(99, percent(day.illuminationAt(at1am)))
         assertEquals(357_017f, day.distanceKmAt(at1am), 50f)
         assertEquals("Waning Gibbous", phases.nameAt(day.epochSecAt(at1am)))
         assertEquals(28, phases.daysToFullMoon(day.epochSecAt(at1am)))
-        assertNear("2026-12-25T09:01", day.setEpochSec, minutes = 3)
-        assertNear("2026-12-25T17:13", day.riseEpochSec, minutes = 3)
+    }
+
+    @Test
+    fun matchesPublishedRiseAndSetTimes() {
+        // api.met.no, Los Angeles
+        val christmas = losAngeles.day(LocalDate.of(2026, 12, 25))
+        assertEquals(epoch("2026-12-25T16:39:00Z").toDouble(), christmas.setEpochSec!!.toDouble(), 180.0)
+        assertEquals(epoch("2026-12-26T03:01:00Z").toDouble(), christmas.riseEpochSec!!.toDouble(), 180.0)
+        val fourDaysOn = losAngeles.day(LocalDate.of(2026, 12, 29))
+        assertEquals(epoch("2026-12-29T18:56:00Z").toDouble(), fourDaysOn.setEpochSec!!.toDouble(), 180.0)
+        assertEquals(epoch("2026-12-30T07:35:00Z").toDouble(), fourDaysOn.riseEpochSec!!.toDouble(), 180.0)
     }
 
     @Test
@@ -62,7 +72,7 @@ class MoonAstronomyTest {
         )
         for ((time, illumination, distance) in frames) {
             val local = LocalDateTime.parse(time)
-            val day = losAngeles.day(local.toLocalDate())
+            val day = kyiv.day(local.toLocalDate())
             val tick = local.hour / 2f
             assertEquals(time, illumination.toFloat(), day.illuminationAt(tick) * 100, 2.5f)
             assertEquals(time, distance, day.distanceKmAt(tick), 1_500f)
@@ -88,7 +98,7 @@ class MoonAstronomyTest {
 
     @Test
     fun dayWithoutMoonriseOrMoonset() {
-        // Moonrise slips past midnight: 22:55 on the 29th, then 00:11 on the 31st
+        // Moonrise slips past midnight: 23:35 on the 29th, then 00:36 on the 31st
         val noRise = losAngeles.day(LocalDate.of(2026, 12, 30))
         assertNull(noRise.riseEpochSec)
         assertNotNull(noRise.setEpochSec)
@@ -125,7 +135,7 @@ class MoonAstronomyTest {
                 previousEnd = day.tickEpochSec.last()
             }
         }
-        val springForward = losAngeles.day(LocalDate.of(2026, 3, 29))
+        val springForward = kyiv.day(LocalDate.of(2026, 3, 29))
         assertEquals(23 * 3600L, springForward.tickEpochSec.last() - springForward.tickEpochSec.first())
     }
 
@@ -142,11 +152,11 @@ class MoonAstronomyTest {
 
     @Test
     fun terminatorAgreesWithIlluminationAndNeverJumps() {
-        var previous = losAngeles.geometry(epoch("2026-12-01T00:00:00Z"))
+        var previous = kyiv.geometry(epoch("2026-12-01T00:00:00Z"))
         for (step in 1..720) {
             val time = epoch("2026-12-01T00:00:00Z") + step * 3600L
-            val now = losAngeles.geometry(time)
-            assertEquals(losAngeles.illumination(time).toFloat(), 0.5f + 0.5f * now.lightZ, 0.004f)
+            val now = kyiv.geometry(time)
+            assertEquals(kyiv.illumination(time).toFloat(), 0.5f + 0.5f * now.lightZ, 0.004f)
             val dx = now.lightX - previous.lightX
             val dy = now.lightY - previous.lightY
             val dz = now.lightZ - previous.lightZ
@@ -154,24 +164,18 @@ class MoonAstronomyTest {
             previous = now
         }
         // Waxing Moon is lit on the right as seen from the north
-        assertTrue(losAngeles.geometry(epoch("2026-12-17T06:00:00Z")).lightX > 0.95f)
+        assertTrue(kyiv.geometry(epoch("2026-12-17T06:00:00Z")).lightX > 0.95f)
     }
 
     @Test
     fun cacheFillsOutwardsFromTheCentre() = runBlocking {
-        val cache = MoonDayCache(losAngeles, 20_800L..20_810L)
+        val cache = MoonDayCache(kyiv, 20_800L..20_810L)
         val order = mutableListOf<Long>()
         cache.fill(centre = { 20_803L }, onDayReady = { order += it })
         assertEquals(listOf(20_803L, 20_804L, 20_802L), order.take(3))
         assertEquals((20_800L..20_810L).toList(), order.sorted())
         assertEquals(20_805L, cache[20_805L]?.epochDay)
         assertNull(cache[20_811L])
-    }
-
-    private fun assertNear(local: String, epochSec: Long?, minutes: Int) {
-        val expected = LocalDateTime.parse(local).atZone(kyivZone).toEpochSecond()
-        assertNotNull(epochSec)
-        assertEquals(expected.toDouble(), epochSec!!.toDouble(), minutes * 60.0)
     }
 
     private fun percent(fraction: Float) = Math.round(fraction * 100)
