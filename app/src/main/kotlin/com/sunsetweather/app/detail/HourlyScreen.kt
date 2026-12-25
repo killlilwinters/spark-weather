@@ -31,6 +31,9 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,8 +45,8 @@ import com.sunsetweather.core.model.DetailDay
 import com.sunsetweather.core.model.DetailMetric
 import com.sunsetweather.core.shaders.ControlPanelGlass
 import com.sunsetweather.core.shaders.PixelGlassControlPanel
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 private val HeadlineHeight = 78.dp
 
@@ -316,7 +319,11 @@ private fun MetricSwitcher(
         style = style,
         modifier = modifier.turnsIntoMenu(trigger).opensMenu(trigger)
     ) {
-        Box(Modifier.clickable(interactionSource = null, indication = null) { trigger.open() }) { label() }
+        Box(
+            Modifier
+                .clickable(interactionSource = null, indication = null, role = Role.Button) { trigger.open() }
+                .semantics { contentDescription = "Showing ${metric.title}, choose another" }
+        ) { label() }
     }
 }
 
