@@ -38,6 +38,7 @@ class PreferencesRepository(private val context: Context) {
     private val keyReduceMotion = booleanPreferencesKey("reduce_motion")
     private val keyIncreaseContrast = booleanPreferencesKey("increase_contrast")
     private val keyHdrEnabled = booleanPreferencesKey("hdr_enabled")
+    private val keyVibrations = booleanPreferencesKey("vibrations")
     private val keyFrozenGlass = booleanPreferencesKey("frozen_glass")
 
     val preferences: Flow<AppPreferences> = context.applicationContext.weatherPrefsStore.data.map { p ->
@@ -65,6 +66,7 @@ class PreferencesRepository(private val context: Context) {
             reduceMotion = p[keyReduceMotion] ?: false,
             increaseContrast = p[keyIncreaseContrast] ?: false,
             hdrEnabled = p[keyHdrEnabled] ?: false,
+            vibrations = p[keyVibrations] ?: true,
             frozenGlass = p[keyFrozenGlass] ?: true
         )
     }
@@ -134,6 +136,10 @@ class PreferencesRepository(private val context: Context) {
 
     suspend fun setHdrEnabled(enabled: Boolean) {
         context.applicationContext.weatherPrefsStore.edit { it[keyHdrEnabled] = enabled }
+    }
+
+    suspend fun setVibrations(enabled: Boolean) {
+        context.applicationContext.weatherPrefsStore.edit { it[keyVibrations] = enabled }
     }
 
     suspend fun setFrozenGlass(enabled: Boolean) {

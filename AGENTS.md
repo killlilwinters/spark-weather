@@ -150,6 +150,8 @@ Read `LocalAccessibilityStyle`:
 - `reduceTransparency`: near-opaque glass without refraction.
 - `increaseContrast`: brighter secondary text and visible edges.
 
+**Vibrations** (Settings, on by default) silences everything that can be felt. It sets `isHapticFeedbackEnabled` of the window's view (`ObeyVibrations`), so `performHapticFeedback` follows by itself. Whatever uses the `Vibrator` directly must ask `view.isHapticFeedbackEnabled` first, and send its effects with `USAGE_TOUCH` so that Android's own switch counts too.
+
 Also give controls a content description, a role and a 48 dp touch target. HDR is experimental and off by default: only light sources, their light in glass, touched glass and the middle of a flash on the map may go above white. SDR must look exactly the same as without it.
 
 **Never add workarounds for a specific device.** Use capabilities that Android reports.
