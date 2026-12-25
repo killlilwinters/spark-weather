@@ -244,7 +244,7 @@ adb install -r app/build/outputs/apk/release/app-release.apk
 adb shell cmd package compile -m speed -f com.sparkweather.app
 ```
 
-The APK for GitHub is built with `./gradlew :app:assembleRelease -PreleaseKey=<properties file>`: signed with the release key, which never enters the repository, and without the Display Lab. Raise `versionCode` each time. It cannot go over a build signed with a debug key.
+The APK for GitHub is built with `./gradlew :app:assembleRelease -PreleaseKey=<properties file>`: signed with the release key, which never enters the repository, and without the Display Lab. Raise `versionCode` each time. It cannot go over a build signed with a debug key. To put the Display Lab on a phone that has the published app, and keep its data, give both `-PdisplayLab=true` and `-PreleaseKey`; never publish that one.
 
 Releases go through R8, which shrinks and optimises but renames nothing (`app/proguard-rules.pro`). Code that is found by its name at run time needs a rule there, and a look at the release build.
 

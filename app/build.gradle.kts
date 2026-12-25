@@ -48,7 +48,7 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // A build for one's own phone, installable as it comes, is signed with the debug key
-            signingConfig = if (labInRelease) signingConfigs.getByName("debug") else releaseKey
+            signingConfig = if (labInRelease && releaseKey == null) signingConfigs.getByName("debug") else releaseKey
             buildConfigField("boolean", "HAS_DISPLAY_LAB", "$labInRelease")
         }
     }
