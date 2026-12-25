@@ -79,10 +79,11 @@ internal class HeaderPlacement(
 private class HeaderHeights {
     var title by mutableIntStateOf(0)
     var temperature by mutableIntStateOf(0)
+    var condition by mutableIntStateOf(0)
     var details by mutableIntStateOf(0)
     var compact by mutableIntStateOf(0)
 
-    val hero: Int get() = title + temperature + details
+    val hero: Int get() = title + temperature + condition + details
 }
 
 /**
@@ -181,6 +182,17 @@ internal fun CollapsingWeatherHeader(
                     style = typo.heroTemp.copy(shadow = shadow),
                     modifier = Modifier.padding(start = 18.dp)
                 )
+            }
+            // Its own part, so the temperature stays until the card reaches the temperature itself
+            QuantizedPart(
+                onHeight = { heights.condition = it },
+                modifier = Modifier
+                    .follows {
+                        val bottom = heights.title + heights.temperature + heights.condition
+                        HeaderCollapse.fade(gapBelow(bottom), detailFade)
+                    }
+                    .clearAndSetSemantics { }
+            ) {
                 Text(text = condLabel, style = typo.heroCondition.copy(shadow = shadow))
             }
             QuantizedPart(
