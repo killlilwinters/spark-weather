@@ -1228,8 +1228,8 @@ private fun ShaderTuningSheet(
             .fillMaxWidth()
             .heightIn(max = maxHeight)
             .clip(RoundedCornerShape(30.dp))
-            .background(if (accessibility.reduceTransparency) Color(0xFF111A24) else Color(0xEC111A24))
-            .border(1.dp, Color(0x4AFFFFFF), RoundedCornerShape(30.dp))
+            .background(if (accessibility.reduceTransparency || accessibility.increaseContrast) Color(0xFF111A24) else Color(0xEC111A24))
+            .border(1.dp, Color(if (accessibility.increaseContrast) 0xC8FFFFFF else 0x4AFFFFFF), RoundedCornerShape(30.dp))
     ) {
         Column(
             modifier = Modifier
