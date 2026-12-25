@@ -299,6 +299,23 @@ object GlassPanelStyle {
     fun tint(tintAmount: Float) = Color(0xFF232932).copy(alpha = 0.18f + 0.44f * tintAmount)
 }
 
+/**
+ * How the transparency setting moves clear glass: round buttons, capsules and the page indicator.
+ * 0 is crystal, 0.5 a little soft and pale, 1 milk with only colours behind it. White icons stay readable
+ * all the way, as the brightness of the glass is capped.
+ */
+object GlassClearStyle {
+    /** Share of the four taps in the shader, which only take the edge off pixels behind the glass. */
+    fun softness(tintAmount: Float) = 0.04f + 0.28f * tintAmount
+
+    /** A real blur: none in the clear third, just felt at 0.5, as strong as a menu's at 1. */
+    fun frost(tintAmount: Float) = 13.dp * ((tintAmount - 0.35f) / 0.65f).coerceIn(0f, 1f).pow(1.5f)
+    fun milk(tintAmount: Float) = 0.85f * tintAmount.coerceIn(0f, 1f).pow(1.8f)
+    fun maxLuma(given: Float, tintAmount: Float) = given * (0.93f - 0.03f * tintAmount)
+    fun tint(given: Color, tintAmount: Float) =
+        given.copy(alpha = GlassControlStyle.tintAlpha(given.alpha, tintAmount))
+}
+
 /** How the transparency setting moves small controls. Their given values are what 0.5 shows. */
 object GlassControlStyle {
     fun frost(tintAmount: Float) = 0.5f + tintAmount

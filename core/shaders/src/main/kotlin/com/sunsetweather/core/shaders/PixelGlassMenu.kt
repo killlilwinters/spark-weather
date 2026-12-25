@@ -185,12 +185,17 @@ fun PixelGlassMenuStage(
                     setFloatUniform("uGlyph", ((frame.buttonPresence - 0.25f) / 0.6f).coerceIn(0f, 1f))
                     setFloatUniform("uTouch", finger.x, finger.y)
                     setFloatUniform("uGlow", GlassPanelStyle.Glow * touch.glow)
-                    setFloatUniform("uTintAmount", tint)
+                    setFloatUniform("uButtonSoft", GlassClearStyle.softness(tint))
+                    // The atlas has the menu's own frost, which is stronger until both meet at 1
+                    val share = GlassClearStyle.frost(tint) / GlassPanelStyle.frost(tint)
+                    setFloatUniform("uButtonFrost", share * share)
+                    setFloatUniform("uButtonMilk", GlassClearStyle.milk(tint))
+                    setFloatUniform("uButtonLuma", GlassClearStyle.maxLuma(0.58f, tint))
                     setFloatUniform("uSolid", if (isSolid) 1f else 0f)
                     setFloatUniform("uEdge", if (accessibility.increaseContrast) 1f else 0f)
                     setFloatUniform("uMaxLuma", GlassPanelStyle.maxLuma(tint))
                     setColorUniform("uMenuTint", GlassPanelStyle.tint(tint).toArgb())
-                    setColorUniform("uButtonTint", buttonTint.toArgb())
+                    setColorUniform("uButtonTint", GlassClearStyle.tint(buttonTint, tint).toArgb())
                 }
                 renderEffect = RenderEffect.createRuntimeShaderEffect(shader, "uAtlas").asComposeRenderEffect()
                 clip = true

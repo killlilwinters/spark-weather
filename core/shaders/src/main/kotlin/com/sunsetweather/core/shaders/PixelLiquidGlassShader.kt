@@ -19,6 +19,18 @@ float3 sdRoundBoxGrad(float2 p, float2 b, float r) {
 """
 
 /**
+ * Clear glass, from crystal to milk. [GlassClearStyle] says how the transparency setting moves it.
+ * Milk lifts black and flattens what is behind, as frosted glass does, but keeps its colour.
+ */
+internal const val CLEAR_GLASS_AGSL = """
+float3 clearGlass(float3 lin, float y, float milk) {
+    float3 crystal = float3(y) + 1.14 * (lin - float3(y));
+    float3 milky = float3(mix(0.20, 0.52, y)) + float3(-0.012, 0.002, 0.022) + 0.80 * (lin - float3(y));
+    return clamp(mix(crystal, milky, milk), 0.0, 1.0);
+}
+"""
+
+/**
  * Frosted glass fill, premultiplied, at [p] px from the centre of a pixel-stepped rounded box.
  * The including shader declares uDensity, uPixelSize, uIsDark, uTintAmount, uSpecularBoost and
  * uCustomTint.
@@ -136,6 +148,8 @@ uniform float uDispersion;    // 0.028 resting -> 0.115 stretched
 uniform float uIsDark;        // 1.0 = Dark mode
 uniform float uIsClear;       // 1.0 = Clear (crystal refraction)
 uniform float uTintAmount;    // iOS 27 Transparency Slider [0.0 .. 1.0]
+uniform float uSoftness;      // Clear glass: share of the four soft taps
+uniform float uMilk;          // Clear glass: 0.0 crystal .. 1.0 milk
 uniform float uMaxLumaSDR;    // 0.725 compact pill
 uniform float uBleedAmount;   // 0.0 compact
 uniform float uPressProgress; // 0.0 rest -> 1.0 held
@@ -145,6 +159,7 @@ uniform float uBlurScale;     // 0.22 clear crystal glass
 layout(color) uniform half4 uCustomTint;
 
 $ROUND_BOX_SDF_AGSL
+$CLEAR_GLASS_AGSL
 float2 safeClampPx(float2 p) {
     return clamp(p, float2(0.5), max(uSize - float2(0.5), float2(1.0)));
 }
@@ -232,7 +247,7 @@ half4 main(float2 fragCoord) {
         float3 b3 = uSharp.eval(safeClampPx(sampleCoord + float2(-rBlur, -rBlur))).rgb;
         float3 B = 0.25 * (b0 + b1 + b2 + b3);
 
-        float blurMix = (uIsClear > 0.5) ? mix(0.04, 0.32, clamp(uTintAmount, 0.0, 1.0)) : 0.42;
+        float blurMix = (uIsClear > 0.5) ? uSoftness : 0.42;
         lin = mix(D, B, blurMix);
     }
 
@@ -246,7 +261,7 @@ half4 main(float2 fragCoord) {
         float eased = mix(0.105, uMaxLumaSDR, y * (1.7 - 0.7 * y));
         col = clamp(float3(eased) + 0.95 * (lin - float3(y)), 0.0, 1.0);
     } else if (uIsClear > 0.5) {
-        col = clamp(float3(y) + 1.14 * (lin - float3(y)), 0.0, 1.0);
+        col = clearGlass(lin, y, uMilk);
     } else {
         float mappedY = (1.0 - 0.34) * y + (28.0 / 255.0);
         mappedY = min(mappedY, uMaxLumaSDR);

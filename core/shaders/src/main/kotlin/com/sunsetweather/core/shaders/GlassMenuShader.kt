@@ -37,13 +37,17 @@ uniform float2 uGlyphSize;
 uniform float uGlyph;
 uniform float2 uTouch;
 uniform float uGlow;
-uniform float uTintAmount;
+uniform float uButtonSoft;      // Clear glass of the button, as on every other round button
+uniform float uButtonFrost;     // Share of the frosted backdrop in it
+uniform float uButtonMilk;
+uniform float uButtonLuma;
 uniform float uSolid;          // Reduce Transparency: an opaque plate that bends nothing
 uniform float uEdge;           // Increase Contrast: a hard edge all round
 uniform float uMaxLuma;        // Menu ceiling; the button has its own
 layout(color) uniform half4 uMenuTint;
 layout(color) uniform half4 uButtonTint;
 $ROUND_BOX_SDF_AGSL
+$CLEAR_GLASS_AGSL
 const float3 LUMA = float3(0.212639, 0.715169, 0.072192);
 
 float bayer2(float2 a) {
@@ -159,7 +163,7 @@ half4 main(float2 fragCoord) {
         float r = 0.792 * uDensity;
         float3 around = 0.25 * float3(entry(q + float2(r, r), 0.0).rgb + entry(q + float2(-r, r), 0.0).rgb
             + entry(q + float2(r, -r), 0.0).rgb + entry(q + float2(-r, -r), 0.0).rgb);
-        clear = mix(clear, around, mix(0.04, 0.32, clamp(uTintAmount, 0.0, 1.0)));
+        clear = mix(clear, around, uButtonSoft);
     }
 
     float3 col = float3(0.110, 0.157, 0.212);
@@ -179,9 +183,10 @@ half4 main(float2 fragCoord) {
         col = stained(col, y, uMenuTint, uMaxLuma);
     }
     if (uSolid < 0.5 && asButton > 0.001) {
-        float y = clamp(dot(clear, LUMA), 0.0, 1.0);
-        float3 glass = clamp(float3(y) + 1.14 * (clear - float3(y)), 0.0, 1.0);
-        glass = stained(glass, y, uButtonTint, 0.58);
+        float3 lin = clear;
+        if (uButtonFrost > 0.001) lin = mix(clear, entry(q, 1.0).rgb, uButtonFrost);
+        float y = clamp(dot(lin, LUMA), 0.0, 1.0);
+        float3 glass = stained(clearGlass(lin, y, uButtonMilk), y, uButtonTint, uButtonLuma);
         glass += float3(0.27, 0.32, 0.43) * uFlush;
         col = mix(col, glass, asButton);
     }

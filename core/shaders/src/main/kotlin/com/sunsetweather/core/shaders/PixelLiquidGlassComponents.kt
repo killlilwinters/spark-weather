@@ -443,12 +443,18 @@ fun PixelLiquidGlassSurface(
     val w = sizePx.width
     val h = sizePx.height
     val cornerRadiusPx = with(LocalDensity.current) { cornerRadius.toPx() }
-    val tintAmount = tintAmountOverride ?: backdrop?.tintAmount ?: 0.5f
+    val tintAmount = (tintAmountOverride ?: backdrop?.tintAmount ?: 0.5f).coerceIn(0f, 1f)
     val pixelSizePx = pixelSizePxOverride ?: backdrop?.pixelSizePx ?: 2f
     val isDark = backdrop?.isDark ?: true
-    val maxLuma = maxLumaSdrOverride ?: if (isDark) 0.725f else 0.97f
-    val tintArgb = customTint.toArgb()
-    val frostPx = with(LocalDensity.current) { frostRadius.toPx() }
+    val isFrosted = frostRadius > 0.dp
+    // Clear glass that is not frosted by its caller goes from crystal to milk with the setting
+    val hasRange = isClear && !isFrosted
+    val givenLuma = maxLumaSdrOverride ?: if (isDark) 0.725f else 0.97f
+    val maxLuma = if (hasRange) GlassClearStyle.maxLuma(givenLuma, tintAmount) else givenLuma
+    val tintArgb = (if (hasRange) GlassClearStyle.tint(customTint, tintAmount) else customTint).toArgb()
+    val frostPx = with(LocalDensity.current) {
+        (if (hasRange) GlassClearStyle.frost(tintAmount) else frostRadius).toPx()
+    }
 
     val cachedEffect = remember(
         w, h, density, pixelSizePx, cornerRadiusPx,
@@ -479,7 +485,7 @@ fun PixelLiquidGlassSurface(
             shader.setFloatUniform("uSize", w, h)
             shader.setFloatUniform("uDensity", density)
             shader.setFloatUniform("uPixelSize", pixelSizePx)
-            shader.setFloatUniform("uPreBlurred", if (frostPx > 0f) 1f else 0f)
+            shader.setFloatUniform("uPreBlurred", if (isFrosted) 1f else 0f)
             shader.setFloatUniform("uRadiusPx", radiusPx)
             shader.setFloatUniform("uGradRadiusPx", gradRadiusPx)
             shader.setFloatUniform("uOvalization", ovalization)
@@ -495,10 +501,12 @@ fun PixelLiquidGlassSurface(
             shader.setFloatUniform("uTouchPos", resolvedTouch.x, resolvedTouch.y)
             shader.setFloatUniform("uSpecularBoost", specularBoost)
             shader.setFloatUniform("uBlurScale", blurScale)
+            shader.setFloatUniform("uSoftness", GlassClearStyle.softness(tintAmount))
+            shader.setFloatUniform("uMilk", GlassClearStyle.milk(tintAmount))
             shader.setColorUniform("uCustomTint", tintArgb)
 
             val glass = RenderEffect.createRuntimeShaderEffect(shader, "uSharp")
-            if (frostPx > 0f) {
+            if (frostPx > 0.5f) {
                 val frost = RenderEffect.createBlurEffect(frostPx, frostPx, Shader.TileMode.CLAMP)
                 RenderEffect.createChainEffect(glass, frost).asComposeRenderEffect()
             } else {
