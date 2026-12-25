@@ -98,9 +98,12 @@ class PixelQuadBatch {
         private set
 
     private val indices = ShortArray(MAX_QUADS * 6)
-    private val paint = Paint().apply {
-        isAntiAlias = false
-        color = android.graphics.Color.WHITE
+    // Made when first drawn with, so that the cells can be counted where there is nothing to draw on
+    private val paint by lazy(LazyThreadSafetyMode.NONE) {
+        Paint().apply {
+            isAntiAlias = false
+            color = android.graphics.Color.WHITE
+        }
     }
     private var target: android.graphics.Canvas? = null
 

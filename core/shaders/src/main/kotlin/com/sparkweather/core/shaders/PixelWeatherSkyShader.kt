@@ -326,9 +326,9 @@ half4 main(float2 fragCoord) {
     if (uDiscShown > 0.0) {
         // Only the air right at the disc is above white too; its wide glow stays below
         col = emit(col, 1.0 + (uEmission.x - 1.0) * 0.35 * uDiscShown * discLight * exp(-max(distCel - 0.05, 0.0) * 42.0));
-        // As clouds close in, they take the disc cell by cell, the thickest of them first
-        float hidden = 0.5 * bayer8(cell) + 0.5 * dens;
-        float discMask = discLight * smoothstep(0.056, 0.048, distCel) * step(hidden, uDiscShown - 0.0001);
+        // As clouds close in, they take the disc cell by cell. By the matrix alone: with the
+        // drifting clouds in it, the pattern would crawl while a finger holds the sky half way
+        float discMask = discLight * smoothstep(0.056, 0.048, distCel) * step(bayer8(cell), uDiscShown - 0.0001);
         if (discMask > 0.01) {
             float discLum = 0.98;
             float lit = 1.0;
