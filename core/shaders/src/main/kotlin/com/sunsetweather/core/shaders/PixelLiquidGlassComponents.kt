@@ -45,9 +45,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.CompositingStrategy
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
@@ -72,16 +74,20 @@ import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.exp
 import kotlin.math.hypot
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
  * Shared triple-layer hoisted rendering state (zero CPU readback, zero glass recursion):
  *  - [skyLowResLayer]: virtual pixel grid resolution (e.g. 540x1080 at 2px)
- *  - [skyBlurLayer]:   fixed compact 180x360 hardware-blurred sky (0.3ms constant cost!)
+ *  - [skyBlurLayer]:   fixed compact 180x360 blurred sky, kept as a texture
  *  - [sceneLayer]:     composited sky + scrollable foreground UI (cards, text, bars),
  *                      sampled by the floating bottom circular Liquid Glass dock buttons
  *                      so they genuinely magnify, bend & refract everything scrolling behind them!
+ *
+ * Whoever draws one of these layers only holds a reference to it. The renderer repaints all users
+ * when a layer gets new content, so a sky tick records the sky and nothing else.
  */
 @Stable
 class LiquidGlassBackdropState(
@@ -95,7 +101,6 @@ class LiquidGlassBackdropState(
     val lowResScale: Float get() = pixelSizePx
     var blurScaleX by mutableFloatStateOf(6f)
     var blurScaleY by mutableFloatStateOf(6f)
-    var revision by mutableLongStateOf(0L)
     var rootOrigin by mutableStateOf(Offset.Zero)
 }
 
@@ -148,6 +153,9 @@ fun HoistedBackdropHost(
     overlayChrome: @Composable BoxScope.() -> Unit
 ) {
     val skyLowResLayer = rememberGraphicsLayer()
+    // The renderer repeats a RenderEffect for every place a layer is drawn with another clip, which
+    // is every card. Drawing the blur into a compact 180x360 texture first runs it once per sky tick.
+    val skyBlurSource = rememberGraphicsLayer()
     val skyBlurLayer = rememberGraphicsLayer()
     val sceneLayer = rememberGraphicsLayer()
     val skyHolder = remember { WeatherSkyShaderHolder() }
@@ -156,8 +164,12 @@ fun HoistedBackdropHost(
     val blurComposeEffect = remember {
         RenderEffect.createBlurEffect(5.0f, 5.0f, Shader.TileMode.CLAMP).asComposeRenderEffect()
     }
-    LaunchedEffect(skyBlurLayer, blurComposeEffect) {
-        skyBlurLayer.renderEffect = blurComposeEffect
+    remember(skyBlurSource, skyBlurLayer, sceneLayer, blurComposeEffect) {
+        skyBlurSource.renderEffect = blurComposeEffect
+        skyBlurLayer.compositingStrategy = CompositingStrategy.Offscreen
+        // Kept as a texture: drawn to screen and refracted by the dock buttons without replaying
+        // the sky, cards, or text; also stays cached on frames where only rain or a sheet moves.
+        sceneLayer.compositingStrategy = CompositingStrategy.Offscreen
     }
 
     val safePx = pixelSizePx.coerceAtLeast(2f)
@@ -189,13 +201,14 @@ fun HoistedBackdropHost(
                 if (startNanos < 0L) startNanos = frameNanos - (timeSecondsState.value * 1e9).toLong()
                 timeSecondsState.value = (frameNanos - startNanos) / 1_000_000_000f
                 skyRevisionState.longValue = frameNanos
-                state.revision = frameNanos
             }
             delay(38L)
         }
     }
 
-    var lastRecordedKey by remember { mutableStateOf("") }
+    // Plain, not snapshot state: it is written while drawing, and an observed write there would
+    // invalidate the node it was drawn from and double every sky frame.
+    val lastRecordedKey = remember { arrayOf("") }
 
     CompositionLocalProvider(
         LocalGlassBackdrop provides state,
@@ -211,8 +224,6 @@ fun HoistedBackdropHost(
                 modifier = Modifier
                     .fillMaxSize()
                     .drawWithContent {
-                        @Suppress("UNUSED_EXPRESSION")
-                        state.revision
                         state.sceneLayer.record {
                             this@drawWithContent.drawContent()
                         }
@@ -230,8 +241,8 @@ fun HoistedBackdropHost(
                         .drawBehind {
                             val skyRev = skyRevisionState.longValue
                             val key = "$skyRev|${scene.condition.ordinal}|$safePx|$transitionProgress|${size.width}|${size.height}"
-                            if (key != lastRecordedKey) {
-                                lastRecordedKey = key
+                            if (key != lastRecordedKey[0]) {
+                                lastRecordedKey[0] = key
                                 val t = timeSecondsState.value
                                 val gridW = ceil(size.width / safePx).toInt().coerceAtLeast(1)
                                 val gridH = ceil(size.height / safePx).toInt().coerceAtLeast(1)
@@ -255,7 +266,7 @@ fun HoistedBackdropHost(
                                     )
                                 }
 
-                                skyBlurLayer.record(
+                                skyBlurSource.record(
                                     density = this,
                                     layoutDirection = layoutDirection,
                                     size = IntSize(blurW, blurH)
@@ -267,6 +278,13 @@ fun HoistedBackdropHost(
                                     ) {
                                         drawLayer(skyLowResLayer)
                                     }
+                                }
+                                skyBlurLayer.record(
+                                    density = this,
+                                    layoutDirection = layoutDirection,
+                                    size = IntSize(blurW, blurH)
+                                ) {
+                                    drawLayer(skyBlurSource)
                                 }
                             }
 
@@ -429,10 +447,6 @@ fun PixelLiquidGlassSurface(
                         clip = false
                     }
                     .drawBehind {
-                        if (customBackdropLayer == null) {
-                            @Suppress("UNUSED_EXPRESSION")
-                            backdrop?.revision
-                        }
                         @Suppress("UNUSED_EXPRESSION")
                         backdropRevision
                         if (customBackdropLayer != null) {
@@ -523,8 +537,6 @@ fun PixelLiquidGlassCard(
             .clip(RoundedCornerShape(cornerRadius))
             .drawBehind {
                 if (backdrop != null && size.width > 2f && size.height > 2f) {
-                    @Suppress("UNUSED_EXPRESSION")
-                    backdrop.revision
                     val dx = -(originInRoot.x - backdrop.rootOrigin.x)
                     val dy = -(originInRoot.y - backdrop.rootOrigin.y)
                     translate(left = dx, top = dy) {
@@ -545,11 +557,60 @@ fun PixelLiquidGlassCard(
                     overlayShader.setFloatUniform("uTintAmount", tintAmount)
                     overlayShader.setFloatUniform("uSpecularBoost", specularBoost)
                     overlayShader.setColorUniform("uCustomTint", tintArgb)
-                    drawRect(brush = overlayBrush)
+                    drawFrost(
+                        overlayBrush,
+                        frostFill(isDark, tintAmount, customTint),
+                        cornerRadiusPx,
+                        pixelSizePx
+                    )
                 }
             },
         content = content
     )
+}
+
+/** What [FROSTED_GLASS_AGSL] gives everywhere further in than its rim and contour. */
+private fun frostFill(isDark: Boolean, tintAmount: Float, tint: Color): Color {
+    val base = if (isDark) Color(0.10f, 0.14f, 0.19f) else Color(0.88f, 0.92f, 0.96f)
+    val alpha = 0.20f + 0.38f * tintAmount.coerceIn(0f, 1f)
+    if (tint.alpha <= 0.001f) return base.copy(alpha = alpha)
+    val mix = tint.alpha * 0.82f
+    return Color(
+        red = base.red + (tint.red - base.red) * mix,
+        green = base.green + (tint.green - base.green) * mix,
+        blue = base.blue + (tint.blue - base.blue) * mix,
+        alpha = (alpha + tint.alpha * 0.36f).coerceIn(0f, 0.92f)
+    )
+}
+
+/**
+ * The card overlay with its shader run only where it varies: the corners and a thin band along the
+ * edges. The rest, some nine tenths of a card, is one flat colour.
+ */
+private fun DrawScope.drawFrost(shader: ShaderBrush, fill: Color, radiusPx: Float, pixelSizePx: Float) {
+    fun wholeCells(px: Float) = ceil(px / pixelSizePx) * pixelSizePx
+    val edge = ceil(wholeCells(max(2.6f * density, 2.5f * pixelSizePx)) + pixelSizePx)
+    val corner = ceil(max(wholeCells(radiusPx), edge))
+    val w = size.width
+    val h = size.height
+    if (w <= 2 * corner || h <= 2 * corner) {
+        drawRect(shader)
+        return
+    }
+    val innerW = w - 2 * corner
+    val innerH = h - 2 * corner
+    val cornerSize = Size(corner, corner)
+    drawRect(shader, Offset.Zero, cornerSize)
+    drawRect(shader, Offset(w - corner, 0f), cornerSize)
+    drawRect(shader, Offset(0f, h - corner), cornerSize)
+    drawRect(shader, Offset(w - corner, h - corner), cornerSize)
+    drawRect(shader, Offset(corner, 0f), Size(innerW, edge))
+    drawRect(shader, Offset(corner, h - edge), Size(innerW, edge))
+    drawRect(shader, Offset(0f, corner), Size(edge, innerH))
+    drawRect(shader, Offset(w - edge, corner), Size(edge, innerH))
+    drawRect(fill, Offset(corner, edge), Size(innerW, corner - edge))
+    drawRect(fill, Offset(edge, corner), Size(w - 2 * edge, innerH))
+    drawRect(fill, Offset(corner, h - corner), Size(innerW, corner - edge))
 }
 
 /**

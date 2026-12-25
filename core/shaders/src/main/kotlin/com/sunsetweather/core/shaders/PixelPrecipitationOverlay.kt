@@ -79,7 +79,7 @@ internal fun PixelPrecipitationOverlay(
  * Accumulates solid pixel cells into one indexed triangle mesh with per-vertex color, so the whole
  * overlay is a single draw call. All buffers are preallocated; a full buffer is flushed and reused.
  */
-internal class PixelQuadBatch {
+class PixelQuadBatch {
     val verts = FloatArray(MAX_QUADS * 8)
     val colors = IntArray(MAX_QUADS * 4)
     var quadCount = 0
@@ -150,7 +150,7 @@ internal class PixelQuadBatch {
     }
 
     companion object {
-        const val MAX_QUADS = 4096
+        const val MAX_QUADS = 8191
     }
 }
 
