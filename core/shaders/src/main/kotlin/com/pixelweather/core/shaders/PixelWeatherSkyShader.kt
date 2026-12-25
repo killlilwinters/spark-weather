@@ -249,7 +249,7 @@ half4 main(float2 fragCoord) {
     // 1. Light source (sun / moon break) position
     float2 celPos = float2(0.76, 0.185);
     if (uSolarElev > 0.0 && uIsFog < 0.5 && isSunset < 0.4 && stormFactor < 0.5) {
-        celPos = float2(0.52, 0.23 - 0.08 * elevNorm);
+        celPos = float2(0.74, 0.19 - 0.05 * elevNorm);
     } else if (isSunset >= 0.4) {
         celPos = float2(0.60, 0.32);
     }
@@ -316,15 +316,26 @@ half4 main(float2 fragCoord) {
     // 4. Crisp 6-stop curated palette with 8x8 ordered Bayer dithering!
     float3 col = applyWeatherPalette(skyLum, cell, uPrevMode);
 
-    // 5. Crisp sun or detailed luminous fbm3 cratered moon disc (hidden on heavy overcast storm/snow)
-    float showDisc = (1.0 - step(0.78, uCloudCover)) * (1.0 - step(0.35, stormFactor)) * (1.0 - step(0.6, uIsSnow));
+    // 5. Crisp sun, or moon disc with real phase and near-side maria (hidden on heavy overcast storm/snow)
+    float showDisc = (1.0 - step(0.62, uCloudCover)) * (1.0 - step(0.12, uPrecip)) * (1.0 - step(0.35, stormFactor)) * (1.0 - step(0.6, uIsSnow));
     if (showDisc > 0.5) {
         float discMask = smoothstep(0.056, 0.048, distCel);
         if (discMask > 0.01) {
             float discLum = isDay > 0.5 ? 0.98 : 0.96;
             if (isDay < 0.5) {
-                float crater = smoothstep(0.42, 0.80, fbm3(dCel * 38.0 + 4.2));
-                discLum = mix(0.98, 0.72, crater * 0.70);
+                float2 m = float2(dCel.x, -dCel.y) * 18.6;
+                float mz = sqrt(max(1.0 - dot(m, m), 0.0));
+                // Procellarum, Imbrium, Crisium, Nubium-Humorum + sheared Serenitatis-Tranquillitatis
+                float2 w = m + 0.035 * sin(m.yx * 17.0 + float2(0.6, 1.3));
+                float4 ex = (w.x - float4(-0.68, -0.25, 0.82, -0.40)) * float4(4.4, 3.4, 10.0, 3.7);
+                float4 ey = (w.y - float4(0.24, 0.55, 0.29, -0.34)) * float4(2.6, 4.0, 7.5, 5.2);
+                float4 e = ex * ex + ey * ey;
+                float2 st = float2(w.x + 0.75 * w.y - 0.61, w.y - 0.28) * float2(5.0, 2.9);
+                float mare = smoothstep(1.35, 0.65, min(min(min(e.x, e.y), min(e.z, e.w)), dot(st, st)));
+                float ang = uMoonPhase * 6.2831853;
+                float lit = smoothstep(-0.04, 0.22, m.x * sin(ang) - mz * cos(ang));
+                // Unlit side sinks just below the surrounding sky glow; maria stay faintly visible
+                discLum = mix(skyLum * (0.80 - 0.16 * mare), 0.98 - 0.30 * mare, lit);
             }
             float3 discCol = applyWeatherPalette(discLum, cell, uPrevMode);
             col = mix(col, discCol, discMask * (1.0 - dens * 0.25));

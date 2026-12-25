@@ -1,0 +1,911 @@
+package com.pixelweather.app
+
+import android.graphics.Bitmap
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.toSize
+import com.pixelweather.core.designsystem.PixelTheme
+import com.pixelweather.core.designsystem.PixelTinyIcon
+import com.pixelweather.core.designsystem.PixelWeatherPalette
+import com.pixelweather.core.model.GeocodingResult
+import com.pixelweather.core.model.SavedLocation
+import com.pixelweather.core.model.WeatherCondition
+import com.pixelweather.core.model.WeatherSnapshot
+import com.pixelweather.core.model.formatTemp
+import com.pixelweather.core.shaders.PixelLiquidGlassCapsule
+import com.pixelweather.core.shaders.PixelLiquidGlassCircleButton
+import com.pixelweather.core.shaders.PixelQuantizedBox
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.drop
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import kotlin.math.abs
+import kotlin.math.floor
+import kotlin.math.hypot
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+/** Shared by the list and the flying card so both are pixel-identical at the hand-over frame. */
+internal val CityCardHeight = 112.dp
+internal val CityCardCorner = 24.dp
+internal val CityCardSidePadding = 16.dp
+
+/**
+ * Saved cities + search. Stays composed underneath the detail view, so anything that changes per
+ * frame ([searchBarMorphProvider], [hiddenLocationId]) comes in as a lambda that is only read while
+ * drawing.
+ */
+@Composable
+internal fun WeatherLocationsScreen(
+    locations: List<SavedLocation>,
+    snapshots: Map<String, WeatherSnapshot>,
+    useFahrenheit: Boolean,
+    epochMinute: State<Long>,
+    listState: LazyListState,
+    pixelSizePx: Float = 2f,
+    tintAmount: Float = 0.5f,
+    isActive: () -> Boolean,
+    hiddenLocationId: () -> String?,
+    searchBarMorphProvider: () -> Float,
+    onCardBoundsChanged: (String, Rect?) -> Unit,
+    onSelectLocation: (Int, String) -> Unit,
+    onDeleteLocation: (String) -> Unit,
+    onSearchCities: suspend (String) -> List<GeocodingResult>,
+    onAddCity: (GeocodingResult) -> Unit,
+    onOpenLab: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val sceneLayer = rememberGraphicsLayer()
+    var sceneOriginInRoot by remember { mutableStateOf(Offset.Zero) }
+
+    // Everything that changes what the glass sees. Read only by the two glass controls, so scrolling
+    // recomposes them and nothing else; morph and pinch frames leave it untouched.
+    val currentLocations by rememberUpdatedState(locations)
+    val currentFahrenheit by rememberUpdatedState(useFahrenheit)
+    val backdropRevision = remember(listState, snapshots, hiddenLocationId, epochMinute) {
+        {
+            var key = listState.firstVisibleItemIndex.toLong()
+            key = key * 31L + listState.firstVisibleItemScrollOffset
+            key = key * 31L + (hiddenLocationId()?.hashCode() ?: 0)
+            key = key * 31L + epochMinute.value
+            key = key * 31L + if (currentFahrenheit) 1L else 0L
+            currentLocations.fold(key) { acc, loc ->
+                (acc * 31L + loc.id.hashCode()) * 31L + (snapshots[loc.id]?.fetchedAtEpochMs ?: 0L)
+            }
+        }
+    }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        LocationsScene(
+            locations = locations,
+            snapshots = snapshots,
+            useFahrenheit = useFahrenheit,
+            epochMinute = epochMinute,
+            listState = listState,
+            hiddenLocationId = hiddenLocationId,
+            onCardBoundsChanged = onCardBoundsChanged,
+            onSelectLocation = onSelectLocation,
+            onDeleteLocation = onDeleteLocation,
+            modifier = Modifier
+                .fillMaxSize()
+                .onGloballyPositioned { coords ->
+                    val origin = coords.positionInRoot()
+                    if (origin != sceneOriginInRoot) sceneOriginInRoot = origin
+                }
+                .recordOnce(sceneLayer)
+        )
+
+        LocationsLabButton(
+            sceneLayer = sceneLayer,
+            sceneOriginInRoot = sceneOriginInRoot,
+            backdropRevision = backdropRevision,
+            pixelSizePx = pixelSizePx,
+            tintAmount = tintAmount,
+            onOpenLab = onOpenLab,
+            modifier = Modifier.align(Alignment.TopEnd)
+        )
+
+        LocationsSearchLayer(
+            sceneLayer = sceneLayer,
+            sceneOriginInRoot = sceneOriginInRoot,
+            backdropRevision = backdropRevision,
+            pixelSizePx = pixelSizePx,
+            tintAmount = tintAmount,
+            isActive = isActive,
+            morphProvider = searchBarMorphProvider,
+            onSearchCities = onSearchCities,
+            onAddCity = onAddCity
+        )
+    }
+}
+
+/**
+ * Records the scene into [layer] for the glass controls to refract, once per size.
+ *
+ * The scene lives in its own render node (the inner graphicsLayer) and the recording only holds a
+ * reference to it. Scrolling, ripples, fresh forecasts and unit changes update that node directly,
+ * so there is no content key that could go stale and nothing is re-recorded on morph frames.
+ */
+private fun Modifier.recordOnce(layer: GraphicsLayer): Modifier = this
+    .drawWithCache {
+        var isRecorded = false
+        onDrawWithContent {
+            if (!isRecorded) {
+                isRecorded = true
+                layer.record { this@onDrawWithContent.drawContent() }
+            }
+            drawLayer(layer)
+        }
+    }
+    .graphicsLayer { }
+
+/** Full-bleed scrolling list: cards pass under both the "..." button and the search bar. */
+@Composable
+private fun LocationsScene(
+    locations: List<SavedLocation>,
+    snapshots: Map<String, WeatherSnapshot>,
+    useFahrenheit: Boolean,
+    epochMinute: State<Long>,
+    listState: LazyListState,
+    hiddenLocationId: () -> String?,
+    onCardBoundsChanged: (String, Rect?) -> Unit,
+    onSelectLocation: (Int, String) -> Unit,
+    onDeleteLocation: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val typo = PixelTheme.typography
+    val statusBarPad = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val navBarPad = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val sheen = remember { PixelBitmaps.sheen() }
+
+    LazyColumn(
+        state = listState,
+        // Same as the detail pages: the stretch effect must not wrap content that glass samples
+        overscrollEffect = null,
+        modifier = modifier.drawBehind { drawPixelBitmap(sheen) },
+        contentPadding = PaddingValues(
+            start = CityCardSidePadding,
+            end = CityCardSidePadding,
+            top = statusBarPad,
+            bottom = navBarPad + 86.dp
+        ),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item(key = "header", contentType = "header") {
+            // End padding keeps the title clear of the floating "..." button
+            PixelQuantizedBox(
+                modifier = Modifier.padding(start = 2.dp, end = 58.dp, top = 14.dp, bottom = 4.dp)
+            ) {
+                Text(
+                    text = "Weather",
+                    style = typo.cityTitle.copy(fontSize = 34.sp, fontWeight = FontWeight.Bold)
+                )
+            }
+        }
+
+        itemsIndexed(
+            items = locations,
+            key = { _, loc -> loc.id },
+            contentType = { _, _ -> "city" }
+        ) { index, location ->
+            DisposableEffect(location.id) {
+                onDispose { onCardBoundsChanged(location.id, null) }
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(CityCardHeight)
+                    .onGloballyPositioned { coords ->
+                        // Unclipped slot: a half scrolled-off card is still a full-size target
+                        onCardBoundsChanged(
+                            location.id,
+                            Rect(coords.positionInRoot(), coords.size.toSize())
+                        )
+                    }
+                    .graphicsLayer {
+                        alpha = if (hiddenLocationId() == location.id) 0f else 1f
+                        shape = CityCardShape
+                        clip = true
+                    }
+                    .clickable { onSelectLocation(index, location.id) }
+            ) {
+                CityCardSummaryContent(
+                    location = location,
+                    snapshot = snapshots[location.id],
+                    useFahrenheit = useFahrenheit,
+                    epochMinute = epochMinute,
+                    showRemoveButton = !location.isCurrentLocation,
+                    onRemove = { onDeleteLocation(location.id) }
+                )
+            }
+        }
+
+        item(key = "footer", contentType = "footer") {
+            Text(
+                text = "Weather data by Open-Meteo · Astronomy by SunCalc",
+                style = typo.caption.copy(color = Color(0x88DDE7F2)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 4.dp)
+            )
+        }
+    }
+}
+
+/** Top-right floating Liquid Glass Lab button refracting the city list. */
+@Composable
+private fun LocationsLabButton(
+    sceneLayer: GraphicsLayer,
+    sceneOriginInRoot: Offset,
+    backdropRevision: () -> Long,
+    pixelSizePx: Float,
+    tintAmount: Float,
+    onOpenLab: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    PixelLiquidGlassCircleButton(
+        size = 48.dp,
+        onClick = onOpenLab,
+        customBackdropLayer = sceneLayer,
+        customBackdropRootOrigin = sceneOriginInRoot,
+        backdropRevision = backdropRevision(),
+        pixelSizePxOverride = pixelSizePx,
+        tintAmountOverride = tintAmount,
+        modifier = modifier
+            .statusBarsPadding()
+            .padding(top = 10.dp, end = 16.dp)
+    ) {
+        PixelTinyIcon(
+            type = "more",
+            tint = PixelWeatherPalette.TextPrimary,
+            modifier = Modifier.size(20.dp)
+        )
+    }
+}
+
+/** Search field, geocoding results and scrim. Owns the query, so typing never touches the list. */
+@Composable
+private fun LocationsSearchLayer(
+    sceneLayer: GraphicsLayer,
+    sceneOriginInRoot: Offset,
+    backdropRevision: () -> Long,
+    pixelSizePx: Float,
+    tintAmount: Float,
+    isActive: () -> Boolean,
+    morphProvider: () -> Float,
+    onSearchCities: suspend (String) -> List<GeocodingResult>,
+    onAddCity: (GeocodingResult) -> Unit
+) {
+    val typo = PixelTheme.typography
+    val focusManager = LocalFocusManager.current
+    val focusRequester = remember { FocusRequester() }
+    var isSearchFocused by remember { mutableStateOf(false) }
+    val searchFieldState = rememberTextFieldState()
+    val searchQuery = searchFieldState.text.toString()
+    val isSearchActive = searchQuery.trim().length >= 2
+    var searchResults by remember { mutableStateOf<List<GeocodingResult>>(emptyList()) }
+    var isSearching by remember { mutableStateOf(false) }
+
+    LaunchedEffect(searchQuery) {
+        val q = searchQuery.trim()
+        if (q.length < 2) {
+            searchResults = emptyList()
+            isSearching = false
+            return@LaunchedEffect
+        }
+        isSearching = true
+        delay(280L)
+        searchResults = onSearchCities(q)
+        isSearching = false
+    }
+
+    // The screen outlives a visit, so drop the keyboard and the query when a city opens
+    LaunchedEffect(isActive) {
+        snapshotFlow { isActive() }.drop(1).collect { active ->
+            if (!active) {
+                focusManager.clearFocus()
+                searchFieldState.clearText()
+            }
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        // Full-screen dark scrim + bounded scrollable Open-Meteo Geocoding search results
+        AnimatedVisibility(
+            visible = searchQuery.trim().length >= 2,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.fillMaxSize()
+        ) {
+            val dismissInteraction = remember { MutableInteractionSource() }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0xEB04070B))
+                    .clickable(
+                        interactionSource = dismissInteraction,
+                        indication = null,
+                        onClick = {}
+                    )
+                    .statusBarsPadding()
+                    .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
+                    .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 70.dp),
+                contentAlignment = Alignment.BottomCenter
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(22.dp))
+                        .background(Color(0xFF101822))
+                        .border(1.dp, Color(0x3DFFFFFF), RoundedCornerShape(22.dp))
+                        .verticalScroll(rememberScrollState())
+                        .padding(vertical = 6.dp)
+                ) {
+                    when {
+                        isSearching && searchResults.isEmpty() -> {
+                            Text(
+                                text = "Searching Open-Meteo…",
+                                style = typo.caption.copy(color = PixelWeatherPalette.TextSecondary),
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
+                            )
+                        }
+                        searchResults.isEmpty() -> {
+                            Text(
+                                text = "No matching cities found",
+                                style = typo.caption.copy(color = PixelWeatherPalette.TextMuted),
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
+                            )
+                        }
+                        else -> {
+                            searchResults.take(6).forEachIndexed { idx, result ->
+                                if (idx > 0) {
+                                    HorizontalDivider(color = PixelWeatherPalette.Divider, thickness = 1.dp)
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            searchFieldState.clearText()
+                                            searchResults = emptyList()
+                                            onAddCity(result)
+                                        }
+                                        .padding(horizontal = 16.dp, vertical = 11.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = result.name,
+                                            style = typo.metricValue.copy(color = PixelWeatherPalette.TextPrimary),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        val subtitle = listOf(result.admin1, result.country)
+                                            .filter { it.isNotBlank() }
+                                            .joinToString(", ")
+                                        if (subtitle.isNotBlank()) {
+                                            Text(
+                                                text = subtitle,
+                                                style = typo.caption,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Box(
+                                        modifier = Modifier
+                                            .size(28.dp)
+                                            .clip(CircleShape)
+                                            .background(Color(0x385DC4FF)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        PixelTinyIcon(
+                                            type = "plus",
+                                            tint = Color.White,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Bottom Liquid Glass search bar with full refraction & finger-tracked light-up.
+        // Its layout size is constant: resizing the glass would rebuild its RenderEffect every frame.
+        // The expansion is a draw-time scale rather than graphicsLayer.scaleX, which would make
+        // Compose re-dispatch onGloballyPositioned and shift the refraction origin on every frame.
+        PixelLiquidGlassCapsule(
+            cornerRadius = 25.dp,
+            customBackdropLayer = sceneLayer,
+            customBackdropRootOrigin = sceneOriginInRoot,
+            backdropRevision = backdropRevision(),
+            pixelSizePxOverride = pixelSizePx,
+            enablePull = !isSearchFocused,
+            tintAmountOverride = tintAmount,
+            customTint = if (isSearchActive) Color(0xF20C141E) else Color(0x42151F2A),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
+                .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+                .fillMaxWidth()
+                .height(50.dp)
+                .graphicsLayer { alpha = smoothStep(0.02f, 0.25f, morphProvider()) }
+                .drawWithContent {
+                    scale(scaleX = searchBarScale(morphProvider()), scaleY = 1f) {
+                        this@drawWithContent.drawContent()
+                    }
+                }
+        ) {
+            val tapFocusInteraction = remember { MutableInteractionSource() }
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    // Undo the capsule's stretch: the label is revealed by the edges, never squashed
+                    .graphicsLayer { alpha = smoothStep(0.35f, 0.8f, morphProvider()) }
+                    .drawWithContent {
+                        clipRect {
+                            scale(scaleX = 1f / searchBarScale(morphProvider()), scaleY = 1f) {
+                                this@drawWithContent.drawContent()
+                            }
+                        }
+                    }
+                    .clickable(
+                        interactionSource = tapFocusInteraction,
+                        indication = null,
+                        onClick = { focusRequester.requestFocus() }
+                    )
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                PixelTinyIcon(
+                    type = "search",
+                    tint = PixelWeatherPalette.TextMuted,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Box(modifier = Modifier.weight(1f)) {
+                    if (searchQuery.isEmpty()) {
+                        Text(
+                            text = "Search for a city or airport",
+                            style = typo.body.copy(color = Color(0xD9D0DFEE)),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    BasicTextField(
+                        state = searchFieldState,
+                        lineLimits = TextFieldLineLimits.SingleLine,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        textStyle = typo.body.copy(color = PixelWeatherPalette.TextPrimary),
+                        cursorBrush = SolidColor(PixelWeatherPalette.RainBlue),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .focusRequester(focusRequester)
+                            .onFocusChanged { isSearchFocused = it.isFocused }
+                    )
+                }
+                if (searchQuery.isNotEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .clickable {
+                                searchFieldState.clearText()
+                                searchResults = emptyList()
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        PixelTinyIcon(
+                            type = "close",
+                            tint = PixelWeatherPalette.TextMuted,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun searchBarScale(morphT: Float): Float = 0.52f + 0.48f * morphT.coerceIn(0f, 1f)
+
+@Composable
+internal fun CityCardSummaryContent(
+    location: SavedLocation,
+    snapshot: WeatherSnapshot?,
+    useFahrenheit: Boolean,
+    epochMinute: State<Long>,
+    showRemoveButton: Boolean = false,
+    onRemove: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    val typo = PixelTheme.typography
+    val condition = snapshot?.current?.condition ?: WeatherCondition.PARTLY_CLOUDY_NIGHT
+    val isDaylight = snapshot?.current?.isDay ?: !condition.isNight
+    val citySeed = location.id.hashCode()
+    val tempStr = snapshot?.let { formatTemp(it.current.tempC, useFahrenheit) } ?: "--°"
+    val highStr = snapshot?.let { formatTemp(it.current.highC, useFahrenheit) } ?: "--°"
+    val lowStr = snapshot?.let { formatTemp(it.current.lowC, useFahrenheit) } ?: "--°"
+    val label = snapshot?.current?.conditionLabel ?: "Loading…"
+    val subLine = if (location.isCurrentLocation) {
+        "My Location"
+    } else {
+        val minute = epochMinute.value
+        remember(location.timezoneId, minute) { formatLocalTime(location.timezoneId, minute) }
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .clip(CityCardShape)
+            .border(1.dp, Color(0x38FFFFFF), CityCardShape)
+    ) {
+        MiniPixelSky(
+            condition = condition,
+            isDaylight = isDaylight,
+            citySeed = citySeed,
+            modifier = Modifier.fillMaxSize()
+        )
+
+        // Subtle readability veil (lighter in daylight so daytime cities pop)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(if (isDaylight) Color(0x1C08131E) else Color(0x28060B12))
+        )
+
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(start = 18.dp, end = 34.dp, top = 14.dp, bottom = 14.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxSize(),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column {
+                    Text(
+                        text = location.name,
+                        style = typo.metricValueLarge.copy(
+                            fontSize = 21.sp,
+                            color = PixelWeatherPalette.TextPrimary
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = subLine,
+                        style = typo.caption.copy(color = Color(0xDDE0EAF5)),
+                        maxLines = 1
+                    )
+                }
+                Text(
+                    text = label,
+                    style = typo.caption.copy(color = Color(0xFFEAF2FA)),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Column(
+                modifier = Modifier.fillMaxSize().weight(0.55f),
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = tempStr,
+                    style = typo.cityTitle.copy(fontSize = 38.sp, lineHeight = 40.sp)
+                )
+                Text(
+                    text = "H:$highStr  L:$lowStr",
+                    style = typo.caption.copy(color = Color(0xFFEAF2FA)),
+                    maxLines = 1
+                )
+            }
+        }
+
+        if (showRemoveButton && onRemove != null) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 8.dp, end = 8.dp)
+                    .size(20.dp)
+                    .clip(CircleShape)
+                    .background(Color(0x4D000000))
+                    .clickable(onClick = onRemove),
+                contentAlignment = Alignment.Center
+            ) {
+                PixelTinyIcon(
+                    type = "close",
+                    tint = Color(0xD8EAF4FF),
+                    modifier = Modifier.size(10.dp)
+                )
+            }
+        }
+    }
+}
+
+/** Bayer-dithered mini sky: one nearest-neighbour blit of a tiny cached bitmap. */
+@Composable
+private fun MiniPixelSky(
+    condition: WeatherCondition,
+    isDaylight: Boolean,
+    citySeed: Int,
+    modifier: Modifier = Modifier
+) {
+    val sky = remember(condition, isDaylight, citySeed) {
+        PixelBitmaps.miniSky(condition, isDaylight, citySeed)
+    }
+    Spacer(modifier = modifier.drawBehind { drawPixelBitmap(sky) })
+}
+
+private fun DrawScope.drawPixelBitmap(image: ImageBitmap) {
+    drawImage(
+        image = image,
+        dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
+        filterQuality = FilterQuality.None
+    )
+}
+
+/** Main-thread bitmap cache, so a list card and its flying twin share one texture. */
+private object PixelBitmaps {
+    private const val MaxSkies = 32
+    private val skies = LinkedHashMap<Triple<WeatherCondition, Boolean, Int>, ImageBitmap>(16, 0.75f, true)
+    private var sheen: ImageBitmap? = null
+
+    fun miniSky(condition: WeatherCondition, isDaylight: Boolean, citySeed: Int): ImageBitmap {
+        val key = Triple(condition, isDaylight, citySeed)
+        skies[key]?.let { return it }
+        val image = PixelSkyPainter.miniSky(condition, isDaylight, citySeed)
+            .toImageBitmap(PixelSkyPainter.SKY_W, PixelSkyPainter.SKY_H)
+        skies[key] = image
+        if (skies.size > MaxSkies) skies.remove(skies.keys.first())
+        return image
+    }
+
+    fun sheen(): ImageBitmap = sheen ?: PixelSkyPainter.sheen()
+        .toImageBitmap(PixelSkyPainter.SHEEN_W, PixelSkyPainter.SHEEN_H)
+        .also { sheen = it }
+
+    private fun IntArray.toImageBitmap(width: Int, height: Int): ImageBitmap =
+        Bitmap.createBitmap(this, width, height, Bitmap.Config.ARGB_8888).asImageBitmap()
+            .apply { prepareToDraw() }
+}
+
+/** Pure ARGB pixel generators (no Android types, so they can run and be timed on a plain JVM). */
+internal object PixelSkyPainter {
+    // About 6 px per cell on a 1080 px wide phone, the density the cards have always had
+    const val SKY_W = 164
+    const val SKY_H = 52
+    const val SHEEN_W = 135
+    const val SHEEN_H = 270
+
+    private val Bayer8 = intArrayOf(
+        0, 32, 8, 40, 2, 34, 10, 42,
+        48, 16, 56, 24, 50, 18, 58, 26,
+        12, 44, 4, 36, 14, 46, 6, 38,
+        60, 28, 52, 20, 62, 30, 54, 22,
+        3, 35, 11, 43, 1, 33, 9, 41,
+        51, 19, 59, 27, 49, 17, 57, 25,
+        15, 47, 7, 39, 13, 45, 5, 37,
+        63, 31, 55, 23, 61, 29, 53, 21
+    )
+
+    private fun bayer(x: Int, y: Int): Float = (Bayer8[(y and 7) * 8 + (x and 7)] + 0.5f) / 64f
+
+    fun miniSky(condition: WeatherCondition, isDaylight: Boolean, citySeed: Int): IntArray {
+        val out = IntArray(SKY_W * SKY_H)
+        val ramp = miniSkyRamp(condition, isDaylight)
+        val seedPhase = abs(citySeed % 1000) * 0.137f
+        val sunX = (0.68f + abs(citySeed % 17) / 100f).coerceIn(0.62f, 0.84f)
+        val showSun = isDaylight &&
+            (condition == WeatherCondition.CLEAR_DAY || condition == WeatherCondition.SUNSET)
+        val showMoon = !isDaylight && condition == WeatherCondition.CLEAR_NIGHT
+
+        for (y in 0 until SKY_H) {
+            val v = y / SKY_H.toFloat()
+            val warp = sin(v * 3.1f + seedPhase * 0.7f) * 0.8f
+            for (x in 0 until SKY_W) {
+                val u = x / SKY_W.toFloat()
+                val puffA = (sin(u * 4.7f + seedPhase + warp) * 0.5f + 0.5f) * 0.26f
+                val puffB = (sin(u * 9.3f - v * 3.9f + seedPhase * 1.9f) * 0.5f + 0.5f) * 0.16f
+                val puffC = (sin(u * 15.1f + v * 7.2f - seedPhase * 1.3f) * 0.5f + 0.5f) * 0.08f
+                var light = 0.14f + 0.44f * v + (puffA + puffB + puffC) * 0.72f
+                if (showSun) {
+                    val d = hypot((u - sunX) * 2.4f, v - 0.28f)
+                    light += (1f - (d / 0.55f).coerceIn(0f, 1f)) * 0.48f
+                } else if (showMoon) {
+                    val d = hypot((u - 0.54f) * 2.8f, v - 0.28f)
+                    if (d < 0.085f) {
+                        val edge = (1f - (d / 0.085f)).coerceIn(0f, 1f)
+                        light += 0.36f * (edge * 0.7f + 0.3f)
+                    }
+                }
+                out[y * SKY_W + x] = ramp.dither(light, x, y)
+            }
+        }
+
+        // Rain / snow / star accents
+        if (condition.defaultPrecipIntensity > 0.2f) {
+            val snow = condition.isSnow
+            val accent = if (snow) 0xCCF2F7FC.toInt() else 0x88CBE6FA.toInt()
+            for (i in 0..16) {
+                val x = (scatter(i * 12.9898f + seedPhase, 43758.547f) * SKY_W).toInt()
+                val y = (scatter(i * 78.233f + seedPhase * 0.5f, 19283.123f) * SKY_H).toInt()
+                for (dy in 0 until if (snow) 1 else 3) out.blend(x, y + dy, accent)
+            }
+        } else if (!isDaylight) {
+            for (i in 0..8) {
+                val x = (scatter(i * 31.7f + seedPhase, 1341.3f) * SKY_W).toInt()
+                val y = (scatter(i * 17.3f + seedPhase * 0.7f, 9182.7f) * SKY_H * 0.55f).toInt()
+                out.blend(x, y, 0xCCD9ECFF.toInt())
+            }
+        }
+        return out
+    }
+
+    /** City-list backdrop: near-black with a faint dithered glow falling from the top-right corner. */
+    fun sheen(): IntArray {
+        val out = IntArray(SHEEN_W * SHEEN_H)
+        val ramp = listOf(Color(0xFF04070B), Color(0xFF070C13), Color(0xFF0B121B), Color(0xFF101A26))
+        for (y in 0 until SHEEN_H) {
+            for (x in 0 until SHEEN_W) {
+                val d = hypot((SHEEN_W - x) / SHEEN_W.toFloat(), y / SHEEN_W.toFloat())
+                val glow = (1f - d / 1.25f).coerceIn(0f, 1f)
+                out[y * SHEEN_W + x] = ramp.dither(glow * glow, x, y)
+            }
+        }
+        return out
+    }
+
+    private fun List<Color>.dither(value: Float, x: Int, y: Int): Int {
+        val band = floor(value.coerceIn(0f, 0.999f) * (size - 1) + bayer(x, y)).toInt()
+        return this[band.coerceIn(0, lastIndex)].toArgb()
+    }
+
+    private fun scatter(phase: Float, amplitude: Float): Float = abs(sin(phase) * amplitude % 1f)
+
+    private fun IntArray.blend(x: Int, y: Int, argb: Int) {
+        if (x !in 0 until SKY_W || y !in 0 until SKY_H) return
+        val i = y * SKY_W + x
+        val a = argb ushr 24
+        val base = this[i]
+        fun channel(shift: Int): Int =
+            (((argb ushr shift) and 0xFF) * a + ((base ushr shift) and 0xFF) * (255 - a)) / 255
+        this[i] = (0xFF shl 24) or (channel(16) shl 16) or (channel(8) shl 8) or channel(0)
+    }
+}
+
+private fun miniSkyRamp(condition: WeatherCondition, isDaylight: Boolean): List<Color> = when {
+    condition == WeatherCondition.CLEAR_DAY -> listOf(
+        Color(0xFF144272), Color(0xFF1E5D9B), Color(0xFF2E7AC1), Color(0xFF5BA7DF), Color(0xFFA8D8F5)
+    )
+    condition == WeatherCondition.SUNSET -> listOf(
+        Color(0xFF261421), Color(0xFF5E242E), Color(0xFF9E3C2F), Color(0xFFD66335), Color(0xFFF49D4C)
+    )
+    condition == WeatherCondition.SNOW -> if (isDaylight) listOf(
+        Color(0xFF425466), Color(0xFF5B7085), Color(0xFF7A90A6), Color(0xFFA0B4C7), Color(0xFFD6E2EC)
+    ) else listOf(
+        Color(0xFF26323F), Color(0xFF3F4F5E), Color(0xFF5F7080), Color(0xFF899AA8), Color(0xFFBCC9D4)
+    )
+    condition == WeatherCondition.FOG -> listOf(
+        Color(0xFF232B3A), Color(0xFF5A3E48), Color(0xFF945457), Color(0xFFC47566), Color(0xFFE4A88B)
+    )
+    isDaylight -> listOf(
+        Color(0xFF2A4A6B), Color(0xFF406587), Color(0xFF5C82A3), Color(0xFF86A9C5), Color(0xFFBDD6EA)
+    )
+    condition == WeatherCondition.PARTLY_CLOUDY_NIGHT || condition == WeatherCondition.CLEAR_NIGHT -> listOf(
+        Color(0xFF0B121D), Color(0xFF172435), Color(0xFF273A50), Color(0xFF435B73), Color(0xFF7D95AB)
+    )
+    else -> listOf(
+        Color(0xFF101A24), Color(0xFF1D2C3A), Color(0xFF2E4152), Color(0xFF495F71), Color(0xFF7C92A4)
+    )
+}
+
+private val CityCardShape = RoundedCornerShape(CityCardCorner)
+private val LocalClockFormatter = DateTimeFormatter.ofPattern("HH:mm")
+
+/** Wall-clock minute, so the local times stay right now that the list is never unmounted. */
+@Composable
+internal fun rememberEpochMinute(): State<Long> = produceState(System.currentTimeMillis() / 60_000L) {
+    while (true) {
+        delay(60_000L - System.currentTimeMillis() % 60_000L + 20L)
+        value = System.currentTimeMillis() / 60_000L
+    }
+}
+
+private fun formatLocalTime(timezoneId: String, epochMinute: Long): String = runCatching {
+    Instant.ofEpochSecond(epochMinute * 60L).atZone(ZoneId.of(timezoneId)).format(LocalClockFormatter)
+}.getOrDefault("--:--")

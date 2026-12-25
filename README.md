@@ -23,8 +23,13 @@ Captured wirelessly on a real **Xiaomi Mi MIX 2S** (`1080×2160`, `2.75×` densi
   </tr>
   <tr>
     <td align="center"><img src="docs/screenshots/bento-grid.png" width="210" alt="Full squared Bento weather grid"/><br/><b>Squared Bento Grid</b><br/><sub>UV, Solar Arc, Wind Compass, Pressure &amp; more</sub></td>
-    <td align="center"><img src="docs/screenshots/moon-card.png" width="210" alt="Moon phase card and live footer"/><br/><b>SunCalc Moon Card</b><br/><sub>Live illumination, moonset &amp; next full moon</sub></td>
-    <td align="center"><sub><i>Coming in Phases 3–5: horizontal city pager with 2-finger pinch-to-close physics, 3D pixelated Moon with watch-crown haptics, and radar map.</i></sub></td>
+    <td align="center"><img src="docs/screenshots/moon-card.png" width="210" alt="Real-geography 3D pixelated Moon card"/><br/><b>3D Pixelated Moon</b><br/><sub>Real near-side maria, Tycho rays &amp; Bayer dithering</sub></td>
+    <td align="center"><img src="docs/screenshots/city-tokyo.png" width="210" alt="Tokyo live weather via HorizontalPager"/><br/><b>Multi-City Pager (Tokyo)</b><br/><sub>Daylight overcast drizzle &amp; page-dot capsule</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/locations-list.png" width="210" alt="Saved Locations with Liquid Glass controls"/><br/><b>Liquid Glass Locations</b><br/><sub>Cached Bayer skies, glass <code>...</code> &amp; search capsule</sub></td>
+    <td align="center"><img src="docs/screenshots/city-search.png" width="210" alt="Live Open-Meteo city search"/><br/><b>Live Geocoding Search</b><br/><sub>Debounced Open-Meteo search over frosted scrim</sub></td>
+    <td align="center"><sub><i>Coming in Phases 4–5: interactive detail modal sheets, scrubbable 3D Moon timeline with watch-crown haptics, and radar map.</i></sub></td>
   </tr>
 </table>
 
@@ -45,6 +50,13 @@ Captured wirelessly on a real **Xiaomi Mi MIX 2S** (`1080×2160`, `2.75×` densi
   - **Rain:** Desynchronized terminal-velocity streaks (`0.45–0.85s` viewport transit), wind slant, and real parabolic micro-splashes (`2–4` per hit, `g = 1500 px/s²`) off registered card top edges.
   - **Snow:** 3-tier fluttering flakes that accumulate into per-card 1D heightfields (`2 × pixelSizePx` bins, neighbor smoothing, rounded-corner taper, 3-tone shading, ~3.5s melt decay).
   - **Window-glass droplets:** Card-local beads that condense, grow under surface-tension pinning, break away at critical mass, steer within a `52 × ±28 px` attraction cone to absorb smaller droplets, and shed tiny pin-beads down the glass.
+- **Real-Geography 3D Pixelated Moon (`PixelMoon3DShader.kt`):**
+  - Analytic single-pass ray-sphere intersection evaluated at virtual pixel resolution (`0 ms` GPU at rest, zero polygon meshes) — 12 near-side maria lobes, bright Montes Apenninus/Alpes highland rim, **Tycho** & **Copernicus** ejecta rays, **Kepler** & **Aristarchus** bright spots, 2-scale crater relief along the terminator, Lommel-Seeliger regolith shading with opposition surge, cool Earthshine, and `8×8` Bayer quantization into a 10-stop lunar ramp.
+  - Matching lightweight 5-lobe phase-lit moon disc integrated directly into `PixelWeatherSkyShader.kt`.
+- **Multi-City Pager, Liquid Glass Locations & 60 fps Pinch-to-Close (`WeatherLocationsScreen.kt`, `WeatherMorphContainer.kt`):**
+  - Shared `HoistedBackdropHost` driving a multi-city `HorizontalPager` with warm-mounted saved Locations & live Open-Meteo Geocoding search.
+  - Cached `164×52` `8×8` Bayer-dithered pixel sky bitmaps (1 GPU blit per card), zero-recomposition draw-time shared-element morph & 2-finger scale/translate/twist pinch-to-close spring physics.
+  - Spec-tuned `PixelLiquidGlassCircleButton` (`48.dp` `...` button, `60.dp` dock) and `PixelLiquidGlassCapsule` search bar with capsule-spine refraction, zero resting rainbow, SDR luma contrast ceiling, and Bayer-stepped traveling finger light-up.
 - **Custom Pixel Icons & Selectable Typography (`PixelWeatherIcons.kt`, `PixelWeatherTheme.kt`):**
   - High-DPI `20×18` weather icons and optically centered `20×20` UI/dock icons.
   - Live switch between **Crisp Pixel Sans** (`DotGothic16`) and **Hybrid Pixel + Sans** (`Inter`), with quantized tall hero typography (`PixelQuantizedBox`).
@@ -59,8 +71,10 @@ Measured on **Xiaomi Mi MIX 2S** (Snapdragon 845 / Adreno 630, Android 13 / API 
 |---|---|---|---|---|---|
 | Phase 1 Heavy Rain (v3.3) | 246 (~60 fps) | 1 (0.41%) | **13 / 15 / 16 ms** | **0** | 18 (53.08 MB) |
 | Phase 2 Live + 12 Bento Cards | 142 | 0 missed vsync | **12 / 17 / 17 ms** | **0** | 18 (51.08 MB) |
+| Phase 3 Steady-State (Pager + 3D Moon) | 146 | 0 missed vsync | **11 / 13 / 16 ms** | **0** | — |
+| Phase 3 Shared-Element Morph (Open/Close) | 191 | 2 missed vsync | **10 / 12 / 20 ms** | **0** | — |
 
-AGSL / runtime errors: **0** on both builds.
+AGSL / runtime errors: **0** on all builds.
 
 ---
 
@@ -68,11 +82,11 @@ AGSL / runtime errors: **0** on both builds.
 
 ```text
 ios-weather-pixelated/
-├── app/                   # MainActivity, live weather screen, full squared Bento grid & tuning lab
+├── app/                   # MainActivity, multi-city pager, Liquid Glass locations/search, 60 fps morph, Bento grid & Lab
 ├── core/model/            # Serializable domain models, units, saved locations & fallback data
 ├── core/data/             # Open-Meteo Forecast/AQI/Geocoding, SunCalc, WAL SQLite cache, DataStore, GPS
 ├── core/designsystem/     # Theme, bundled SIL OFL fonts, 20x18 / 20x20 pixel icons
-└── core/shaders/          # Bayer sky shader, Liquid Glass AGSL, 60 Hz precip physics
+└── core/shaders/          # Bayer sky & 3D Moon AGSL, Liquid Glass optics, 60 Hz precip physics
 ```
 
 ---
@@ -96,7 +110,7 @@ ios-weather-pixelated/
 
 - [x] **Phase 1:** High-DPI Bayer volumetric sky, native AGSL Liquid Glass optics, 60 Hz precipitation / splash / snow-cap / glass-droplet physics, live Shader & Font Lab.
 - [x] **Phase 2:** Live Open-Meteo Forecast/AQI/Geocoding API, `commons-suncalc` astronomy, WAL SQLite offline cache, DataStore preferences, GPS `LocationManager`, full squared Bento grid (AQI, UV, Solar Arc, Wind Compass, Precipitation, Feels Like, Humidity, Visibility, Pressure, Moon Phase).
-- [ ] **Phase 3:** Horizontal pager, saved Locations list & search, shared-element morph, and 2-finger scale + translate + twist-rotation pinch-to-close spring physics.
+- [x] **Phase 3:** Horizontal pager, saved Locations list & live Open-Meteo search, Liquid Glass `...` button & search capsule, 60 fps shared-element morph & 2-finger scale/translate/twist pinch-to-close physics, and real-geography 3D pixelated Moon.
 - [ ] **Phase 4:** All 9 interactive detail modal sheets, **3D pixelated Moon** with watch-crown haptic scrubbing.
 - [ ] **Phase 5:** MapLibre Compose + OpenFreeMap + RainViewer radar overlay.
 - [ ] **Phase 6:** Accessibility overrides, Glance home-screen widgets, release polish.

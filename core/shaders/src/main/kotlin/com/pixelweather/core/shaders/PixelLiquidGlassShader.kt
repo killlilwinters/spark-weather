@@ -53,7 +53,7 @@ half4 main(float2 fragCoord) {
 
     if (uCustomTint.a > 0.001) {
         float ta = float(uCustomTint.a);
-        float3 tRgb = clamp(float3(uCustomTint.rgb) / max(ta, 0.001), 0.0, 1.0);
+        float3 tRgb = float3(uCustomTint.rgb);
         rgb = mix(rgb, tRgb, ta * 0.82);
         a = clamp(a + ta * 0.36, 0.0, 0.92);
     }
@@ -68,9 +68,10 @@ half4 main(float2 fragCoord) {
 
     // Subtle dark inner contour on perpendicular flanks (iOS 27 depth separation)
     float contourMask = smoothstep(2.6 * uDensity, 0.5 * uDensity, depthPx) * (1.0 - clamp(specLobe * 2.0, 0.0, 1.0));
-    rgb *= (1.0 - contourMask * mix(0.08, 0.32, uIsDark));
+    rgb = mix(rgb, float3(0.02, 0.04, 0.07), contourMask * 0.8);
+    a = mix(a, 0.72, contourMask * uIsDark);
 
-    float rimBoost = (outerCell * (0.24 + 0.40 * specLobe) + rimMask * specLobe * 0.34) * uSpecularBoost;
+    float rimBoost = (outerCell * (0.08 + 0.42 * specLobe) + rimMask * specLobe * 0.30) * uSpecularBoost;
     rgb = clamp(rgb + float3(0.88, 0.94, 1.0) * rimBoost, 0.0, 1.0);
     a = clamp(a + outerCell * (0.34 + 0.28 * specLobe) + rimMask * specLobe * 0.20, 0.0, 0.98);
 
@@ -149,7 +150,20 @@ float2 snapToGrid(float2 p, float px) {
     return (floor(p / px) + 0.5) * px;
 }
 
+float bayer2(float2 a) {
+    a = floor(a);
+    return fract(a.x * 0.5 + a.y * a.y * 0.75);
+}
+
+float bayer8(float2 p) {
+    return bayer2(p) + 0.25 * bayer2(0.5 * p) + 0.0625 * bayer2(0.25 * p);
+}
+
 float computeShiftPx(float u) {
+    if (uIsLiftedLens > 0.5) {
+        float rim = 1.0 - smoothstep(0.0, 1.0, u);
+        return rim * rim * 0.42 * uBevelPx * uPressProgress;
+    }
     float invU = 1.0 - u;
     return -(uFoldStrength * invU * invU * invU * uBevelPx);
 }
@@ -179,23 +193,34 @@ half4 main(float2 fragCoord) {
     float depthPx = max(-d, 0.0);
     float u = clamp(depthPx / max(uBevelPx, 1.0), 0.0, 1.0);
     float shiftPx = computeShiftPx(u);
-    float magFactor = (uIsLiftedLens > 0.5) ? (0.04 + 0.14 * uPressProgress) : 0.14;
-    float2 magOffset = -magFactor * (1.0 - 0.30 * u) * p;
-    float2 sampleCoord = safeClampPx(snapToGrid(cellCenter + magOffset + n * shiftPx, px));
+    float magFactor = (uIsLiftedLens > 0.5)
+        ? (0.18 * uPressProgress)
+        : (0.04 + 0.06 * uPressProgress);
+    float2 spineHalf = max(halfSize - float2(uRadiusPx), float2(0.0));
+    float2 fromSpine = p - clamp(p, -spineHalf, spineHalf);
+    float2 magOffset = -magFactor * (1.0 - 0.30 * u) * fromSpine;
+    float2 touchRipple = float2(0.0);
+    if (uPressProgress > 0.001) {
+        float touchSigma = max(min(uSize.x, uSize.y) * 1.15, 1.0);
+        float2 toTouch = cellCenter - uTouchPos;
+        float dTouchN = length(toTouch) / touchSigma;
+        touchRipple = -toTouch * exp(-1.5 * dTouchN * dTouchN) * 0.08 * uPressProgress;
+    }
+    float2 sampleCoord = safeClampPx(snapToGrid(cellCenter + magOffset + touchRipple + n * shiftPx, px));
 
     // 4. Compact 5-tap sampling with subtle resting / vivid stretch RGB chromatic dispersion
     float uFold = (uFoldStrength > 0.334) ? (1.0 - 1.0 / sqrt(3.0 * uFoldStrength)) : 0.0;
     float mirrorMask = (uIsLiftedLens > 0.5)
         ? pow(1.0 - u, 2.2)
-        : max(smoothstep(uFold + 0.14, max(uFold - 0.14, 0.0), u), (1.0 - u) * 0.55);
+        : smoothstep(uFold + 0.14, max(uFold - 0.14, 0.0), u);
     float dispPx = uDispersion * uBevelPx * mirrorMask;
     float3 D;
     if (dispPx > 0.25) {
-        float shiftR = shiftPx - dispPx;
+        float shiftR = (uIsLiftedLens > 0.5) ? max(shiftPx - dispPx, 0.0) : (shiftPx - dispPx);
         float shiftB = shiftPx + dispPx;
-        D.r = uSharp.eval(safeClampPx(snapToGrid(cellCenter + magOffset + n * shiftR, px))).r;
+        D.r = uSharp.eval(safeClampPx(snapToGrid(cellCenter + magOffset + touchRipple + n * shiftR, px))).r;
         D.g = uSharp.eval(sampleCoord).g;
-        D.b = uSharp.eval(safeClampPx(snapToGrid(cellCenter + magOffset + n * shiftB, px))).b;
+        D.b = uSharp.eval(safeClampPx(snapToGrid(cellCenter + magOffset + touchRipple + n * shiftB, px))).b;
     } else {
         D = uSharp.eval(sampleCoord).rgb;
     }
@@ -207,7 +232,7 @@ half4 main(float2 fragCoord) {
     float3 b3 = uSharp.eval(safeClampPx(sampleCoord + float2(-rBlur, -rBlur))).rgb;
     float3 B = 0.25 * (b0 + b1 + b2 + b3);
 
-    float blurMix = (uIsLiftedLens > 0.5) ? 0.10 : ((uIsClear > 0.5) ? 0.18 : 0.42);
+    float blurMix = (uIsLiftedLens > 0.5) ? 0.10 : ((uIsClear > 0.5) ? mix(0.04, 0.32, clamp(uTintAmount, 0.0, 1.0)) : 0.42);
     float3 lin = mix(D, B, blurMix);
 
     // 5. Vibrant chroma lift + subtle glass tone curve
@@ -223,43 +248,52 @@ half4 main(float2 fragCoord) {
         col = clamp(float3(mappedY) + 1.10 * (lin - float3(y)), 0.0, 1.0);
     }
 
-    // 6. Subtle custom glass tint (unpremultiplied AGSL color)
+    // 6. Subtle custom glass tint (AGSL layout(color) is already unpremultiplied)
     if (uCustomTint.a > 0.001) {
         float tintA = float(uCustomTint.a);
-        float3 tintRGB = clamp(float3(uCustomTint.rgb) / max(tintA, 0.001), 0.0, 1.0);
+        float3 tintRGB = float3(uCustomTint.rgb);
         float lumaBracket = smoothstep(0.98, 0.15, y);
-        col = mix(col, tintRGB, tintA * (0.45 + 0.55 * lumaBracket));
+        float tintMix = (tintA > 0.75) ? tintA : tintA * (0.45 + 0.55 * lumaBracket);
+        col = mix(col, tintRGB, tintMix);
     }
 
-    // 7. Crisp dual opposing +45° / -135° stepped-pixel specular rim + outer edge glint
-    float rimPx = max(2.0 * uDensity, px * 2.5);
-    float rimMask = smoothstep(rimPx, px * 0.35, depthPx);
+    // SDR luma ceiling before rim & finger glow so foreground glyphs stay high-contrast
+    col *= min(1.0, uMaxLumaSDR / max(dot(col, LUMA_709), 0.001));
+
+    // 7. 8x8 Bayer-stepped opposing +45° / -135° specular rim + dark flank contour
     float2 L1 = float2(-0.70710678, -0.70710678);
     float2 L2 = float2( 0.70710678,  0.70710678);
-    float specLobe = pow(max(dot(n, L1), 0.0), 4.0) + 0.65 * pow(max(dot(n, L2), 0.0), 4.0);
-    float backdropSat = max(max(lin.r, lin.g), lin.b) - min(min(lin.r, lin.g), lin.b);
-    float outerCell = step(depthPx, max(px * 1.35, uDensity * 0.9));
-    float ambientRim = outerCell * (0.20 + 0.22 * max(dot(n, L1), 0.0));
-    col += (rimMask * specLobe * 0.42 * uSpecularBoost * (1.0 + 0.45 * backdropSat)) + ambientRim;
+    float lobe = pow(max(dot(n, L1), 0.0), 6.0) + 0.55 * pow(max(dot(n, L2), 0.0), 6.0);
+    float lobeQ = floor(lobe * 4.0 + bayer8(cell)) / 4.0;
+    float c0 = step(depthPx, max(px * 1.35, uDensity * 0.9));
+    float c1 = step(depthPx, max(px * 2.6, uDensity * 1.8)) - c0;
+    col *= 1.0 - (c0 + c1) * (1.0 - clamp(lobe * 2.5, 0.0, 1.0)) * mix(0.10, 0.30, uIsDark);
+    col += float3(0.92, 0.96, 1.0) * (c0 * (0.08 + 0.38 * lobeQ * uSpecularBoost) + c1 * 0.14 * lobeQ * uSpecularBoost);
 
-    // Dark inner flank contour
-    float contourMask = smoothstep(2.4 * uDensity, 0.5 * uDensity, depthPx) * (1.0 - clamp(specLobe * 2.2, 0.0, 1.0));
-    col *= (1.0 - contourMask * mix(0.10, 0.30, uIsDark));
+    // Subtle inner glass bevel sheen
+    float bevelBand = smoothstep(uBevelPx * 0.85, 0.0, depthPx) * (1.0 - c0);
+    col += float3(0.045, 0.062, 0.080) * bevelBand * max(0.0, -dot(n, L1) * 0.35 + 0.65);
 
-    // Inner glass bevel sheen
-    float bevelBand = smoothstep(uBevelPx * 0.85, 0.0, depthPx) * (1.0 - outerCell);
-    col += float3(0.055, 0.075, 0.095) * bevelBand * max(0.0, -dot(n, L1) * 0.35 + 0.65);
-
-    // 8. Interactive press glow
+    // 8. Interactive Liquid Glass press & drag finger illumination (Bayer-stepped body pool + traveling rim)
     if (uPressProgress > 0.001) {
-        float sigma = min(uSize.x, uSize.y);
-        float dTouch = length(cellCenter - uTouchPos) / max(sigma, 1.0);
-        float glow = exp(-0.5 * dTouch * dTouch) * 0.09 * uPressProgress;
-        col += float3(glow);
+        float sigma = max(min(uSize.x, uSize.y) * 0.75, 1.0);
+        float2 dt = cellCenter - uTouchPos;
+        float d2 = dot(dt, dt) / (sigma * sigma);
+        float g = 0.09 * exp(-0.5 * d2)
+                + 0.06 * exp(-2.5 * d2)
+                + (c0 * 0.44 + c1 * 0.22) * exp(-0.9 * d2);
+        g = floor(g * uPressProgress * 32.0 + bayer8(cell)) / 32.0;
+        col += float3(0.90, 0.96, 1.0) * g;
     }
 
     col = clamp(col + ignDither(cell) / 255.0, 0.0, 1.0);
-    return half4(half3(col * cov), half(cov));
+    float outA = 1.0;
+    if (uIsLiftedLens > 0.5) {
+        float srcA = uSharp.eval(sampleCoord).a;
+        outA = clamp(max(srcA + 0.12, max(col.r, max(col.g, col.b))), 0.0, 1.0);
+    }
+    float finalA = outA * cov;
+    return half4(half3(col * finalA), half(finalA));
 }
 """
 

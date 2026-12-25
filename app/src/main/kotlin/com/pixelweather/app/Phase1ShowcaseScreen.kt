@@ -1,6 +1,7 @@
 package com.pixelweather.app
 
 import android.Manifest
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -11,7 +12,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -31,15 +34,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -85,6 +92,7 @@ import com.pixelweather.core.shaders.PixelLiquidGlassCard
 import com.pixelweather.core.shaders.PixelLiquidGlassCircleButton
 import com.pixelweather.core.shaders.PixelLiquidGlassSegmentedPill
 import com.pixelweather.core.shaders.PixelQuantizedBox
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
@@ -99,28 +107,58 @@ fun Phase1ShowcaseScreen() {
     val prefsRepo = remember(context) { PreferencesRepository(context.applicationContext) }
     val prefs by prefsRepo.preferences.collectAsState(initial = AppPreferences())
 
-    var activeLocation by remember { mutableStateOf(DefaultLocations.losAngeles) }
-    var snapshot by remember { mutableStateOf(DefaultLocations.fallbackSnapshot(DefaultLocations.losAngeles)) }
+    var savedLocations by remember { mutableStateOf(DefaultLocations.initialList()) }
+    val snapshotsById = remember {
+        mutableStateMapOf<String, WeatherSnapshot>().apply {
+            DefaultLocations.initialList().forEach { loc ->
+                put(loc.id, DefaultLocations.fallbackSnapshot(loc, WeatherCondition.PARTLY_CLOUDY_NIGHT))
+            }
+        }
+    }
     var demoOverride by remember { mutableStateOf<WeatherCondition?>(null) }
     var forecastTab by remember { mutableStateOf(ForecastTab.CONDITIONS) }
     var showTuningDrawer by remember { mutableStateOf(false) }
     var isRefreshing by remember { mutableStateOf(false) }
-    var statusNote by remember { mutableStateOf("Cached") }
+    val statusNotes = remember { mutableStateMapOf<String, String>() }
 
-    suspend fun performRefresh(targetLocation: SavedLocation, checkGpsIfPermitted: Boolean) {
-        isRefreshing = true
-        val resolved = if (checkGpsIfPermitted && repository.locationProvider.hasLocationPermission()) {
-            repository.refreshCurrentGpsLocation() ?: targetLocation
+    val transitionState = rememberWeatherTransitionState(DefaultLocations.MY_LOCATION_ID)
+    val pagerState = rememberPagerState(
+        initialPage = 0,
+        pageCount = { savedLocations.size.coerceAtLeast(1) }
+    )
+
+    suspend fun refreshLocation(location: SavedLocation, checkGpsIfPermitted: Boolean = false) {
+        val resolved = if (checkGpsIfPermitted && location.isCurrentLocation && repository.locationProvider.hasLocationPermission()) {
+            repository.refreshCurrentGpsLocation() ?: location
         } else {
-            targetLocation
+            location
         }
-        activeLocation = resolved
-        val result = repository.refresh(resolved)
-        result.onSuccess { liveSnap ->
-            snapshot = liveSnap
-            statusNote = "Live · ${formatEpochTime(liveSnap.fetchedAtEpochMs)}"
+        if (resolved.id == location.id && resolved != location) {
+            savedLocations = savedLocations.map { if (it.id == resolved.id) resolved else it }
+        }
+        repository.refresh(resolved).onSuccess { liveSnap ->
+            snapshotsById[liveSnap.location.id] = liveSnap
+            statusNotes[liveSnap.location.id] = "Live · ${formatEpochTime(liveSnap.fetchedAtEpochMs)}"
         }.onFailure {
-            statusNote = if (snapshot.isLive) "Cached · Offline" else "Offline Fallback"
+            val existing = snapshotsById[resolved.id]
+            statusNotes[resolved.id] = if (existing?.isLive == true) "Cached · Offline" else "Offline Fallback"
+        }
+    }
+
+    suspend fun refreshAllLocations(checkGps: Boolean) {
+        isRefreshing = true
+        val curList = savedLocations
+        val activeIdx = pagerState.currentPage.coerceIn(0, curList.lastIndex.coerceAtLeast(0))
+        val activeLoc = curList.getOrNull(activeIdx)
+        if (activeLoc != null) {
+            refreshLocation(activeLoc, checkGpsIfPermitted = checkGps)
+        }
+        coroutineScope {
+            curList.forEachIndexed { idx, loc ->
+                if (idx != activeIdx) {
+                    launch { refreshLocation(loc, checkGpsIfPermitted = checkGps && loc.isCurrentLocation) }
+                }
+            }
         }
         isRefreshing = false
     }
@@ -129,236 +167,386 @@ fun Phase1ShowcaseScreen() {
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
         scope.launch {
-            performRefresh(activeLocation, checkGpsIfPermitted = granted)
+            val first = savedLocations.firstOrNull() ?: return@launch
+            refreshLocation(first, checkGpsIfPermitted = granted)
         }
     }
 
-    // Hydrate from SQLite cache immediately, then fetch live Open-Meteo + SunCalc data
+    // Hydrate SQLite cache for every saved city, then refresh active page first & siblings in parallel
     LaunchedEffect(Unit) {
-        val saved = repository.getSavedLocations()
-        val initialLoc = saved.firstOrNull { it.id == DefaultLocations.MY_LOCATION_ID }
-            ?: saved.firstOrNull()
-            ?: DefaultLocations.losAngeles
-        activeLocation = initialLoc
-        val cached = repository.loadCachedOrFallback(initialLoc)
-        snapshot = cached
-        if (cached.isLive) {
-            statusNote = "Cached · ${formatEpochTime(cached.fetchedAtEpochMs)}"
+        val loaded = repository.getSavedLocations()
+        savedLocations = loaded
+        loaded.forEach { loc ->
+            val cached = repository.loadCachedOrFallback(loc)
+            snapshotsById[loc.id] = cached
+            if (cached.isLive) {
+                statusNotes[loc.id] = "Cached · ${formatEpochTime(cached.fetchedAtEpochMs)}"
+            }
         }
-        performRefresh(initialLoc, checkGpsIfPermitted = true)
+        refreshAllLocations(checkGps = true)
     }
 
-    val activeCondition = demoOverride ?: snapshot.current.condition
-    val scene = remember(demoOverride, snapshot) {
-        demoOverride?.toSceneState(moonPhase = snapshot.astronomy.moonPhase)
-            ?: snapshot.toSceneState()
-    }
-    val hourlyItems = remember(demoOverride, snapshot) {
-        if (demoOverride != null) SampleWeatherData.hourlyFor(demoOverride!!) else snapshot.hourly
-    }
-    val dailyItems = remember(demoOverride, snapshot) {
-        if (demoOverride != null) SampleWeatherData.dailyFor(demoOverride!!) else snapshot.daily
+    val safePage = pagerState.currentPage.coerceIn(0, savedLocations.lastIndex.coerceAtLeast(0))
+    val activeLocation = savedLocations.getOrNull(safePage) ?: DefaultLocations.losAngeles
+    val activeSnapshot = snapshotsById[activeLocation.id] ?: DefaultLocations.fallbackSnapshot(activeLocation)
+
+    val activeCondition = demoOverride ?: activeSnapshot.current.condition
+    val scene = remember(demoOverride, activeSnapshot) {
+        demoOverride?.toSceneState(moonPhase = activeSnapshot.astronomy.moonPhase)
+            ?: activeSnapshot.toSceneState()
     }
 
-    val transition = remember { Animatable(1f) }
-    LaunchedEffect(activeCondition) {
-        transition.snapTo(0f)
-        transition.animateTo(1f, animationSpec = tween(durationMillis = 520))
+    val skyTransition = remember { Animatable(1f) }
+    LaunchedEffect(activeCondition, activeLocation.id) {
+        skyTransition.snapTo(0f)
+        skyTransition.animateTo(1f, animationSpec = tween(durationMillis = 480))
     }
 
-    val scrollState = rememberScrollState()
+    WeatherBackHandler(
+        transitionState = transitionState,
+        isDrawerOpen = { showTuningDrawer },
+        onCloseDrawer = { showTuningDrawer = false },
+        onOpenDetail = {
+            scope.launch { transitionState.openFromCard(activeLocation.id) }
+        }
+    )
+
     val statusBarPad = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBarPad = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     PixelWeatherTheme(typographyMode = prefs.typographyMode) {
-        HoistedBackdropHost(
-            scene = scene,
-            pixelSizePx = prefs.pixelSizePx,
-            transitionProgress = transition.value,
-            tintAmount = prefs.tintAmount,
-            isDark = true,
-            modifier = Modifier.fillMaxSize(),
-            scrollableContent = {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(scrollState)
-                        .padding(
-                            top = statusBarPad + 18.dp,
-                            bottom = navBarPad + 108.dp,
-                            start = 14.dp,
-                            end = 14.dp
-                        ),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    HeroWeatherHeader(
-                        snapshot = snapshot,
-                        demoOverride = demoOverride,
-                        useFahrenheit = prefs.useFahrenheit
-                    )
-
-                    Spacer(modifier = Modifier.height(18.dp))
-
-                    HourlyForecastCard(
-                        selectedTab = forecastTab,
-                        onSelectTab = { forecastTab = it },
-                        items = hourlyItems,
-                        useFahrenheit = prefs.useFahrenheit,
-                        windUnit = prefs.windUnit
-                    )
-
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    TenDayForecastCard(
-                        selectedTab = forecastTab,
-                        items = dailyItems,
-                        useFahrenheit = prefs.useFahrenheit,
-                        windUnit = prefs.windUnit
-                    )
-
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    WeatherBentoGrid(
-                        metrics = snapshot.current,
-                        astronomy = snapshot.astronomy,
-                        airQuality = snapshot.airQuality,
-                        useFahrenheit = prefs.useFahrenheit,
-                        windUnit = prefs.windUnit
-                    )
-
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    Text(
-                        text = if (demoOverride != null) {
-                            "Demo Preview · ${demoOverride!!.displayName}  ·  Tap Live in Lab"
-                        } else if (isRefreshing) {
-                            "Updating from Open-Meteo…"
-                        } else {
-                            "Open-Meteo · SunCalc · $statusNote"
-                        },
-                        style = PixelTheme.typography.caption.copy(color = Color(0x99DDE7F2)),
-                        textAlign = TextAlign.Center
-                    )
-                }
-            },
-            overlayChrome = {
-                // Subtle top status-bar gradient scrim so scrolled cards never clash with system icons
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .fillMaxWidth()
-                        .height(statusBarPad + 22.dp)
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(Color(0x7A09111A), Color.Transparent)
-                            )
+        Box(modifier = Modifier.fillMaxSize()) {
+            WeatherMorphHost(
+                transitionState = transitionState,
+                locations = savedLocations,
+                snapshots = snapshotsById,
+                activeLocation = activeLocation,
+                useFahrenheit = prefs.useFahrenheit,
+                pixelSizePx = prefs.pixelSizePx,
+                tintAmount = prefs.tintAmount,
+                onSelectLocation = { idx, locId ->
+                    scope.launch {
+                        pagerState.scrollToPage(idx.coerceIn(0, savedLocations.lastIndex.coerceAtLeast(0)))
+                        transitionState.openFromCard(locId)
+                    }
+                },
+                onDeleteLocation = { id ->
+                    if (savedLocations.size <= 1) return@WeatherMorphHost
+                    val updated = savedLocations.filterNot { it.id == id }
+                    savedLocations = updated
+                    snapshotsById.remove(id)
+                    statusNotes.remove(id)
+                    scope.launch {
+                        repository.deleteLocation(id)
+                        val clamped = pagerState.currentPage.coerceIn(0, updated.lastIndex)
+                        if (clamped != pagerState.currentPage) pagerState.scrollToPage(clamped)
+                    }
+                },
+                onSearchCities = { query -> repository.searchCities(query) },
+                onAddCity = { geo ->
+                    val newId = "geo_${geo.id}"
+                    val existingIdx = savedLocations.indexOfFirst { it.id == newId }
+                    if (existingIdx >= 0) {
+                        scope.launch {
+                            pagerState.scrollToPage(existingIdx)
+                            transitionState.openFromCard(newId)
+                        }
+                    } else {
+                        val nextOrder = (savedLocations.maxOfOrNull { it.sortOrder } ?: 0) + 1
+                        val newLoc = SavedLocation(
+                            id = newId,
+                            name = geo.name,
+                            admin1 = geo.admin1,
+                            country = geo.country,
+                            latitude = geo.latitude,
+                            longitude = geo.longitude,
+                            timezoneId = geo.timezoneId,
+                            isCurrentLocation = false,
+                            sortOrder = nextOrder
                         )
-                )
-
-                // Very subtle bottom vignette so scrolled rows stay vivid behind the glass dock
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .height(navBarPad + 96.dp)
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(Color.Transparent, Color(0x280B131C))
-                            )
+                        val updated = savedLocations + newLoc
+                        savedLocations = updated
+                        snapshotsById[newId] = DefaultLocations.fallbackSnapshot(
+                            newLoc,
+                            WeatherCondition.PARTLY_CLOUDY_NIGHT
                         )
-                )
+                        val newIndex = updated.lastIndex
+                        scope.launch {
+                            repository.upsertLocation(newLoc)
+                            pagerState.scrollToPage(newIndex)
+                            transitionState.openFromCard(newId)
+                            refreshLocation(newLoc, checkGpsIfPermitted = false)
+                        }
+                    }
+                },
+                onOpenLab = { showTuningDrawer = true }
+            ) { morphTProvider ->
+                HoistedBackdropHost(
+                    scene = scene,
+                    pixelSizePx = prefs.pixelSizePx,
+                    transitionProgress = skyTransition.value,
+                    tintAmount = prefs.tintAmount,
+                    isDark = true,
+                    modifier = Modifier.fillMaxSize(),
+                    scrollableContent = {
+                        CompositionLocalProvider(LocalOverscrollFactory provides null) {
+                            HorizontalPager(
+                                state = pagerState,
+                                modifier = Modifier.fillMaxSize()
+                            ) { pageIdx ->
+                                val loc = savedLocations.getOrNull(pageIdx) ?: activeLocation
+                                val snap = snapshotsById[loc.id] ?: DefaultLocations.fallbackSnapshot(loc)
+                                val hourlyItems = demoOverride?.let { SampleWeatherData.hourlyFor(it) } ?: snap.hourly
+                                val dailyItems = demoOverride?.let { SampleWeatherData.dailyFor(it) } ?: snap.daily
+                                val note = statusNotes[loc.id] ?: if (snap.isLive) "Live" else "Cached"
+                                val pageScrollState = rememberScrollState()
 
-                // Floating 3-button circular Liquid Glass dock refracting the FULL sceneLayer!
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .padding(
-                            start = 24.dp,
-                            end = 24.dp,
-                            bottom = navBarPad + 12.dp
-                        ),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    PixelLiquidGlassCircleButton(
-                        size = 60.dp,
-                        onClick = {
-                            val entries = WeatherCondition.entries
-                            demoOverride = when (val cur = demoOverride) {
-                                null -> entries.first()
-                                entries.last() -> null
-                                else -> entries[cur.ordinal + 1]
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .verticalScroll(state = pageScrollState, overscrollEffect = null)
+                                        .padding(
+                                            top = statusBarPad + 18.dp,
+                                            bottom = navBarPad + 112.dp,
+                                            start = 14.dp,
+                                            end = 14.dp
+                                        ),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                HeroWeatherHeader(
+                                    snapshot = snap,
+                                    demoOverride = demoOverride,
+                                    useFahrenheit = prefs.useFahrenheit
+                                )
+
+                                Spacer(modifier = Modifier.height(18.dp))
+
+                                HourlyForecastCard(
+                                    selectedTab = forecastTab,
+                                    onSelectTab = { forecastTab = it },
+                                    items = hourlyItems,
+                                    useFahrenheit = prefs.useFahrenheit,
+                                    windUnit = prefs.windUnit
+                                )
+
+                                Spacer(modifier = Modifier.height(14.dp))
+
+                                TenDayForecastCard(
+                                    selectedTab = forecastTab,
+                                    items = dailyItems,
+                                    useFahrenheit = prefs.useFahrenheit,
+                                    windUnit = prefs.windUnit
+                                )
+
+                                Spacer(modifier = Modifier.height(14.dp))
+
+                                WeatherBentoGrid(
+                                    metrics = snap.current,
+                                    astronomy = snap.astronomy,
+                                    airQuality = snap.airQuality,
+                                    useFahrenheit = prefs.useFahrenheit,
+                                    windUnit = prefs.windUnit,
+                                    isSouthernHemisphere = loc.latitude < 0.0
+                                )
+
+                                Spacer(modifier = Modifier.height(14.dp))
+
+                                    Text(
+                                        text = if (demoOverride != null) {
+                                            "Demo Preview · ${demoOverride?.displayName}  ·  Tap Live in Lab"
+                                        } else if (isRefreshing) {
+                                            "Updating from Open-Meteo…"
+                                        } else {
+                                            "Open-Meteo · SunCalc · $note"
+                                        },
+                                        style = PixelTheme.typography.caption.copy(color = Color(0x99DDE7F2)),
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
                             }
                         }
-                    ) {
-                        PixelTinyIcon(type = "map", modifier = Modifier.size(24.dp))
-                    }
+                    },
+                    overlayChrome = {
+                        // Top status-bar gradient scrim
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .fillMaxWidth()
+                                .height(statusBarPad + 22.dp)
+                                .background(
+                                    Brush.verticalGradient(
+                                        colors = listOf(Color(0x7A09111A), Color.Transparent)
+                                    )
+                                )
+                        )
 
-                    PixelLiquidGlassCircleButton(
-                        size = 60.dp,
-                        onClick = {
-                            scope.launch { scrollState.animateScrollTo(0) }
-                            demoOverride = null
-                            if (repository.locationProvider.hasLocationPermission()) {
-                                scope.launch { performRefresh(activeLocation, checkGpsIfPermitted = true) }
-                            } else {
-                                locationPermissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                        // Bottom vignette
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .height(navBarPad + 100.dp)
+                                .background(
+                                    Brush.verticalGradient(
+                                        colors = listOf(Color.Transparent, Color(0x2E0B131C))
+                                    )
+                                )
+                        )
+
+                        // Floating page-dot capsule above a level 3-button circular Liquid Glass dock
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .fillMaxWidth()
+                                .padding(
+                                    start = 24.dp,
+                                    end = 24.dp,
+                                    bottom = navBarPad + 12.dp
+                                )
+                                .graphicsLayer {
+                                    alpha = (1f - morphTProvider() * 2.5f).coerceIn(0f, 1f)
+                                }
+                        ) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .padding(bottom = 10.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(Color(0x880B131C))
+                                    .border(0.5.dp, Color(0x38FFFFFF), RoundedCornerShape(10.dp))
+                                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                            ) {
+                                savedLocations.forEachIndexed { idx, loc ->
+                                    val isCurrent = idx == safePage
+                                    val tint = if (isCurrent) Color(0xFFF6FAFF) else Color(0x66DDE7F2)
+                                    if (loc.isCurrentLocation) {
+                                        PixelTinyIcon(
+                                            type = "nav",
+                                            tint = tint,
+                                            modifier = Modifier.size(10.dp)
+                                        )
+                                    } else {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(if (isCurrent) 6.dp else 5.dp)
+                                                .background(tint)
+                                        )
+                                    }
+                                }
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(60.dp)
+                            ) {
+                                PixelLiquidGlassCircleButton(
+                                    size = 60.dp,
+                                    onClick = {
+                                        val entries = WeatherCondition.entries
+                                        demoOverride = when (val cur = demoOverride) {
+                                            null -> entries.first()
+                                            entries.last() -> null
+                                            else -> entries[cur.ordinal + 1]
+                                        }
+                                    },
+                                    modifier = Modifier.align(Alignment.CenterStart)
+                                ) {
+                                    PixelTinyIcon(type = "map", modifier = Modifier.size(24.dp))
+                                }
+
+                                PixelLiquidGlassCircleButton(
+                                    size = 60.dp,
+                                    onClick = {
+                                        demoOverride = null
+                                        scope.launch { pagerState.animateScrollToPage(0) }
+                                        if (repository.locationProvider.hasLocationPermission()) {
+                                            scope.launch {
+                                                refreshAllLocations(checkGps = true)
+                                            }
+                                        } else {
+                                            locationPermissionLauncher.launch(
+                                                Manifest.permission.ACCESS_COARSE_LOCATION
+                                            )
+                                        }
+                                    },
+                                    modifier = Modifier.align(Alignment.Center)
+                                ) {
+                                    PixelTinyIcon(type = "nav", modifier = Modifier.size(22.dp))
+                                }
+
+                                PixelLiquidGlassCircleButton(
+                                    size = 60.dp,
+                                    onClick = {
+                                        scope.launch {
+                                            transitionState.closeToLocations(activeLocation.id)
+                                        }
+                                    },
+                                    modifier = Modifier.align(Alignment.CenterEnd)
+                                ) {
+                                    PixelTinyIcon(type = "list", modifier = Modifier.size(24.dp))
+                                }
                             }
                         }
-                    ) {
-                        PixelTinyIcon(type = "nav", modifier = Modifier.size(22.dp))
                     }
-
-                    PixelLiquidGlassCircleButton(
-                        size = 60.dp,
-                        onClick = { showTuningDrawer = !showTuningDrawer }
-                    ) {
-                        PixelTinyIcon(type = "list", modifier = Modifier.size(24.dp))
-                    }
-                }
-
-                // Compact Shader, Units & Font Lab drawer (excluded from rain/snow card physics)
-                AnimatedVisibility(
-                    visible = showTuningDrawer,
-                    enter = fadeIn(tween(180)) + slideInVertically { it / 2 },
-                    exit = fadeOut(tween(140)) + slideOutVertically { it / 2 },
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(start = 14.dp, end = 14.dp, bottom = navBarPad + 86.dp)
-                ) {
-                    ShaderTuningSheet(
-                        demoOverride = demoOverride,
-                        onSelectLive = {
-                            demoOverride = null
-                            scope.launch { performRefresh(activeLocation, checkGpsIfPermitted = true) }
-                        },
-                        onSelectCondition = { demoOverride = it },
-                        onRefresh = {
-                            demoOverride = null
-                            scope.launch { performRefresh(activeLocation, checkGpsIfPermitted = true) }
-                        },
-                        prefs = prefs,
-                        onSelectTypography = { mode ->
-                            scope.launch { prefsRepo.setTypographyMode(mode) }
-                        },
-                        onToggleTempUnit = { useF ->
-                            scope.launch { prefsRepo.setUseFahrenheit(useF) }
-                        },
-                        onSelectWindUnit = { unit ->
-                            scope.launch { prefsRepo.setWindUnit(unit) }
-                        },
-                        onTintAmountChange = { v ->
-                            scope.launch { prefsRepo.setTintAmount(v) }
-                        },
-                        onPixelSizeChange = { px ->
-                            scope.launch { prefsRepo.setPixelSizePx(px) }
-                        },
-                        onClose = { showTuningDrawer = false }
-                    )
-                }
+                )
             }
-        )
+
+            // Shader, Units & Font Lab drawer rendered ABOVE both detail & locations screens
+            AnimatedVisibility(
+                visible = showTuningDrawer,
+                enter = fadeIn(tween(180)) + slideInVertically { it / 2 },
+                exit = fadeOut(tween(140)) + slideOutVertically { it / 2 },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(start = 14.dp, end = 14.dp, bottom = navBarPad + 84.dp)
+            ) {
+                ShaderTuningSheet(
+                    demoOverride = demoOverride,
+                    onSelectLive = {
+                        demoOverride = null
+                        scope.launch { refreshAllLocations(checkGps = true) }
+                    },
+                    onSelectCondition = { demoOverride = it },
+                    onRefresh = {
+                        demoOverride = null
+                        scope.launch { refreshAllLocations(checkGps = true) }
+                    },
+                    prefs = prefs,
+                    onSelectTypography = { mode ->
+                        scope.launch { prefsRepo.setTypographyMode(mode) }
+                    },
+                    onToggleTempUnit = { useF ->
+                        scope.launch { prefsRepo.setUseFahrenheit(useF) }
+                    },
+                    onSelectWindUnit = { unit ->
+                        scope.launch { prefsRepo.setWindUnit(unit) }
+                    },
+                    onTintAmountChange = { v ->
+                        scope.launch { prefsRepo.setTintAmount(v) }
+                    },
+                    onPixelSizeChange = { px ->
+                        scope.launch { prefsRepo.setPixelSizePx(px) }
+                    },
+                    onClose = { showTuningDrawer = false }
+                )
+            }
+        }
+    }
+}
+
+/** Own scope: opening or closing the city list must not recompose the whole showcase screen. */
+@Composable
+private fun WeatherBackHandler(
+    transitionState: WeatherTransitionState,
+    isDrawerOpen: () -> Boolean,
+    onCloseDrawer: () -> Unit,
+    onOpenDetail: () -> Unit
+) {
+    BackHandler(enabled = isDrawerOpen() || transitionState.isShowingLocations) {
+        if (isDrawerOpen()) onCloseDrawer() else onOpenDetail()
     }
 }
 
@@ -746,12 +934,12 @@ private fun ShaderTuningSheet(
 ) {
     val typo = PixelTheme.typography
 
-    PixelLiquidGlassCard(
-        cornerRadius = 30.dp,
-        specularBoost = 1.25f,
-        customTint = Color(0xA6141F2B),
-        participatesInWeatherPhysics = false,
-        modifier = Modifier.fillMaxWidth()
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(30.dp))
+            .background(Color(0xEC111A24))
+            .border(1.dp, Color(0x4AFFFFFF), RoundedCornerShape(30.dp))
     ) {
         Column(
             modifier = Modifier

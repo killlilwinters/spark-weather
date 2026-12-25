@@ -54,10 +54,15 @@ import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -317,6 +322,11 @@ fun PixelLiquidGlassSurface(
     sampleFullScene: Boolean = false,
     customBackdropLayer: GraphicsLayer? = null,
     customBackdropOffset: Offset? = null,
+    customBackdropRootOrigin: Offset? = null,
+    pixelSizePxOverride: Float? = null,
+    tintAmountOverride: Float? = null,
+    maxLumaSdrOverride: Float? = null,
+    backdropRevision: Long = 0L,
     isClear: Boolean = true,
     isLiftedLens: Boolean = false,
     foldStrength: Float = 0.50f,
@@ -339,14 +349,15 @@ fun PixelLiquidGlassSurface(
     val w = sizePx.width
     val h = sizePx.height
     val cornerRadiusPx = with(LocalDensity.current) { cornerRadius.toPx() }
-    val tintAmount = backdrop?.tintAmount ?: 0.5f
-    val pixelSizePx = backdrop?.pixelSizePx ?: 2f
+    val tintAmount = tintAmountOverride ?: backdrop?.tintAmount ?: 0.5f
+    val pixelSizePx = pixelSizePxOverride ?: backdrop?.pixelSizePx ?: 2f
     val isDark = backdrop?.isDark ?: true
+    val maxLuma = maxLumaSdrOverride ?: if (isDark) 0.725f else 0.97f
     val tintArgb = customTint.toArgb()
 
     val cachedEffect = remember(
         w, h, density, pixelSizePx, cornerRadiusPx,
-        isClear, isLiftedLens, foldStrength, dispersion, isDark,
+        isClear, isLiftedLens, foldStrength, dispersion, isDark, maxLuma,
         tintAmount, pressProgress, touchPos, tintArgb, specularBoost, blurScale, isCompactPill
     ) {
         if (w <= 2f || h <= 2f) {
@@ -384,7 +395,7 @@ fun PixelLiquidGlassSurface(
             shader.setFloatUniform("uIsDark", if (isDark) 1f else 0f)
             shader.setFloatUniform("uIsClear", if (isClear) 1f else 0f)
             shader.setFloatUniform("uTintAmount", tintAmount)
-            shader.setFloatUniform("uMaxLumaSDR", if (isDark) 0.725f else 0.97f)
+            shader.setFloatUniform("uMaxLumaSDR", maxLuma)
             shader.setFloatUniform("uBleedAmount", 0f)
             shader.setFloatUniform("uPressProgress", pressProgress)
             shader.setFloatUniform("uTouchPos", resolvedTouch.x, resolvedTouch.y)
@@ -404,7 +415,8 @@ fun PixelLiquidGlassSurface(
             if (newSize != sizePx) sizePx = newSize
         }
     ) {
-        if (backdrop != null && cachedEffect != null) {
+        val hasSource = customBackdropLayer != null || backdrop != null
+        if (hasSource && cachedEffect != null) {
             Spacer(
                 modifier = Modifier
                     .matchParentSize()
@@ -413,14 +425,26 @@ fun PixelLiquidGlassSurface(
                         clip = false
                     }
                     .drawBehind {
+                        if (customBackdropLayer == null) {
+                            @Suppress("UNUSED_EXPRESSION")
+                            backdrop?.revision
+                        }
                         @Suppress("UNUSED_EXPRESSION")
-                        backdrop.revision
+                        backdropRevision
                         if (customBackdropLayer != null) {
-                            val off = customBackdropOffset ?: Offset.Zero
-                            translate(left = -off.x, top = -off.y) {
-                                drawLayer(customBackdropLayer)
+                            if (customBackdropOffset != null) {
+                                translate(left = -customBackdropOffset.x, top = -customBackdropOffset.y) {
+                                    drawLayer(customBackdropLayer)
+                                }
+                            } else {
+                                val rootRef = customBackdropRootOrigin ?: Offset.Zero
+                                val dx = -(originInRoot.x + visualOffset.x - rootRef.x)
+                                val dy = -(originInRoot.y + visualOffset.y - rootRef.y)
+                                translate(left = dx, top = dy) {
+                                    drawLayer(customBackdropLayer)
+                                }
                             }
-                        } else {
+                        } else if (backdrop != null) {
                             val dx = -(originInRoot.x + visualOffset.x - backdrop.rootOrigin.x)
                             val dy = -(originInRoot.y + visualOffset.y - backdrop.rootOrigin.y)
                             translate(left = dx, top = dy) {
@@ -540,6 +564,11 @@ fun PixelLiquidGlassCircleButton(
     modifier: Modifier = Modifier,
     size: Dp = 60.dp,
     isClear: Boolean = true,
+    customBackdropLayer: GraphicsLayer? = null,
+    customBackdropRootOrigin: Offset? = null,
+    backdropRevision: Long = 0L,
+    pixelSizePxOverride: Float? = null,
+    tintAmountOverride: Float? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
     val density = LocalDensity.current
@@ -575,7 +604,7 @@ fun PixelLiquidGlassCircleButton(
     )
     val pressScale by animateFloatAsState(
         targetValue = if (isPressed) 1f else 0f,
-        animationSpec = spring(dampingRatio = 0.68f, stiffness = Spring.StiffnessMedium),
+        animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMedium),
         label = "glassBtnPressScale"
     )
     val pressProg by animateFloatAsState(
@@ -599,19 +628,32 @@ fun PixelLiquidGlassCircleButton(
 
     PixelLiquidGlassSurface(
         cornerRadius = size / 2,
-        sampleFullScene = true,
+        sampleFullScene = customBackdropLayer == null,
+        customBackdropLayer = customBackdropLayer,
+        customBackdropRootOrigin = customBackdropRootOrigin,
+        backdropRevision = backdropRevision,
+        pixelSizePxOverride = pixelSizePxOverride,
+        tintAmountOverride = tintAmountOverride,
+        maxLumaSdrOverride = 0.58f,
         isClear = isClear,
         isCompactPill = true,
-        foldStrength = 0.62f + 0.22f * pressProg + 0.16f * tPull,
-        dispersion = 0.036f + 0.035f * pressProg + 0.085f * tPull,
+        foldStrength = 0.30f + 0.45f * pressProg + 0.10f * tPull,
+        dispersion = 0.045f * pressProg + 0.025f * tPull,
         pressProgress = (pressProg + 0.30f * tPull).coerceIn(0f, 1f),
         touchPos = lastTouch,
         visualOffset = transOffset,
-        specularBoost = 1.60f + 0.45f * tPull,
+        specularBoost = 1.0f + 0.45f * tPull,
         blurScale = 0.22f,
-        customTint = Color(0x18263442),
+        customTint = Color(0x1C263442),
         modifier = modifier
             .size(size)
+            .semantics {
+                role = Role.Button
+                this.onClick {
+                    onClick()
+                    true
+                }
+            }
             .graphicsLayer {
                 scaleX = baseScale * anisoX
                 scaleY = baseScale * anisoY
@@ -629,34 +671,37 @@ fun PixelLiquidGlassCircleButton(
 
                     var lastPos = downPos
                     var cancelled = false
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        val change = event.changes.firstOrNull { it.id == pointerId } ?: break
-                        if (!change.pressed) {
+                    try {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == pointerId } ?: break
+                            if (!change.pressed) {
+                                lastPos = change.position
+                                break
+                            }
+                            if (change.isConsumed) {
+                                cancelled = true
+                                break
+                            }
                             lastPos = change.position
-                            break
+                            val delta = lastPos - downPos
+                            lastTouch = Offset(
+                                lastPos.x.coerceIn(0f, this.size.width.toFloat()),
+                                lastPos.y.coerceIn(0f, this.size.height.toFloat())
+                            )
+                            rawDrag = delta
+                            if (hypot(delta.x, delta.y) > dragThresholdPx) {
+                                change.consume()
+                            }
                         }
-                        if (change.isConsumed) {
-                            cancelled = true
-                            break
-                        }
-                        lastPos = change.position
-                        val delta = lastPos - downPos
-                        lastTouch = Offset(
-                            lastPos.x.coerceIn(0f, this.size.width.toFloat()),
-                            lastPos.y.coerceIn(0f, this.size.height.toFloat())
-                        )
-                        rawDrag = delta
-                        if (hypot(delta.x, delta.y) > dragThresholdPx) {
-                            change.consume()
-                        }
-                    }
 
-                    val releaseDist = hypot(lastPos.x - downPos.x, lastPos.y - downPos.y)
-                    isPressed = false
-                    rawDrag = Offset.Zero
-                    if (!cancelled && releaseDist < clickReleaseMaxPx) {
-                        onClick()
+                        val releaseDist = hypot(lastPos.x - downPos.x, lastPos.y - downPos.y)
+                        if (!cancelled && releaseDist < clickReleaseMaxPx) {
+                            onClick()
+                        }
+                    } finally {
+                        isPressed = false
+                        rawDrag = Offset.Zero
                     }
                 }
             }
@@ -672,6 +717,162 @@ fun PixelLiquidGlassCircleButton(
                     translationX = animPullX * 0.08f
                     translationY = animPullY * 0.08f
                     alpha = glyphAlpha
+                },
+            content = content
+        )
+    }
+}
+
+/**
+ * Interactive pixelated Liquid Glass capsule (used for the Locations search bar and pill inputs).
+ * Tracks press & finger drag on [PointerEventPass.Initial] without consuming events so nested
+ * text fields and icon buttons retain normal focus, cursor, and tap handling.
+ */
+@Composable
+fun PixelLiquidGlassCapsule(
+    modifier: Modifier = Modifier,
+    cornerRadius: Dp = 24.dp,
+    customBackdropLayer: GraphicsLayer? = null,
+    customBackdropRootOrigin: Offset? = null,
+    backdropRevision: Long = 0L,
+    pixelSizePxOverride: Float? = null,
+    enablePull: Boolean = true,
+    tintAmountOverride: Float? = null,
+    maxLumaSdr: Float = 0.46f,
+    isClear: Boolean = true,
+    customTint: Color = Color(0x36151F2A),
+    content: @Composable BoxScope.() -> Unit
+) {
+    val density = LocalDensity.current
+    val maxPullPx = with(density) { 8.dp.toPx() }
+
+    var isPressed by remember { mutableStateOf(false) }
+    var pressHold by remember { mutableStateOf(false) }
+    var lastTouch by remember { mutableStateOf(Offset.Zero) }
+    var rawDrag by remember { mutableStateOf(Offset.Zero) }
+
+    LaunchedEffect(isPressed) {
+        if (isPressed) {
+            pressHold = true
+        } else if (pressHold) {
+            delay(120L)
+            pressHold = false
+        }
+    }
+
+    val targetPull = remember(rawDrag, maxPullPx, enablePull) {
+        if (!enablePull) {
+            Offset.Zero
+        } else {
+            val dist = hypot(rawDrag.x, rawDrag.y)
+            if (dist < 0.001f) {
+                Offset.Zero
+            } else {
+                val damped = maxPullPx * (1f - exp(-dist / (maxPullPx * 2.2f)))
+                Offset(rawDrag.x / dist * damped, rawDrag.y / dist * damped)
+            }
+        }
+    }
+
+    val pullSpring = spring<Float>(dampingRatio = 0.62f, stiffness = Spring.StiffnessMedium)
+    val animPullX by animateFloatAsState(
+        targetValue = targetPull.x,
+        animationSpec = pullSpring,
+        label = "glassCapsulePullX"
+    )
+    val animPullY by animateFloatAsState(
+        targetValue = targetPull.y,
+        animationSpec = pullSpring,
+        label = "glassCapsulePullY"
+    )
+    val pressScale by animateFloatAsState(
+        targetValue = if (isPressed) 1f else 0f,
+        animationSpec = spring(dampingRatio = 0.66f, stiffness = Spring.StiffnessMedium),
+        label = "glassCapsulePressScale"
+    )
+    val glowActive = isPressed || pressHold
+    val pressProg by animateFloatAsState(
+        targetValue = if (glowActive) 1f else 0f,
+        animationSpec = tween(durationMillis = if (glowActive) 60 else 200),
+        label = "glassCapsulePressProg"
+    )
+
+    val sx = (abs(animPullX) / maxPullPx).coerceIn(0f, 1f)
+    val sy = (abs(animPullY) / maxPullPx).coerceIn(0f, 1f)
+    val baseScale = 1f + 0.025f * pressScale
+    val anisoX = (1f + 0.035f * sx - 0.015f * sy).coerceIn(0.96f, 1.05f)
+    val anisoY = (1f + 0.035f * sy - 0.015f * sx).coerceIn(0.96f, 1.05f)
+    val transOffset = Offset(animPullX * 0.22f, animPullY * 0.22f)
+
+    PixelLiquidGlassSurface(
+        cornerRadius = cornerRadius,
+        sampleFullScene = customBackdropLayer == null,
+        customBackdropLayer = customBackdropLayer,
+        customBackdropRootOrigin = customBackdropRootOrigin,
+        backdropRevision = backdropRevision,
+        pixelSizePxOverride = pixelSizePxOverride,
+        tintAmountOverride = tintAmountOverride,
+        maxLumaSdrOverride = maxLumaSdr,
+        isClear = isClear,
+        isCompactPill = true,
+        foldStrength = 0.30f + 0.25f * pressProg,
+        dispersion = 0.035f * pressProg,
+        pressProgress = pressProg,
+        touchPos = lastTouch,
+        visualOffset = transOffset,
+        specularBoost = 1.0f + 0.45f * pressProg,
+        blurScale = 0.22f,
+        customTint = customTint,
+        modifier = modifier
+            .graphicsLayer {
+                scaleX = baseScale * anisoX
+                scaleY = baseScale * anisoY
+                translationX = transOffset.x
+                translationY = transOffset.y
+            }
+            .pointerInput(enablePull) {
+                awaitEachGesture {
+                    val eventDown = awaitPointerEvent(pass = PointerEventPass.Initial)
+                    val first = eventDown.changes.firstOrNull { it.pressed } ?: return@awaitEachGesture
+                    val downPos = first.position
+                    val pointerId = first.id
+                    isPressed = true
+                    lastTouch = Offset(
+                        downPos.x.coerceIn(0f, size.width.toFloat()),
+                        downPos.y.coerceIn(0f, size.height.toFloat())
+                    )
+                    rawDrag = Offset.Zero
+
+                    try {
+                        while (true) {
+                            val event = awaitPointerEvent(pass = PointerEventPass.Initial)
+                            val change = event.changes.firstOrNull { it.id == pointerId }
+                            if (change == null || !change.pressed) {
+                                break
+                            }
+                            val pos = change.position
+                            lastTouch = Offset(
+                                pos.x.coerceIn(0f, size.width.toFloat()),
+                                pos.y.coerceIn(0f, size.height.toFloat())
+                            )
+                            rawDrag = if (enablePull) pos - downPos else Offset.Zero
+                        }
+                    } finally {
+                        isPressed = false
+                        rawDrag = Offset.Zero
+                    }
+                }
+            }
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    scaleX = 1f / anisoX
+                    scaleY = 1f / anisoY
+                    translationX = animPullX * 0.08f
+                    translationY = animPullY * 0.08f
                 },
             content = content
         )
@@ -783,41 +984,51 @@ fun PixelLiquidGlassSegmentedPill(
                         }
 
                         var lastPos = downPos
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            val change = event.changes.firstOrNull { it.id == pointerId } ?: break
-                            if (!change.pressed) {
-                                lastPos = change.position
-                                break
-                            }
-                            lastPos = change.position
-                            touchLocalPos = lastPos
-                            val dx = lastPos.x - downPos.x
-                            if (!hasDragged && abs(dx) > dragSlopPx) {
-                                hasDragged = true
-                                isDragging = true
-                            }
-                            if (isDragging) {
-                                change.consume()
-                                val raw = if (touchedActiveThumb) {
-                                    anchorFrac + (lastPos.x - downPos.x) / segWPx.coerceAtLeast(1f)
-                                } else {
-                                    rawFractionFromX(lastPos.x)
+                        var cancelled = false
+                        try {
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val change = event.changes.firstOrNull { it.id == pointerId } ?: break
+                                if (!change.pressed) {
+                                    lastPos = change.position
+                                    break
                                 }
-                                dragFraction = dampOvershoot(raw)
+                                if (change.isConsumed) {
+                                    cancelled = true
+                                    break
+                                }
+                                lastPos = change.position
+                                touchLocalPos = lastPos
+                                val dx = lastPos.x - downPos.x
+                                if (!hasDragged && abs(dx) > dragSlopPx) {
+                                    hasDragged = true
+                                    isDragging = true
+                                }
+                                if (isDragging) {
+                                    change.consume()
+                                    val raw = if (touchedActiveThumb) {
+                                        anchorFrac + (lastPos.x - downPos.x) / segWPx.coerceAtLeast(1f)
+                                    } else {
+                                        rawFractionFromX(lastPos.x)
+                                    }
+                                    dragFraction = dampOvershoot(raw)
+                                }
                             }
-                        }
 
-                        val finalIdx = if (hasDragged || isDragging) {
-                            dragFraction.roundToInt().coerceIn(0, maxIdx)
-                        } else {
-                            (((lastPos.x - padPx) / innerWPx.coerceAtLeast(1f)) * itemCount)
-                                .toInt()
-                                .coerceIn(0, maxIdx)
+                            if (!cancelled) {
+                                val finalIdx = if (hasDragged || isDragging) {
+                                    dragFraction.roundToInt().coerceIn(0, maxIdx)
+                                } else {
+                                    (((lastPos.x - padPx) / innerWPx.coerceAtLeast(1f)) * itemCount)
+                                        .toInt()
+                                        .coerceIn(0, maxIdx)
+                                }
+                                currentOnSelect(finalIdx)
+                            }
+                        } finally {
+                            isPressed = false
+                            isDragging = false
                         }
-                        isPressed = false
-                        isDragging = false
-                        currentOnSelect(finalIdx)
                     }
                 }
         ) {
@@ -870,8 +1081,8 @@ fun PixelLiquidGlassSegmentedPill(
 
             // 2. Floating lifted Liquid Glass lens thumb refracting ONLY pillTrackLayer (no moon hole!)
             val thumbXPx = (padPx + segWPx * animFraction).coerceIn(0f, (totalWPx - segWPx).coerceAtLeast(0f))
-            val thumbScaleX = 1f + 0.05f * lensLift
-            val thumbScaleY = 1f + 0.10f * lensLift
+            val thumbScaleX = 1f + 0.14f * lensLift
+            val thumbScaleY = 1f + 0.24f * lensLift
             val thumbTouchPos = if (isPressed || isDragging) {
                 Offset(
                     (touchLocalPos.x - thumbXPx).coerceIn(0f, segWPx),
@@ -885,14 +1096,15 @@ fun PixelLiquidGlassSegmentedPill(
                 cornerRadius = thumbHeight / 2,
                 customBackdropLayer = pillTrackLayer,
                 customBackdropOffset = Offset(thumbXPx, padPx),
+                maxLumaSdrOverride = 0.95f,
                 isClear = true,
                 isLiftedLens = true,
                 isCompactPill = true,
                 foldStrength = 0.14f + 0.30f * lensMotion,
-                dispersion = 0.024f * lensMotion,
+                dispersion = 0.030f * lensMotion,
                 pressProgress = lensMotion,
                 touchPos = thumbTouchPos,
-                specularBoost = 1.20f + 0.25f * lensLift,
+                specularBoost = 1.0f + 0.35f * lensLift,
                 blurScale = 0.12f,
                 customTint = Color(0xFF8EB4D8).copy(alpha = (0.22f - 0.12f * lensLift).coerceIn(0.08f, 0.24f)),
                 modifier = Modifier

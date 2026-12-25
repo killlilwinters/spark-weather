@@ -34,14 +34,13 @@ import com.pixelweather.core.model.WindUnit
 import com.pixelweather.core.model.formatTemp
 import com.pixelweather.core.shaders.LocalGlassBackdrop
 import com.pixelweather.core.shaders.PixelLiquidGlassCard
+import com.pixelweather.core.shaders.PixelMoon3D
 import java.util.Locale
 import kotlin.math.PI
-import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.roundToInt
 import kotlin.math.sin
-import kotlin.math.sqrt
 
 @Composable
 internal fun WeatherBentoGrid(
@@ -49,7 +48,8 @@ internal fun WeatherBentoGrid(
     astronomy: AstronomyInfo,
     airQuality: AirQualityInfo?,
     useFahrenheit: Boolean,
-    windUnit: WindUnit
+    windUnit: WindUnit,
+    isSouthernHemisphere: Boolean = false
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         if (airQuality != null) {
@@ -100,7 +100,10 @@ internal fun WeatherBentoGrid(
             PressureBentoCard(metrics = metrics, modifier = Modifier.weight(1f))
         }
 
-        MoonPhaseBentoCard(astronomy = astronomy)
+        MoonPhaseBentoCard(
+            astronomy = astronomy,
+            isSouthernHemisphere = isSouthernHemisphere
+        )
     }
 }
 
@@ -624,7 +627,10 @@ private fun PressureBentoCard(
 }
 
 @Composable
-private fun MoonPhaseBentoCard(astronomy: AstronomyInfo) {
+private fun MoonPhaseBentoCard(
+    astronomy: AstronomyInfo,
+    isSouthernHemisphere: Boolean
+) {
     val typo = PixelTheme.typography
     val px = LocalGlassBackdrop.current?.pixelSizePx ?: 2f
 
@@ -654,10 +660,12 @@ private fun MoonPhaseBentoCard(astronomy: AstronomyInfo) {
                     MoonMetricRow("Next Full Moon", "${astronomy.nextFullMoonDays}d")
                 }
                 Spacer(modifier = Modifier.width(18.dp))
-                PixelMoonPhaseDisc(
+                PixelMoon3D(
                     phase = astronomy.moonPhase,
                     pixelSizePx = px,
-                    modifier = Modifier.size(92.dp)
+                    isSouthernHemisphere = isSouthernHemisphere,
+                    showAtmosphereGlow = true,
+                    modifier = Modifier.size(104.dp)
                 )
             }
         }
@@ -677,60 +685,6 @@ private fun MoonMetricRow(label: String, value: String) {
             text = value,
             style = typo.metricValue.copy(color = PixelWeatherPalette.TextPrimary)
         )
-    }
-}
-
-@Composable
-private fun PixelMoonPhaseDisc(
-    phase: Float,
-    pixelSizePx: Float,
-    modifier: Modifier = Modifier
-) {
-    Canvas(modifier = modifier) {
-        val cell = (pixelSizePx * 1.5f).coerceAtLeast(3f)
-        val cx = size.width * 0.5f
-        val cy = size.height * 0.5f
-        val r = minOf(size.width, size.height) * 0.46f
-        val angle = phase * 2.0 * PI
-        val lx = sin(angle).toFloat()
-        val lz = -cos(angle).toFloat()
-
-        val cols = (size.width / cell).toInt()
-        val rows = (size.height / cell).toInt()
-        for (ry in 0..rows) {
-            for (rx in 0..cols) {
-                val pxX = rx * cell
-                val pxY = ry * cell
-                val dx = (pxX + cell * 0.5f - cx) / r
-                val dy = (pxY + cell * 0.5f - cy) / r
-                val d2 = dx * dx + dy * dy
-                if (d2 > 1f) continue
-
-                val nz = sqrt((1f - d2).coerceAtLeast(0f))
-                val ndotl = dx * lx + nz * lz
-                val bayer = (((rx and 1) * 2 + (ry and 1)) xor ((rx and 2) shr 1)) * 0.25f
-
-                // Subtle deterministic craters
-                val crater = abs(sin(rx * 1.37 + ry * 0.89) * cos(rx * 0.53 - ry * 1.91)).toFloat()
-                val lit = (ndotl * 1.15f + 0.10f).coerceIn(0f, 1f)
-                val shade = if (lit + (bayer - 0.5f) * 0.22f > 0.16f) {
-                    val tone = (lit - crater * 0.22f).coerceIn(0.25f, 1f)
-                    when {
-                        tone > 0.78f -> Color(0xFFF2F7FC)
-                        tone > 0.52f -> Color(0xFFC8D7E6)
-                        else -> Color(0xFF8CA2B8)
-                    }
-                } else {
-                    Color(0xFF182433)
-                }
-
-                drawRect(
-                    color = shade,
-                    topLeft = Offset(pxX, pxY),
-                    size = Size(cell, cell)
-                )
-            }
-        }
     }
 }
 
