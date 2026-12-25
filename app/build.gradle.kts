@@ -22,13 +22,20 @@ android {
     }
 
     buildTypes {
+        // Display Lab is a tool for development. Speed is measured on release builds, which can ask for it
+        val labInRelease = providers.gradleProperty("displayLab").map { it.toBoolean() }.getOrElse(false)
+        debug {
+            buildConfigField("boolean", "HAS_DISPLAY_LAB", "true")
+        }
         release {
             isMinifyEnabled = false
+            buildConfigField("boolean", "HAS_DISPLAY_LAB", "$labInRelease")
         }
     }
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     compileOptions {

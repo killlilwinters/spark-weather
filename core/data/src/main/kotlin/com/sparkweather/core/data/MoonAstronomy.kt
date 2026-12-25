@@ -18,6 +18,7 @@ import kotlin.math.asin
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.tan
 
 /**
  * Offline Moon calculations for one place. Everything here is blocking and belongs on a background
@@ -67,6 +68,15 @@ class MoonAstronomy(
         MoonIllumination.compute().on(Instant.ofEpochSecond(epochSec)).execute().fraction
 
     fun geometry(epochSec: Long): MoonGeometry = LunarEphemeris(epochSec).geometry()
+
+    /** How far celestial north leans from straight up at the Moon, seen from this place; see [LunarEphemeris]. */
+    fun parallacticAngleRad(epochSec: Long): Double =
+        LunarEphemeris(epochSec).parallacticAngleRad(latitude, longitude)
+
+    /** Counter-clockwise lean of lunar north from straight up in the sky of this place, radians. */
+    fun skyTiltRad(epochSec: Long): Double = LunarEphemeris(epochSec).let {
+        it.axisAngleRad - it.parallacticAngleRad(latitude, longitude)
+    }
 
     /** All principal phases between the two instants, in order. */
     fun phaseEvents(fromEpochSec: Long, toEpochSec: Long): List<MoonPhaseEvent> =
@@ -126,9 +136,10 @@ class MoonPhaseTable(private val events: List<MoonPhaseEvent>, private val zone:
  * and 47, plus the optical libration of ch. 53. commons-suncalc exposes neither libration nor the
  * tilt of the terminator, and its distance series is shorter. Good to about 0.02 degrees and 40 km.
  */
-internal class LunarEphemeris(epochSec: Long) {
+internal class LunarEphemeris(private val epochSec: Long) {
     // Dynamical time runs about 69 s ahead of UTC in this decade
     private val t = ((epochSec + 69) / 86_400.0 + 2_440_587.5 - 2_451_545.0) / 36_525.0
+    private val obliquity = rad(23.439291 - 0.0130042 * t)
 
     private val d = rad(297.8501921 + 445_267.1114034 * t - 0.0018819 * t * t)
     private val m = rad(357.5291092 + 35_999.0502909 * t - 0.0001536 * t * t)
@@ -165,6 +176,35 @@ internal class LunarEphemeris(epochSec: Long) {
         16.675 * cos(d + m) - 12.831 * cos(2 * d - m + mp) - 10.445 * cos(2 * d + 2 * mp) -
         11.650 * cos(4 * d) + 14.403 * cos(2 * d - 3 * mp)
 
+    private val rightAscension: Double = atan2(
+        sin(longitude) * cos(obliquity) - tan(latitude) * sin(obliquity),
+        cos(longitude)
+    )
+
+    private val declination: Double = asin(
+        sin(latitude) * cos(obliquity) + cos(latitude) * sin(obliquity) * sin(longitude)
+    )
+
+    /**
+     * Position angle of lunar north, counter-clockwise from celestial north: P of ch. 53 without
+     * the physical libration. Stays within 25 degrees either way.
+     */
+    val axisAngleRad: Double = run {
+        // The lunar pole keeps EQUATOR_TILT from the ecliptic pole, 90 degrees ahead of the node
+        val poleLon = node + PI / 2.0
+        val poleLat = PI / 2.0 - EQUATOR_TILT
+        val xe = cos(poleLat) * cos(poleLon)
+        val ye = cos(poleLat) * sin(poleLon)
+        val ze = sin(poleLat)
+        val poleRa = atan2(ye * cos(obliquity) - ze * sin(obliquity), xe)
+        val poleDec = asin(ye * sin(obliquity) + ze * cos(obliquity))
+        val dRa = poleRa - rightAscension
+        atan2(
+            cos(poleDec) * sin(dRa),
+            sin(poleDec) * cos(declination) - cos(poleDec) * sin(declination) * cos(dRa)
+        )
+    }
+
     /** Selenographic longitude and latitude of the point facing Earth, radians. */
     val subEarth: SelenographicPoint = selenographic(longitude, latitude)
 
@@ -180,6 +220,22 @@ internal class LunarEphemeris(epochSec: Long) {
         )
     }
 
+    /**
+     * Parallactic angle of the Moon (Meeus 14.1), radians: 0 when it stands due south, negative
+     * while it climbs in the east, near PI when it stands due north. Multiplied through by the
+     * cosine of the latitude, so that it holds at the poles too.
+     */
+    fun parallacticAngleRad(latitudeDeg: Double, longitudeDeg: Double): Double {
+        // Sidereal time (Meeus 12.4) counts universal time, not the dynamical time of the orbit
+        val days = epochSec / 86_400.0 + 2_440_587.5 - 2_451_545.0
+        val hourAngle = rad((280.46061837 + 360.98564736629 * days) % 360.0 + longitudeDeg) - rightAscension
+        val phi = rad(latitudeDeg)
+        return atan2(
+            sin(hourAngle) * cos(phi),
+            sin(phi) * cos(declination) - cos(phi) * sin(declination) * cos(hourAngle)
+        )
+    }
+
     fun geometry(): MoonGeometry {
         val dLon = subSolar.lon - subEarth.lon
         val cosSun = cos(subSolar.lat)
@@ -191,7 +247,8 @@ internal class LunarEphemeris(epochSec: Long) {
             lightY = (sinSun * cosEarth - cosSun * sinEarth * cos(dLon)).toFloat(),
             lightZ = (sinSun * sinEarth + cosSun * cosEarth * cos(dLon)).toFloat(),
             librationLon = subEarth.lon.toFloat(),
-            librationLat = subEarth.lat.toFloat()
+            librationLat = subEarth.lat.toFloat(),
+            axisAngleRad = axisAngleRad.toFloat()
         )
     }
 

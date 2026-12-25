@@ -88,6 +88,9 @@ private val CompactTitleTop = 189.dp
 private val DateGap = 28.dp
 private val StatsGap = 34.dp
 
+/** Centres the 44 dp button between the Moon's name and the date. */
+private val ReturnButtonTop = TitleTop + 5.dp
+
 /** The quantizer repeats its outermost pixels, so glyphs must not touch the edge of its box. */
 private val QuantizeMargin = 4.dp
 
@@ -179,8 +182,7 @@ internal fun MoonDetailSheet(snapshot: WeatherSnapshot, onDismiss: () -> Unit) {
             readout = readout,
             collapse = collapse,
             px = px,
-            glassTint = prefs.tintAmount,
-            isSouthernHemisphere = isSouthernHemisphere
+            glassTint = prefs.tintAmount
         )
         CloseButton(
             px = px,
@@ -290,8 +292,7 @@ private fun MoonHeader(
     readout: MoonReadout,
     collapse: HeaderCollapse,
     px: Float,
-    glassTint: Float,
-    isSouthernHemisphere: Boolean
+    glassTint: Float
 ) {
     val typo = PixelTheme.typography
     Box(
@@ -302,7 +303,6 @@ private fun MoonHeader(
     ) {
         PixelMoon3D(
             pixelSizePx = px,
-            isSouthernHemisphere = isSouthernHemisphere,
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .slideOnGrid(px) { lerp(MoonCentreY, CompactMoonCentreY, collapse.progress) - MoonSize / 2 }
@@ -345,13 +345,8 @@ private fun MoonHeader(
             )
         }
 
-        ReturnToNowButton(
-            timeline = timeline,
-            collapse = collapse,
-            px = px,
-            glassTint = glassTint,
-            modifier = Modifier.padding(start = 14.dp, top = TitleTop - 2.dp)
-        )
+        ReturnToNowButton(timeline, collapse, fromFuture = true, px = px, glassTint = glassTint)
+        ReturnToNowButton(timeline, collapse, fromFuture = false, px = px, glassTint = glassTint)
     }
 }
 
@@ -394,21 +389,27 @@ private fun CompactDivider(px: Float) {
     Spacer(modifier = Modifier.padding(top = 2.dp).size(width, 36.dp).background(MoonColors.Outline))
 }
 
+/**
+ * On the left while the dial is in the future and on the right while it is in the past, with the
+ * arrow pointing the way back. Each side fades on its own, so dragging across the present never
+ * makes a visible button jump over the Moon's name.
+ */
 @Composable
-private fun ReturnToNowButton(
+private fun BoxScope.ReturnToNowButton(
     timeline: MoonTimeline,
     collapse: HeaderCollapse,
+    fromFuture: Boolean,
     px: Float,
-    glassTint: Float,
-    modifier: Modifier = Modifier
+    glassTint: Float
 ) {
     val scope = rememberCoroutineScope()
     val fadePx = with(LocalDensity.current) { 36.dp.toPx() }
-    val isOffered by remember(timeline, collapse) {
-        derivedStateOf { !timeline.isAtNow && collapse.restingAlpha(fadePx) > 0f }
-    }
-    val pointsLeft by remember(timeline) {
-        derivedStateOf { timeline.selectedPosition >= timeline.nowPosition }
+    val isOffered by remember(timeline, collapse, fromFuture) {
+        derivedStateOf {
+            val ahead = timeline.position - timeline.nowPosition
+            !timeline.isAtNow && (if (fromFuture) ahead > 0f else ahead < 0f) &&
+                collapse.restingAlpha(fadePx) > 0f
+        }
     }
     val shownAlpha = animateFloatAsState(if (isOffered) 1f else 0f, label = "moonReturnAlpha")
     if (!isOffered && shownAlpha.value == 0f) return
@@ -417,13 +418,16 @@ private fun ReturnToNowButton(
         glassTint = glassTint,
         label = "Return to now",
         onClick = remember(timeline, scope) { { scope.launch { timeline.returnToNow() } } },
-        modifier = modifier.graphicsLayer { alpha = shownAlpha.value * collapse.restingAlpha(fadePx) }
+        modifier = Modifier
+            .align(if (fromFuture) Alignment.TopStart else Alignment.TopEnd)
+            .padding(start = 14.dp, end = 14.dp, top = ReturnButtonTop)
+            .graphicsLayer { alpha = shownAlpha.value * collapse.restingAlpha(fadePx) }
     ) {
         Spacer(
             modifier = Modifier
                 .size(28.dp)
                 .drawWithCache {
-                    val shape = returnArrowShape((size.width / px).toInt(), px, pointsLeft)
+                    val shape = returnArrowShape((size.width / px).toInt(), px, pointsLeft = fromFuture)
                     onDrawBehind { shape.draw(this, MoonColors.Accent) }
                 }
         )

@@ -290,7 +290,8 @@ class OpenMeteoClient(
                 dewPointC = cur.dewPoint.roundToInt(),
                 visibilityKm = (cur.visibility / 1000f).coerceAtLeast(0.1f),
                 pressureHpa = cur.pressure.roundToInt(),
-                pressureTrend = pressureTrend
+                pressureTrend = pressureTrend,
+                tempExactC = cur.temperature
             ),
             astronomy = astronomy,
             airQuality = airQuality,

@@ -24,6 +24,7 @@ import com.sparkweather.core.shaders.MoonPose
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
@@ -78,6 +79,12 @@ internal class MoonTimeline(val astronomy: MoonAstronomy, private val haptics: M
     var position by mutableFloatStateOf(nowPosition)
         private set
 
+    /**
+     * Lean of the sky over this place, always at the present: as on the iPhone, the dial turns only
+     * the lunar axis. The lean of the shown hour would swing the Moon to and fro once a day.
+     */
+    private var skyLeanRad by mutableFloatStateOf(currentSkyLean())
+
     /** True while the sheet shows the present and moves along with the clock. */
     var isAtNow by mutableStateOf(true)
         private set
@@ -126,7 +133,8 @@ internal class MoonTimeline(val astronomy: MoonAstronomy, private val haptics: M
         pose.lightX = a.lightX + f * (b.lightX - a.lightX)
         pose.lightY = a.lightY + f * (b.lightY - a.lightY)
         pose.lightZ = a.lightZ + f * (b.lightZ - a.lightZ)
-        // Keep the globe fixed in place and at a constant size while scrubbing (only the phase shadow moves)
+        pose.rollRad = a.axisAngleRad + f * (b.axisAngleRad - a.axisAngleRad) - skyLeanRad
+        // No libration and a constant size, like the iPhone
         pose.librationLon = 0f
         pose.librationLat = 0f
         pose.scale = 1f
@@ -152,6 +160,7 @@ internal class MoonTimeline(val astronomy: MoonAstronomy, private val haptics: M
     suspend fun followClock() {
         while (true) {
             nowPosition = wallClockPosition()
+            skyLeanRad = currentSkyLean()
             if (isAtNow) position = nowPosition
             delay(60_000L - System.currentTimeMillis() % 60_000L)
         }
@@ -243,6 +252,9 @@ internal class MoonTimeline(val astronomy: MoonAstronomy, private val haptics: M
         val after = position.roundToInt()
         if (withHaptics && after != before) haptics.step(before, after, System.nanoTime() / 1_000_000L)
     }
+
+    private fun currentSkyLean(): Float =
+        astronomy.parallacticAngleRad(Instant.now().epochSecond).toFloat()
 
     private fun wallClockPosition(): Float {
         val now = ZonedDateTime.now(zone)

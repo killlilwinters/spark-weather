@@ -14,12 +14,16 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.cos
 import kotlin.math.sqrt
 
 class MoonAstronomyTest {
     private val kyivZone = ZoneId.of("Europe/Kyiv")
     private val kyiv = MoonAstronomy(50.4501, 30.5234, kyivZone)
     private val losAngeles = MoonAstronomy(34.0522, -118.2437, ZoneId.of("America/Los_Angeles"))
+    private val london = MoonAstronomy(51.5074, -0.1278, ZoneId.of("Europe/London"))
+    private val sydney = MoonAstronomy(-33.8688, 151.2093, ZoneId.of("Australia/Sydney"))
     private val events = kyiv.phaseEvents(epoch("2026-11-01T00:00:00Z"), epoch("2027-03-01T00:00:00Z"))
     private val phases = MoonPhaseTable(events, kyivZone)
 
@@ -149,6 +153,91 @@ class MoonAstronomyTest {
         assertEquals(1.46, Math.toDegrees(ephemeris.subSolar.lat), 0.05)
         assertEquals(368_409.7, ephemeris.distanceKm, 60.0)
     }
+
+    @Test
+    fun axisAndBrightLimbMatchMeeusExamples() {
+        // "Astronomical Algorithms", examples 53.a and 48.a: P = 15.08 and chi = 285.0 degrees
+        val ephemeris = LunarEphemeris(epoch("1992-04-12T00:00:00Z") - 69)
+        assertEquals(15.08, Math.toDegrees(ephemeris.axisAngleRad), 0.05)
+        val light = ephemeris.geometry()
+        val limb = Math.toDegrees(atan2(-light.lightX, light.lightY) + ephemeris.axisAngleRad)
+        assertEquals(285.0, (limb + 360) % 360, 0.1)
+    }
+
+    @Test
+    fun axisTurnsAcrossTheDialAsOnTheIphone() {
+        // Degrees the Moon turned from where it stood at now (25 December, 15:52 UTC), measured on
+        // the recording. The iPhone keeps the sky's lean at now, so the place does not matter.
+        val now = losAngeles.geometry(epoch("2026-12-25T15:52:00Z")).axisAngleRad
+        val frames = listOf(
+            "2026-10-31T22:00:00Z" to -0.1,
+            "2026-11-21T18:00:00Z" to -31.2,
+            "2026-12-02T12:00:00Z" to 12.0,
+            "2026-12-16T04:00:00Z" to -30.7,
+            "2026-12-23T16:00:00Z" to -12.5,
+            "2026-12-30T00:00:00Z" to 12.1,
+            "2027-01-03T14:00:00Z" to 3.9,
+            "2027-01-15T08:00:00Z" to -31.6
+        )
+        for ((time, turned) in frames) {
+            val axis = losAngeles.geometry(epoch(time)).axisAngleRad
+            assertEquals(time, turned, Math.toDegrees((axis - now).toDouble()), 0.6)
+        }
+    }
+
+    @Test
+    fun skyLeanFollowsTheMoonAcrossTheSky() {
+        fun lean(place: MoonAstronomy, time: Long) = Math.toDegrees(place.parallacticAngleRad(time))
+        for ((place, isNorthern) in listOf(london to true, losAngeles to true, sydney to false)) {
+            for (offset in 0L until 28L) {
+                val day = place.day(LocalDate.of(2026, 12, 10).plusDays(offset))
+                val rise = day.riseEpochSec ?: continue
+                val set = day.setEpochSec ?: continue
+                // Rising it leans one way, setting the other; in the south the disc stands on its head
+                if (isNorthern) {
+                    assertTrue(lean(place, rise) in -90.0..-20.0)
+                    assertTrue(lean(place, set) in 20.0..90.0)
+                } else {
+                    assertTrue(lean(place, rise) in -160.0..-90.0)
+                    assertTrue(lean(place, set) in 90.0..160.0)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun skyLeanNeverJumps() {
+        val start = epoch("2026-12-20T12:00:00Z")
+        for (place in listOf(london, losAngeles, sydney)) {
+            var previous = place.skyTiltRad(start)
+            // Ten days in steps of ten minutes, over local and UTC midnights
+            for (step in 1..1440) {
+                val now = place.skyTiltRad(start + step * 600L)
+                // Compared as directions, because in the south the angle itself wraps at PI
+                assertTrue(cos(now - previous) > cos(Math.toRadians(20.0)))
+                previous = now
+            }
+        }
+    }
+
+    @Test
+    fun skyLeanIsDefinedAtTheZenithAndThePoles() {
+        // The Moon passes straight over a place whose latitude is its declination
+        val start = epoch("2026-12-24T00:00:00Z")
+        val angles = (-28..28).flatMap { latitude ->
+            val place = MoonAstronomy(latitude.toDouble(), 0.0, ZoneId.of("UTC"))
+            (0..288).map { place.skyTiltRad(start + it * 300L) }
+        } + listOf(90.0, -90.0).map { MoonAstronomy(it, 0.0, ZoneId.of("UTC")).skyTiltRad(start) }
+        assertTrue(angles.all { it.isFinite() })
+        // Passing south of the zenith it stands upright, passing north of it on its head
+        // (a full Moon does so around midnight)
+        val transit = (-120..120).map { start + it * 60L }.minByOrNull { abs(greenwich(50.0, it)) }!!
+        assertEquals(0.0, greenwich(40.0, transit), 2.0)
+        assertEquals(180.0, abs(greenwich(20.0, transit)), 3.0)
+    }
+
+    private fun greenwich(latitude: Double, time: Long) =
+        Math.toDegrees(MoonAstronomy(latitude, 0.0, ZoneId.of("UTC")).parallacticAngleRad(time))
 
     @Test
     fun terminatorAgreesWithIlluminationAndNeverJumps() {

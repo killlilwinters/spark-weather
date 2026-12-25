@@ -15,7 +15,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.zIndex
 import com.sparkweather.app.detail.GlassMenus
 import com.sparkweather.app.detail.MenuHost
-import com.sparkweather.app.detail.MenuItem
 import com.sparkweather.app.detail.MenuSpec
 import com.sparkweather.app.detail.SheetGlass
 import com.sparkweather.app.detail.TriggerGlass
@@ -244,26 +243,19 @@ internal fun WeatherLocationsScreen(
             )
         }
         val more = rememberMenuTrigger(menus, TriggerGlass(24.dp, moreTint, tintAmount), moreGlyph) {
+            val entries = moreEntries(hasLab = BuildConfig.HAS_DISPLAY_LAB)
             MenuSpec(
-                items = listOf(
-                    MenuItem("Edit List", icon = "pencil"),
-                    MenuItem("Celsius", glyph = "°C", dividerBefore = true),
-                    MenuItem("Fahrenheit", glyph = "°F"),
-                    MenuItem("Units", icon = "units", dividerBefore = true),
-                    MenuItem("Settings", icon = "settings"),
-                    MenuItem("Display Lab", icon = "sliders", dividerBefore = true),
-                    MenuItem("Report an Issue", icon = "issue", dividerBefore = true)
-                ),
-                selected = if (useFahrenheit) 2 else 1,
+                items = entries.map { it.item },
+                selected = entries.indexOf(if (useFahrenheit) MoreEntry.FAHRENHEIT else MoreEntry.CELSIUS),
                 onSelect = { choice ->
-                    when (choice) {
-                        0 -> isEditing = true
-                        1 -> onSelectFahrenheit(false)
-                        2 -> onSelectFahrenheit(true)
-                        3 -> onOpenUnits()
-                        4 -> onOpenSettings()
-                        5 -> onOpenLab()
-                        else -> runCatching {
+                    when (entries[choice]) {
+                        MoreEntry.EDIT -> isEditing = true
+                        MoreEntry.CELSIUS -> onSelectFahrenheit(false)
+                        MoreEntry.FAHRENHEIT -> onSelectFahrenheit(true)
+                        MoreEntry.UNITS -> onOpenUnits()
+                        MoreEntry.SETTINGS -> onOpenSettings()
+                        MoreEntry.LAB -> onOpenLab()
+                        MoreEntry.ISSUE -> runCatching {
                             context.startActivity(
                                 Intent(
                                     Intent.ACTION_VIEW,
