@@ -5,6 +5,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
@@ -71,6 +72,7 @@ import com.sunsetweather.core.shaders.PixelLiquidGlassCircleButton
 import com.sunsetweather.core.shaders.glassButtonTint
 import com.sunsetweather.core.shaders.rememberSoftBackdrop
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlin.math.abs
 
 private enum class MapPanel { NONE, LAYERS, LOCATIONS, SOURCES }
@@ -279,6 +281,7 @@ private fun WeatherMapScreen(
             Box(buttonsFade) { GlassButton(glass, "close", "Close map", onDismiss) }
             Spacer(Modifier.height(12.dp))
             MapLegend(state.layer, prefs, cellPx, showsSnow = state.field?.hasSnow == true, modifier = panelsFade)
+            MapDataLink(onClick = { panel = MapPanel.SOURCES }, modifier = panelsFade)
         }
 
         Column(buttonsFade.align(Alignment.TopEnd).padding(end = 14.dp, top = statusBar + 8.dp)) {
@@ -314,7 +317,23 @@ private fun WeatherMapScreen(
                     }
                 )
             }
-            MapAttribution(cellPx, onClick = { panel = MapPanel.SOURCES })
+            // Fades but keeps its place, so the panel above does not move
+            val credit = remember { Animatable(1f) }
+            LaunchedEffect(credit) {
+                snapshotFlow { morph.panels.value >= 1f || morph.fade.value < 1f }.first { it }
+                delay(CREDIT_MS)
+                credit.animateTo(0f, tween(400))
+            }
+            val isCredited by remember { derivedStateOf { credit.value > 0f } }
+            if (isCredited) {
+                MapAttribution(
+                    cellPx,
+                    onClick = { panel = MapPanel.SOURCES },
+                    modifier = Modifier.height(CREDIT_HEIGHT).graphicsLayer { alpha = credit.value }
+                )
+            } else {
+                Spacer(Modifier.height(CREDIT_HEIGHT))
+            }
         }
 
         if (panel != MapPanel.NONE) {
@@ -403,6 +422,9 @@ private fun GlassButton(glass: MapGlass, icon: String, label: String, onClick: (
         PixelTinyIcon(type = icon, modifier = Modifier.size(22.dp))
     }
 }
+
+private const val CREDIT_MS = 6_000L
+private val CREDIT_HEIGHT = 22.dp
 
 /** From the status bar to a little below the lowest icon button. */
 private val ICON_STRIP = 190.dp

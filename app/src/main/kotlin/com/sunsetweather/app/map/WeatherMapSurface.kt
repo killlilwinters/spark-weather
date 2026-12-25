@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.zIndex
@@ -260,7 +261,7 @@ private fun BoxScope.MapPin(
     }
     val worldX = remember(location.longitude) { WebMercator.x(location.longitude) }
     val worldY = remember(location.latitude) { WebMercator.y(location.latitude) }
-    val bubble = if (isSelected) 70.dp else 42.dp
+    val bubble = if (isSelected) 60.dp else 42.dp
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -279,7 +280,7 @@ private fun BoxScope.MapPin(
                         // In its own render node, which moves without being recorded again
                         placeable.placeWithLayer(
                             x.roundToInt() - placeable.width / 2,
-                            (y - pinPoint((bubble + PIN_STEM).toPx(), state.cellPx)).roundToInt()
+                            (y - pinPoint((bubble + pinStem(isSelected)).toPx(), state.cellPx)).roundToInt()
                         ) { alpha = morph.pin.value }
                     }
                 }
@@ -300,7 +301,7 @@ private fun BoxScope.MapPin(
     }
 }
 
-private val PIN_STEM = 14.dp
+private fun pinStem(isSelected: Boolean): Dp = if (isSelected) 20.dp else 14.dp
 /** Distance from the top of a pin to the spot it marks. */
 private fun pinPoint(height: Float, cellPx: Int): Float = (floor(height / cellPx) - 3f) * cellPx
 
@@ -314,8 +315,8 @@ internal fun PinBubble(layer: WeatherMapLayer, reading: PlaceReading, isSelected
     Box(
         contentAlignment = Alignment.TopCenter,
         modifier = Modifier
-            .size(width = diameter, height = diameter + PIN_STEM)
-            .drawBehind { drawBubble(fill, isSelected, diameter.toPx(), cellPx.toFloat()) }
+            .size(width = diameter, height = diameter + pinStem(isSelected))
+            .drawBehind { drawBubble(fill, if (layer == WeatherMapLayer.PRECIPITATION) LabelOutline else LabelInk, isSelected, diameter.toPx(), cellPx.toFloat()) }
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -331,7 +332,7 @@ internal fun PinBubble(layer: WeatherMapLayer, reading: PlaceReading, isSelected
             Text(
                 text = reading.value,
                 style = (if (isSelected) typography.metricValueLarge else typography.metricValue).let {
-                    it.copy(color = LabelInk, lineHeight = it.lineHeight * 0.86f)
+                    it.copy(color = LabelInk, fontWeight = FontWeight.Bold, lineHeight = it.lineHeight * 0.86f)
                 },
                 maxLines = 1,
                 softWrap = false
@@ -342,22 +343,20 @@ internal fun PinBubble(layer: WeatherMapLayer, reading: PlaceReading, isSelected
     }
 }
 
+/** The colour the map has for the value, held dark enough for white figures. */
 private fun bubbleColor(layer: WeatherMapLayer, number: Float): Color {
-    val neutral = Color(0xFF1C2B39)
-    if (number.isNaN() || (layer == WeatherMapLayer.PRECIPITATION && number < 0.05f)) return neutral
-    val steps = MapRamps.of(layer).steps(64)
-    val at = steps[(MapRamps.of(layer).position(number) * 63).roundToInt()]
-    // Kept dark enough for white figures
-    fun mix(c: Float, n: Float) = c * 0.62f + n * 0.38f * 0.6f
-    val c = Color(at)
-    return Color(mix(c.red, neutral.red), mix(c.green, neutral.green), mix(c.blue, neutral.blue))
+    if (layer == WeatherMapLayer.PRECIPITATION) return PlaceFill
+    if (number.isNaN()) return Color(0xFF1C2B39)
+    val c = Color(MapRamps.of(layer).steps(64)[(MapRamps.of(layer).position(number) * 63).roundToInt()])
+    val dim = minOf(1f, 0.44f / (0.30f * c.red + 0.59f * c.green + 0.11f * c.blue))
+    return Color(c.red * dim, c.green * dim, c.blue * dim)
 }
 
-private fun DrawScope.drawBubble(fill: Color, isSelected: Boolean, diameter: Float, cell: Float) {
+private fun DrawScope.drawBubble(fill: Color, ring: Color, isSelected: Boolean, diameter: Float, cell: Float) {
     val cells = (diameter / cell).roundToInt()
     val radius = cells / 2f
     val left = floor((size.width - cells * cell) / 2)
-    val ring = if (isSelected) LabelInk else LabelInk.copy(alpha = 0.72f)
+    val middle = left + radius * cell
 
     fun row(y: Int, r: Float): Int {
         val dy = y + 0.5f - radius
@@ -367,22 +366,31 @@ private fun DrawScope.drawBubble(fill: Color, isSelected: Boolean, diameter: Flo
         val half = row(y, radius)
         if (half > 0) drawRect(ring, Offset(left + (radius - half) * cell, y * cell), Size(2 * half * cell, cell))
     }
+    // The tail widens into the ring
+    val tail = if (isSelected) TAIL else SMALL_TAIL
+    tail.forEachIndexed { k, half ->
+        drawRect(ring, Offset(middle - half * cell, (cells + k - 1) * cell), Size(2 * half * cell, cell))
+    }
     val ringCells = if (isSelected) 2f else 1f
     for (y in 0 until cells) {
         val dy = abs(y + 0.5f - radius)
         val half = if (dy < radius - ringCells) row(y, radius - ringCells) else 0
         if (half > 0) drawRect(fill, Offset(left + (radius - half) * cell, y * cell), Size(2 * half * cell, cell))
     }
-    val middle = left + radius * cell
-    val tail = if (isSelected) 3 else 2
-    for (k in 0 until tail) {
-        val half = tail - k
-        drawRect(ring, Offset(middle - half * cell, (cells + k) * cell - cell), Size(2 * half * cell, cell))
-    }
+    // A round dot on the spot itself
     val dot = pinPoint(size.height, cell.toInt())
-    drawRect(LabelOutline, Offset(middle - 3 * cell, dot - 2 * cell), Size(6 * cell, 4 * cell))
-    drawRect(LabelInk, Offset(middle - 2 * cell, dot - 2 * cell), Size(4 * cell, 4 * cell))
+    val r = if (isSelected) 3 else 2
+    fun round(color: Color, r: Int) {
+        drawRect(color, Offset(middle - (r - 1) * cell, dot - r * cell), Size(2 * (r - 1) * cell, 2 * r * cell))
+        drawRect(color, Offset(middle - r * cell, dot - (r - 1) * cell), Size(2 * r * cell, 2 * (r - 1) * cell))
+    }
+    round(if (ring == LabelInk) LabelOutline.copy(alpha = 0.45f) else LabelInk.copy(alpha = 0.45f), r + 1)
+    round(ring, r)
 }
+
+/** Half widths of the tail's rows, in cells. */
+private val TAIL = intArrayOf(6, 4, 2, 1)
+private val SMALL_TAIL = intArrayOf(3, 2, 1)
 
 /** Colour of a disc that shows how warm it is now rather than a value of the layer. */
 private val PlaceFill = Color(0xFF5F7A93)

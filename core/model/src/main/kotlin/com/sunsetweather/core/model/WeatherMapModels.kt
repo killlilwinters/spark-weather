@@ -251,11 +251,9 @@ object MapRamps {
             40f to 0xFF832D29, 50f to 0xFF5A192E
         )
     )
+    /** One bright blue, lighter with the wind. */
     val windMs = MapRamp(
-        listOf(
-            0f to 0xFF143759, 5f to 0xFF174A74, 10f to 0xFF1C628C, 15f to 0xFF277F96,
-            20f to 0xFF3A9386, 25f to 0xFF796CAF, 35f to 0xFFA3528F
-        )
+        listOf(0f to 0xFF12659B, 15f to 0xFF2F92CC, 25f to 0xFF62BBE8, 35f to 0xFFB4E8FA)
     )
     /** mm per hour. Fully transparent below a trace, so dry ground is plain map. */
     val rainMm = MapRamp(

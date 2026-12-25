@@ -19,8 +19,11 @@ import kotlin.math.roundToInt
 
 private const val REFINE = 4
 
-/** Two dithered steps between neighbouring legend stops. */
-private const val STEPS_PER_STOP = 2
+/** The colours a scale is drawn with, on the map and in the legend: a few dithered steps from stop to stop. */
+internal fun MapRamp.mapSteps(): IntArray = steps((values.size - 1) * stepsPerStop + 1)
+
+/** Two, or more where a scale has few stops far apart. */
+internal val MapRamp.stepsPerStop: Int get() = if (values.size < 6) 4 else 2
 
 internal val WeatherMapLayer.mainVariable: GridVariable
     get() = when (this) {
@@ -34,9 +37,8 @@ private val palettes = HashMap<WeatherMapLayer, MapPalette>()
 
 internal fun paletteOf(layer: WeatherMapLayer): MapPalette = synchronized(palettes) {
     palettes.getOrPut(layer) {
-        fun MapRamp.row() = steps((values.size - 1) * STEPS_PER_STOP + 1)
-        val main = MapRamps.of(layer).row()
-        val rows = if (layer == WeatherMapLayer.PRECIPITATION) main + MapRamps.snowMm.row() else main
+        val main = MapRamps.of(layer).mapSteps()
+        val rows = if (layer == WeatherMapLayer.PRECIPITATION) main + MapRamps.snowMm.mapSteps() else main
         MapPalette(Bitmap.createBitmap(rows, main.size, rows.size / main.size, Bitmap.Config.ARGB_8888))
     }
 }

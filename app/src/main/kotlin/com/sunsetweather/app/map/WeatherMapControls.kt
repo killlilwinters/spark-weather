@@ -62,6 +62,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -190,7 +191,11 @@ internal fun MapLegend(
             if (i % every == 0) legendLabel(layer, value, prefs) to 1f - i.toFloat() / ramp.values.lastIndex else null
         }
     }
-    val barHeight = if (isPrecipitation) 84.dp else 18.dp * (labels.size - 1)
+    val barHeight = when {
+        isPrecipitation -> 120.dp
+        labels.size <= 4 -> 36.dp * (labels.size - 1)
+        else -> 18.dp * (labels.size - 1)
+    }
     val legendFill = if (LocalAccessibilityStyle.current.reduceTransparency) Color(0xFF0E1924) else Color(0xD60E1924)
     Column(
         modifier = modifier
@@ -252,7 +257,7 @@ private class ScaleLabels(private val fractions: List<Float>) : MeasurePolicy {
 
 @Composable
 private fun LegendBar(ramp: MapRamp, hiddenStops: Int, height: Dp, cellPx: Int, modifier: Modifier) {
-    val steps = remember(ramp) { ramp.steps((ramp.values.size - 1) * 2 + 1).drop(hiddenStops * 2) }
+    val steps = remember(ramp) { ramp.mapSteps().drop(hiddenStops * ramp.stepsPerStop) }
     Box(
         modifier
             .height(height)
@@ -290,7 +295,33 @@ internal fun DrawScope.drawSteppedPanel(color: Color, radius: Float, cell: Float
     }
 }
 
-/** OpenFreeMap leaves attribution to the app, so it is always on screen and leads to the sources. */
+/** Under the legend at all times: leads to everyone whose data the map shows. */
+@Composable
+internal fun MapDataLink(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Text(
+        text = "Map Data",
+        style = PixelTheme.typography.caption.copy(
+            color = Color(0xC8DDE7F2),
+            fontSize = PixelTheme.typography.caption.fontSize * 0.9f,
+            textDecoration = TextDecoration.Underline,
+            shadow = Shadow(Color(0xFF0A121B), Offset(0f, 2f), 3f)
+        ),
+        maxLines = 1,
+        modifier = modifier
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClickLabel = "Show data sources",
+                onClick = onClick
+            )
+            .padding(horizontal = 8.dp, vertical = 6.dp)
+    )
+}
+
+/**
+ * The credit the map's licences ask for, in full. The OpenStreetMap guidelines let it go after five
+ * seconds as long as [MapDataLink] stays.
+ */
 @Composable
 internal fun MapAttribution(cellPx: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val plate = if (LocalAccessibilityStyle.current.reduceTransparency) Color(0xFF0E1924) else Color(0x9E0E1924)
