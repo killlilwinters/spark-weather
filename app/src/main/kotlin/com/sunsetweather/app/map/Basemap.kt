@@ -1,0 +1,360 @@
+package com.sunsetweather.app.map
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.Typeface
+import android.util.LruCache
+import androidx.core.content.res.ResourcesCompat
+import com.sunsetweather.core.data.MapTileSource
+import com.sunsetweather.core.data.TileFeature
+import com.sunsetweather.core.data.TileLayer
+import com.sunsetweather.core.data.VectorTileDecoder
+import com.sunsetweather.core.model.WebMercator
+import com.sunsetweather.core.shaders.MapGround
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.withContext
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.max
+import kotlin.math.roundToInt
+import com.sunsetweather.core.designsystem.R as DesignR
+
+internal data class TileKey(val z: Int, val x: Int, val y: Int)
+
+internal enum class PlaceKind { COUNTRY, STATE, CITY, TOWN, VILLAGE }
+
+internal class MapPlace(val x: Double, val y: Double, val name: String, val kind: PlaceKind, val rank: Int)
+
+/** One vector tile as ready paths in tile units, plus its places. Immutable once built. */
+internal class BasemapTile(val key: TileKey, val extent: Float, val paths: Map<MapGround, Path>, val places: List<MapPlace>)
+
+private val TILE_LAYERS = setOf("water", "waterway", "boundary", "transportation", "landcover", "landuse", "place")
+private val TILE_TAGS = setOf(
+    "class", "admin_level", "maritime", "brunnel", "rank", "name:en", "name:latin", "name", "disputed"
+)
+private val URBAN = setOf("residential", "suburb", "neighbourhood", "quarter", "industrial", "commercial", "retail")
+
+private fun buildTile(key: TileKey, layers: List<TileLayer>): BasemapTile {
+    val paths = HashMap<MapGround, Path>()
+    val places = ArrayList<MapPlace>()
+    val world = 1.0 / (1 shl key.z)
+    var extent = 4096f
+    for (layer in layers) {
+        extent = layer.extent.toFloat()
+        for (feature in layer.features) {
+            if (layer.name == "place") {
+                feature.toPlace(key, world, layer.extent)?.let(places::add)
+                continue
+            }
+            val ground = feature.ground(layer.name) ?: continue
+            val path = paths.getOrPut(ground) { Path().apply { fillType = Path.FillType.WINDING } }
+            for (part in feature.parts) {
+                path.moveTo(part[0].toFloat(), part[1].toFloat())
+                for (i in 2 until part.size step 2) path.lineTo(part[i].toFloat(), part[i + 1].toFloat())
+            }
+        }
+    }
+    return BasemapTile(key, extent, paths, places)
+}
+
+private fun TileFeature.ground(layer: String): MapGround? {
+    val kind = string("class")
+    return when (layer) {
+        "water" -> MapGround.WATER.takeIf { type == TileFeature.POLYGON && string("brunnel") != "tunnel" }
+        "waterway" -> MapGround.RIVER.takeIf { type == TileFeature.LINE && kind in setOf("river", "canal") }
+        "landcover" -> MapGround.WOOD.takeIf { type == TileFeature.POLYGON && kind == "wood" }
+        "landuse" -> MapGround.URBAN.takeIf { type == TileFeature.POLYGON && kind in URBAN }
+        "boundary" -> when {
+            type != TileFeature.LINE || long("maritime") == 1L -> null
+            long("admin_level") == 2L -> MapGround.COUNTRY_BORDER
+            long("admin_level") == 4L -> MapGround.STATE_BORDER
+            else -> null
+        }
+        "transportation" -> when {
+            type != TileFeature.LINE -> null
+            kind == "motorway" || kind == "trunk" -> MapGround.MAJOR_ROAD
+            kind == "primary" || kind == "secondary" -> MapGround.MINOR_ROAD
+            else -> null
+        }
+        else -> null
+    }
+}
+
+private fun TileFeature.toPlace(key: TileKey, world: Double, extent: Int): MapPlace? {
+    val point = parts.firstOrNull() ?: return null
+    // Buffered copies belong to the neighbouring tile
+    if (type != TileFeature.POINT || point[0] !in 0 until extent || point[1] !in 0 until extent) return null
+    val kind = when (string("class")) {
+        "country" -> PlaceKind.COUNTRY
+        "state", "province" -> PlaceKind.STATE
+        "city" -> PlaceKind.CITY
+        "town" -> PlaceKind.TOWN
+        "village" -> PlaceKind.VILLAGE
+        else -> return null
+    }
+    val name = string("name:en") ?: string("name:latin") ?: string("name") ?: return null
+    return MapPlace(
+        x = (key.x + point[0].toDouble() / extent) * world,
+        y = (key.y + point[1].toDouble() / extent) * world,
+        // Some villages are tagged with their whole address
+        name = name.substringBefore(','),
+        kind = kind,
+        rank = long("rank")?.toInt() ?: 99
+    )
+}
+
+/** Decoded tiles, shared by the full map and the cards. */
+internal class BasemapTiles(private val source: MapTileSource, private val scope: CoroutineScope) {
+    private val tiles = LruCache<TileKey, BasemapTile>(28)
+    private val loading = HashMap<TileKey, Deferred<BasemapTile?>>()
+
+    fun peek(key: TileKey): BasemapTile? = tiles.get(key)
+
+    suspend fun load(key: TileKey): BasemapTile? {
+        tiles.get(key)?.let { return it }
+        val job = synchronized(loading) {
+            loading.getOrPut(key) {
+                scope.async(Dispatchers.Default) {
+                    try {
+                        source.load(key.z, key.x, key.y)?.let { bytes ->
+                            runCatching { buildTile(key, VectorTileDecoder.decode(bytes, TILE_LAYERS, TILE_TAGS)) }
+                                .getOrNull()
+                                ?.also { tiles.put(key, it) }
+                        }
+                    } finally {
+                        synchronized(loading) { loading.remove(key) }
+                    }
+                }
+            }
+        }
+        return job.await()
+    }
+
+    fun trim() = tiles.trimToSize(9)
+}
+
+/** A label placed for one plate. Offsets are screen px from the place itself. */
+internal class PlacedLabel(val place: MapPlace, val x: Double, val art: LabelArt, val dx: Int, val dy: Int)
+
+/** Pixel lettering with a dark outline, drawn once and reused. */
+internal class LabelArt(val bitmap: Bitmap, val dot: Int)
+
+internal class LabelPainter(context: Context, density: Float) {
+    private val regular: Typeface = checkNotNull(ResourcesCompat.getFont(context, DesignR.font.dotgothic16_regular))
+    private val caps: Typeface = checkNotNull(ResourcesCompat.getFont(context, DesignR.font.silkscreen_regular))
+    /** Screen px per font pixel: DotGothic16 is drawn on 16 rows, Silkscreen on 8. */
+    val dot = max(1, (density * 11.6f / 16f).roundToInt())
+    private val cache = LruCache<String, LabelArt>(160)
+
+    fun art(place: MapPlace): LabelArt {
+        val isBig = place.kind == PlaceKind.CITY && place.rank <= 5
+        val key = "${place.kind}|$isBig|${place.name}"
+        return cache.get(key) ?: paint(place, isBig).also { cache.put(key, it) }
+    }
+
+    private fun paint(place: MapPlace, isBig: Boolean): LabelArt {
+        val isArea = place.kind == PlaceKind.STATE || place.kind == PlaceKind.COUNTRY
+        val paint = Paint().apply {
+            isAntiAlias = false
+            isSubpixelText = false
+            hinting = Paint.HINTING_OFF
+            typeface = if (isArea) caps else regular
+            textSize = (if (isArea) 8f else 16f) * dot
+            letterSpacing = if (place.kind == PlaceKind.COUNTRY) 0.18f else 0f
+        }
+        val lines = if (isArea) wrap(place.name.uppercase()) else listOf(place.name)
+        val metrics = paint.fontMetricsInt
+        val lineHeight = if (isArea) 9 * dot else metrics.descent - metrics.ascent
+        val width = ceil(lines.maxOf { paint.measureText(it) }).toInt() + 3 * dot
+        val height = lineHeight * lines.size + 2 * dot
+        val bitmap = Bitmap.createBitmap(max(width, 1), max(height, 1), Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val color = when (place.kind) {
+            PlaceKind.COUNTRY -> 0xFFB9CBDC
+            PlaceKind.STATE -> 0xFF93A9BD
+            PlaceKind.VILLAGE -> 0xFFC4D2E0
+            else -> 0xFFF6FAFF
+        }.toInt()
+
+        fun draw(dx: Int, dy: Int) = lines.forEachIndexed { i, line ->
+            val x = dot + dx + if (isArea) ((width - 2 * dot - paint.measureText(line)) / 2).toInt() else 0
+            val baseline = dot + dy + lineHeight * i + if (isArea) 7 * dot else -metrics.ascent
+            canvas.drawText(line, x.toFloat(), baseline.toFloat(), paint)
+        }
+        paint.color = if (isArea) 0xB00A121B.toInt() else 0xFF0A121B.toInt()
+        for (dy in -1..1) for (dx in -1..1) if (dx != 0 || dy != 0) draw(dx * dot, dy * dot)
+        paint.color = color
+        draw(0, 0)
+        if (isBig) draw(dot, 0)
+        return LabelArt(bitmap, dot)
+    }
+
+    private fun wrap(text: String): List<String> {
+        val words = text.split(' ')
+        if (words.size < 2 || text.length < 12) return listOf(text)
+        val lines = arrayListOf(words[0])
+        for (word in words.drop(1)) {
+            if (lines.last().length + word.length < 12) lines[lines.lastIndex] += " $word" else lines.add(word)
+        }
+        return lines
+    }
+}
+
+/** The ground around the camera, rasterised without smoothing at one texel per map cell. */
+internal class MapPlate(
+    val geometry: PlateGeometry,
+    val bitmap: Bitmap,
+    val labels: List<PlacedLabel>,
+    val missing: List<TileKey>
+)
+
+/** Screen space that labels must leave free around a pin. */
+internal class PinSpace(val x: Double, val y: Double, val name: String)
+
+internal class BasemapRenderer(private val tiles: BasemapTiles, private val labels: LabelPainter) {
+    private val fill = Paint().apply { isAntiAlias = false; style = Paint.Style.FILL }
+    private val line = Paint().apply {
+        isAntiAlias = false
+        style = Paint.Style.STROKE
+        strokeJoin = Paint.Join.ROUND
+    }
+
+    suspend fun render(geometry: PlateGeometry, cellPx: Int, density: Float, pins: List<PinSpace>): MapPlate =
+        withContext(Dispatchers.Default) {
+            // Coarser tiles would do for the lines, but carry too few towns
+            val z = floor(geometry.zoom + 0.1).toInt().coerceIn(0, 14)
+            val n = 1 shl z
+            val placed = ArrayList<Pair<BasemapTile, TileKey>>()
+            val missing = ArrayList<TileKey>()
+            for (ty in floor(geometry.top * n).toInt().coerceAtLeast(0)..floor(geometry.bottom * n).toInt().coerceAtMost(n - 1)) {
+                for (tx in floor(geometry.left * n).toInt()..floor(geometry.right * n).toInt()) {
+                    val key = TileKey(z, Math.floorMod(tx, n), ty)
+                    val tile = tiles.peek(key)
+                    if (tile == null) missing.add(key)
+                    (tile ?: ancestor(key))?.let { placed.add(it to TileKey(z, tx, ty)) }
+                }
+            }
+            val bitmap = Bitmap.createBitmap(geometry.columns, geometry.rows, Bitmap.Config.ARGB_8888)
+            bitmap.eraseColor(MapGround.LAND.plateColor)
+            val canvas = Canvas(bitmap)
+            for (ground in MapGround.entries) {
+                if (ground == MapGround.LAND) continue
+                for ((tile, at) in placed) draw(canvas, geometry, tile, at, ground)
+            }
+            MapPlate(geometry, bitmap, place(geometry, placed, cellPx, density, pins), missing.distinct())
+        }
+
+    private fun ancestor(key: TileKey): BasemapTile? {
+        for (up in 1..key.z) tiles.peek(TileKey(key.z - up, key.x shr up, key.y shr up))?.let { return it }
+        return null
+    }
+
+    private fun draw(canvas: Canvas, geometry: PlateGeometry, tile: BasemapTile, at: TileKey, ground: MapGround) {
+        val path = tile.paths[if (ground == MapGround.COAST) MapGround.WATER else ground] ?: return
+        val cellsPerTile = geometry.cellsPerWorld / (1 shl at.z)
+        val left = at.x * cellsPerTile - geometry.firstCellX
+        val top = at.y * cellsPerTile - geometry.firstCellY
+        canvas.save()
+        canvas.clipRect(
+            floor(left).toInt(), floor(top).toInt(),
+            floor(left + cellsPerTile).toInt(), floor(top + cellsPerTile).toInt()
+        )
+        // The tile itself may be an ancestor of the slot it stands in for
+        val up = at.z - tile.key.z
+        val span = 1 shl up
+        val scale = (cellsPerTile * span / tile.extent).toFloat()
+        canvas.translate(
+            (left - Math.floorMod(at.x, span) * cellsPerTile).toFloat(),
+            (top - Math.floorMod(at.y, span) * cellsPerTile).toFloat()
+        )
+        canvas.scale(scale, scale)
+        val isArea = ground == MapGround.WATER || ground == MapGround.WOOD || ground == MapGround.URBAN
+        val paint = if (isArea) fill else line
+        paint.color = ground.plateColor
+        // Zero is a hairline: exactly one cell whatever the scale
+        line.strokeWidth = when {
+            ground == MapGround.COUNTRY_BORDER -> 2f / scale
+            ground == MapGround.MAJOR_ROAD && geometry.zoom > 8.5 -> 2f / scale
+            else -> 0f
+        }
+        canvas.drawPath(path, paint)
+        canvas.restore()
+    }
+
+    /** Greedy placement, most important first. Whatever would overlap is left out. */
+    private fun place(
+        geometry: PlateGeometry,
+        tiles: List<Pair<BasemapTile, TileKey>>,
+        cellPx: Int,
+        density: Float,
+        pins: List<PinSpace>
+    ): List<PlacedLabel> {
+        class Candidate(val place: MapPlace, val x: Double)
+
+        val candidates = ArrayList<Candidate>()
+        for ((tile, at) in tiles) {
+            val n = (1 shl at.z).toDouble()
+            for (place in tile.places) {
+                if (!place.isWanted(geometry.zoom)) continue
+                val x = place.x + floor(at.x / n)
+                if (floor(x * n).toInt() == at.x && floor(place.y * n).toInt() == at.y) candidates.add(Candidate(place, x))
+            }
+        }
+        candidates.sortWith(compareBy({ it.place.priority }, { it.place.rank }, { it.place.name.length }))
+
+        val scale = geometry.cellsPerWorld * cellPx
+        fun px(world: Double, origin: Double) = ((world - origin) * scale).toFloat()
+        val taken = ArrayList<FloatArray>()
+        pins.forEach { pin ->
+            val x = px(WebMercator.nearestCopy(pin.x, (geometry.left + geometry.right) / 2), geometry.left)
+            val y = px(pin.y, geometry.top)
+            taken.add(floatArrayOf(x - 34 * density, y - 66 * density, x + 34 * density, y + 24 * density))
+        }
+        val out = ArrayList<PlacedLabel>()
+        val gapX = 9 * density
+        val gapY = 7 * density
+        for (candidate in candidates) {
+            val place = candidate.place
+            if (pins.any { it.name == place.name }) continue
+            val art = labels.art(place)
+            val x = px(candidate.x, geometry.left)
+            val y = px(place.y, geometry.top)
+            val w = art.bitmap.width
+            val h = art.bitmap.height
+            val isArea = place.kind == PlaceKind.COUNTRY || place.kind == PlaceKind.STATE
+            val sides = if (isArea) intArrayOf(-w / 2) else intArrayOf(3 * art.dot, -3 * art.dot - w)
+            for (dx in sides) {
+                val dy = -h / 2
+                val box = floatArrayOf(x + dx - gapX, y + dy - gapY, x + dx + w + gapX, y + dy + h + gapY)
+                if (taken.any { it[0] < box[2] && box[0] < it[2] && it[1] < box[3] && box[1] < it[3] }) continue
+                taken.add(floatArrayOf(x + dx, y + dy, x + dx + w, y + dy + h))
+                out.add(PlacedLabel(place, candidate.x, art, dx, dy))
+                break
+            }
+        }
+        return out
+    }
+
+    private val MapPlace.priority: Int
+        get() = when (kind) {
+            PlaceKind.COUNTRY -> 1
+            PlaceKind.CITY -> if (rank <= 4) 0 else 2
+            PlaceKind.STATE -> 3
+            PlaceKind.TOWN -> 4
+            PlaceKind.VILLAGE -> 5
+        }
+
+    private fun MapPlace.isWanted(zoom: Double): Boolean = when (kind) {
+        PlaceKind.COUNTRY -> zoom < 5.6
+        PlaceKind.STATE -> zoom in 4.6..7.2
+        PlaceKind.CITY -> true
+        PlaceKind.TOWN -> zoom >= 6.0
+        PlaceKind.VILLAGE -> zoom >= 8.0
+    }
+}

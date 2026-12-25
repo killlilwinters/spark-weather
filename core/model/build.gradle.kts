@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.pixelweather.core.model"
+    namespace = "com.sunsetweather.core.model"
     compileSdk {
         version = release(37) {
             minorApiLevel = 1

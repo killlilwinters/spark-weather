@@ -1,0 +1,550 @@
+package com.sunsetweather.app.detail
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
+import com.sunsetweather.app.quietClickable
+import com.sunsetweather.core.data.PreferencesRepository
+import com.sunsetweather.core.designsystem.PixelTheme
+import com.sunsetweather.core.designsystem.PixelTinyIcon
+import com.sunsetweather.core.designsystem.PixelWeatherPalette
+import com.sunsetweather.core.model.AppPreferences
+import com.sunsetweather.core.model.MoonPhaseEvent
+import com.sunsetweather.core.model.MoonPhaseKind
+import com.sunsetweather.core.model.WeatherSnapshot
+import com.sunsetweather.core.shaders.PixelLiquidGlassCircleButton
+import com.sunsetweather.core.shaders.PixelMoon3D
+import com.sunsetweather.core.shaders.PixelQuantizedBox
+import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlin.math.roundToInt
+
+private const val MISSING = "--"
+
+private val HeaderHeight = 354.dp
+private val CompactHeaderHeight = 280.dp
+private val MoonSize = 236.dp
+private val MoonCentreY = 156.dp
+private val CompactMoonCentreY = 104.dp
+private const val COMPACT_MOON_SCALE = 0.6f
+private val TitleTop = 302.dp
+private val CompactTitleTop = 189.dp
+private val DateGap = 28.dp
+private val StatsGap = 34.dp
+
+/** The quantizer repeats its outermost pixels, so glyphs must not touch the edge of its box. */
+private val QuantizeMargin = 4.dp
+
+private val TimeFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
+private val DateFormatter = DateTimeFormatter.ofPattern("d MMMM 'at' HH:mm", Locale.ENGLISH)
+private val TodayFormatter = DateTimeFormatter.ofPattern("EEEE, d MMMM 'at' HH:mm", Locale.ENGLISH)
+private val EventFormatter = DateTimeFormatter.ofPattern("EEE, d MMM", Locale.ENGLISH)
+
+/**
+ * The Moon at any moment of the surrounding year. The dial and the calendar both move one
+ * [MoonTimeline]; the Moon and the dial follow it while drawing, text follows it tick by tick.
+ *
+ * The header floats over an ordinary vertical scroll and has no pointer input of its own, so every
+ * vertical drag reaches the scroll and, at the top, whatever nested scroll surrounds the sheet.
+ */
+@Composable
+internal fun MoonDetailSheet(snapshot: WeatherSnapshot, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val prefsRepository = remember(context) { PreferencesRepository(context.applicationContext) }
+    val prefs by prefsRepository.preferences.collectAsState(initial = AppPreferences())
+    // Whole physical pixels: rectangles drawn on a fractional grid would get blurred edges
+    val px = prefs.pixelSizePx.roundToInt().coerceAtLeast(2).toFloat()
+
+    val haptics = rememberMoonDialHaptics()
+    val timeline = rememberMoonTimeline(snapshot.location, haptics)
+    val readout = remember(timeline) { MoonReadout(timeline) }
+    val isSouthernHemisphere = snapshot.location.latitude < 0.0
+    val scroll = rememberScrollState()
+    val density = LocalDensity.current
+    val collapse = remember(scroll, density) { HeaderCollapse(scroll, density) }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MoonColors.Sheet)
+            .statusBarsPadding()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(scroll, overscrollEffect = null)
+        ) {
+            Column(modifier = Modifier.onSizeChanged { collapse.contentHeightPx = it.height }) {
+                Spacer(modifier = Modifier.height(HeaderHeight))
+                MoonDial(timeline = timeline, px = px, describeSelection = { readout.date.value })
+                MoonValues(readout = readout, px = px)
+            }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MoonColors.Section)
+                    .navigationBarsPadding()
+                    .padding(bottom = 28.dp)
+            ) {
+                SectionTitle("Calendar")
+                MoonCard(px) {
+                    Column {
+                        MoonCalendar(
+                            timeline = timeline,
+                            px = px,
+                            isSouthernHemisphere = isSouthernHemisphere
+                        )
+                        MoonDivider(MoonColors.CardDivider, px)
+                        ValueRow("New Moon", readout.nextNew)
+                        MoonDivider(MoonColors.CardDivider, px, Modifier.padding(horizontal = 16.dp))
+                        ValueRow("Full Moon", readout.nextFull)
+                    }
+                }
+                AboutCard(
+                    title = "About Illumination",
+                    text = "Half of the Moon is always in sunlight. Illumination tells you how much of " +
+                        "that bright half is turned towards Earth: close to 0% around a new Moon, 50% at " +
+                        "the quarters and 100% when it is full. It describes the Moon itself, so it stays " +
+                        "the same whether the Moon is above your horizon, below it or hidden by clouds.",
+                    px = px
+                )
+                AboutCard(
+                    title = "About Moon Distance",
+                    text = "The Moon follows a slightly stretched orbit, coming closer and drifting away " +
+                        "again about once every four weeks. The distance here runs from the centre of the " +
+                        "Earth to the centre of the Moon. It ranges from roughly 356 400 km to 406 700 km, " +
+                        "which makes the nearest full Moons look about 14% wider than the farthest ones.",
+                    px = px
+                )
+            }
+        }
+
+        MoonHeader(
+            timeline = timeline,
+            readout = readout,
+            collapse = collapse,
+            px = px,
+            isSouthernHemisphere = isSouthernHemisphere
+        )
+        CloseButton(
+            px = px,
+            onDismiss = onDismiss,
+            modifier = Modifier.padding(start = 14.dp, top = 14.dp)
+        )
+    }
+}
+
+/**
+ * How far the header has shrunk, 0..1. The Moon keeps its full size while the dial and the values
+ * slide away beneath it, and shrinks only when the calendar section pushes against the header.
+ */
+@Stable
+private class HeaderCollapse(private val scroll: ScrollState, density: Density) {
+    private val headerPx = with(density) { HeaderHeight.toPx() }
+    private val rangePx = with(density) { (HeaderHeight - CompactHeaderHeight).toPx() }
+
+    /** Height of the black part, header space included. */
+    var contentHeightPx by mutableIntStateOf(Int.MAX_VALUE / 2)
+
+    val progress: Float
+        get() = ((scroll.value - (contentHeightPx - headerPx)) / rangePx).coerceIn(0f, 1f)
+
+    val headerHeightPx: Float get() = headerPx - progress * rangePx
+
+    /** Fades out what belongs to the resting position as soon as scrolling starts. */
+    fun restingAlpha(fadePx: Float): Float = (1f - scroll.value / fadePx).coerceIn(0f, 1f)
+}
+
+/** Everything the sheet prints, recomputed when the dial reaches another tick. */
+@Stable
+private class MoonReadout(private val timeline: MoonTimeline) {
+    private val zone: ZoneId = timeline.zone
+    private val day = derivedStateOf { timeline.day(timeline.selectedDay) }
+    private val tick = derivedStateOf { timeline.tickOfDay(timeline.selectedPosition) }
+    private val epochSec = derivedStateOf { day.value?.epochSecAt(tick.value) }
+
+    val isToday = derivedStateOf { timeline.selectedDay == timeline.epochDayAt(timeline.nowPosition) }
+    val phase = text { epochSec.value?.let { timeline.phases?.nameAt(it) } ?: "" }
+    val date = text {
+        epochSec.value?.let { format(it, if (isToday.value) TodayFormatter else DateFormatter) } ?: ""
+    }
+    val illumination = text {
+        day.value?.let { "${(it.illuminationAt(tick.value) * 100f).roundToInt()}%" } ?: MISSING
+    }
+    val distance = text {
+        day.value?.let { groupThousands(it.distanceKmAt(tick.value).roundToInt()) + " km" } ?: MISSING
+    }
+    val rise = text { event(day.value?.riseEpochSec, none = "No moonrise") }
+    val set = text { event(day.value?.setEpochSec, none = "No moonset") }
+    val compactRise = text { day.value?.riseEpochSec?.let { format(it, TimeFormatter) } ?: MISSING }
+    val compactSet = text { day.value?.setEpochSec?.let { format(it, TimeFormatter) } ?: MISSING }
+
+    /** Rows follow the order of the day; an event that does not happen goes last. */
+    val setsBeforeRising = derivedStateOf {
+        val set = day.value?.setEpochSec ?: Long.MAX_VALUE
+        val rise = day.value?.riseEpochSec ?: Long.MAX_VALUE
+        set < rise
+    }
+    val daysToFull = text {
+        when (val days = epochSec.value?.let { timeline.phases?.daysToFullMoon(it) }) {
+            null -> MISSING
+            0 -> "Today"
+            1 -> "1 day"
+            else -> "$days days"
+        }
+    }
+    val nextNew = text { eventDate(MoonPhaseKind.NEW) }
+    val nextFull = text { eventDate(MoonPhaseKind.FULL) }
+
+    private fun event(epochSec: Long?, none: String): String {
+        val day = day.value ?: return MISSING
+        return when {
+            epochSec != null -> format(epochSec, TimeFormatter)
+            day.isUpAllDay -> "Up all day"
+            day.isDownAllDay -> "Below horizon"
+            else -> none
+        }
+    }
+
+    private fun eventDate(kind: MoonPhaseKind): String {
+        val event: MoonPhaseEvent? = epochSec.value?.let { timeline.phases?.next(kind, it) }
+        return event?.let { format(it.epochSec, EventFormatter) } ?: MISSING
+    }
+
+    private fun format(epochSec: Long, formatter: DateTimeFormatter): String =
+        Instant.ofEpochSecond(epochSec).atZone(zone).format(formatter)
+
+    private fun groupThousands(value: Int): String =
+        "${value / 1000} ${(value % 1000).toString().padStart(3, '0')}"
+
+    private fun text(compute: () -> String): State<String> = derivedStateOf(compute)
+}
+
+@Composable
+private fun MoonHeader(
+    timeline: MoonTimeline,
+    readout: MoonReadout,
+    collapse: HeaderCollapse,
+    px: Float,
+    isSouthernHemisphere: Boolean
+) {
+    val typo = PixelTheme.typography
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(HeaderHeight)
+            .drawBehind { drawRect(MoonColors.Sheet, size = Size(size.width, collapse.headerHeightPx)) }
+    ) {
+        PixelMoon3D(
+            pixelSizePx = px,
+            isSouthernHemisphere = isSouthernHemisphere,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .slideOnGrid(px) { lerp(MoonCentreY, CompactMoonCentreY, collapse.progress) - MoonSize / 2 }
+                .size(MoonSize)
+        ) { pose ->
+            timeline.readPose(pose).also { ready ->
+                if (ready) pose.scale *= 1f - (1f - COMPACT_MOON_SCALE) * collapse.progress
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .slideOnGrid(px) { lerp(TitleTop, CompactTitleTop, collapse.progress) }
+        ) {
+            PixelQuantizedBox(modifier = Modifier.align(Alignment.TopCenter)) {
+                Box(Modifier.padding(horizontal = QuantizeMargin)) {
+                    LiveText(readout.phase, typo.heroCondition)
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .offset(y = DateGap)
+                    .graphicsLayer { alpha = (1f - collapse.progress * 2.5f).coerceIn(0f, 1f) }
+            ) {
+                LiveText(
+                    text = readout.date,
+                    style = typo.body,
+                    color = if (readout.isToday.value) PixelWeatherPalette.TextPrimary else MoonColors.Muted
+                )
+            }
+            CompactValues(
+                readout = readout,
+                px = px,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .offset(y = StatsGap)
+                    .graphicsLayer { alpha = ((collapse.progress - 0.45f) / 0.4f).coerceIn(0f, 1f) }
+            )
+        }
+
+        ReturnToNowButton(
+            timeline = timeline,
+            collapse = collapse,
+            px = px,
+            modifier = Modifier.padding(start = 10.dp, top = TitleTop - 4.dp)
+        )
+    }
+}
+
+/** Vertical position in whole virtual pixels, applied while drawing. */
+private fun Modifier.slideOnGrid(px: Float, y: () -> Dp): Modifier =
+    graphicsLayer { translationY = snap(y().toPx(), px) }
+
+@Composable
+private fun CompactValues(readout: MoonReadout, px: Float, modifier: Modifier = Modifier) {
+    Row(modifier = modifier) {
+        CompactValue("ILLUMINATION", readout.illumination)
+        CompactDivider(px)
+        if (readout.setsBeforeRising.value) {
+            CompactValue("MOONSET", readout.compactSet)
+            CompactDivider(px)
+            CompactValue("MOONRISE", readout.compactRise)
+        } else {
+            CompactValue("MOONRISE", readout.compactRise)
+            CompactDivider(px)
+            CompactValue("MOONSET", readout.compactSet)
+        }
+    }
+}
+
+@Composable
+private fun CompactValue(label: String, value: State<String>) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+        modifier = Modifier.padding(horizontal = 12.dp)
+    ) {
+        Text(text = label, style = PixelTheme.typography.caption, color = MoonColors.Muted)
+        LiveText(value, PixelTheme.typography.metricValue)
+    }
+}
+
+@Composable
+private fun CompactDivider(px: Float) {
+    val width = with(LocalDensity.current) { px.toDp() }
+    Spacer(modifier = Modifier.padding(top = 2.dp).size(width, 36.dp).background(MoonColors.Outline))
+}
+
+@Composable
+private fun ReturnToNowButton(
+    timeline: MoonTimeline,
+    collapse: HeaderCollapse,
+    px: Float,
+    modifier: Modifier = Modifier
+) {
+    val scope = rememberCoroutineScope()
+    val fadePx = with(LocalDensity.current) { 36.dp.toPx() }
+    val isOffered by remember(timeline, collapse) {
+        derivedStateOf { !timeline.isAtNow && collapse.restingAlpha(fadePx) > 0f }
+    }
+    val pointsLeft by remember(timeline) {
+        derivedStateOf { timeline.selectedPosition >= timeline.nowPosition }
+    }
+    val shownAlpha = animateFloatAsState(if (isOffered) 1f else 0f, label = "moonReturnAlpha")
+    if (!isOffered && shownAlpha.value == 0f) return
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .size(48.dp)
+            .graphicsLayer { alpha = shownAlpha.value * collapse.restingAlpha(fadePx) }
+            .semantics { contentDescription = "Return to now" }
+            .quietClickable { scope.launch { timeline.returnToNow() } }
+    ) {
+        Spacer(
+            modifier = Modifier
+                .size(28.dp)
+                .drawWithCache {
+                    val shape = returnArrowShape((size.width / px).toInt(), px, pointsLeft)
+                    onDrawBehind { shape.draw(this, MoonColors.Accent) }
+                }
+        )
+    }
+}
+
+/**
+ * Nothing ever scrolls behind this button because the header is opaque black, so the glass gets a
+ * fixed backdrop instead of a live recording of the sheet.
+ */
+@Composable
+private fun CloseButton(px: Float, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+    val backdrop = rememberGraphicsLayer()
+    val side = with(LocalDensity.current) { 120.dp.roundToPx() }
+    PixelLiquidGlassCircleButton(
+        onClick = onDismiss,
+        size = 44.dp,
+        customBackdropLayer = backdrop,
+        pixelSizePxOverride = px,
+        modifier = modifier
+            .semantics { contentDescription = "Close" }
+            .drawWithCache {
+                backdrop.record(size = IntSize(side, side)) { drawRect(GlassBackdrop) }
+                onDrawBehind { }
+            }
+    ) {
+        PixelTinyIcon(type = "close", modifier = Modifier.align(Alignment.Center).size(20.dp))
+    }
+}
+
+private val GlassBackdrop = Color(0xFF15181D)
+
+@Composable
+private fun MoonValues(readout: MoonReadout, px: Float) {
+    MoonCard(
+        px = px,
+        fill = MoonColors.Sheet,
+        outline = MoonColors.Outline,
+        modifier = Modifier.padding(top = 4.dp, bottom = 16.dp)
+    ) {
+        Column {
+            ValueRow("Illumination", readout.illumination)
+            RowDivider(px)
+            if (readout.setsBeforeRising.value) {
+                ValueRow("Moonset", readout.set)
+                RowDivider(px)
+                ValueRow("Moonrise", readout.rise)
+            } else {
+                ValueRow("Moonrise", readout.rise)
+                RowDivider(px)
+                ValueRow("Moonset", readout.set)
+            }
+            RowDivider(px)
+            ValueRow("Next Full Moon", readout.daysToFull)
+            RowDivider(px)
+            ValueRow("Distance", readout.distance)
+        }
+    }
+}
+
+@Composable
+private fun RowDivider(px: Float) = MoonDivider(MoonColors.Divider, px, Modifier.padding(horizontal = 2.dp))
+
+@Composable
+private fun ValueRow(label: String, value: State<String>) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(52.dp)
+            .padding(horizontal = 16.dp)
+    ) {
+        Text(text = label, style = PixelTheme.typography.metricValue, modifier = Modifier.weight(1f))
+        LiveText(value, PixelTheme.typography.metricValue, MoonColors.Muted)
+    }
+}
+
+/** Reads its state here, so a new value recomposes this one label and nothing around it. */
+@Composable
+private fun LiveText(text: State<String>, style: TextStyle, color: Color = PixelWeatherPalette.TextPrimary) {
+    Text(text = text.value, style = style, color = color, maxLines = 1, textAlign = TextAlign.Center)
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    PixelQuantizedBox(modifier = Modifier.padding(start = 28.dp, top = 22.dp, bottom = 10.dp)) {
+        Text(
+            text = text,
+            style = PixelTheme.typography.heroCondition,
+            modifier = Modifier.padding(horizontal = QuantizeMargin)
+        )
+    }
+}
+
+@Composable
+private fun AboutCard(title: String, text: String, px: Float) {
+    SectionTitle(title)
+    MoonCard(px) {
+        Text(
+            text = text,
+            style = PixelTheme.typography.body,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp)
+        )
+    }
+}
+
+/** Flat card with stepped corners. */
+@Composable
+private fun MoonCard(
+    px: Float,
+    modifier: Modifier = Modifier,
+    fill: Color = MoonColors.Card,
+    outline: Color? = null,
+    content: @Composable () -> Unit
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            // Own render node: a scrubbing dial must not re-record the cards around it
+            .graphicsLayer { }
+            .drawWithCache {
+                val radius = 24.dp.toPx()
+                val outer = steppedRoundRect(size, radius, px)
+                val inner = if (outline != null) steppedRoundRect(size, radius, px, inset = px) else outer
+                onDrawBehind {
+                    if (outline != null) outer.draw(this, outline)
+                    inner.draw(this, fill)
+                }
+            }
+    ) {
+        content()
+    }
+}
+
+/** One virtual pixel tall. */
+@Composable
+internal fun MoonDivider(color: Color, px: Float, modifier: Modifier = Modifier) {
+    val height = with(LocalDensity.current) { px.toDp() }
+    Spacer(modifier = modifier.fillMaxWidth().height(height).background(color))
+}

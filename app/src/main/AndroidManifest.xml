@@ -8,9 +8,9 @@
 
     <application
         android:allowBackup="true"
-        android:label="PixelWeather"
+        android:label="Sunset"
         android:supportsRtl="true"
-        android:theme="@style/Theme.PixelWeather"
+        android:theme="@style/Theme.Sunset"
         android:hardwareAccelerated="true">
         <activity
             android:name=".MainActivity"

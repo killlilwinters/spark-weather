@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.pixelweather.app"
+    namespace = "com.sunsetweather.app"
     compileSdk {
         version = release(37) {
             minorApiLevel = 1
@@ -12,7 +12,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.pixelweather.app"
+        applicationId = "com.sunsetweather.app"
         minSdk = 33
         targetSdk = 37
         versionCode = 2

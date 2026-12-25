@@ -1,4 +1,4 @@
-# Pixel Weather (Android)
+# Sunset Weather (Android)
 
 A high-DPI **pixelated, Bayer-dithered** Android Weather app inspired by Apple's iOS 27 Weather design, rendered natively with **Kotlin**, **Jetpack Compose**, and **AGSL `RuntimeShader`** (`minSdk = 33`, zero blur fallbacks).
 
@@ -65,7 +65,7 @@ Captured wirelessly on a real **Xiaomi Mi MIX 2S** (`1080×2160`, `2.75×` densi
 
 ## Real-Device Performance
 
-Measured on **Xiaomi Mi MIX 2S** (Snapdragon 845 / Adreno 630, Android 13 / API 33, `1080×2160`) via `adb shell dumpsys gfxinfo com.pixelweather.app` over a 4s steady-state window:
+Measured on **Xiaomi Mi MIX 2S** (Snapdragon 845 / Adreno 630, Android 13 / API 33, `1080×2160`) via `adb shell dumpsys gfxinfo com.sunsetweather.app` over a 4s steady-state window:
 
 | Build | Rendered (4s) | Janky | GPU 50th / 90th / 99th | Saturated (`4950ms`) | Scratch RenderTargets |
 |---|---|---|---|---|---|
@@ -101,7 +101,7 @@ ios-weather-pixelated/
 - **Install on an Android 13+ device:**
   ```bash
   adb install -r app/build/outputs/apk/debug/app-debug.apk
-  adb shell am start -n com.pixelweather.app/.MainActivity
+  adb shell am start -n com.sunsetweather.app/.MainActivity
   ```
 
 ---
