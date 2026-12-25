@@ -47,7 +47,10 @@ internal data class PageContent(
     val demoOverride: WeatherCondition?,
     val forecastTab: ForecastTab,
     val note: String?
-)
+) {
+    /** False until the city's first forecast: there are no figures to show then, only its sky. */
+    val hasWeather: Boolean get() = demoOverride != null || snapshot.isLive
+}
 
 /** How far one city's page is built, and what it shows. */
 @Stable
@@ -135,7 +138,8 @@ internal fun rememberPageAssemblies(pager: PagerState): PageAssemblies {
 /** The assembly of [page], which is to show [content]. */
 @Composable
 internal fun PageAssemblies.rememberPage(page: Int, pager: PagerState, content: PageContent): PageAssembly {
-    val assembly = remember(page, pager) {
+    // Its cards come with the first forecast, one after another like those of a new page
+    val assembly = remember(page, pager, content.hasWeather) {
         val isInView by derivedStateOf { pager.layoutInfo.visiblePagesInfo.any { it.index == page } }
         PageAssembly(
             startsInView = Snapshot.withoutReadObservation { pager.currentPage == page },

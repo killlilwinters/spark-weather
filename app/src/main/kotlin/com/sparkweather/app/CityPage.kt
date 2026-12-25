@@ -70,7 +70,9 @@ internal fun CityPage(
     val scroll = rememberScrollState()
     val pinLine = remember(scroll) { CardPinLine { scroll.value } }
 
+    val hasWeather = demoOverride != null || snapshot.isLive
     val parts = assembly.parts(isScrolled = { scroll.value > 0 })
+        .coerceAtMost(if (hasWeather) CityPagePart.COUNT else CityPagePart.HOURS)
     // A page that was left scrolled down must not lose its place while it is still too short for it
     val room = if (parts >= CityPagePart.COUNT) {
         Modifier
@@ -93,6 +95,7 @@ internal fun CityPage(
                 CollapsingWeatherHeader(
                     snapshot = snapshot,
                     demoOverride = demoOverride,
+                    missing = note.takeIf { !hasWeather },
                     useFahrenheit = prefs.useFahrenheit,
                     scrollState = scroll,
                     pinLine = pinLine,

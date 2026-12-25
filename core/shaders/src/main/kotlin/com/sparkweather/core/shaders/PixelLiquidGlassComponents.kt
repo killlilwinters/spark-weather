@@ -72,23 +72,26 @@ import androidx.compose.ui.platform.LocalGraphicsContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.sparkweather.core.model.PixelScale
 import com.sparkweather.core.model.WeatherSceneState
-import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.exp
+import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 
 /**
  * Shared triple-layer hoisted rendering state (zero CPU readback, zero glass recursion):
@@ -435,17 +438,31 @@ fun HoistedBackdropHost(
     }
 }
 
+/** The coarsest pixels that small things can be made of and still be read, whatever the pixel size setting. */
+object FinePixels {
+    /** Header lines of about 12 to 20 sp. */
+    val SmallText = 1.1.dp
+
+    /** The rings of ticks on the wind and pressure cards. */
+    val Dial = 1.1.dp
+}
+
+/** [cell] px, or as many whole pixels as fit into [coarsest]. Never below the finest pixel size. */
+fun Density.cellUpTo(cell: Float, coarsest: Dp): Float = minOf(cell, floor(coarsest.toPx()).coerceAtLeast(PixelScale.FINEST))
+
 /**
- * 1-tap high-DPI pixel quantizer wrapper for tall iOS-proportioned hero typography.
+ * 1-tap high-DPI pixel quantizer wrapper for tall iOS-proportioned hero typography. Its pixels grow
+ * with the pixel size setting up to [coarsest].
  */
 @Composable
 fun PixelQuantizedBox(
     modifier: Modifier = Modifier,
+    coarsest: Dp = Dp.Infinity,
     content: @Composable BoxScope.() -> Unit
 ) {
     val backdrop = LocalGlassBackdrop.current
-    val pixelSizePx = backdrop?.pixelSizePx ?: 2f
     val shader = SharedGlass.textQuantize
+    val pixelSizePx = LocalDensity.current.cellUpTo(backdrop?.pixelSizePx ?: 2f, coarsest)
     val effectCache = remember { QuantizeEffectCache() }
     Box(
         modifier = modifier.graphicsLayer {
