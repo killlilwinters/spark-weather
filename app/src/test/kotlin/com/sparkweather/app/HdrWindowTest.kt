@@ -14,7 +14,9 @@ class HdrWindowTest {
     @Test
     fun onlyScenesWithLightAskForHeadroom() {
         assertEquals(LightLevel.BRIGHT_HEADROOM, desired(WeatherCondition.CLEAR_DAY), 0f)
-        assertEquals(LightLevel.BRIGHT_HEADROOM, desired(WeatherCondition.THUNDERSTORM), 0f)
+        // A storm asks for the most, and for all of its time, not for each strike
+        assertEquals(LightLevel.STORM_HEADROOM, desired(WeatherCondition.THUNDERSTORM), 0f)
+        assertTrue(LightLevel.STORM_HEADROOM > LightLevel.BRIGHT_HEADROOM)
         assertEquals(LightLevel.NIGHT_HEADROOM, desired(WeatherCondition.CLEAR_NIGHT), 0f)
         for (c in listOf(WeatherCondition.HEAVY_RAIN, WeatherCondition.SNOW)) {
             assertEquals(c.name, 1f, desired(c), 0f)
