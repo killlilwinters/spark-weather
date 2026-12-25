@@ -79,10 +79,14 @@ object PixelWeatherPalette {
     val TextPrimary = Color(0xFFF6FAFF)
     val StandardTextSecondary = Color(0xFFDDE7F2)
     val StandardTextMuted = Color(0xFFB5C7D9)
+
+    /** A third step for what only names a card or repeats itself: titles, the lows, a unit in every row. */
+    val StandardTextFaint = Color(0x80DDE7F2)
     val ContrastTextSecondary = Color(0xFFF2F7FF)
     val ContrastTextMuted = Color(0xFFDCE7F3)
     val TextSecondary: Color get() = if (increaseContrast) ContrastTextSecondary else StandardTextSecondary
     val TextMuted: Color get() = if (increaseContrast) ContrastTextMuted else StandardTextMuted
+    val TextFaint: Color get() = if (increaseContrast) ContrastTextMuted else StandardTextFaint
     val RainBlue = Color(0xFF7CD4FF)
     val TempBarStart = Color(0xFF5DC4FF)
     val TempBarEnd = Color(0xFF9DE6FF)
@@ -157,7 +161,7 @@ fun buildPixelWeatherTypography(
             fontSize = 13.sp,
             lineHeight = 16.sp,
             letterSpacing = 1.0.sp,
-            color = secondary
+            color = if (increaseContrast) muted else PixelWeatherPalette.StandardTextFaint
         ),
         heading = TextStyle(
             fontFamily = DotGothicFamily,

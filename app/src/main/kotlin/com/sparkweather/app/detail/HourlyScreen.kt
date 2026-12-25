@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Text
@@ -292,14 +293,19 @@ internal fun ScrubReadout(reading: Headline, scrub: ScrubState, axisWidth: Dp) {
             }
         }
     ) {
-        Text(withSmallPeriod(reading.time.orEmpty()), style = SheetText.note, maxLines = 1)
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(reading.time.orEmpty(), style = SheetText.note, maxLines = 1)
+        // The font's own line is taller than its digits; only their room is taken, so the caption fits
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.height(34.5.dp).wrapContentHeight(unbounded = true)
+        ) {
             FigureText(reading, HeadlineStyle.copy(fontSize = 34.sp, lineHeight = 36.sp), rolls = true)
         }
         if (reading.caption.isNotEmpty()) {
             Text(reading.caption, style = SheetText.note, maxLines = 1)
+            Spacer(Modifier.height(4.5.dp))
         } else {
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(18.5.dp))
         }
     }
 }

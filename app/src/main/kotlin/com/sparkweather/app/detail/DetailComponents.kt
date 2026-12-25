@@ -167,15 +167,18 @@ internal fun SegmentedToggle(
 /** Brings the frosted track close to the colour of the cards around it. */
 private val ToggleTrack = Color(0xFF3A3D45)
 
-/** Text whose characters roll over individually when they change. */
+/**
+ * Text whose characters roll over individually when they change. A small unit after them stays still:
+ * it moves to another place when the number loses a digit, and would leave the line on the way.
+ */
 @Composable
 internal fun RollingText(text: AnnotatedString, style: TextStyle, modifier: Modifier = Modifier) {
+    val unitAt = text.spanStyles.minOfOrNull { it.start } ?: text.length
     Row(modifier = modifier) {
-        repeat(text.length) { index ->
+        repeat(unitAt) { index ->
             key(index) {
                 AnimatedContent(
                     targetState = text.subSequence(index, index + 1),
-                    // A small unit sits on the same line as its number
                     modifier = Modifier.alignByBaseline(),
                     transitionSpec = {
                         val up = targetState.text > initialState.text
@@ -186,6 +189,14 @@ internal fun RollingText(text: AnnotatedString, style: TextStyle, modifier: Modi
                     label = "digit"
                 ) { Text(text = it, style = style, softWrap = false) }
             }
+        }
+        if (unitAt < text.length) {
+            Text(
+                text = text.subSequence(unitAt, text.length),
+                style = style,
+                softWrap = false,
+                modifier = Modifier.alignByBaseline()
+            )
         }
     }
 }

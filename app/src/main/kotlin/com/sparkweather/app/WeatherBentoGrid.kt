@@ -2,6 +2,7 @@ package com.sparkweather.app
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -18,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sparkweather.app.detail.UnitFormat
@@ -139,21 +139,20 @@ internal fun Modifier.quietClickable(onClick: () -> Unit): Modifier =
 
 @Composable
 internal fun BentoHeader(iconType: String, title: String) {
-    val typo = PixelTheme.typography
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        PixelTinyIcon(
-            type = iconType,
-            tint = PixelWeatherPalette.TextMuted,
-            modifier = Modifier.size(14.dp)
-        )
-        Spacer(modifier = Modifier.width(6.dp))
-        Text(
-            text = title,
-            style = typo.cardHeader,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.semantics { heading() }
-        )
+    val style = PixelTheme.typography.cardHeader
+    BoxWithConstraints {
+        val room = maxWidth - 20.dp
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            PixelTinyIcon(type = iconType, tint = PixelWeatherPalette.TextFaint, modifier = Modifier.size(14.dp))
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = title,
+                style = style.fittedTo(title, room),
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.semantics { heading() }
+            )
+        }
     }
 }
 

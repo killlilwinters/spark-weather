@@ -202,7 +202,8 @@ internal fun PixelChart(
                         yLabels.forEach { (text, y) ->
                             drawLabel(text, plotSize.width + 7.dp.toPx(), y - text.size.height / 2f)
                         }
-                        figures.forEach { (figure, title, value) ->
+                        // The reading over the finger takes their place
+                        if (!scrub.isActive) figures.forEach { (figure, title, value) ->
                             fun left(text: TextLayoutResult) =
                                 if (figure.atEnd) plotSize.width - 8.dp.toPx() - text.size.width else 14.dp.toPx()
                             val top = topPx + 10.dp.toPx()

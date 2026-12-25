@@ -267,7 +267,9 @@ internal class ChartRaster(private val spec: ChartSpec, val width: Int, val heig
             // Dashes are measured along the line, so a steep part has as many as a flat one
             val before = centres.getOrElse(x - 1) { y }.let { if (it.isNaN()) y else it }
             along += sqrt(1f + (y - before) * (y - before))
-            if (line.dashed && along % (stroke * 12 / 5 + 1) >= stroke * 7 / 5) continue
+            val dash = stroke * 7 / 4f
+            val intoDash = along % (stroke * 3f)
+            if (line.dashed && intoDash >= dash) continue
             if (!line.dashed && x < nowColumn && along % (stroke * 2 + 1) >= stroke * 5 / 4) continue
             var low = y - radius
             var high = y + radius
@@ -286,6 +288,13 @@ internal class ChartRaster(private val spec: ChartSpec, val width: Int, val heig
                 val middle = (y + other) / 2f
                 low = min(low, middle - radius)
                 high = max(high, middle + radius)
+            }
+            if (line.dashed) {
+                // Round ends, like the round brush of an unbroken line
+                val inset = (radius - min(intoDash, dash - intoDash)).coerceAtLeast(0f)
+                val cut = radius - sqrt(radius * radius - inset * inset)
+                low += cut
+                high -= cut
             }
             val color = line.color(sample(line.values, x, line.smooth))
             val alpha = dim(x)

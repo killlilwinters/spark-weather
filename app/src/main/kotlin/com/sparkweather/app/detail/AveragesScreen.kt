@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sparkweather.core.designsystem.PixelTheme
 import com.sparkweather.core.model.ClimateNormals
+import com.sparkweather.core.model.PrecipUnit
 import java.time.Month
 import java.time.format.TextStyle
 import java.util.Locale
@@ -208,15 +209,15 @@ private fun PrecipitationAverages(normals: ClimateNormals, units: UnitFormat, su
         val usual = series(usualDays)
         val top = finiteRange(so, usual)?.second ?: 0f
         val minStep = units.precipValue(5f)
-        val axis = niceAxis(0f, maxOf(top * 1.05f, minStep * 3), count = 3, minStep = minStep)
+        val axis = niceAxis(0f, maxOf(top * 1.05f, minStep * 3), count = 3, minStep = minStep, quarters = units.precip == PrecipUnit.MM)
         ChartSpec(
             slots = slots,
             min = 0f,
             // Headroom for the two figures written along the top
             max = axis.max + axis.step * 0.85f,
             lines = listOf(
-                ChartLine(usual, solid(0xFF656569), width = 3f, dashed = true, smooth = false),
-                ChartLine(so, solid(0xFF41D7FA), width = 3f, smooth = false)
+                ChartLine(usual, solid(0xFF656569), width = 4f, dashed = true, smooth = false),
+                ChartLine(so, solid(0xFF41D7FA), width = 4f, smooth = false)
             ),
             yTicks = axis.ticks {
                 val label = if (axis.step < 1f) UnitFormat.decimals(it, 1) else it.roundToInt().toString()
@@ -281,7 +282,7 @@ private fun PrecipitationAverages(normals: ClimateNormals, units: UnitFormat, su
 
 
     if (hasRecent) {
-        Legend(Color(0xFF41D7FA) to "Last 30 days", Color(0xFF4A4A4E) to "Average")
+        Legend(Color(0xFF41D7FA) to "Last 30 days", Color(0xFF4A4A4E) to "Average", firstShare = 0.55f)
     } else {
         Legend(Color(0xFF4A4A4E) to "Average")
         Footnote("Recent rain and snow couldn't be loaded, so only the average is drawn.")
@@ -359,7 +360,7 @@ private fun FramedChart(chart: @Composable () -> Unit) {
 }
 
 @Composable
-private fun Legend(vararg entries: Pair<Color, String>) {
+private fun Legend(vararg entries: Pair<Color, String>, firstShare: Float = 0.36f) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = SheetMargin + 8.dp, end = SheetMargin, top = 10.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -368,7 +369,7 @@ private fun Legend(vararg entries: Pair<Color, String>) {
             // The last takes what is left, so a short first entry never makes it wrap
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.weight(if (i == entries.lastIndex) 0.64f else 0.36f)
+                modifier = Modifier.weight(if (i == entries.lastIndex) 1f - firstShare else firstShare)
             ) {
                 PixelDot(color, 12.dp)
                 Spacer(Modifier.width(7.dp))

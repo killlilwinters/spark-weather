@@ -131,7 +131,7 @@ internal class Axis(val min: Float, val max: Float, val step: Float) {
 }
 
 /** Round limits around [low]..[high] with about [count] intervals no finer than [minStep]. */
-internal fun niceAxis(low: Float, high: Float, count: Int = 5, minStep: Float = 1f): Axis {
+internal fun niceAxis(low: Float, high: Float, count: Int = 5, minStep: Float = 1f, quarters: Boolean = false): Axis {
     var lo = low
     var hi = high
     if (hi - lo < minStep * 2) {
@@ -142,7 +142,8 @@ internal fun niceAxis(low: Float, high: Float, count: Int = 5, minStep: Float = 
     val magnitude = 10f.pow(floor(log10(raw)))
     val step = magnitude * when {
         raw / magnitude <= 1f -> 1f
-        raw / magnitude <= 2f -> 2f
+        !quarters && raw / magnitude <= 2f -> 2f
+        quarters && raw / magnitude <= 2.5f -> 2.5f
         raw / magnitude <= 5f -> 5f
         else -> 10f
     }
