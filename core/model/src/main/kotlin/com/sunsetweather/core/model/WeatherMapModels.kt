@@ -15,25 +15,28 @@ enum class WeatherMapLayer(val title: String) {
 /** Wind is kept as a vector: averaging angles breaks at north, where 350 and 10 degrees meet. */
 enum class GridVariable { TEMPERATURE_C, PRECIPITATION_MM, SNOW_FRACTION, WIND_U, WIND_V, EUROPEAN_AQI }
 
-/** Position between two hourly samples. [next] equals [index] on the last hour. */
+/** Position between two samples. [next] equals [index] on the last one. */
 data class TimeSample(val index: Int, val next: Int, val fraction: Float) {
     companion object {
-        /** Null when [epochSec] is outside the covered hours. */
-        fun at(startHour: Long, hours: Int, epochSec: Double): TimeSample? {
-            val position = epochSec / 3600.0 - startHour
-            if (hours <= 0 || position < 0.0 || position > hours - 1.0) return null
-            val index = min(floor(position).toInt(), hours - 1)
-            return TimeSample(index, min(index + 1, hours - 1), (position - index).toFloat())
+        /** Null when [epochSec] is outside the covered time. [startStep] counts steps since 1970. */
+        fun at(startStep: Long, steps: Int, epochSec: Double, stepSec: Int = HOUR_SEC): TimeSample? {
+            val position = epochSec / stepSec - startStep
+            if (steps <= 0 || position < 0.0 || position > steps - 1.0) return null
+            val index = min(floor(position).toInt(), steps - 1)
+            return TimeSample(index, min(index + 1, steps - 1), (position - index).toFloat())
         }
     }
 }
 
+const val HOUR_SEC = 3600
+const val QUARTER_SEC = 900
+
 /**
- * Open-Meteo reports precipitation as the sum of the preceding hour, so the value stamped 05:00
- * describes 04:00-05:00 and is centred on 04:30.
+ * Open-Meteo reports precipitation as the sum of the preceding step, so with hourly steps the value
+ * stamped 05:00 describes 04:00-05:00 and is centred on 04:30.
  */
-fun WeatherMapLayer.sampleTime(epochSec: Double): Double =
-    if (this == WeatherMapLayer.PRECIPITATION) epochSec + 1800.0 else epochSec
+fun WeatherMapLayer.sampleTime(epochSec: Double, stepSec: Int = HOUR_SEC): Double =
+    if (this == WeatherMapLayer.PRECIPITATION) epochSec + stepSec / 2.0 else epochSec
 
 /** Snow share of the precipitation, from its water equivalent (Open-Meteo: 7 cm of snow = 10 mm). */
 fun snowFraction(precipMm: Float, snowfallCm: Float): Float = when {
@@ -53,25 +56,28 @@ fun windV(speedMs: Float, directionDeg: Float): Float =
 fun windFromDegrees(u: Float, v: Float): Float =
     ((Math.toDegrees(kotlin.math.atan2(-u.toDouble(), -v.toDouble())) + 360.0) % 360.0).toFloat()
 
-/** Hourly values at one place, as [variables] rows of [hours] values. NaN means no value. */
+/** Values at one place, as [variables] rows of [steps] values [stepSec] apart. NaN means no value. */
 class PointSeries(
-    val startHour: Long,
-    val hours: Int,
+    val startStep: Long,
+    val steps: Int,
     val fetchedAtMs: Long,
     private val variables: List<GridVariable>,
-    val values: FloatArray
+    val values: FloatArray,
+    val stepSec: Int = HOUR_SEC
 ) {
+    val hasValues: Boolean get() = values.any { !it.isNaN() }
+
     fun value(variable: GridVariable, epochSec: Double): Float {
         val row = variables.indexOf(variable)
-        val t = TimeSample.at(startHour, hours, epochSec)
+        val t = TimeSample.at(startStep, steps, epochSec, stepSec)
         if (row < 0 || t == null) return Float.NaN
-        val a = values[row * hours + t.index]
-        return if (t.fraction == 0f) a else a + (values[row * hours + t.next] - a) * t.fraction
+        val a = values[row * steps + t.index]
+        return if (t.fraction == 0f) a else a + (values[row * steps + t.next] - a) * t.fraction
     }
 
-    fun atHour(row: Int, hour: Long): Float {
-        val index = hour - startHour
-        return if (index in 0 until hours) values[row * hours + index.toInt()] else Float.NaN
+    fun atStep(row: Int, step: Long): Float {
+        val index = step - startStep
+        return if (index in 0 until steps) values[row * steps + index.toInt()] else Float.NaN
     }
 }
 
@@ -85,10 +91,11 @@ class WeatherGrid(
     val firstRow: Int,
     val columns: Int,
     val rows: Int,
-    val startHour: Long,
-    val hours: Int,
+    val startStep: Long,
+    val steps: Int,
     val fetchedAtMs: Long,
-    private val data: Map<GridVariable, FloatArray>
+    private val data: Map<GridVariable, FloatArray>,
+    val stepSec: Int = HOUR_SEC
 ) {
     val pointsPerWorld: Int get() = pointsPerWorld(level)
     val spacing: Double get() = 1.0 / pointsPerWorld
@@ -97,24 +104,26 @@ class WeatherGrid(
 
     val covers: Boolean by lazy { data.values.any { values -> values.any { !it.isNaN() } } }
 
-    /** True when any point has no value for [variable] at [hour]. */
-    fun hasGaps(variable: GridVariable, hour: Int): Boolean {
-        val values = slice(variable, hour) ?: return true
+    fun timeAt(epochSec: Double): TimeSample? = TimeSample.at(startStep, steps, epochSec, stepSec)
+
+    /** True when any point has no value for [variable] at [step]. */
+    fun hasGaps(variable: GridVariable, step: Int): Boolean {
+        val values = slice(variable, step) ?: return true
         return values.any { it.isNaN() }
     }
 
-    /** One hour as rows of [columns] values, or null if this grid does not hold [variable]. */
-    fun slice(variable: GridVariable, hour: Int): FloatArray? {
+    /** One moment as rows of [columns] values, or null if this grid does not hold [variable]. */
+    fun slice(variable: GridVariable, step: Int): FloatArray? {
         val values = data[variable] ?: return null
-        if (hour !in 0 until hours) return null
+        if (step !in 0 until steps) return null
         val size = columns * rows
-        return values.copyOfRange(hour * size, (hour + 1) * size)
+        return values.copyOfRange(step * size, (step + 1) * size)
     }
 
     /** Bilinear in space, linear in time. NaN outside the grid or next to a missing point. */
     fun sample(variable: GridVariable, x: Double, y: Double, epochSec: Double): Float {
         val values = data[variable] ?: return Float.NaN
-        val t = TimeSample.at(startHour, hours, epochSec) ?: return Float.NaN
+        val t = timeAt(epochSec) ?: return Float.NaN
         val size = columns * rows
         val a = bilinear(values, t.index * size, columns, rows, (x - left) / spacing, (y - top) / spacing)
         if (t.fraction == 0f) return a

@@ -3,7 +3,9 @@ package com.sunsetweather.core.data
 import android.content.Context
 import android.util.Log
 import com.sunsetweather.core.model.GridVariable
+import com.sunsetweather.core.model.HOUR_SEC
 import com.sunsetweather.core.model.PointSeries
+import com.sunsetweather.core.model.QUARTER_SEC
 import com.sunsetweather.core.model.SavedLocation
 import com.sunsetweather.core.model.WeatherGrid
 import com.sunsetweather.core.model.WebMercator
@@ -15,6 +17,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
@@ -32,26 +35,60 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
 import kotlin.math.roundToLong
 
-/** Two Open-Meteo hosts, so air quality costs nothing until someone opens that layer. */
+/**
+ * What the map can ask Open-Meteo for. Every lattice point counts as one API call whatever it
+ * carries, so one request brings all variables, all steps and all saved cities.
+ *
+ * Times are in steps of [stepSec]: [pastSteps] before the current one, [gridSteps] in all are what
+ * the map shows, and [spareSteps] more keep a point usable that much longer.
+ */
 enum class GridSource(
     internal val url: String,
-    internal val hourly: String,
-    val variables: List<GridVariable>
+    internal val query: String,
+    val variables: List<GridVariable>,
+    val stepSec: Int,
+    internal val pastSteps: Int,
+    val gridSteps: Int,
+    internal val spareSteps: Int
 ) {
+    /** Four hours back to twelve ahead, and what interpolation needs past either end. */
     WEATHER(
         "https://api.open-meteo.com/v1/forecast",
-        "temperature_2m,precipitation,snowfall,wind_speed_10m,wind_direction_10m",
+        "hourly=temperature_2m,precipitation,snowfall,wind_speed_10m,wind_direction_10m",
         listOf(
             GridVariable.TEMPERATURE_C, GridVariable.PRECIPITATION_MM, GridVariable.SNOW_FRACTION,
             GridVariable.WIND_U, GridVariable.WIND_V
-        )
+        ),
+        stepSec = HOUR_SEC, pastSteps = 4, gridSteps = 18, spareSteps = 2
     ),
+    /** Another host, so air quality costs nothing until someone opens that layer. */
     AIR_QUALITY(
         "https://air-quality-api.open-meteo.com/v1/air-quality",
-        "european_aqi",
-        listOf(GridVariable.EUROPEAN_AQI)
-    )
+        "hourly=european_aqi",
+        listOf(GridVariable.EUROPEAN_AQI),
+        stepSec = HOUR_SEC, pastSteps = 4, gridSteps = 18, spareSteps = 2
+    ),
+    /**
+     * Precipitation from models that really compute it every 15 minutes. Open-Meteo answers for the
+     * whole world, but elsewhere it only divides hourly values, so the models are named one by one:
+     * a point outside all of them has no value. The global model is there because a request in which
+     * some point has no model at all is refused as a whole; it is not read.
+     */
+    PRECIPITATION_15MIN(
+        "https://api.open-meteo.com/v1/forecast",
+        "minutely_15=precipitation,snowfall&models=" + NATIVE_15MIN_MODELS.joinToString(",") + ",gfs_global",
+        listOf(GridVariable.PRECIPITATION_MM, GridVariable.SNOW_FRACTION),
+        stepSec = QUARTER_SEC, pastSteps = 2, gridSteps = 9, spareSteps = 4
+    );
+
+    internal val steps: Int get() = gridSteps + spareSteps
+    internal val stepMs: Long get() = stepSec * 1000L
 }
+
+/** Central Europe, France with its neighbours, and the contiguous United States. */
+internal val NATIVE_15MIN_MODELS = listOf(
+    "dwd_icon_d2_native_15min", "meteofrance_arome_france_hd_15min", "ncep_hrrr_conus_15min"
+)
 
 data class GridWindow(
     val level: Int,
@@ -69,7 +106,7 @@ sealed interface GridStatus {
 }
 
 /**
- * Hourly forecasts on the map lattice. Every lattice point is cached on its own, in memory and in
+ * Forecasts on the map lattice. Every lattice point is cached on its own, in memory and in
  * small files of 8 x 8 points, so panning only asks for points never seen before and switching
  * layers asks for nothing. One request carries all hours, all layers and all saved cities.
  */
@@ -146,11 +183,11 @@ class WeatherGridRepository internal constructor(
         window: GridWindow?,
         places: List<SavedLocation>
     ): List<Wanted> {
-        val oldestUsable = now() / HOUR_MS - MAX_AGE_HOURS - PAST_HOURS
+        val oldestUsable = now() / source.stepMs - source.spareSteps - source.pastSteps
         val store = points.getValue(source)
         val out = LinkedHashMap<Long, Wanted>()
         fun want(point: Wanted) {
-            if ((store[point.key]?.startHour ?: 0L) < oldestUsable) out[point.key] = point
+            if ((store[point.key]?.startStep ?: 0L) < oldestUsable) out[point.key] = point
         }
         places.forEach { want(Wanted(placeKey(it), it.latitude, it.longitude, placesFile(source))) }
         if (window != null) {
@@ -187,16 +224,17 @@ class WeatherGridRepository internal constructor(
             wanted.joinTo(this, ",") { String.format(Locale.US, "%.3f", it.latitude) }
             append("&longitude=")
             wanted.joinTo(this, ",") { String.format(Locale.US, "%.3f", it.longitude) }
-            append("&hourly=").append(source.hourly)
+            append("&").append(source.query)
             append("&wind_speed_unit=ms&timeformat=unixtime&timezone=GMT")
-            append("&past_hours=").append(PAST_HOURS)
-            append("&forecast_hours=").append(HOURS - PAST_HOURS)
+            val unit = if (source.stepSec == QUARTER_SEC) "minutely_15" else "hours"
+            append("&past_$unit=").append(source.pastSteps)
+            append("&forecast_$unit=").append(source.steps - source.pastSteps)
         }
         requestCount++
         pointCount += wanted.size
         return try {
             val body = http.get(url.toHttpUrl())
-            store(source, wanted, parse(body), nowMs)
+            store(source, wanted, parse(source, body, nowMs))
             Log.i(TAG, "$source: ${wanted.size} points, ${body.length / 1024} KB in ${now() - nowMs} ms")
             GridStatus.Complete
         } catch (e: OpenMeteoHttpException) {
@@ -220,18 +258,26 @@ class WeatherGridRepository internal constructor(
         }
     }
 
-    private fun parse(body: String): List<GridPointDto> =
-        if (body.trimStart().startsWith("[")) {
-            json.decodeFromString(ListSerializer(GridPointDto.serializer()), body)
+    private fun parse(source: GridSource, body: String, nowMs: Long): List<PointSeries> =
+        if (source.stepSec == QUARTER_SEC) {
+            json.decodeList(QuarterPointDto.serializer(), body).map { quarterSeries(source, it.quarters, nowMs) }
         } else {
-            listOf(json.decodeFromString(GridPointDto.serializer(), body))
+            json.decodeList(GridPointDto.serializer(), body).map { it.hourly.toSeries(source, nowMs) }
         }
 
-    private suspend fun store(source: GridSource, wanted: List<Wanted>, received: List<GridPointDto>, nowMs: Long) {
+    /** One place comes as an object, several as an array. */
+    private fun <T> Json.decodeList(item: KSerializer<T>, body: String): List<T> =
+        if (body.trimStart().startsWith("[")) {
+            decodeFromString(ListSerializer(item), body)
+        } else {
+            listOf(decodeFromString(item, body))
+        }
+
+    private suspend fun store(source: GridSource, wanted: List<Wanted>, received: List<PointSeries>) {
         require(received.size == wanted.size) { "Asked for ${wanted.size} points, got ${received.size}" }
         val store = points.getValue(source)
         wanted.forEachIndexed { index, point ->
-            store[point.key] = received[index].hourly.toSeries(source, HOURS, nowMs)
+            store[point.key] = received[index]
         }
         wanted.groupBy { it.file }.keys.forEach { saveFile(source, it) }
     }
@@ -259,17 +305,17 @@ class WeatherGridRepository internal constructor(
     private fun assemble(source: GridSource, window: GridWindow): WeatherGrid {
         val store = points.getValue(source)
         val perWorld = WeatherGrid.pointsPerWorld(window.level)
-        val start = now() / HOUR_MS - PAST_HOURS
+        val start = now() / source.stepMs - source.pastSteps
         val size = window.columns * window.rows
-        val data = source.variables.map { FloatArray(size * GRID_HOURS) { Float.NaN } }
+        val data = source.variables.map { FloatArray(size * source.gridSteps) { Float.NaN } }
         var oldest = Long.MAX_VALUE
         window.forEachPoint { column, row ->
             val series = store[pointKey(window.level, Math.floorMod(column, perWorld), row)] ?: return@forEachPoint
-            if (series.startHour + series.hours <= start) return@forEachPoint
+            if (series.startStep + series.steps <= start) return@forEachPoint
             oldest = minOf(oldest, series.fetchedAtMs)
             val cell = (row - window.firstRow) * window.columns + column - window.firstColumn
             data.forEachIndexed { variable, values ->
-                for (h in 0 until GRID_HOURS) values[h * size + cell] = series.atHour(variable, start + h)
+                for (k in 0 until source.gridSteps) values[k * size + cell] = series.atStep(variable, start + k)
             }
         }
         return WeatherGrid(
@@ -278,10 +324,11 @@ class WeatherGridRepository internal constructor(
             firstRow = window.firstRow,
             columns = window.columns,
             rows = window.rows,
-            startHour = start,
-            hours = GRID_HOURS,
+            startStep = start,
+            steps = source.gridSteps,
             fetchedAtMs = if (oldest == Long.MAX_VALUE) 0L else oldest,
-            data = source.variables.zip(data).toMap()
+            data = source.variables.zip(data).toMap(),
+            stepSec = source.stepSec
         )
     }
 
@@ -296,10 +343,13 @@ class WeatherGridRepository internal constructor(
                     val store = points.getValue(source)
                     repeat(input.readInt()) {
                         val key = input.readLong()
-                        val startHour = input.readLong()
+                        val startStep = input.readLong()
                         val fetchedAt = input.readLong()
-                        val values = FloatArray(source.variables.size * HOURS) { input.readFloat() }
-                        store.putIfAbsent(key, PointSeries(startHour, HOURS, fetchedAt, source.variables, values))
+                        val values = FloatArray(source.variables.size * source.steps) { input.readFloat() }
+                        store.putIfAbsent(
+                            key,
+                            PointSeries(startStep, source.steps, fetchedAt, source.variables, values, source.stepSec)
+                        )
                     }
                 }
             }.onFailure {
@@ -321,7 +371,7 @@ class WeatherGridRepository internal constructor(
                 output.writeInt(entries.size)
                 entries.forEach { (key, series) ->
                     output.writeLong(key)
-                    output.writeLong(series.startHour)
+                    output.writeLong(series.startStep)
                     output.writeLong(series.fetchedAtMs)
                     series.values.forEach(output::writeFloat)
                 }
@@ -333,7 +383,7 @@ class WeatherGridRepository internal constructor(
 
     /** Files nobody can use any more; call once in a while from a background thread. */
     suspend fun pruneDisk() = withContext(Dispatchers.IO) {
-        val limit = now() - HOURS * HOUR_MS
+        val limit = now() - PRUNE_AFTER_MS
         directory.listFiles()?.filter { it.lastModified() < limit }?.forEach { it.delete() }
         Unit
     }
@@ -377,16 +427,12 @@ class WeatherGridRepository internal constructor(
     private companion object {
         const val TAG = "SunsetMap"
         const val HOUR_MS = 3_600_000L
-        const val PAST_HOURS = 1
-        /** Hours per request. Two more than the map needs, so a point stays usable that much longer. */
-        const val HOURS = 30
-        const val MAX_AGE_HOURS = 2
-        const val GRID_HOURS = HOURS - MAX_AGE_HOURS
+        const val PRUNE_AFTER_MS = 24 * HOUR_MS
         const val MAX_POINTS_PER_REQUEST = 400
         const val POINTS_PER_MINUTE = 560
         const val MAX_POINTS_IN_MEMORY = 4000
         const val FILE_POINTS = 8
-        const val FILE_VERSION = 1
+        const val FILE_VERSION = 2
     }
 }
 
@@ -403,7 +449,8 @@ private class GridHourlyDto(
     @SerialName("wind_direction_10m") val windDirection: List<Float?> = emptyList(),
     @SerialName("european_aqi") val europeanAqi: List<Float?> = emptyList()
 ) {
-    fun toSeries(source: GridSource, hours: Int, fetchedAtMs: Long): PointSeries {
+    fun toSeries(source: GridSource, fetchedAtMs: Long): PointSeries {
+        val hours = source.steps
         require(time.isNotEmpty()) { "No hours" }
         val values = FloatArray(source.variables.size * hours) { Float.NaN }
         fun List<Float?>.orNaN(i: Int): Float = getOrNull(i) ?: Float.NaN
@@ -419,6 +466,29 @@ private class GridHourlyDto(
                 }
             }
         }
-        return PointSeries(time.first() / 3600L, hours, fetchedAtMs, source.variables, values)
+        return PointSeries(time.first() / HOUR_SEC, hours, fetchedAtMs, source.variables, values)
     }
+}
+
+/** Columns are named after their model, but only when a point has more than one, so they stay raw. */
+@Serializable
+private class QuarterPointDto(@SerialName("minutely_15") val quarters: Map<String, List<Double?>>)
+
+/** The first native model that covers the point, as mm per hour. All NaN where there is none. */
+private fun quarterSeries(source: GridSource, columns: Map<String, List<Double?>>, fetchedAtMs: Long): PointSeries {
+    val time = columns["time"].orEmpty()
+    val start = requireNotNull(time.firstOrNull()) { "No times" }
+    val steps = source.steps
+    val values = FloatArray(source.variables.size * steps) { Float.NaN }
+    val model = NATIVE_15MIN_MODELS.firstOrNull { name -> columns["precipitation_$name"]?.any { it != null } == true }
+    if (model != null) {
+        val rain = columns.getValue("precipitation_$model")
+        val snow = columns["snowfall_$model"].orEmpty()
+        for (k in 0 until minOf(steps, time.size)) {
+            val fell = rain.getOrNull(k)?.toFloat() ?: Float.NaN
+            values[k] = fell * (HOUR_SEC / QUARTER_SEC)
+            values[steps + k] = snowFraction(fell, snow.getOrNull(k)?.toFloat() ?: Float.NaN)
+        }
+    }
+    return PointSeries(start.toLong() / source.stepSec, steps, fetchedAtMs, source.variables, values, source.stepSec)
 }

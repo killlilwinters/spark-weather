@@ -5,7 +5,6 @@ import androidx.compose.ui.geometry.Offset
 import com.sunsetweather.core.model.GridVariable
 import com.sunsetweather.core.model.MapRamp
 import com.sunsetweather.core.model.MapRamps
-import com.sunsetweather.core.model.TimeSample
 import com.sunsetweather.core.model.WeatherGrid
 import com.sunsetweather.core.model.WeatherMapLayer
 import com.sunsetweather.core.model.bilinear
@@ -43,10 +42,10 @@ internal fun paletteOf(layer: WeatherMapLayer): MapPalette = synchronized(palett
 
 /** Every hour of one layer as small textures: ramp position, snow share, data present. */
 internal class MapField(val layer: WeatherMapLayer, val grid: WeatherGrid, private val hours: List<Bitmap>) {
-    val isComplete: Boolean = (0..25).none { grid.hasGaps(layer.mainVariable, it) }
+    val isComplete: Boolean = (0 until grid.steps).none { grid.hasGaps(layer.mainVariable, it) }
 
     fun slice(epochSec: Double, plate: PlateGeometry): MapFieldSlice? {
-        val time = TimeSample.at(grid.startHour, grid.hours, layer.sampleTime(epochSec)) ?: return null
+        val time = grid.timeAt(layer.sampleTime(epochSec, grid.stepSec)) ?: return null
         val texelsPerWorld = REFINE / grid.spacing
         val texelsPerCell = texelsPerWorld / plate.cellsPerWorld
         return MapFieldSlice(
@@ -63,7 +62,7 @@ internal class MapField(val layer: WeatherMapLayer, val grid: WeatherGrid, priva
 
     companion object {
         suspend fun build(layer: WeatherMapLayer, grid: WeatherGrid): MapField = withContext(Dispatchers.Default) {
-            MapField(layer, grid, List(grid.hours) { texture(layer, grid, it) })
+            MapField(layer, grid, List(grid.steps) { texture(layer, grid, it) })
         }
 
         private fun texture(layer: WeatherMapLayer, grid: WeatherGrid, hour: Int): Bitmap {
@@ -109,7 +108,7 @@ internal class WindMoment(private val grid: WeatherGrid) {
 
     fun moveTo(epochSec: Double): Boolean {
         if (epochSec == time) return true
-        val sample = TimeSample.at(grid.startHour, grid.hours, epochSec) ?: return false
+        val sample = grid.timeAt(epochSec) ?: return false
         if (sample.index != hour) {
             u0 = grid.slice(GridVariable.WIND_U, sample.index) ?: return false
             u1 = grid.slice(GridVariable.WIND_U, sample.next) ?: return false

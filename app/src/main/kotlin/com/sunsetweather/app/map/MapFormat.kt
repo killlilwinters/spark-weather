@@ -45,7 +45,7 @@ internal fun readingFor(
     val live = snapshot?.takeIf {
         hourOffset == 0f && it.isLive && System.currentTimeMillis() - it.fetchedAtEpochMs < SNAPSHOT_IS_NOW_MS
     }
-    fun at(variable: GridVariable): Float = series?.value(variable, layer.sampleTime(epochSec)) ?: Float.NaN
+    fun at(variable: GridVariable): Float = series?.value(variable, layer.sampleTime(epochSec, series.stepSec)) ?: Float.NaN
     return when (layer) {
         WeatherMapLayer.TEMPERATURE -> {
             val celsius = live?.current?.tempC?.toFloat() ?: at(GridVariable.TEMPERATURE_C)

@@ -2,6 +2,7 @@ package com.sunsetweather.core.model
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -100,7 +101,7 @@ class WeatherMapTest {
         assertEquals(2f, series.value(GridVariable.TEMPERATURE_C, 1000.5 * 3600), 1e-4f)
         assertTrue(series.value(GridVariable.TEMPERATURE_C, 1001.5 * 3600).isNaN())
         assertTrue(series.value(GridVariable.WIND_U, 1000.5 * 3600).isNaN())
-        assertTrue(series.atHour(0, 999).isNaN())
+        assertTrue(series.atStep(0, 999).isNaN())
     }
 
     @Test
@@ -110,6 +111,18 @@ class WeatherMapTest {
         val time = WeatherMapLayer.PRECIPITATION.sampleTime(1000.5 * 3600)
         assertEquals(2f, series.value(GridVariable.PRECIPITATION_MM, time), 1e-4f)
         assertEquals(1000.5 * 3600, WeatherMapLayer.WIND.sampleTime(1000.5 * 3600), 0.0)
+    }
+
+    @Test
+    fun quarterHoursAreSampledOnTheirOwnSteps() {
+        val rate = GridVariable.PRECIPITATION_MM
+        val series = PointSeries(4000, 3, 0, listOf(rate), floatArrayOf(0f, 4f, 0f), QUARTER_SEC)
+        // Stamped 4001: fell in the quarter before it, so its middle is 7.5 minutes earlier
+        val middle = 4000.5 * QUARTER_SEC
+        assertEquals(4f, series.value(rate, WeatherMapLayer.PRECIPITATION.sampleTime(middle, QUARTER_SEC)), 1e-4f)
+        assertTrue(series.value(rate, 4002.5 * QUARTER_SEC).isNaN())
+        assertTrue(series.hasValues)
+        assertFalse(PointSeries(4000, 1, 0, listOf(rate), floatArrayOf(Float.NaN), QUARTER_SEC).hasValues)
     }
 
     @Test
