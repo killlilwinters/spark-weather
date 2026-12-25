@@ -8,6 +8,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import com.sparkweather.core.model.PixelScale
 import com.sparkweather.core.model.WeatherSceneState
 import kotlin.math.floor
 
@@ -62,6 +63,7 @@ uniform float3 uSkyGlow;      // SkyGlow: empty sky at the top, at the bottom, a
 uniform float uDiscShown;     // 0 under a closed sky, where the sun or moon only lights the clouds
 uniform float uBolts;         // 1 while lightning strikes by itself
 uniform float3 uFlow;         // SkyFlow: how far the clouds, the far rain and the snow's wind have come
+uniform float uUnit;          // Size of a cell in the units rain and snow are measured in, see FALL_UNIT_PX
 
 $EMIT_AGSL
 float hash21(float2 p) {
@@ -151,9 +153,10 @@ float3 applyWeatherPalette(float lum, float2 cell, float plain) {
 }
 
 // Crisp diagonal rain streak layer (downward Y-down flow, per-column desynchronized speed & phase).
-// [t] times [speed] is how far it has fallen: distance, so that rain growing heavier never skips
+// [t] times [speed] is how far it has fallen: distance, so that rain growing heavier never skips.
+// [at] and all sizes are in fall units: only the streak's width is always one cell
 float rainLayer(
-    float2 cell,
+    float2 at,
     float t,
     float speed,
     float scaleX,
@@ -164,7 +167,7 @@ float rainLayer(
     float maxLen,
     float layerSeed
 ) {
-    float2 p = cell;
+    float2 p = at;
     p.x += p.y * slant;
 
     float colId = floor(p.x / scaleX);
@@ -192,7 +195,7 @@ float rainLayer(
     float inY = step(segStart, fy) * step(fy, segStart + segLen);
 
     // Thin 1-virtual-pixel streak; faint tail at top (segStart), bright droplet tip at bottom (segStart + segLen)
-    float w = 0.65 / max(scaleX, 1.0);
+    float w = 0.65 * uUnit / max(scaleX, 1.0);
     float headFade = pow(clamp((fy - segStart) / max(segLen, 0.001), 0.0, 1.0), 1.4);
     float dropBright = 0.50 + 0.50 * hash21(id * 5.3 + float2(layerSeed, 2.1));
     return step(distX, w) * inY * dropBright * (0.10 + 0.90 * headFade);
@@ -388,11 +391,14 @@ half4 main(float2 fragCoord) {
     col = mix(col, float3(0.97, 0.99, 1.0), clamp(bolt, 0.0, 1.0));
     col = emit(col, mix(1.0, uEmission.w, clamp(bolt, 0.0, 1.0)));
 
+    // What falls covers the same part of the screen in the same time, whatever the size of the cells
+    float2 fallAt = cell * uUnit;
+
     // 8. Fast, sparse far-distance rain mist (foreground rain is PixelPrecipitationOverlay)
     if (uPrecip > 0.04 && uIsSnow < 0.5) {
         float slant = 0.16 + 0.10 * uWindSpeed;
-        float rFar = rainLayer(cell, uFlow.y, 0.85, 46.0, 120.0, 0.14 * uPrecip, slant,        0.18, 0.34, 1.0);
-        float rMid = rainLayer(cell, uFlow.y, 1.10, 58.0, 148.0, 0.15 * uPrecip, slant * 1.04, 0.22, 0.40, 2.0);
+        float rFar = rainLayer(fallAt, uFlow.y, 0.85, 46.0, 120.0, 0.14 * uPrecip, slant,        0.18, 0.34, 1.0);
+        float rMid = rainLayer(fallAt, uFlow.y, 1.10, 58.0, 148.0, 0.15 * uPrecip, slant * 1.04, 0.22, 0.40, 2.0);
         float3 rainTint = float3(0.86, 0.93, 0.98);
         col = mix(col, rainTint, clamp(rFar * 0.15 + rMid * 0.26, 0.0, 0.26));
     }
@@ -403,15 +409,16 @@ half4 main(float2 fragCoord) {
         for (int i = 0; i < 3; i++) {
             float layer = float(i) + 1.0;
             float sz = mix(14.0, 30.0, float(i) * 0.5);
-            float drift = sin(uTime * (0.7 + layer * 0.3) + cell.y * 0.02 + layer * 2.1) * (6.0 * layer);
-            float2 sp = float2(cell.x + drift + uFlow.z * layer, cell.y - uTime * (18.0 + 12.0 * layer));
+            float drift = sin(uTime * (0.7 + layer * 0.3) + fallAt.y * 0.02 + layer * 2.1) * (6.0 * layer);
+            float2 sp = float2(fallAt.x + drift + uFlow.z * layer, fallAt.y - uTime * (18.0 + 12.0 * layer));
             float2 id = floor(sp / sz);
             float2 f = fract(sp / sz);
             float rnd = hash21(id + layer * 17.3);
             if (rnd < 0.24 * uPrecip) {
                 float2 pos = float2(0.25 + 0.5 * hash21(id * 2.1), 0.25 + 0.5 * hash21(id * 3.7));
                 float d = length(f - pos);
-                float rad = (i == 2) ? 0.13 : 0.085;
+                // Smaller than this in cells, a flake would flicker between one cell and four
+                float rad = max((i == 2) ? 0.13 : 0.085, 1.19 * uUnit / sz);
                 snowHit = max(snowHit, step(d, rad) * (0.55 + 0.22 * float(i)));
             }
         }
@@ -439,6 +446,13 @@ half4 main(float2 fragCoord) {
  */
 internal val SDR_SKY_AGSL = WEATHER_SKY_AGSL.replace(EMIT_AGSL, "float3 emit(float3 c, float gain) { return c; }\n")
 
+/**
+ * The size in screen pixels of the unit that far rain and snow are measured in: a cell at
+ * 2.5x, where their look is approved. Measured in cells, everything that falls moved, swayed and
+ * spread four times as far across the screen at 4x as at 1x.
+ */
+internal const val FALL_UNIT_PX = 5f
+
 /** One compiled sky. */
 private class SkyProgram(agsl: String) {
     val shader = hdrAwareShader(agsl, rawInputs = setOf("uStars"))
@@ -455,9 +469,10 @@ private class SkyProgram(agsl: String) {
 }
 
 /**
- * How far everything that drifts has come. The shader used to multiply the time by a speed, which
- * is the same as long as the speed stays as it is. When the wind or the rain changes, time times
- * the new speed would be another place altogether: the clouds would leap.
+ * How far everything that drifts has come; rain and snow in units of [FALL_UNIT_PX]. The shader
+ * used to multiply the time by a speed, which is the same as long as the speed stays as it is. When
+ * the wind or the rain changes, time times the new speed would be another place altogether: the
+ * clouds would leap.
  */
 internal class SkyFlow {
     var clouds = 0f
@@ -527,11 +542,12 @@ class WeatherSkyShaderHolder {
         gridH: Float,
         scene: WeatherSceneState,
         timeSeconds: Float,
+        pixelSizePx: Float = PixelScale.DEFAULT,
         isStill: Boolean = false,
         headroom: Float = 1f
     ) {
         ofScene.set(scene)
-        prepare(gridW, gridH, ofScene, timeSeconds, isStill, headroom)
+        prepare(gridW, gridH, ofScene, timeSeconds, pixelSizePx, isStill, headroom)
         drawPrepared(drawScope)
         showPreparedLights()
     }
@@ -551,6 +567,7 @@ class WeatherSkyShaderHolder {
         gridH: Float,
         frame: SkyFrame,
         timeSeconds: Float,
+        pixelSizePx: Float,
         isStill: Boolean = false,
         headroom: Float = 1f
     ) {
@@ -593,6 +610,7 @@ class WeatherSkyShaderHolder {
         shader.setFloatUniform("uFallingTail", fall.tail, fall.light)
         shader.setFloatUniform("uResolution", gridW, gridH)
         shader.setFloatUniform("uTime", timeSeconds)
+        shader.setFloatUniform("uUnit", pixelSizePx / FALL_UNIT_PX)
         shader.setFloatUniform("uFlow", flow.clouds, flow.farRain, flow.snowWind)
         shader.setFloatUniform("uSolarElev", frame.solarElevationDeg)
         shader.setFloatUniform("uCloudCover", frame.cloudCover)

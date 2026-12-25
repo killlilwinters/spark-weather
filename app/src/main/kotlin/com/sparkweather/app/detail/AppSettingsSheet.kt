@@ -481,7 +481,8 @@ private fun GlassPreview(scene: WeatherSceneState, pixelSizePx: Float, tintAmoun
                     lowRes.record(size = grid) {
                         sky.drawLowRes(
                             this, grid.width.toFloat(), grid.height.toFloat(), scene,
-                            timeSeconds = PREVIEW_SKY_SECONDS
+                            timeSeconds = PREVIEW_SKY_SECONDS,
+                            pixelSizePx = cell
                         )
                     }
                     blurSource.renderEffect =

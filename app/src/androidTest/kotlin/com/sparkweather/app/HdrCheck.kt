@@ -155,7 +155,7 @@ class HdrCheck : Instrumentation() {
             ) {
                 holder.drawLowRes(
                     this, width / 2f, height / 2f, WeatherCondition.CLEAR_NIGHT.toSceneState(moonPhase = 0.5f),
-                    timeSeconds = 3f, transitionProgress = 1f, headroom = headroom
+                    timeSeconds = 3f, pixelSizePx = 2f, headroom = headroom
                 )
             }
         }

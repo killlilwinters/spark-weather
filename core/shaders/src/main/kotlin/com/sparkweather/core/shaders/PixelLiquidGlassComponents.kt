@@ -310,7 +310,7 @@ fun HoistedBackdropHost(
                         parts = SkyBands.countFor(view.display?.refreshRate ?: 60f)
                     }
                     if (parts > 1) {
-                        skyHolder.prepare(grid.width.toFloat(), grid.height.toFloat(), director.frame, now, headroom = hdr.headroom)
+                        skyHolder.prepare(grid.width.toFloat(), grid.height.toFloat(), director.frame, now, currentState.pixelSizePx, headroom = hdr.headroom)
                         bands.begin(grid.width, grid.height, parts, tick)
                         paintBand()
                     } else {
@@ -399,6 +399,7 @@ fun HoistedBackdropHost(
                                         gridH = gridH.toFloat(),
                                         frame = director.frame,
                                         timeSeconds = t,
+                                        pixelSizePx = safePx,
                                         isStill = isStill,
                                         headroom = hdr.headroom
                                     )

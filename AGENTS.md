@@ -23,6 +23,7 @@ Read this before changing anything the user can see. The README describes featur
 
 - One virtual pixel is `AppPreferences.pixelSizePx` screen pixels (default 5). Settings > Pixel Size sets it from 1x, which is 2 px, to 4x; the default is 2.5x (`PixelScale`). Never hard-code it: use `LocalGlassBackdrop.current?.pixelSizePx` on the main screen and `LocalPixelCell` in sheets.
 - Things too small for coarse pixels, such as small header text and dial ticks, stop growing at a `FinePixels` size (`cellUpTo`, or `coarsest` in `PixelQuantizedBox`). Check new elements at both ends of the slider.
+- Cells set how fine something is drawn, never how far or how fast it moves. Speeds, sway, spacing and streak lengths are the same on the screen at every Pixel Size: far rain and snow are measured in `FALL_UNIT_PX`, the near ones in density.
 - Edges step in whole cells. For plain shapes use `pixelBackground`, `pixelFrame` and `cornerInsets` (`detail/DetailStyle.kt`), not `RoundedCornerShape` fills or anti-aliased paths. Paths and path clips are also slow, because the renderer builds a mask for them every frame.
 - Gradients are quantised with the 8x8 Bayer matrix into a few tones (`SkyRamp`). No smooth gradients.
 - Large header text goes through `PixelQuantizedBox`.
@@ -76,6 +77,7 @@ How it works:
 - Glass must never sample itself.
 - A rainbow appears only at the edges of a lifted lens, not on resting glass.
 - Touched glass lights up evenly as if from behind, and gives elastically towards the finger (`TouchShine.kt`).
+- Whatever depends on how the phone is held asks the one `ScreenGravity` (`rememberScreenGravity`): `listen(this, true)` only while it is needed, then `read(frameNanos)` once a frame. Don't register sensors yourself. The Display Lab sets a pose in place of the sensor.
 - `AppPreferences.tintAmount` is the user's glass opacity: 0 (default) is clear, 1 is milky. New glass must follow it; see `GlassClearStyle`, `GlassControlStyle` and `GlassPanelStyle`.
 - Compiling a shader takes milliseconds. Never do it while drawing, and share one between elements that come in numbers (`SharedGlass`).
 - Create shaders with `hdrAwareShader(...)`, not `RuntimeShader(...)`, unless they only move pixels around.
