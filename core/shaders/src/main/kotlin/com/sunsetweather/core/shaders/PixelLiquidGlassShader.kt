@@ -168,6 +168,9 @@ uniform float uMaxLumaSDR;    // 0.725 compact pill
 uniform float uBleedAmount;   // 0.0 compact
 uniform float uPressProgress; // 0.0 rest -> 1.0 held
 uniform float2 uTouchPos;     // Touch position in view-local px
+uniform float uShineReach;    // How far the light of a touch has come, px
+uniform float uShineMost;     // Luminance that what lies on the lit glass can stand
+uniform float uShineBody;     // 1.0 = in HDR the body and what lies on it go above white too
 uniform float uSpecularBoost; // 1.60 dock buttons
 uniform float uBlurScale;     // 0.22 clear crystal glass
 layout(color) uniform half4 uCustomTint;
@@ -309,22 +312,13 @@ half4 main(float2 fragCoord) {
     float bevelBand = smoothstep(uBevelPx * 0.85, 0.0, depthPx) * (1.0 - c0);
     col += float3(0.045, 0.062, 0.080) * bevelBand * max(0.0, -dot(n, L1) * 0.35 + 0.65);
 
-    // 8. Interactive Liquid Glass press & drag finger illumination (Bayer-stepped body pool + traveling rim)
-    if (uPressProgress > 0.001) {
-        float sigma = max(min(min(uSize.x, uSize.y) * 0.75, 56.0 * uDensity), 1.0);
-        float2 dt = cellCenter - uTouchPos;
-        float d2 = dot(dt, dt) / (sigma * sigma);
-        float g = 0.09 * exp(-0.5 * d2)
-                + 0.06 * exp(-2.5 * d2)
-                + (c0 * 0.44 + c1 * 0.22) * exp(-0.9 * d2);
-        g = floor(g * uPressProgress * 32.0 + bayer8(cell)) / 32.0;
-        col += float3(0.90, 0.96, 1.0) * g;
-    }
-
     col = clamp(col + ignDither(cell) / 255.0, 0.0, 1.0);
-    if (uShinePeak > 1.0) {
-        float2 light = shineLight(cellCenter - uTouchPos, uPressProgress, uDensity, bayer8(cell));
-        col = touchShine(col, light, shineEdge(depthPx, uBevelPx, c0 + 0.6 * c1), uMaxLumaSDR);
+
+    // 8. A finger lights up the whole body from below, nearly evenly, and the rim a little more
+    if (uPressProgress > 0.001) {
+        float light = shineLight(cellCenter - uTouchPos, uShineReach, uPressProgress, bayer8(cell));
+        col = touchFill(col, light, uShineMost);
+        col = touchBoost(col, light, c0 * (0.25 + 0.45 * clamp(lobeQ, 0.0, 1.0)), uShineBody);
     }
     return half4(half3(col * cov), half(cov));
 }
@@ -398,8 +392,8 @@ half4 track(float2 pos) {
         half glow = half(floor(g * uPressProgress * 32.0 + bayer8(cell)) / 32.0);
         o = half4(half3(0.90, 0.96, 1.0) * glow, glow) + o * (1.0 - glow);
         if (uShinePeak > 1.0) {
-            float light = shineLight(pos - uTouchPos, uShine, uDensity, bayer8(cell)).x;
-            o = touchShineOver(o, light, shineEdge(depth, 0.35 * uTrackHalf.y, 0.6 * rim));
+            float light = shineLight(pos - uTouchPos, 56.0 * uDensity, uShine, bayer8(cell));
+            o = touchShineOver(o, light, lensEdge(depth, uTrackHalf.y, rim, 0.0));
         }
     }
     return o;
@@ -486,7 +480,7 @@ half4 main(float2 fragCoord) {
     half rim = half(c0 * (0.16 + 0.42 * lobeQ) + c1 * 0.12 * lobeQ);
     o = half4(half3(0.92, 0.96, 1.0) * rim, rim) + o * (1.0 - rim);
     if (uShinePeak > 1.0) {
-        float light = shineLight(cellCenter - uTouchPos, uShine * uLift, uDensity, bayer8(cell)).x;
+        float light = shineLight(cellCenter - uTouchPos, 56.0 * uDensity, uShine * uLift, bayer8(cell));
         o = touchShineOver(o, light, lensEdge(depth, R, c0, lobeQ));
     }
     return o;

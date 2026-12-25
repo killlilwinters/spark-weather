@@ -1,7 +1,7 @@
 package com.sunsetweather.app.map
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.keyframes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -139,8 +139,11 @@ internal fun MapGlassPanel(
 internal fun MapIconTarget(icon: String, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val interaction = remember { MutableInteractionSource() }
     val isPressed by interaction.collectIsPressedAsState()
-    // Dims at once under the finger, like the icon of a glass button
-    val iconAlpha = animateFloatAsState(if (isPressed) 0.56f else 1f, tween(if (isPressed) 24 else 90), label = "mapIcon")
+    // Dims for a frame under the finger, like the icon of a glass button; the lit glass needs it white
+    val iconAlpha = remember { Animatable(1f) }
+    LaunchedEffect(isPressed) {
+        if (isPressed) iconAlpha.animateTo(1f, keyframes { durationMillis = 67; 0.5f at 16 }) else iconAlpha.snapTo(1f)
+    }
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier

@@ -188,6 +188,7 @@ fun PixelGlassMenuStage(
                     setFloatUniform("uGlyph", ((frame.buttonPresence - 0.25f) / 0.6f).coerceIn(0f, 1f))
                     setFloatUniform("uTouch", finger.x, finger.y)
                     setFloatUniform("uGlow", GlassPanelStyle.Glow * touch.glow)
+                    setFloatUniform("uShineMost", GlassGlow.ICON_FILL)
                     setShinePeak(hdr, isLit = touch.glow > 0f || frame.flush > 0.01f)
                     setFloatUniform("uButtonSoft", GlassClearStyle.softness(tint))
                     // The atlas has the menu's own frost, which is stronger until both meet at 1
