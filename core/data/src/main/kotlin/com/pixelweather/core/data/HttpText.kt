@@ -39,7 +39,10 @@ internal class BackoffHttpText(
         val block = blocks[url.host]
         if (block != null && clock() < block.untilMs) throw OpenMeteoHttpException(429, block.reason)
         try {
-            return delegate.get(url).also { blocks.remove(url.host) }
+            val body = delegate.get(url)
+            // A parallel request answered in the meantime does not lift a block that is still running.
+            blocks.computeIfPresent(url.host) { _, old -> old.takeIf { clock() < it.untilMs } }
+            return body
         } catch (e: OpenMeteoHttpException) {
             if (e.code == 429) blocks.compute(url.host) { _, old -> nextBlock(old, e.message.orEmpty()) }
             throw e
@@ -66,15 +69,23 @@ internal class BackoffHttpText(
     }
 }
 
-/** Cancellable GET with the app's generic User-Agent and timeouts long enough for archive requests. */
-internal class OkHttpText(
-    private val client: OkHttpClient = OkHttpClient.Builder()
+/**
+ * Cancellable GET with the app's generic User-Agent. The archive may take over half a minute to read
+ * old years the first time, so it gets far longer than the forecast hosts, which should give way to
+ * cached data quickly.
+ */
+internal class OkHttpText : HttpText {
+    private val quick = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)
-        .readTimeout(45, TimeUnit.SECONDS)
-        .callTimeout(60, TimeUnit.SECONDS)
+        .callTimeout(15, TimeUnit.SECONDS)
         .build()
-) : HttpText {
+    private val archive = quick.newBuilder()
+        .readTimeout(60, TimeUnit.SECONDS)
+        .callTimeout(90, TimeUnit.SECONDS)
+        .build()
+
     override suspend fun get(url: HttpUrl): String = suspendCancellableCoroutine { continuation ->
+        val client = if (url.host.startsWith("archive-api.")) archive else quick
         val call = client.newCall(
             Request.Builder().url(url).header("User-Agent", OpenMeteoClient.USER_AGENT).build()
         )
