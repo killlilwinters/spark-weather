@@ -199,7 +199,7 @@ private const val RADIUS_WITH_GLOW = 0.43f
 private const val RADIUS_WITHOUT_GLOW = 0.5f
 
 internal class PixelMoon3DShaderHolder {
-    private val shader = RuntimeShader(PIXEL_MOON_3D_AGSL)
+    private val shader = hdrAwareShader(PIXEL_MOON_3D_AGSL)
     private val brush = ShaderBrush(shader)
 
     private var upscale: RenderEffect? = null

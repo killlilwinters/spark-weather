@@ -13,7 +13,14 @@ import com.sunsetweather.core.shaders.SkyMath.smoothstep
  * fades the disc and its glow, and is 0 between sunset and moonrise. The sun and the moon trade
  * places only there, so nothing ever jumps.
  */
-class SkyDisc private constructor(val x: Float, val y: Float, val light: Float, val isSun: Boolean) {
+class SkyDisc private constructor(
+    val x: Float,
+    val y: Float,
+    val light: Float,
+    val isSun: Boolean,
+    /** False when the sky is too overcast for a disc, as in the shader. */
+    val isShown: Boolean
+) {
     companion object {
         /** The moon never moves. */
         const val MOON_X = 0.76f
@@ -37,6 +44,7 @@ class SkyDisc private constructor(val x: Float, val y: Float, val light: Float, 
             val storm = ((if (scene.condition.isStorm) 0.95f else 0f) +
                 scene.precipIntensity * 0.72f * scene.cloudCover * (1f - snow)).coerceIn(0f, 1f)
             // Under a closed sky there is no disc, only the place the clouds are lit from
+            val isShown = scene.cloudCover < 0.62f && scene.precipIntensity < 0.12f && storm < 0.35f && snow == 0f
             val open = 1f - smoothstep(0.55f, 0.85f, scene.cloudCover)
 
             // A forecast can call it night a little before or after the horizon is crossed. Then it
@@ -46,7 +54,7 @@ class SkyDisc private constructor(val x: Float, val y: Float, val light: Float, 
             if (isNight || elevation <= HORIZON) {
                 val risen = 1f - smoothstep(-5f, HORIZON, elevation)
                 val light = if (isNight) mix(PALE_MOON, 1f, risen) else risen
-                return SkyDisc(MOON_X, MOON_Y, maxOf(light, 1f - open), isSun = false)
+                return SkyDisc(MOON_X, MOON_Y, maxOf(light, 1f - open), isSun = false, isShown)
             }
 
             // High by day, at the moon's place in fog, rain and storms
@@ -65,7 +73,8 @@ class SkyDisc private constructor(val x: Float, val y: Float, val light: Float, 
                 x = mix(dayX, LOW_SUN_X, right),
                 y = mix(dayY, LOW_SUN_Y, down) + sinking,
                 light = maxOf(shown, 1f - open),
-                isSun = true
+                isSun = true,
+                isShown = isShown
             )
         }
     }

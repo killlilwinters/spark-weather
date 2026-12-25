@@ -191,6 +191,7 @@ float bayer8(float2 p) {
     return bayer2(p) + 0.25 * bayer2(0.5 * p) + 0.0625 * bayer2(0.25 * p);
 }
 
+$TOUCH_SHINE_AGSL
 float computeShiftPx(float u) {
     float invU = 1.0 - u;
     return -(uFoldStrength * invU * invU * invU * uBevelPx);
@@ -321,6 +322,10 @@ half4 main(float2 fragCoord) {
     }
 
     col = clamp(col + ignDither(cell) / 255.0, 0.0, 1.0);
+    if (uShinePeak > 1.0) {
+        float2 light = shineLight(cellCenter - uTouchPos, uPressProgress, uDensity, bayer8(cell));
+        col = touchShine(col, light, shineEdge(depthPx, uBevelPx, c0 + 0.6 * c1), uMaxLumaSDR);
+    }
     return half4(half3(col * cov), half(cov));
 }
 """
@@ -351,6 +356,7 @@ uniform float uSpecularBoost; // Track rim
 uniform float uBackdropDrop;  // How far below the track its backdrop is drawn; 0.0 = none
 uniform float2 uTouchPos;     // Finger, layer-local px
 uniform float uPressProgress; // 0.0 rest -> 1.0 held
+uniform float uShine;         // The touch as HDR sees it; also for sliders, which have no glow in SDR
 uniform float uBody;          // Opacity of a resting solid thumb over the icons (sliders)
 layout(color) uniform half4 uCustomTint; // Track tint
 $ROUND_BOX_SDF_AGSL
@@ -364,6 +370,7 @@ float bayer8(float2 p) {
     return bayer2(p) + 0.25 * bayer2(0.5 * p) + 0.0625 * bayer2(0.25 * p);
 }
 
+$TOUCH_SHINE_AGSL
 half4 track(float2 pos) {
     float2 p = pos - uTrackCenter;
     half4 o = frostedGlass(p, uTrackHalf, uTrackHalf.y);
@@ -390,6 +397,10 @@ half4 track(float2 pos) {
         float g = 0.10 * exp(-0.5 * d2) + 0.07 * exp(-2.5 * d2) + rim * 0.44 * exp(-0.9 * d2);
         half glow = half(floor(g * uPressProgress * 32.0 + bayer8(cell)) / 32.0);
         o = half4(half3(0.90, 0.96, 1.0) * glow, glow) + o * (1.0 - glow);
+        if (uShinePeak > 1.0) {
+            float light = shineLight(pos - uTouchPos, uShine, uDensity, bayer8(cell)).x;
+            o = touchShineOver(o, light, shineEdge(depth, 0.35 * uTrackHalf.y, 0.6 * rim));
+        }
     }
     return o;
 }
@@ -473,11 +484,16 @@ half4 main(float2 fragCoord) {
     float c0 = step(depth, max(px * 1.35, uDensity * 0.9));
     float c1 = step(depth, max(px * 2.6, uDensity * 1.8)) - c0;
     half rim = half(c0 * (0.16 + 0.42 * lobeQ) + c1 * 0.12 * lobeQ);
-    return half4(half3(0.92, 0.96, 1.0) * rim, rim) + o * (1.0 - rim);
+    o = half4(half3(0.92, 0.96, 1.0) * rim, rim) + o * (1.0 - rim);
+    if (uShinePeak > 1.0) {
+        float light = shineLight(cellCenter - uTouchPos, uShine * uLift, uDensity, bayer8(cell)).x;
+        o = touchShineOver(o, light, lensEdge(depth, R, c0, lobeQ));
+    }
+    return o;
 }
 """
 
-internal fun createCardGlassOverlayShader(): RuntimeShader = RuntimeShader(CARD_GLASS_OVERLAY_AGSL)
+internal fun createCardGlassOverlayShader(): RuntimeShader = hdrAwareShader(CARD_GLASS_OVERLAY_AGSL)
 internal fun createPixelTextQuantizeShader(): RuntimeShader = RuntimeShader(PIXEL_TEXT_QUANTIZE_AGSL)
-internal fun createPixelLiquidGlassShader(): RuntimeShader = RuntimeShader(PIXEL_LIQUID_GLASS_AGSL)
-internal fun createPixelSegmentedLensShader(): RuntimeShader = RuntimeShader(PIXEL_SEGMENTED_LENS_AGSL)
+internal fun createPixelLiquidGlassShader(): RuntimeShader = hdrAwareShader(PIXEL_LIQUID_GLASS_AGSL)
+internal fun createPixelSegmentedLensShader(): RuntimeShader = hdrAwareShader(PIXEL_SEGMENTED_LENS_AGSL)

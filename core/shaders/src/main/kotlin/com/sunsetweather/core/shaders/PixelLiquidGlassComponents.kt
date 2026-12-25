@@ -28,6 +28,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -100,7 +101,8 @@ class LiquidGlassBackdropState(
     val sceneLayer: GraphicsLayer,
     val pixelSizePx: Float,
     val tintAmount: Float,
-    val isDark: Boolean
+    val isDark: Boolean,
+    val lights: SkyLights = SkyLights()
 ) {
     val lowResScale: Float get() = pixelSizePx
     var blurScaleX by mutableFloatStateOf(6f)
@@ -160,17 +162,19 @@ fun HoistedBackdropHost(
     scrollableContent: @Composable BoxScope.() -> Unit,
     overlayChrome: @Composable BoxScope.() -> Unit
 ) {
-    val skyLowResLayer = rememberGraphicsLayer()
+    val hdr = LocalHdrLight.current
+    val layerEpoch = hdr.layerEpoch
+    val skyLowResLayer = key(layerEpoch) { rememberGraphicsLayer() }
     // The renderer repeats a RenderEffect for every place a layer is drawn with another clip, which
     // is every card. Drawing the blur into a compact 180x360 texture first runs it once per sky tick.
-    val skyBlurSource = rememberGraphicsLayer()
-    val skyBlurLayer = rememberGraphicsLayer()
-    val sceneLayer = rememberGraphicsLayer()
+    val skyBlurSource = key(layerEpoch) { rememberGraphicsLayer() }
+    val skyBlurLayer = key(layerEpoch) { rememberGraphicsLayer() }
+    val sceneLayer = key(layerEpoch) { rememberGraphicsLayer() }
     val skyHolder = remember { WeatherSkyShaderHolder() }
     val weatherCardRegistry = remember { WeatherCardBoundsRegistry() }
 
-    val blurComposeEffect = remember {
-        RenderEffect.createBlurEffect(5.0f, 5.0f, Shader.TileMode.CLAMP).asComposeRenderEffect()
+    val blurComposeEffect = remember(layerEpoch > 0) {
+        withFrostCeiling(frostBlur(), isHdr = layerEpoch > 0).asComposeRenderEffect()
     }
     remember(skyBlurSource, skyBlurLayer, sceneLayer, blurComposeEffect) {
         skyBlurSource.renderEffect = blurComposeEffect
@@ -188,7 +192,8 @@ fun HoistedBackdropHost(
             sceneLayer = sceneLayer,
             pixelSizePx = safePx,
             tintAmount = tintAmount,
-            isDark = isDark
+            isDark = isDark,
+            lights = skyHolder.lights
         )
     }
 
@@ -236,7 +241,7 @@ fun HoistedBackdropHost(
                     }
             ) {
                 // Layer 1: Low-res Bayer-dithered sky (30 Hz) + compact fixed 180x360 blur layer
-                Spacer(
+                key(layerEpoch) { Spacer(
                     modifier = Modifier
                         .fillMaxSize()
                         .graphicsLayer {
@@ -252,15 +257,15 @@ fun HoistedBackdropHost(
                         }
                         .drawBehind {
                             val skyRev = skyRevisionState.longValue
-                            val key = "$skyRev|${scene.condition.ordinal}|$safePx|$transitionProgress|${size.width}|${size.height}|$isStill"
+                            val key = "$skyRev|${scene.condition.ordinal}|$safePx|$transitionProgress|${size.width}|${size.height}|$isStill|$layerEpoch|${hdr.headroom}"
                             if (key != lastRecordedKey[0]) {
                                 lastRecordedKey[0] = key
                                 // Time zero has no lightning, so a still sky never freezes mid-flash
                                 val t = if (isStill) 0f else timeSecondsState.value
                                 val gridW = ceil(size.width / safePx).toInt().coerceAtLeast(1)
                                 val gridH = ceil(size.height / safePx).toInt().coerceAtLeast(1)
-                                val blurW = 180
-                                val blurH = 360
+                                val blurW = SKY_BLUR_W
+                                val blurH = SKY_BLUR_H
                                 state.blurScaleX = size.width / blurW.toFloat()
                                 state.blurScaleY = size.height / blurH.toFloat()
 
@@ -276,7 +281,8 @@ fun HoistedBackdropHost(
                                         scene = if (isStill) scene.copy(lightningFlash = 0f) else scene,
                                         timeSeconds = t,
                                         transitionProgress = transitionProgress,
-                                        isStill = isStill
+                                        isStill = isStill,
+                                        headroom = hdr.headroom
                                     )
                                 }
 
@@ -304,7 +310,7 @@ fun HoistedBackdropHost(
 
                             drawLayer(skyLowResLayer)
                         }
-                )
+                ) }
 
                 // Layer 2: Scrollable weather content (hero, Hourly, 10-Day, Bento cards)
                 scrollableContent()
@@ -478,8 +484,12 @@ fun PixelLiquidGlassSurface(
         drawRect(brush = plateBrush)
     }
 
+    val isLit = pressProgress > 0f && !accessibility.reduceTransparency
+    GlassTouchLight { isLit }
+    val shinePeak = if (isLit) LocalHdrLight.current.touchHeadroom else 1f
+
     val cachedEffect = remember(
-        w, h, density, pixelSizePx, cornerRadiusPx,
+        shinePeak, w, h, density, pixelSizePx, cornerRadiusPx,
         isClear, foldStrength, dispersion, isDark, maxLuma,
         tintAmount, pressProgress, touchPos, tintArgb, specularBoost, blurScale, isCompactPill, frostPx,
         isBackdropFrosted
@@ -522,6 +532,7 @@ fun PixelLiquidGlassSurface(
             shader.setFloatUniform("uBleedAmount", 0f)
             shader.setFloatUniform("uPressProgress", pressProgress)
             shader.setFloatUniform("uTouchPos", resolvedTouch.x, resolvedTouch.y)
+            shader.setFloatUniform("uShinePeak", shinePeak)
             shader.setFloatUniform("uSpecularBoost", specularBoost)
             shader.setFloatUniform("uBlurScale", blurScale)
             shader.setFloatUniform("uSoftness", GlassClearStyle.softness(tintAmount))
@@ -556,7 +567,7 @@ fun PixelLiquidGlassSurface(
                 }
             )
         } else if (hasSource && cachedEffect != null) {
-            Spacer(
+            key(LocalHdrLight.current.layerEpoch) { Spacer(
                 modifier = Modifier
                     .matchParentSize()
                     .graphicsLayer {
@@ -592,7 +603,7 @@ fun PixelLiquidGlassSurface(
                             }
                         }
                     }
-            )
+            ) }
         }
         if (accessibility.increaseContrast && !accessibility.reduceTransparency) {
             Spacer(modifier = Modifier.matchParentSize().drawBehind { drawPlate(fill = false) })
@@ -658,6 +669,7 @@ fun PixelLiquidGlassCard(
     val cornerRadiusPx = with(LocalDensity.current) { cornerRadius.toPx() }
     val overlayShader = remember { createCardGlassOverlayShader() }
     val overlayBrush = remember(overlayShader) { ShaderBrush(overlayShader) }
+    val skyLight = remember { LightThroughGlass() }
     var originInRoot by remember { mutableStateOf(Offset.Zero) }
     var sizePx by remember { mutableStateOf(Size.Zero) }
 
@@ -724,6 +736,7 @@ fun PixelLiquidGlassCard(
                         pixelSizePx,
                         top = pin.cut
                     )
+                    if (!isSolid) skyLight.draw(this, backdrop, Offset(-dx, -dy), cornerRadiusPx, pin.cut)
                 }
             }
     ) {
@@ -839,8 +852,10 @@ fun PixelLiquidGlassCircleButton(
         animationSpec = tween(durationMillis = if (isPressed) 70 else 190),
         label = "glassBtnPressProg"
     )
+    val hdr = LocalHdrLight.current
     val glyphAlpha by animateFloatAsState(
-        targetValue = if (isPressed && !opensMenu) 0.56f else 1f,
+        // In HDR the glass gets much brighter, and a dimmed icon would be lost in it
+        targetValue = if (isPressed && !opensMenu) 0.56f + 0.44f * (hdr.touchHeadroom - 1f).coerceIn(0f, 1f) else 1f,
         animationSpec = when {
             // One dim frame when the finger lands, gone 50 ms later
             opensMenu && isPressed -> keyframes {
@@ -1180,6 +1195,8 @@ fun PixelLiquidGlassSegmentedPill(
         animationSpec = tween(durationMillis = if (isPressed) 70 else 220),
         label = "pillGlow"
     )
+    val hdr = LocalHdrLight.current
+    GlassTouchLight { glow.value > 0f }
     val activeDisplayIdx by remember(maxIdx) {
         derivedStateOf { lensFraction.value.roundToInt().coerceIn(0, maxIdx) }
     }
@@ -1277,7 +1294,7 @@ fun PixelLiquidGlassSegmentedPill(
                 }
             }
     ) {
-        Row(
+        key(hdr.layerEpoch) { Row(
             modifier = Modifier
                 .layout { measurable, constraints ->
                     val w = constraints.maxWidth
@@ -1319,6 +1336,8 @@ fun PixelLiquidGlassSegmentedPill(
                     lensShader.setFloatUniform("uBackdropDrop", if (sky != null) controlH else 0f)
                     lensShader.setFloatUniform("uTouchPos", touch.x + overhangPx, touch.y + overhangPx)
                     lensShader.setFloatUniform("uPressProgress", glow.value)
+                    lensShader.setFloatUniform("uShine", glow.value)
+                    lensShader.setShinePeak(hdr, isLit = glow.value > 0f)
                     lensShader.setFloatUniform("uBody", 0f)
                     lensShader.setColorUniform("uCustomTint", trackTint)
                     // RenderEffect snapshots the uniforms, so a new one is needed per lens move
@@ -1368,7 +1387,7 @@ fun PixelLiquidGlassSegmentedPill(
                     content(i, i == activeDisplayIdx)
                 }
             }
-        }
+        } }
     }
 }
 

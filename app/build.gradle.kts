@@ -17,6 +17,8 @@ android {
         targetSdk = 37
         versionCode = 2
         versionName = "0.2.0-phase2"
+        // Not a test suite: reports HDR on a real display, see HdrCheck
+        testInstrumentationRunner = "com.sunsetweather.app.HdrCheck"
     }
 
     buildTypes {

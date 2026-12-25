@@ -51,6 +51,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -58,6 +59,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.sunsetweather.app.isHdrLightSupported
 import com.sunsetweather.core.data.PreferencesRepository
 import com.sunsetweather.core.designsystem.PixelTheme
 import com.sunsetweather.core.designsystem.PixelTinyIcon
@@ -122,13 +124,17 @@ internal fun AppSettingsSheet(
             tint = draft.shown(prefs.tintAmount),
             scene = scene,
             onEasierText = { on -> scope.launch { prefsRepository.setTypographyMode(typographyFor(on)) } },
+            onHdr = { on -> scope.launch { prefsRepository.setHdrEnabled(on) } },
             onTintChange = draft::drag,
             onTintCommit = { commit() },
             onReset = {
                 val defaults = AppPreferences()
                 draft.drag(defaults.tintAmount)
                 commit()
-                scope.launch { prefsRepository.setTypographyMode(defaults.typographyMode) }
+                scope.launch {
+                    prefsRepository.setTypographyMode(defaults.typographyMode)
+                    prefsRepository.setHdrEnabled(defaults.hdrEnabled)
+                }
             },
             onDismiss = onDismiss
         )
@@ -171,18 +177,63 @@ internal class TintDraft {
     }
 }
 
+/** The whole row is the switch as far as touch and accessibility go. */
+@Composable
+private fun SwitchRow(
+    title: String,
+    caption: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    pixelSizePx: Float,
+    tint: Float
+) {
+    val typo = PixelTheme.typography
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(
+                value = checked,
+                interactionSource = null,
+                indication = null,
+                role = Role.Switch,
+                onValueChange = onCheckedChange
+            )
+            .heightIn(min = 60.dp)
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(text = title, style = typo.metricValue)
+            Text(text = caption, style = typo.caption)
+        }
+        Spacer(Modifier.width(10.dp))
+        Box(Modifier.clearAndSetSemantics { }) {
+            PixelLiquidGlassSwitch(
+                checked = checked,
+                onCheckedChange = onCheckedChange,
+                onColor = SwitchOnTrack,
+                pixelSizePxOverride = pixelSizePx,
+                tintAmountOverride = tint
+            )
+        }
+    }
+}
+
 @Composable
 private fun AppSettingsContent(
     prefs: AppPreferences,
     tint: Float,
     scene: WeatherSceneState,
     onEasierText: (Boolean) -> Unit,
+    onHdr: (Boolean) -> Unit,
     onTintChange: (Float) -> Unit,
     onTintCommit: () -> Unit,
     onReset: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val typo = PixelTheme.typography
+    val context = LocalContext.current
+    val isHdrSupported = remember(context) { isHdrLightSupported(context) }
     val layer = rememberGraphicsLayer()
     var origin by remember { mutableStateOf(Offset.Zero) }
     val easierText = prefs.typographyMode == TypographyMode.HYBRID_PIXEL_SANS
@@ -208,38 +259,23 @@ private fun AppSettingsContent(
             }
 
             DetailCard(padding = 0.dp) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .toggleable(
-                            value = easierText,
-                            interactionSource = null,
-                            indication = null,
-                            role = Role.Switch,
-                            onValueChange = onEasierText
-                        )
-                        .heightIn(min = 60.dp)
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(text = "Easier-to-Read Text", style = typo.metricValue)
-                        Text(
-                            text = "Uses a regular font for small text. Headings stay pixelated.",
-                            style = typo.caption
-                        )
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    // The row is the switch as far as accessibility goes
-                    Box(Modifier.clearAndSetSemantics { }) {
-                        PixelLiquidGlassSwitch(
-                            checked = easierText,
-                            onCheckedChange = onEasierText,
-                            onColor = SwitchOnTrack,
-                            pixelSizePxOverride = prefs.pixelSizePx,
-                            tintAmountOverride = tint
-                        )
-                    }
+                SwitchRow(
+                    title = "Easier-to-Read Text",
+                    caption = "Uses a regular font for small text. Headings stay pixelated.",
+                    checked = easierText,
+                    onCheckedChange = onEasierText,
+                    pixelSizePx = prefs.pixelSizePx,
+                    tint = tint
+                )
+                if (isHdrSupported) {
+                    SwitchRow(
+                        title = "HDR",
+                        caption = "The sun, moon, stars and touched glass shine brighter than white.",
+                        checked = prefs.hdrEnabled,
+                        onCheckedChange = onHdr,
+                        pixelSizePx = prefs.pixelSizePx,
+                        tint = tint
+                    )
                 }
             }
 

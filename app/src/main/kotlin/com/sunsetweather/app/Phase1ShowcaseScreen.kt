@@ -51,6 +51,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -136,6 +137,7 @@ import androidx.compose.ui.graphics.layer.CompositingStrategy
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import com.sunsetweather.core.shaders.LocalAccessibilityStyle
 import com.sunsetweather.core.shaders.LocalCardPinLine
+import com.sunsetweather.core.shaders.LocalHdrLight
 import com.sunsetweather.core.shaders.PinnedCardColumn
 import com.sunsetweather.core.shaders.PixelLiquidGlassCard
 import com.sunsetweather.core.shaders.PixelLiquidGlassCircleButton
@@ -299,15 +301,20 @@ fun Phase1ShowcaseScreen(
     val statusBarPad = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBarPad = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-    val appLayer = rememberGraphicsLayer()
+    val accessibility = accessibilityStyle(prefs, rememberAnimatorDurationScale())
+    SideEffect { transitionState.reduceMotion = accessibility.reduceMotion }
+    val hdrLight = rememberHdrLight(
+        isEnabled = prefs.hdrEnabled,
+        scene = scene,
+        isCovered = detailCovering || mapCovering || !transitionState.showDetailLayer
+    )
+
+    val appLayer = key(hdrLight.layerEpoch) { rememberGraphicsLayer() }
     // A texture: every piece of glass in the drawer samples it without replaying the app below
     remember(appLayer) { appLayer.compositingStrategy = CompositingStrategy.Offscreen }
 
-    val accessibility = accessibilityStyle(prefs, rememberAnimatorDurationScale())
-    SideEffect { transitionState.reduceMotion = accessibility.reduceMotion }
-
     PixelWeatherTheme(typographyMode = prefs.typographyMode, increaseContrast = accessibility.increaseContrast) {
-        CompositionLocalProvider(LocalAccessibilityStyle provides accessibility) {
+        CompositionLocalProvider(LocalAccessibilityStyle provides accessibility, LocalHdrLight provides hdrLight) {
         Box(modifier = Modifier.fillMaxSize()) {
             WeatherMorphHost(
                 // Not drawn at all behind an open sheet or map, so the sky and rain cost no GPU time
