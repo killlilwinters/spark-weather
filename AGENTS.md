@@ -74,6 +74,7 @@ How it works:
 - While pages move, the next picture of the sky is painted in bands, one per frame, and shown when it is complete (`SkyBands`). At rest it is painted in one go.
 - Between two cities, the weather itself changes in stages with the finger (`SkyTransition`, `SkyDirector`, `PagerSky`)—stopping precipitation, moving the sun or moon and light, gathering or clearing clouds, then starting the new precipitation—and follows the same stages on a clock when a city's weather changes in place. Jumps (app start, opening from the city list) show the new sky at once.
 - Rain and snow fall down the picture and to the side the phone is tilted to (`FallLean`), at both depths alike; wind comes on top. Only the sideways tilt counts, so a phone tipped back or lying on a table changes nothing. A level phone gives exactly the upright picture. What moves is added up over time (`SkyFlow`): never multiply the time by a speed or a slope that can change, or everything in the air leaps.
+- With the screen turned towards the ground, rain and snow come out of the picture and land on the inside of the glass (`DropTilt`, `GlassHits`, `GlassDrops`): see Water on the glass below.
 - Cards are cheap frosted glass over the shared blurred sky. Their sky, frost and light are layers of their own: a card that only moves is not recorded again. Floating controls refract the full scene, so text and icons bend at their rims.
 - Glass outside that host needs a backdrop: `RecordedBackdropProvider` with `recordBackdropOnce`. Several small controls side by side share one blur (`FrostedBackdrop`, `rememberSoftBackdrop`), since the number of blurs costs more than their size.
 - Glass must never sample itself.
@@ -83,6 +84,18 @@ How it works:
 - `AppPreferences.tintAmount` is the user's glass opacity: 0 (default) is clear, 1 is milky. New glass must follow it; see `GlassClearStyle`, `GlassControlStyle` and `GlassPanelStyle`.
 - Compiling a shader takes milliseconds. Never do it while drawing, and share one between elements that come in numbers (`SharedGlass`).
 - Create shaders with `hdrAwareShader(...)`, not `RuntimeShader(...)`, unless they only move pixels around.
+
+### Water on the glass
+
+Hold the phone above you, screen down, and it rains onto the glass: drops splash, sit, slide to whichever edge is lower and run off; snowflakes land, melt from the tips and leave a small drop. Settings > Immersive Effects > Water Droplets turns it off, and so does Reduce Motion: then nothing of it runs.
+
+- **Only the screen-down side counts.** `DropTilt.towards` is 0 for a phone held upright, tipped back or lying on its back, with a dead zone of about 7 degrees past upright, and eases in from there. Everything else follows from that one number: how much streaks foreshorten (near rain in `PrecipitationSimulation`, far rain in the sky shader), how many drops land, and nothing at 0. Never add a second switch or a jump to it.
+- **Physics** is `GlassDropSimulation`: plain arrays, dp and dp³, a fixed step of 1/120 s, no allocation. A drop is pinned until its weight along the glass beats the hold of its contact line, so big drops go first and tiny ones never; water is neither made nor lost (`water() + dried + ranOff`). `DropPull` says where they run: the true pull facing down, straight down the picture otherwise, so drops left on the glass run off when the phone comes upright.
+- **Optics** are worked out on the CPU, once per cell (`GlassDropRaster`, `DropOptics`: Snell, total reflection for the dark rim, Fresnel), into one int per cell. `GLASS_DROPS_AGSL` only looks up what a cell shows, in steps through the Bayer matrix. The scene behind is drawn for it one pixel to a cell.
+- **Cost.** `GlassDropOverlay` exists only while there is water, redraws only while it moves, and its frame loop sleeps when the sky is dry and the glass too. At most 128 drops and beads, and no new ones on a glass that holds 56.
+- **It lies under the dock and menus**, takes no touches, and does not move or stretch with the pages. It refracts `sceneLayer`, so it must stay outside it.
+- **Haptics** (`GlassDropHaptics`, `DropTickGate`): a tick far lighter than a button's for a drop that lands, lighter still for snow, never two within 90 ms and about 3.5 a second at most. Sent as touch feedback, so the system's setting decides.
+- Look at a change offline first: `GlassDropPreview` renders the simulation over any screenshot (`DROP_PREVIEW_OUT`, `DROP_PREVIEW_BG`, `DROP_PREVIEW_PX`).
 
 ### Approved: do not change
 
@@ -142,7 +155,7 @@ The stretch, highlight, haptics, cancelling and Reduce Motion then come for free
 
 Read `LocalAccessibilityStyle`:
 
-- `reduceMotion` (also on when Android's animations are off): no large moves, a plain fade instead. Rain and snow don't lean, and no motion sensor listens.
+- `reduceMotion` (also on when Android's animations are off): no large moves, a plain fade instead. Rain and snow don't lean, and no motion sensor listens. No water lands on the glass.
 - `reduceTransparency`: near-opaque glass without refraction.
 - `increaseContrast`: brighter secondary text and visible edges.
 

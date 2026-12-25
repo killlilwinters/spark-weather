@@ -431,6 +431,7 @@ internal fun Phase1ShowcaseScreen(
                     isMoving = { pagerState.isScrollInProgress },
                     skyAim = pagerSky,
                     gravity = gravity,
+                    waterDroplets = prefs.waterDroplets,
                     scrollableContent = {
                         // White text over a bright daytime sky needs the sky turned down
                         if (accessibility.increaseContrast) {

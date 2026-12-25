@@ -225,7 +225,10 @@ internal class GlassDropSimulation(seed: Int = 0x0D120B5) {
     private val rng = FastRandom(seed)
     private var owed = 0f
 
+    /** The size of the glass. Another one is another picture, turned or cut, and starts dry. */
     fun resize(widthDp: Float, heightDp: Float) {
+        if (widthDp == width && heightDp == height) return
+        if (width > 0f) clear()
         width = widthDp
         height = heightDp
     }
@@ -731,10 +734,10 @@ internal class GlassDropSimulation(seed: Int = 0x0D120B5) {
         const val CAP_VOLUME = 0.8257f
 
         /** Radius from which a drop slides down an upright screen. The square of it is the hold. */
-        const val SLIDES_FROM_DP = 5f
+        const val SLIDES_FROM_DP = 6.6f
 
         /** Below this nothing ever moves a drop: it dries where it is. */
-        const val NEVER_SLIDES_BELOW = 3.4f
+        const val NEVER_SLIDES_BELOW = 4.2f
 
         /** A drop the size of the hold slides with this many dp a second for each dp² of excess pull per dp. */
         private const val MOBILITY = 72f
@@ -767,8 +770,8 @@ internal class GlassDropSimulation(seed: Int = 0x0D120B5) {
         private const val PAST_THE_EDGE = 2.6f
 
         // A raindrop on the glass: radius in a drizzle and in a downpour
-        private const val HIT_RADIUS_LIGHT = 4.6f
-        private const val HIT_RADIUS_HEAVY = 9f
+        private const val HIT_RADIUS_LIGHT = 5.8f
+        private const val HIT_RADIUS_HEAVY = 11.5f
 
         /** A hit within this share of a drop's radius goes into it. */
         private const val LANDS_ON = 0.95f
@@ -796,14 +799,14 @@ internal class GlassDropSimulation(seed: Int = 0x0D120B5) {
         // The beads of a trail: how far apart, how big, how long they take to pull themselves round
         private const val BEAD_EVERY_LEAST = 7f
         private const val BEAD_EVERY_MOST = 18f
-        private const val BEAD_RADIUS_LEAST = 1.1f
-        private const val BEAD_RADIUS_MOST = 2.2f
+        private const val BEAD_RADIUS_LEAST = 1.3f
+        private const val BEAD_RADIUS_MOST = 2.6f
         private const val BEAD_ROUNDS_S = 0.3f
 
         /** dp a second that every radius loses, and what the smallest lose on top: a bead is gone in seconds. */
         private const val DRIES = 0.03f
         private const val DRIES_SMALL = 0.5f
-        private const val DRIES_SMALL_UP_TO = 2.6f
+        private const val DRIES_SMALL_UP_TO = 3f
         private const val GONE_BELOW = 0.45f
 
         /** From this many drops on, each further one makes all of them dry faster. */
@@ -811,8 +814,8 @@ internal class GlassDropSimulation(seed: Int = 0x0D120B5) {
         private const val CROWDED_DRIES = 0.12f
 
         // A snowflake: the length of an arm, and the radius of its drop as a share of that
-        private const val FLAKE_ARM_SMALL = 8f
-        private const val FLAKE_ARM_LARGE = 13f
+        private const val FLAKE_ARM_SMALL = 10f
+        private const val FLAKE_ARM_LARGE = 16f
         private const val FLAKE_DROP_RADIUS = 0.42f
         private const val FLAKE_SETTLES_S = 0.14f
         private const val FLAKE_HOLD_SHORT = 0.5f

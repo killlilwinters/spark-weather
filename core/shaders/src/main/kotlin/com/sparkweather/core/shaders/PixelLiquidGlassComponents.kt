@@ -200,6 +200,8 @@ fun HoistedBackdropHost(
     skyAim: ((SkyAim) -> Unit)? = null,
     /** Rain and snow fall where it pulls. */
     gravity: ScreenGravity = rememberScreenGravity(),
+    /** With the screen turned to the ground, rain and snow land on the inside of the glass, see [GlassDrops]. */
+    waterDroplets: Boolean = true,
     scrollableContent: @Composable BoxScope.() -> Unit,
     overlayChrome: @Composable BoxScope.() -> Unit
 ) {
@@ -254,6 +256,9 @@ fun HoistedBackdropHost(
     val director = remember { SkyDirector().also { it.snapTo(scene) } }
     val aim = remember { SkyAim() }
     val lean = remember { FallLean() }
+    // Switched off or under Reduce Motion there is no such thing: nothing comes towards the glass
+    val drops = if (waterDroplets && !isStill) rememberGlassDrops() else null
+    val currentDrops by rememberUpdatedState(drops)
     val view = LocalView.current
     LaunchedEffect(isPaused, isStill, bands, gravity) {
         if (isPaused) return@LaunchedEffect
@@ -314,7 +319,7 @@ fun HoistedBackdropHost(
                         parts = SkyBands.countFor(view.display?.refreshRate ?: 60f)
                     }
                     if (parts > 1) {
-                        skyHolder.prepare(grid.width.toFloat(), grid.height.toFloat(), director.frame, now, currentState.pixelSizePx, headroom = hdr.headroom, lean = lean)
+                        skyHolder.prepare(grid.width.toFloat(), grid.height.toFloat(), director.frame, now, currentState.pixelSizePx, headroom = hdr.headroom, lean = lean, towards = currentDrops?.towards ?: 0f)
                         bands.begin(grid.width, grid.height, parts, tick)
                         paintBand()
                     } else {
@@ -406,7 +411,8 @@ fun HoistedBackdropHost(
                                         pixelSizePx = safePx,
                                         isStill = isStill,
                                         headroom = hdr.headroom,
-                                        lean = lean.takeUnless { isStill }
+                                        lean = lean.takeUnless { isStill },
+                                        towards = drops?.towards ?: 0f
                                     )
                                 }
                                 grid.width = gridW
@@ -463,6 +469,20 @@ fun HoistedBackdropHost(
                     backdrop = state,
                     registry = weatherCardRegistry,
                     lean = lean,
+                    gravity = gravity,
+                    isPaused = isPaused,
+                    modifier = Modifier.matchParentSize(),
+                    hits = drops
+                )
+            }
+
+            // Water on the inside of the screen. It refracts the sceneLayer, as the chrome does,
+            // and lies under the chrome, which stays as clear to read and to touch as ever.
+            if (drops != null) {
+                GlassDropOverlay(
+                    drops = drops,
+                    sky = director,
+                    backdrop = state,
                     gravity = gravity,
                     isPaused = isPaused,
                     modifier = Modifier.matchParentSize()

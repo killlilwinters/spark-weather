@@ -41,6 +41,9 @@ import kotlin.math.sqrt
  *
  * Everything falls the way [lean] says. It listens to [gravity] only while something falls here; a
  * dry, covered or paused sky does not.
+ *
+ * With the screen turned to the ground, what falls comes out of the picture and reaches the glass:
+ * [hits] says how much of the fall goes that way, and is told where it arrives.
  */
 @Composable
 internal fun PixelPrecipitationOverlay(
@@ -50,7 +53,8 @@ internal fun PixelPrecipitationOverlay(
     lean: FallLean,
     gravity: ScreenGravity,
     isPaused: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    hits: GlassHits? = null
 ) {
     val simulation = remember(registry) { PrecipitationSimulation(registry) }
     val batch = remember { PixelQuadBatch() }
@@ -94,7 +98,9 @@ internal fun PixelPrecipitationOverlay(
             rainLeanX = lean.rainX,
             rainLeanY = lean.rainY,
             snowLeanX = lean.snowX,
-            snowLeanY = lean.snowY
+            snowLeanY = lean.snowY,
+            towards = hits?.towards ?: 0f,
+            hits = hits
         )
         drawIntoCanvas { canvas ->
             batch.begin(canvas.nativeCanvas)
@@ -195,6 +201,9 @@ private const val MAX_STEP_SECONDS = 0.05f
 private const val RAIN_CAPACITY = 224
 private const val RAIN_TRANSIT_FAR_S = 0.85f
 private const val RAIN_TRANSIT_NEAR_S = 0.45f
+
+/** How much dimmer a drop or flake is at the back of the picture than on the glass, coming towards it. */
+private const val FAR_DIMMER = 0.6f
 private const val RAIN_MAX_RUN_CELLS = 6
 private const val RAIN_RGB = 0xDCEDFA
 
@@ -293,6 +302,12 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
     private var rainLeanY = 1f
     private var snowLeanX = 0f
     private var snowLeanY = 1f
+
+    // How much of the fall comes out of the picture, see [DropTilt], what is left of it along the
+    // picture, and who is told of what reaches the glass
+    private var towards = 0f
+    private var along = 1f
+    private var hits: GlassHits? = null
     private var collidableCards = 0
 
     // Rain: (x, y) is the streak head. Speed, length and slope (dx/dy, the wind's part) are those of
@@ -307,6 +322,9 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
     private val rainWait = FloatArray(RAIN_CAPACITY)
     private val rainSkip = IntArray(RAIN_CAPACITY)
     private val rainStopY = FloatArray(RAIN_CAPACITY)
+
+    /** How far behind the glass a drop is: 1 at the back of the picture, 0 on the glass. */
+    private val rainZ = FloatArray(RAIN_CAPACITY)
 
     // Splashes: positions are relative to the top-left corner of the card that was hit.
     private val splashLife = FloatArray(SPLASH_CAPACITY)
@@ -329,6 +347,7 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
     private val flakeSway = FloatArray(FLAKE_CAPACITY)
     private val flakeAlpha = FloatArray(FLAKE_CAPACITY)
     private val flakeSkip = IntArray(FLAKE_CAPACITY)
+    private val flakeZ = FloatArray(FLAKE_CAPACITY)
     private var flakeVisibility = 0f
 
     fun wake() {
@@ -355,7 +374,9 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
         rainLeanX: Float = 0f,
         rainLeanY: Float = 1f,
         snowLeanX: Float = 0f,
-        snowLeanY: Float = 1f
+        snowLeanY: Float = 1f,
+        towards: Float = 0f,
+        hits: GlassHits? = null
     ) {
         if (viewportW < 2f || viewportH < 2f) return
         w = viewportW
@@ -368,6 +389,9 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
         this.rainLeanY = rainLeanY
         this.snowLeanX = snowLeanX
         this.snowLeanY = snowLeanY
+        this.towards = towards
+        along = DropTilt.foreshortening(towards)
+        this.hits = hits
         syncCards(rootX, rootY, rightPageFrom * viewportW, snowsOnLeft, snowsOnRight)
 
         // Tick 0 is the pre-loop composition draw. A repeated tick is a redraw of the same frame.
@@ -491,8 +515,18 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
                 continue
             }
 
+            if (towards > 0f) {
+                // The picture is as deep as it is high: a drop is as long on its way out of it
+                rainZ[i] -= rainVy[i] * towards * dt / h
+                if (rainZ[i] <= 0f) {
+                    if (rainStopY[i].isNaN() && isOnScreen(rainX[i], rainY[i])) hits?.rain(rainX[i], rainY[i])
+                    if (i < target) spawnRain(i, slant, spread) else rainLive[i] = false
+                    continue
+                }
+            }
+
             val prevY = rainY[i]
-            val dy = rainVy[i] * rainLeanY * dt
+            val dy = rainVy[i] * rainLeanY * along * dt
             val slope = rainSlopeNow(i)
             val nextY = prevY + dy
             if (rainStopY[i].isNaN()) {
@@ -509,13 +543,40 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
 
             // After a hit the head is held at the card top while the tail drains into it.
             val stop = if (rainStopY[i].isNaN()) h else rainStopY[i]
-            val height = rainLen[i] * rainLeanY
+            val height = streakHeight(i)
             if (nextY - height > stop || isPastSide(rainX[i] - height * slope, slope)) {
                 if (i < target) spawnRain(i, slant, spread) else rainLive[i] = false
             }
         }
         return any
     }
+
+    /**
+     * How high a streak stands in the picture. Seen from the front it is all its length; seen ever
+     * more end on, as it comes towards the glass, less of it, down to the one cell of a point.
+     */
+    private fun streakHeight(i: Int): Float =
+        if (towards > 0f) max(rainLen[i] * rainLeanY * along, px * 1.001f) else rainLen[i] * rainLeanY
+
+    /** What comes nearer is brighter. Upright it is as bright as it ever was. */
+    private fun rainAlphaNow(i: Int): Float = rainAlpha[i] * (1f - FAR_DIMMER * towards * rainZ[i])
+
+    private fun isOnScreen(x: Float, y: Float): Boolean = x >= 0f && x < w && y >= 0f && y < h
+
+    /**
+     * How deep in the picture something in slot [i] starts when it comes in over an edge: anywhere,
+     * and the same for a slot every time, so that upright rain is what it was to the last number.
+     */
+    private fun depthOfSlot(i: Int): Float {
+        val z = i * 0.618034f
+        return 0.04f + 0.96f * (z - floor(z))
+    }
+
+    /**
+     * With the screen towards the ground, rain also comes in through the back of the picture, as
+     * often as it crosses that and not the edges. True if this drop did, and is now somewhere on it.
+     */
+    private fun entersFromBehind(): Boolean = towards > 0f && rng.next() * (towards + along) < towards
 
     /** dx/dy of a drop right now: gravity where the phone leans, and the wind on top of it. */
     private fun rainSlopeNow(i: Int): Float = (rainLeanX + rainSlope[i]) / rainLeanY
@@ -558,7 +619,13 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
         rainWait[i] = rng.next() * 0.34f
         rainSkip[i] = pickSkip()
         rainStopY[i] = Float.NaN
+        rainZ[i] = depthOfSlot(i)
         if (rainLeanX != 0f) enterLeaning(i, slant)
+        if (entersFromBehind()) {
+            rainX[i] = rng.next() * w
+            rainY[i] = rng.next() * h
+            rainZ[i] = 1f
+        }
     }
 
     /** Index of the first collidable card whose top edge the head crosses this step, or -1. */
@@ -584,7 +651,7 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
         for (i in 0 until RAIN_CAPACITY) {
             if (!rainLive[i] || rainWait[i] > 0f) continue
             val slope = rainSlopeNow(i)
-            val height = rainLen[i] * rainLeanY
+            val height = streakHeight(i)
             if (abs(slope) <= 1f) drawSteepStreak(out, i, slope, height) else drawShallowStreak(out, i, slope, height)
         }
     }
@@ -611,7 +678,7 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
                     val t = (1f - (headY - mid) / len).coerceIn(0f, 1f)
                     out.quad(
                         runCol * px, runStart * px, (runCol + 1) * px, row * px,
-                        argb(RAIN_RGB, rainAlpha[i] * (0.12f + 0.88f * t * sqrt(t)))
+                        argb(RAIN_RGB, rainAlphaNow(i) * (0.12f + 0.88f * t * sqrt(t)))
                     )
                 }
                 runStart = row
@@ -643,7 +710,7 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
                     val t = (1f - (headX - mid) / (headX - tailX)).coerceIn(0f, 1f)
                     out.quad(
                         runStart * px, runRow * px, col * px, (runRow + 1) * px,
-                        argb(RAIN_RGB, rainAlpha[i] * (0.12f + 0.88f * t * sqrt(t)))
+                        argb(RAIN_RGB, rainAlphaNow(i) * (0.12f + 0.88f * t * sqrt(t)))
                     )
                 }
                 runStart = col
@@ -733,10 +800,18 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
             val prevY = flakeY[i]
             val sway = sin(flakePhase[i])
             // Fluttering flakes fall slightly slower at the ends of each swing.
-            val nextY = prevY + flakeVy[i] * (1f - 0.16f * sway * sway) * snowLeanY * dt
+            if (towards > 0f) {
+                flakeZ[i] -= flakeVy[i] * towards * dt / h
+                if (flakeZ[i] <= 0f) {
+                    if (isOnScreen(flakeX[i], flakeY[i])) hits?.snow(flakeX[i], flakeY[i], flakeTier[i] * 0.5f)
+                    if (i < target) spawnFlake(i) else flakeLive[i] = false
+                    continue
+                }
+            }
+            val nextY = prevY + flakeVy[i] * (1f - 0.16f * sway * sway) * snowLeanY * along * dt
             flakeY[i] = nextY
             // The wind blows and gravity pulls it across; flutter fades as that turns into its way
-            flakeX[i] += (drift * (0.55f + 0.25f * flakeTier[i]) + flakeSway[i] * sway * snowLeanY + flakeVy[i] * snowLeanX) * dt
+            flakeX[i] += (drift * (0.55f + 0.25f * flakeTier[i]) + flakeSway[i] * sway * snowLeanY + flakeVy[i] * snowLeanX * along) * dt
             if (flakeX[i] < -4f * px) flakeX[i] += w + 8f * px
             if (flakeX[i] > w + 4f * px) flakeX[i] -= w + 8f * px
 
@@ -762,6 +837,11 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
         flakeAlpha[i] = (if (tier == 0) 0.46f else if (tier == 1) 0.70f else 0.90f) *
             rng.range(0.85f, 1.10f)
         flakeSkip[i] = pickSkip()
+        flakeZ[i] = depthOfSlot(i)
+        if (entersFromBehind()) {
+            flakeY[i] = rng.next() * h
+            flakeZ[i] = 1f
+        }
     }
 
     private fun landFlake(i: Int, prevY: Float, nextY: Float): Boolean {
@@ -791,7 +871,7 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
             if (occluded(x, y)) continue
             val l = floor(x / px) * px
             val t = floor(y / px) * px
-            val color = argb(FLAKE_RGB, flakeAlpha[i] * flakeVisibility)
+            val color = argb(FLAKE_RGB, flakeAlpha[i] * flakeVisibility * (1f - FAR_DIMMER * towards * flakeZ[i]))
             when (flakeTier[i]) {
                 0 -> out.quad(l, t, l + px, t + px, color)
                 1 -> out.quad(l, t, l + 2f * px, t + 2f * px, color)

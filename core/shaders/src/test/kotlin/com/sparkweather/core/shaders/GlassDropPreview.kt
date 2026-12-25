@@ -75,7 +75,7 @@ class GlassDropPreview {
                     val x1 = minOf(((column + 1) * px).toInt(), w)
                     val y1 = minOf(((row + 1) * px).toInt(), h)
                     if (a == 0) {
-                        val depth = floor(b / 255f * 2f + dither) / 2f * SHADOW
+                        val depth = floor(b / 255f * 2f + dither) / 2f * DROP_SHADOW
                         for (y in y0 until y1) for (x in x0 until x1) {
                             result[y * w + x] = scale(result[y * w + x], 1f - depth)
                         }
@@ -99,13 +99,13 @@ class GlassDropPreview {
                     val atY = ((floor(sy / px) + 0.5f) * px).toInt().coerceIn(0, h - 1)
                     val seen = scene.pixels[atY * w + atX]
                     val through = floor(b / 255f * 4f + dither) / 4f
-                    val shade = DARKEST + (1f - DARKEST) * through.coerceIn(0f, 1f)
+                    val shade = DROP_DARKEST + (1f - DROP_DARKEST) * through.coerceIn(0f, 1f)
                     var cr = (seen shr 16 and 0xFF) / 255f * shade
                     var cg = (seen shr 8 and 0xFF) / 255f * shade
                     var cb = (seen and 0xFF) / 255f * shade
                     val isGlint = a == GlassDropRaster.GLINT
                     val light = if (isGlint) 0f else (a - 1) / GlassDropRaster.LIGHT_STEPS
-                    val lit = (floor(light * 4f + dither) / 4f).coerceIn(0f, 1f) * LIGHT_MOST
+                    val lit = (floor(light * 4f + dither) / 4f).coerceIn(0f, 1f) * DROP_LIGHT_MOST
                     cr += (0.93f - cr) * lit
                     cg += (0.97f - cg) * lit
                     cb += (1.00f - cb) * lit
@@ -271,6 +271,3 @@ class GlassDropPreview {
     }
 }
 
-private const val SHADOW = 0.30f
-private const val DARKEST = 0.30f
-private const val LIGHT_MOST = 0.92f

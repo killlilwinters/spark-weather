@@ -19,7 +19,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.layout.onSizeChanged
@@ -39,16 +41,16 @@ internal const val DROP_LIGHT_MOST = 0.92f
 /**
  * The picture of the water on the glass, from what [GlassDropRaster] worked out for each cell.
  *
- * `uScene` is everything behind the drops and `uMap` holds one texel per cell, see
- * [GlassDropRaster]. A cell of water shows the scene from somewhere else, the place its light is
- * bent from; less of it where the dome throws light back, and more light where it gathers. Shade
- * and light go through the 8x8 Bayer matrix in a few steps, like every other surface here. Only the
- * glint is ever brighter than white, and only in HDR.
+ * `uScene` is everything behind the drops, drawn small: one pixel of it to a cell, in the upper left
+ * corner. `uMap` holds one texel per cell, see [GlassDropRaster]. A cell of water shows the scene
+ * from somewhere else, the place its light is bent from; less of it where the dome throws light
+ * back, and more light where it gathers. Shade and light go through the 8x8 Bayer matrix in a few
+ * steps, like every other surface here. Only the glint is ever brighter than white, and only in HDR.
  */
 internal const val GLASS_DROPS_AGSL = """
 uniform shader uScene;
 uniform shader uMap;
-uniform float2 uSize;
+uniform float2 uGrid;     // Cells across and down
 uniform float uPixelSize;
 uniform float uShiftPx;   // Screen pixels to one step of the stored shift
 uniform float uBends;     // 0.0 = nothing is bent (Reduce Transparency)
@@ -86,9 +88,8 @@ half4 main(float2 fragCoord) {
     if (kind > 126.5) return half4(half3(uGlint), 1.0);
 
     float2 shift = (float2(m.rg) * 255.0 - 128.0) * uShiftPx * uBends;
-    float2 at = (floor(((cell + 0.5) * px + shift) / px) + 0.5) * px;
-    at = clamp(at, float2(0.5), max(uSize - float2(0.5), float2(1.0)));
-    float3 c = float3(uScene.eval(at).rgb);
+    float2 from = clamp(floor(cell + 0.5 + shift / px), float2(0.0), uGrid - 1.0);
+    float3 c = float3(uScene.eval(from + 0.5).rgb);
 
     float through = clamp(floor(float(m.b) * 4.0 + dither) * 0.25, 0.0, 1.0);
     c *= mix($DROP_DARKEST, 1.0, through);
@@ -147,6 +148,9 @@ internal class GlassDrops(private val haptics: GlassDropHaptics?) : GlassHits {
     private var rainOwed = 0f
     private var snowOwed = 0f
     private var sinceDrawn = 0
+    // Dry to begin with: a city without rain asks for no second frame
+    private var dryFor = LAST_ARRIVE_S
+    private var seen = 0
     private var drawnWith = 0L
 
     /** Forgets the time, after a pause: what is on the glass goes on from where it was. */
@@ -156,10 +160,11 @@ internal class GlassDrops(private val haptics: GlassDropHaptics?) : GlassHits {
 
     override fun rain(x: Float, y: Float) {
         if (towards <= 0f) return
+        seen++
         if (rainOwed >= 1f) {
             rainOwed -= 1f
             simulation.rainHit(x / density, y / density, strength = precip)
-        } else {
+        } else if (seen % RIPPLE_EVERY == 0) {
             simulation.ripple(x / density, y / density)
         }
     }
@@ -192,13 +197,17 @@ internal class GlassDrops(private val haptics: GlassDropHaptics?) : GlassHits {
         precip = falls
 
         val z = down?.z ?: 0f
-        towards = if (falls > 0f) DropTilt.towards(z) else 0f
+        towards = DropTilt.towards(z)
         pull.set(down?.x ?: 0f, down?.y ?: 1f, z)
+        // What is in the air when the rain stops still arrives
+        dryFor = if (falls > 0f) 0f else dryFor + dt
 
         // How many of the drops that arrive stay as drops: more in heavier rain, fewer on a full glass
         val room = (1f - simulation.dropCount / FULL_AT).coerceAtLeast(0f)
-        rainOwed = min(rainOwed + towards * room * (DROPS_LIGHT + (DROPS_HEAVY - DROPS_LIGHT) * falls) * dt, 1.5f)
-        snowOwed = min(snowOwed + towards * (FLAKES_LIGHT + (FLAKES_HEAVY - FLAKES_LIGHT) * falls) * dt, 1.5f)
+        if (falls > 0f) {
+            rainOwed = min(rainOwed + towards * room * (DROPS_LIGHT + (DROPS_HEAVY - DROPS_LIGHT) * falls) * dt, 1.5f)
+            snowOwed = min(snowOwed + towards * (FLAKES_LIGHT + (FLAKES_HEAVY - FLAKES_LIGHT) * falls) * dt, 1.5f)
+        }
 
         if (size.width > 0 && size.height > 0) {
             simulation.resize(size.width / density, size.height / density)
@@ -227,7 +236,12 @@ internal class GlassDrops(private val haptics: GlassDropHaptics?) : GlassHits {
             }
         }
         if (hasWater != isShown) isShown = hasWater
-        return falls > 0f || simulation.hasWater
+        return falls > 0f || simulation.hasWater || dryFor < LAST_ARRIVE_S
+    }
+
+    /** Nothing comes towards the glass while nobody steps what is on it. */
+    fun rest() {
+        towards = 0f
     }
 
     private fun draw(size: IntSize, density: Float, pixelSizePx: Float, lights: SkyLights, glint: Float, bends: Boolean) {
@@ -263,7 +277,7 @@ internal class GlassDrops(private val haptics: GlassDropHaptics?) : GlassHits {
             "uMap",
             BitmapShader(map, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_NEAREST }
         )
-        shader.setFloatUniform("uSize", size.width.toFloat(), size.height.toFloat())
+        shader.setFloatUniform("uGrid", columns.toFloat(), rows.toFloat())
         shader.setFloatUniform("uPixelSize", pixelSizePx)
         shader.setFloatUniform("uShiftPx", GlassDropRaster.SHIFT_STEP_DP * density)
         shader.setFloatUniform("uBends", if (bends) 1f else 0f)
@@ -285,6 +299,12 @@ internal class GlassDrops(private val haptics: GlassDropHaptics?) : GlassHits {
         /** Frames between pictures while nothing moves and drops only dry: ten a second. */
         const val SLOW_PICTURE_EVERY = 6
 
+        /** Of the drops that leave nothing behind, every so many is seen for a moment as it hits. */
+        const val RIPPLE_EVERY = 2
+
+        /** As long as the slowest rain is on its way after the sky has stopped sending more. */
+        const val LAST_ARRIVE_S = 1.5f
+
         /** Dimmer than this, the sun or moon is behind clouds and the light comes from all of the sky. */
         const val LIGHT_SEEN = 0.25f
     }
@@ -300,9 +320,12 @@ internal fun rememberGlassDrops(): GlassDrops {
  * Draws [drops] over everything else on the city screen, and keeps them going.
  *
  * It refracts [LiquidGlassBackdropState.sceneLayer], the sky with the cards and text on it, and so
- * must lie outside that layer: above it, where the dock is. It takes no touches. While there is no
- * water there is no layer and no frame is asked for; while the water only sits, the scene behind it
- * still moves in the drops without anything being done here.
+ * must lie outside that layer: above it, beside the dock. It takes no touches and does not move
+ * with the pages. While there is no water there is no layer and no frame is asked for; while the
+ * water only sits, the scene behind it still moves in the drops without anything being done here.
+ *
+ * A drop shows one colour to a cell, so the scene is drawn for it as small as that: a cell to a
+ * pixel. That is a twenty-fifth of the work of drawing it again in full at the default Pixel Size.
  */
 @Composable
 internal fun GlassDropOverlay(
@@ -344,9 +367,11 @@ internal fun GlassDropOverlay(
                     }
                 }
                 gravity?.listen(drops, false)
+                drops.rest()
             }
         } finally {
             gravity?.listen(drops, false)
+            drops.rest()
         }
     }
 
@@ -363,7 +388,10 @@ internal fun GlassDropOverlay(
                             renderEffect = drops.effect
                             clip = true
                         }
-                        .drawBehind { drawLayer(backdrop.sceneLayer) }
+                        .drawBehind {
+                            val small = 1f / backdrop.pixelSizePx.coerceAtLeast(1f)
+                            scale(small, small, pivot = Offset.Zero) { drawLayer(backdrop.sceneLayer) }
+                        }
                 )
             }
         }
