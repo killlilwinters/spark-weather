@@ -49,11 +49,12 @@ import kotlin.math.roundToInt
 
 private val HeadlineHeight = 78.dp
 
+// Each holds a few dp of headroom for markers above its top gridline
 private fun plotHeight(metric: DetailMetric) = when (metric) {
     // The toggle and its explanation follow, so this one is shorter
-    DetailMetric.CONDITIONS -> 176.dp
-    DetailMetric.PRECIPITATION -> 208.dp
-    else -> 240.dp
+    DetailMetric.CONDITIONS -> 184.dp
+    DetailMetric.PRECIPITATION -> 214.dp
+    else -> 247.dp
 }
 
 private fun hasTopStrip(metric: DetailMetric) =

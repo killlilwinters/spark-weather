@@ -93,8 +93,8 @@ private fun TemperatureAverages(
             max = top,
             band = ChartBand(low, high, ChartFill(intArrayOf(0xB03B7C99.toInt(), 0xD01F4E82.toInt()))),
             lines = listOf(ChartLine(line, solid(TODAY_LINE.toLong()))),
-            // The top edge is the frame's, and goes unlabelled
-            yTicks = Axis(axis.min, top, axis.step).ticks { if (it > top - 0.5f) "" else "${it.roundToInt()}°" },
+            // The top edge is the frame's own line
+            yTicks = Axis(axis.min, top, axis.step).ticks { "${it.roundToInt()}°" }.dropLast(1),
             xTicks = if (ctx != null && today != null) ctx.xTicks(today) else emptyList(),
             markers = listOfNotNull(peak?.let { ChartMarker(it.toFloat(), line[it], color = TODAY_LINE) }),
             axisRule = true,
