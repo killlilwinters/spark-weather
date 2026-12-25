@@ -17,6 +17,7 @@ import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.hypot
 import kotlin.math.max
+import kotlin.math.pow
 
 /**
  * The lights in the sky that glass reacts to: the sun or moon, a falling star and lightning.
@@ -106,7 +107,8 @@ class SkyLights {
 }
 
 /**
- * Light added on top of a frosted card, never taken away.
+ * Light on top of a frosted card. It is blended towards a brightness, not added, so however many
+ * lights meet, frost never passes white and a rim never passes uRimPeak.
  *  - In the frost it scatters into a wide, faint veil around the source, too faint to trouble text.
  *  - The rim catches a glint where it faces the source, by its brightness and distance. Only here,
  *    clear of any text, does a card go above white.
@@ -119,7 +121,7 @@ uniform float uDensity;
 uniform float uPixelSize;
 uniform float uRadiusPx;
 uniform float uWarmth;
-uniform float uMost;       // The most a rim may add
+uniform float uRimPeak;    // Brightest a rim gets, encoded; 1 is white
 uniform float4 uDisc;      // x, y, radius in card px; level
 uniform float4 uFall;
 uniform float4 uBolt;
@@ -139,7 +141,8 @@ float2 lightOn(float2 at, float2 n, float4 light) {
     float2 to = light.xy - at;
     float d = max(length(to), 1.0);
     float s = 2.0 * light.z + 10.0 * uDensity;
-    float veil = 0.055 * light.w * exp(-0.5 * d * d / (s * s));
+    // Under text, so it hardly grows with HDR; the rim is where light shows its strength
+    float veil = 0.045 * light.w / max(sqrt(light.w), 1.0) * exp(-0.5 * d * d / (s * s));
     float facing = max(dot(n, to / d), 0.0);
     float reach = max(d - light.z, 0.0) / (64.0 * uDensity);
     float glint = 0.62 * light.w * facing * facing / (1.0 + reach * reach);
@@ -167,10 +170,14 @@ half4 main(float2 fragCoord) {
     float2 b = lightOn(at, n, uFall) + lightOn(at, n, uBolt);
     float rim = step(-d, max(px * 1.35, uDensity * 0.9)) + 0.35 * step(-d, max(px * 2.6, uDensity * 1.8));
     float grain = bayer8(cell);
-    float2 v = float2(a.x + a.y * rim, b.x + b.y * rim);
-    v = floor(min(v, float2(uMost)) * 72.0 + grain) / 72.0;
-    float3 warm = mix(float3(0.92, 0.96, 1.0), float3(1.0, 0.84, 0.58), uWarmth);
-    return half4(half3(warm * v.x + float3(0.92, 0.96, 1.0) * v.y), 0.0);
+    // Each light covers a share of what is below, never more than all of it
+    float2 v = 1.0 - exp(-float2(a.x + a.y * rim, b.x + b.y * rim));
+    v = floor(v * 72.0 + grain) / 72.0;
+    float3 cool = float3(0.92, 0.96, 1.0);
+    float3 warm = mix(cool, float3(1.0, 0.84, 0.58), uWarmth);
+    float shine = (rim > 0.0) ? uRimPeak : 1.0;
+    float3 light = warm * v.x * (1.0 - v.y) + cool * v.y;
+    return half4(half3(light * shine), 1.0 - (1.0 - v.x) * (1.0 - v.y));
 }
 """
 
@@ -217,7 +224,7 @@ class LightThroughGlass {
         shader.setFloatUniform("uPixelSize", cell)
         shader.setFloatUniform("uRadiusPx", radius)
         shader.setFloatUniform("uWarmth", lights.warmth)
-        shader.setFloatUniform("uMost", most)
+        shader.setFloatUniform("uRimPeak", rimPeak(most))
 
         // The rim, corners whole, then what the veil covers of the middle
         val band = ceil(max(2.6f * cell, 1.8f * density) / cell) * cell + cell
@@ -237,8 +244,15 @@ class LightThroughGlass {
         }
     }
 
-    private companion object {
-        const val REACH_DP = 260f
+    internal companion object {
+        private const val REACH_DP = 260f
+
+        /** As on the iPhone, whose rims reach 1.25 to 1.65 times white beside a bright light. */
+        private const val RIM_MOST = 1.65f
+
+        /** The sRGB code value of the brightest glint that light of [level] leaves on a rim. */
+        fun rimPeak(level: Float): Float =
+            1.055f * minOf(level, RIM_MOST).coerceAtLeast(1f).pow(1f / 2.4f) - 0.055f
     }
 }
 
@@ -251,7 +265,7 @@ internal const val SKY_BLUR_H = 360
  * every card has white text on it. Light above white has been spread by the blur first, so a small
  * bright source ends up as a wider patch, and never as a brighter one than in SDR.
  */
-private const val FROST_CEILING_AGSL = """
+internal const val FROST_CEILING_AGSL = """
 uniform shader uSky;
 half4 main(float2 p) {
     half4 c = uSky.eval(p);

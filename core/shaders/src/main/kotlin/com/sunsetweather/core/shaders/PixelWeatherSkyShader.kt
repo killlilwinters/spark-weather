@@ -324,8 +324,8 @@ half4 main(float2 fragCoord) {
     // 5. Crisp sun, or moon disc with real phase and near-side maria (hidden on heavy overcast storm/snow)
     float showDisc = (1.0 - step(0.62, uCloudCover)) * (1.0 - step(0.12, uPrecip)) * (1.0 - step(0.35, stormFactor)) * (1.0 - step(0.6, uIsSnow));
     if (showDisc > 0.5) {
-        // Air and cloud right beside the disc scatter some of its light
-        col = emit(col, 1.0 + (uEmission.x - 1.0) * 0.35 * discLight * exp(-max(distCel - 0.05, 0.0) * 13.0));
+        // Only the air right at the disc is above white too; its wide glow stays below
+        col = emit(col, 1.0 + (uEmission.x - 1.0) * 0.35 * discLight * exp(-max(distCel - 0.05, 0.0) * 42.0));
         float discMask = discLight * smoothstep(0.056, 0.048, distCel);
         if (discMask > 0.01) {
             float discLum = 0.98;

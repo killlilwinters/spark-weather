@@ -129,11 +129,23 @@ class HdrLightTest {
 
     @Test
     fun everyColourShaderCanBeWrapped() {
-        for (agsl in listOf(WEATHER_SKY_AGSL, LIGHT_THROUGH_GLASS_AGSL)) {
+        for (agsl in listOf(
+            WEATHER_SKY_AGSL, LIGHT_THROUGH_GLASS_AGSL, FROST_CEILING_AGSL,
+            CARD_GLASS_OVERLAY_AGSL, PIXEL_LIQUID_GLASS_AGSL, PIXEL_SEGMENTED_LENS_AGSL
+        )) {
             val out = colorManagedAgsl(agsl, setOf("uStars"))
             assertEquals(1, Regex("""half4 main\(""").findAll(out).count())
             assertEquals(1, Regex("""half4 srgbMain\(""").findAll(out).count())
             assertFalse("read_uStars" in out)
         }
+    }
+
+    @Test
+    fun rimsGlintAboveWhiteOnlyInHdr() {
+        assertEquals(1f, LightThroughGlass.rimPeak(0.4f), 1e-6f)
+        assertEquals(1f, LightThroughGlass.rimPeak(1f), 1e-6f)
+        // 1.65 times white in linear light, as on the iPhone
+        assertEquals(1.245f, LightThroughGlass.rimPeak(2.5f), 0.002f)
+        assertEquals(LightThroughGlass.rimPeak(2.5f), LightThroughGlass.rimPeak(8f), 0f)
     }
 }
