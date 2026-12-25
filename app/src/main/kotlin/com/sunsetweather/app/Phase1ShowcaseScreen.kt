@@ -412,13 +412,16 @@ fun Phase1ShowcaseScreen(
                                     scrollState = pageScrollState,
                                     pinLine = pinLine,
                                     placement = HeaderPlacement(
-                                        restTop = statusBarPad + 18.dp + HeroPadding,
+                                        windowHeightPx = LocalWindowInfo.current.containerSize.height,
+                                        columnTop = statusBarPad + 18.dp,
                                         pinnedTop = statusBarPad + 6.dp,
-                                        cardGap = 18.dp
+                                        bottomCover = navBarPad + 112.dp,
+                                        sunSitsLow = sunSitsLow(
+                                            demoOverride?.toSceneState(moonPhase = snap.astronomy.moonPhase)
+                                                ?: snap.toSceneState()
+                                        )
                                     )
                                 )
-
-                                Spacer(modifier = Modifier.height(14.dp))
 
                                 HourlyForecastCard(
                                     selectedTab = forecastTab,
