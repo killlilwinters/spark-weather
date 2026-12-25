@@ -126,7 +126,7 @@ uniform shader uSharp;        // Full sceneLayer (dock buttons) OR sharp skyLowR
 uniform float2 uSize;         // View physical size in px
 uniform float uDensity;       // Screen density px/dp
 uniform float uPixelSize;     // Fine virtual pixel grid cell size in px (default 2.0)
-uniform float uPreBlurred;    // Reserved (0.0 for buttons)
+uniform float uPreBlurred;    // 1.0 = uSharp is already frosted (panels and the controls on them)
 uniform float uRadiusPx;      // Effective visual corner radius in px
 uniform float uGradRadiusPx;  // CoreAnimation 5/3 * r normal radius clamped to min(w,h)/2
 uniform float uOvalization;   // 0.0 for h <= 64 dp
@@ -201,7 +201,7 @@ half4 main(float2 fragCoord) {
     float2 magOffset = -magFactor * (1.0 - 0.30 * u) * fromSpine;
     float2 touchRipple = float2(0.0);
     if (uPressProgress > 0.001) {
-        float touchSigma = max(min(uSize.x, uSize.y) * 1.15, 1.0);
+        float touchSigma = max(min(min(uSize.x, uSize.y) * 1.15, 84.0 * uDensity), 1.0);
         float2 toTouch = cellCenter - uTouchPos;
         float dTouchN = length(toTouch) / touchSigma;
         touchRipple = -toTouch * exp(-1.5 * dTouchN * dTouchN) * 0.08 * uPressProgress;
@@ -223,21 +223,29 @@ half4 main(float2 fragCoord) {
         D = uSharp.eval(sampleCoord).rgb;
     }
 
-    float rBlur = 3.6 * uDensity * uBlurScale;
-    float3 b0 = uSharp.eval(safeClampPx(sampleCoord + float2( rBlur,  rBlur))).rgb;
-    float3 b1 = uSharp.eval(safeClampPx(sampleCoord + float2(-rBlur,  rBlur))).rgb;
-    float3 b2 = uSharp.eval(safeClampPx(sampleCoord + float2( rBlur, -rBlur))).rgb;
-    float3 b3 = uSharp.eval(safeClampPx(sampleCoord + float2(-rBlur, -rBlur))).rgb;
-    float3 B = 0.25 * (b0 + b1 + b2 + b3);
+    float3 lin = D;
+    if (uPreBlurred < 0.5) {
+        float rBlur = 3.6 * uDensity * uBlurScale;
+        float3 b0 = uSharp.eval(safeClampPx(sampleCoord + float2( rBlur,  rBlur))).rgb;
+        float3 b1 = uSharp.eval(safeClampPx(sampleCoord + float2(-rBlur,  rBlur))).rgb;
+        float3 b2 = uSharp.eval(safeClampPx(sampleCoord + float2( rBlur, -rBlur))).rgb;
+        float3 b3 = uSharp.eval(safeClampPx(sampleCoord + float2(-rBlur, -rBlur))).rgb;
+        float3 B = 0.25 * (b0 + b1 + b2 + b3);
 
-    float blurMix = (uIsClear > 0.5) ? mix(0.04, 0.32, clamp(uTintAmount, 0.0, 1.0)) : 0.42;
-    float3 lin = mix(D, B, blurMix);
+        float blurMix = (uIsClear > 0.5) ? mix(0.04, 0.32, clamp(uTintAmount, 0.0, 1.0)) : 0.42;
+        lin = mix(D, B, blurMix);
+    }
 
     // 5. Vibrant chroma lift + subtle glass tone curve
     float3 LUMA_709 = float3(0.212639, 0.715169, 0.072192);
     float y = clamp(dot(lin, LUMA_709), 0.0, 1.0);
     float3 col;
-    if (uIsClear > 0.5) {
+    if (uPreBlurred > 0.5) {
+        // Dark platter curve: lifts black, then eases into the ceiling, so a bright sky keeps its
+        // shapes instead of clipping flat. Chroma is kept, as on the iPhone.
+        float eased = mix(0.105, uMaxLumaSDR, y * (1.7 - 0.7 * y));
+        col = clamp(float3(eased) + 0.95 * (lin - float3(y)), 0.0, 1.0);
+    } else if (uIsClear > 0.5) {
         col = clamp(float3(y) + 1.14 * (lin - float3(y)), 0.0, 1.0);
     } else {
         float mappedY = (1.0 - 0.34) * y + (28.0 / 255.0);
@@ -273,7 +281,7 @@ half4 main(float2 fragCoord) {
 
     // 8. Interactive Liquid Glass press & drag finger illumination (Bayer-stepped body pool + traveling rim)
     if (uPressProgress > 0.001) {
-        float sigma = max(min(uSize.x, uSize.y) * 0.75, 1.0);
+        float sigma = max(min(min(uSize.x, uSize.y) * 0.75, 56.0 * uDensity), 1.0);
         float2 dt = cellCenter - uTouchPos;
         float d2 = dot(dt, dt) / (sigma * sigma);
         float g = 0.09 * exp(-0.5 * d2)
@@ -311,6 +319,10 @@ uniform float uPixelSize;
 uniform float uIsDark;
 uniform float uTintAmount;
 uniform float uSpecularBoost; // Track rim
+uniform float uBackdropDrop;  // How far below the track its backdrop is drawn; 0.0 = none
+uniform float2 uTouchPos;     // Finger, layer-local px
+uniform float uPressProgress; // 0.0 rest -> 1.0 held
+uniform float uBody;          // Opacity of a resting solid thumb over the icons (sliders)
 layout(color) uniform half4 uCustomTint; // Track tint
 $ROUND_BOX_SDF_AGSL
 $FROSTED_GLASS_AGSL
@@ -324,10 +336,38 @@ float bayer8(float2 p) {
 }
 
 half4 track(float2 pos) {
-    return frostedGlass(pos - uTrackCenter, uTrackHalf, uTrackHalf.y);
+    float2 p = pos - uTrackCenter;
+    half4 o = frostedGlass(p, uTrackHalf, uTrackHalf.y);
+    if (o.a <= 0.0) return o;
+    float px = max(uPixelSize, 1.0);
+    float3 shape = sdRoundBoxGrad(p, uTrackHalf, uTrackHalf.y);
+    float depth = max(-shape.x, 0.0);
+
+    if (uBackdropDrop > 0.0) {
+        // The same inward fold at the rim as every other piece of resting glass
+        float bevel = 0.62 * uTrackHalf.y;
+        float e = 1.0 - clamp(depth / bevel, 0.0, 1.0);
+        float2 q = pos - shape.yz * (0.72 * bevel * e * e);
+        q = (floor(q / px) + 0.5) * px;
+        half4 behind = uIcons.eval(q + float2(0.0, uBackdropDrop));
+        o = o + behind * (1.0 - o.a);
+    }
+
+    if (uPressProgress > 0.001) {
+        float2 cell = floor(pos / px);
+        float2 dt = (pos - uTouchPos) / (1.5 * uTrackHalf.y);
+        float d2 = dot(dt, dt);
+        float rim = step(depth, max(px * 1.35, uDensity * 0.9));
+        float g = 0.10 * exp(-0.5 * d2) + 0.07 * exp(-2.5 * d2) + rim * 0.44 * exp(-0.9 * d2);
+        half glow = half(floor(g * uPressProgress * 32.0 + bayer8(cell)) / 32.0);
+        o = half4(half3(0.90, 0.96, 1.0) * glow, glow) + o * (1.0 - glow);
+    }
+    return o;
 }
 
 half4 main(float2 fragCoord) {
+    // Below the control lies only the backdrop that the track samples
+    if (uBackdropDrop > 0.0 && fragCoord.y >= uBackdropDrop) return half4(0.0);
     float px = max(uPixelSize, 1.0);
     float2 cell = floor(fragCoord / px);
     float2 cellCenter = (cell + 0.5) * px;
@@ -387,6 +427,14 @@ half4 main(float2 fragCoord) {
         // Where wavelengths disagree show pure spectrum, so tinted icons fringe as vividly
         light = mix(light, cover, 0.85 * (hi - lo));
         o = half4(light + o.rgb * (half3(1.0) - cover), max(o.a, hi));
+    }
+
+    // A resting slider thumb is a solid bead that turns to glass as it lifts
+    half body = half(uBody * (1.0 - uLift));
+    if (body > 0.0) {
+        float shade = floor(3.0 * clamp(0.5 + 0.5 * p.y / R, 0.0, 1.0) + bayer8(cell)) / 3.0;
+        half3 bead = mix(half3(0.97, 0.985, 1.0), half3(0.78, 0.85, 0.92), half(shade));
+        o = half4(bead * body, body) + o * (1.0 - body);
     }
 
     // Bayer-stepped +45 / -135 degree specular rim over a faint all-round edge

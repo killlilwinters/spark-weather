@@ -1,0 +1,449 @@
+package com.sunsetweather.core.shaders
+
+import android.graphics.RenderEffect
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.exp
+import kotlin.math.hypot
+import kotlin.math.min
+import kotlin.math.pow
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
+
+/**
+ * Lets the glass in [content] refract [layer], a recording of what is on screen under it. For glass
+ * that floats above [HoistedBackdropHost] rather than inside it.
+ */
+@Composable
+fun RecordedBackdropProvider(
+    layer: GraphicsLayer,
+    pixelSizePx: Float,
+    tintAmount: Float,
+    content: @Composable () -> Unit
+) {
+    val state = remember(layer, pixelSizePx, tintAmount) {
+        LiquidGlassBackdropState(
+            skyLowResLayer = layer,
+            skyBlurLayer = layer,
+            sceneLayer = layer,
+            pixelSizePx = pixelSizePx.coerceAtLeast(2f),
+            tintAmount = tintAmount,
+            isDark = true
+        )
+    }
+    CompositionLocalProvider(LocalGlassBackdrop provides state, content = content)
+}
+
+/**
+ * Records what this element draws into [layer], once per size, for glass elsewhere to refract.
+ *
+ * The content lives in its own render node (the inner graphicsLayer) and the recording only holds a
+ * reference to it. Whatever changes inside updates that node directly, so there is no content key
+ * that could go stale and nothing is recorded again.
+ */
+fun Modifier.recordBackdropOnce(layer: GraphicsLayer): Modifier = this
+    .drawWithCache {
+        var isRecorded = false
+        onDrawWithContent {
+            if (!isRecorded) {
+                isRecorded = true
+                layer.record { this@onDrawWithContent.drawContent() }
+            }
+            drawLayer(layer)
+        }
+    }
+    .graphicsLayer { }
+
+/** The finger on a glass control. Its hit area may be larger than the glass, or elsewhere. */
+@Stable
+class GlassTouchState {
+    var isPressed by mutableStateOf(false)
+        internal set
+
+    /** In root coordinates; stays where the finger lifted while the glow fades. */
+    var position by mutableStateOf(Offset.Zero)
+        internal set
+
+    /** How far the finger has moved since it landed. */
+    var drag by mutableStateOf(Offset.Zero)
+        internal set
+}
+
+/** Follows the finger for the glass without consuming anything, so clicks and scrolling still work. */
+fun Modifier.trackGlassTouch(state: GlassTouchState): Modifier {
+    var origin = Offset.Zero
+    return onGloballyPositioned { origin = it.positionInRoot() }
+        .pointerInput(state) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                state.position = origin + down.position
+                state.drag = Offset.Zero
+                state.isPressed = true
+                try {
+                    while (true) {
+                        // After the children and any scrolling parent have had their say
+                        val event = awaitPointerEvent(PointerEventPass.Final)
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        if (!change.pressed) break
+                        state.position = origin + change.position
+                        state.drag = change.position - down.position
+                    }
+                } finally {
+                    state.isPressed = false
+                    state.drag = Offset.Zero
+                }
+            }
+        }
+}
+
+private val PullSpring = spring<Float>(dampingRatio = 0.62f, stiffness = Spring.StiffnessMedium)
+
+/** Never quite reaches [max], however far the finger goes. */
+private fun damp(drag: Offset, max: Float): Offset {
+    val distance = hypot(drag.x, drag.y)
+    if (distance < 0.001f) return Offset.Zero
+    val damped = max * (1f - exp(-distance / (max * 2.1f)))
+    return drag * (damped / distance)
+}
+
+@Composable
+private fun glowOf(touch: GlassTouchState): State<Float> = animateFloatAsState(
+    targetValue = if (touch.isPressed) 1f else 0f,
+    animationSpec = tween(durationMillis = if (touch.isPressed) 70 else 220),
+    label = "glassGlow"
+)
+
+/**
+ * A small glass control: chip, bead or button. It glows under the finger, swells when pressed and
+ * stretches a little after a drag; [content] keeps its proportions. The caller puts
+ * [trackGlassTouch] and the click on whatever area should react.
+ */
+@Composable
+fun PixelLiquidGlassControl(
+    touch: GlassTouchState,
+    modifier: Modifier = Modifier,
+    cornerRadius: Dp = 50.dp,
+    customTint: Color = Color(0x2E9FB6CC),
+    maxLumaSdr: Float = 0.5f,
+    frostRadius: Dp = 5.dp,
+    specularBoost: Float = 1.0f,
+    pressGrowth: Float = 0.07f,
+    maxPull: Dp = 9.dp,
+    customBackdropLayer: GraphicsLayer? = null,
+    customBackdropRootOrigin: Offset? = null,
+    pixelSizePxOverride: Float? = null,
+    tintAmountOverride: Float? = null,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val tint = (tintAmountOverride ?: LocalGlassBackdrop.current?.tintAmount ?: 0.5f).coerceIn(0f, 1f)
+    val maxPullPx = with(LocalDensity.current) { maxPull.toPx() }
+    val target = damp(touch.drag, maxPullPx)
+    val pullX = animateFloatAsState(target.x, PullSpring, label = "glassPullX")
+    val pullY = animateFloatAsState(target.y, PullSpring, label = "glassPullY")
+    val swell = animateFloatAsState(
+        targetValue = if (touch.isPressed) 1f else 0f,
+        animationSpec = spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium),
+        label = "glassSwell"
+    )
+    val glow by glowOf(touch)
+    var origin by remember { mutableStateOf(Offset.Zero) }
+
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier.onGloballyPositioned { origin = it.positionInRoot() }
+    ) {
+        PixelLiquidGlassSurface(
+            cornerRadius = cornerRadius,
+            sampleFullScene = true,
+            customBackdropLayer = customBackdropLayer,
+            customBackdropRootOrigin = customBackdropRootOrigin,
+            pixelSizePxOverride = pixelSizePxOverride,
+            tintAmountOverride = tint,
+            maxLumaSdrOverride = maxLumaSdr,
+            isClear = false,
+            foldStrength = 0.50f + 0.35f * glow,
+            dispersion = 0.16f * glow,
+            pressProgress = glow,
+            // Left alone at rest, so a finger elsewhere on the hit area costs nothing
+            touchPos = if (glow > 0f) touch.position - origin else Offset.Zero,
+            customTint = customTint.copy(alpha = GlassControlStyle.tintAlpha(customTint.alpha, tint)),
+            specularBoost = specularBoost + 0.45f * glow,
+            frostRadius = frostRadius * GlassControlStyle.frost(tint),
+            modifier = Modifier
+                .matchParentSize()
+                .graphicsLayer {
+                    val x = pullX.value / maxPullPx
+                    val y = pullY.value / maxPullPx
+                    val base = 1f + pressGrowth * swell.value
+                    scaleX = base * (1f + 0.10f * abs(x) - 0.04f * abs(y))
+                    scaleY = base * (1f + 0.10f * abs(y) - 0.04f * abs(x))
+                    translationX = pullX.value * 0.24f
+                    translationY = pullY.value * 0.24f
+                }
+        )
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.graphicsLayer {
+                translationX = pullX.value * 0.3f
+                translationY = pullY.value * 0.3f
+            },
+            content = content
+        )
+    }
+}
+
+/**
+ * Thick glass that carries text: menus, result lists and drawers. The backdrop is frosted before it
+ * is refracted and its brightness is capped, so colours and shapes come through and bend at the rim
+ * while white text stays easy to read anywhere on it.
+ */
+@Composable
+fun PixelLiquidGlassPanel(
+    modifier: Modifier = Modifier,
+    cornerRadius: Dp = 32.dp,
+    touchGlow: Boolean = true,
+    frostRadius: Dp? = null,
+    customBackdropLayer: GraphicsLayer? = null,
+    customBackdropRootOrigin: Offset? = null,
+    pixelSizePxOverride: Float? = null,
+    tintAmountOverride: Float? = null,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val touch = remember { GlassTouchState() }
+    val glow by glowOf(touch)
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    val tint = (tintAmountOverride ?: LocalGlassBackdrop.current?.tintAmount ?: 0.5f).coerceIn(0f, 1f)
+
+    PixelLiquidGlassSurface(
+        cornerRadius = cornerRadius,
+        sampleFullScene = true,
+        customBackdropLayer = customBackdropLayer,
+        customBackdropRootOrigin = customBackdropRootOrigin,
+        pixelSizePxOverride = pixelSizePxOverride,
+        tintAmountOverride = tint,
+        maxLumaSdrOverride = GlassPanelStyle.maxLuma(tint),
+        isClear = false,
+        isCompactPill = false,
+        foldStrength = GlassPanelStyle.Fold,
+        dispersion = GlassPanelStyle.HeldDispersion * glow,
+        pressProgress = GlassPanelStyle.Glow * glow,
+        touchPos = if (glow > 0f) touch.position - origin else Offset.Zero,
+        customTint = GlassPanelStyle.tint(tint),
+        specularBoost = 0.8f,
+        frostRadius = frostRadius ?: GlassPanelStyle.frost(tint),
+        modifier = modifier
+            .onGloballyPositioned { origin = it.positionInRoot() }
+            .then(if (touchGlow) Modifier.trackGlassTouch(touch) else Modifier),
+        content = content
+    )
+}
+
+/** What makes panel glass thicker than a button's. */
+object GlassPanelStyle {
+    const val Fold = 0.62f
+    const val HeldDispersion = 0.05f
+    const val Glow = 0.7f
+
+    /**
+     * The user's transparency setting, 0 = clear to 1 = frosted, moves the frost, the ceiling and the
+     * tint together over its whole range. All three start from values that keep white text readable.
+     */
+    fun frost(tintAmount: Float) = 5.dp + 8.dp * tintAmount
+    fun maxLuma(tintAmount: Float) = 0.39f - 0.07f * tintAmount
+    fun tint(tintAmount: Float) = Color(0xFF232932).copy(alpha = 0.18f + 0.44f * tintAmount)
+}
+
+/** How the transparency setting moves small controls. Their given values are what 0.5 shows. */
+object GlassControlStyle {
+    fun frost(tintAmount: Float) = 0.5f + tintAmount
+
+    /** Pale tints change a lot; the strong ones that carry meaning, such as red, hardly do. */
+    fun tintAlpha(alpha: Float, tintAmount: Float) = alpha.pow(1.6f.pow(1f - 2f * tintAmount))
+}
+
+/**
+ * A slider whose thumb is a solid bead at rest. Touched, it lifts into a clear lens like the
+ * segmented pill's: the bar keeps its size in the middle and flares out to a rainbow at the caps.
+ */
+@Composable
+fun PixelLiquidGlassSlider(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+    height: Dp = 28.dp,
+    trackColor: Color = Color(0x5C05090E),
+    startColor: Color = Color(0xFF5DC4FF),
+    endColor: Color = Color(0xFF7CD4FF),
+    pixelSizePxOverride: Float? = null
+) {
+    val pixelSizePx = pixelSizePxOverride ?: LocalGlassBackdrop.current?.pixelSizePx ?: 2f
+    val shader = remember { createPixelSegmentedLensShader() }
+    val onChange by rememberUpdatedState(onValueChange)
+    val current by rememberUpdatedState(value)
+    var isHeld by remember { mutableStateOf(false) }
+    var held by remember { mutableFloatStateOf(value) }
+    // The stored value arrives late; the thumb must not wait for it
+    val shown = animateFloatAsState(
+        targetValue = if (isHeld) held else value.coerceIn(0f, 1f),
+        animationSpec = spring(dampingRatio = 0.9f, stiffness = 1400f, visibilityThreshold = 0.0005f),
+        label = "sliderValue"
+    )
+    val lift = animateFloatAsState(
+        targetValue = if (isHeld) 1f else 0f,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = 300f, visibilityThreshold = 0.001f),
+        label = "sliderLift"
+    )
+    val overhangPx = with(LocalDensity.current) { (ceil(12.dp.toPx() / pixelSizePx) * pixelSizePx).roundToInt() }
+
+    Box(
+        modifier = modifier
+            .semantics {
+                progressBarRangeInfo = ProgressBarRangeInfo(value, 0f..1f)
+                setProgress { goal ->
+                    onChange(goal.coerceIn(0f, 1f))
+                    true
+                }
+            }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    down.consume()
+                    val inset = SliderThumbWidth.toPx() / 2f
+                    val usable = (size.width - 2f * inset).coerceAtLeast(1f)
+                    val fingerValue = (down.position.x - inset) / usable
+                    // Taken by the thumb it moves with the finger; elsewhere it comes to the finger
+                    val grab = if (abs(fingerValue - current) * usable < inset * 1.4f) current - fingerValue else 0f
+                    held = (fingerValue + grab).coerceIn(0f, 1f)
+                    isHeld = true
+                    try {
+                        while (true) {
+                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) break
+                            held = ((change.position.x - inset) / usable + grab).coerceIn(0f, 1f)
+                            change.consume()
+                            onChange(held)
+                        }
+                        onChange(held)
+                    } finally {
+                        isHeld = false
+                    }
+                }
+            }
+    ) {
+        Spacer(
+            modifier = Modifier
+                .layout { measurable, constraints ->
+                    val w = constraints.maxWidth
+                    val h = height.roundToPx()
+                    val placeable = measurable.measure(Constraints.fixed(w + 2 * overhangPx, h + 2 * overhangPx))
+                    layout(w, h) { placeable.place(-overhangPx, -overhangPx) }
+                }
+                .graphicsLayer {
+                    val trackW = size.width - 2f * overhangPx
+                    if (trackW <= 0f) return@graphicsLayer
+                    val thumbW = SliderThumbWidth.toPx()
+                    val up = lift.value
+                    val x = overhangPx + thumbW / 2f + (trackW - thumbW) * shown.value
+                    shader.setFloatUniform("uTrackCenter", size.width * 0.5f, size.height * 0.5f)
+                    // No track of its own: the bar arrives as content
+                    shader.setFloatUniform("uTrackHalf", 0f, 0f)
+                    shader.setFloatUniform("uLensCenter", x, size.height * 0.5f)
+                    shader.setFloatUniform(
+                        "uLensHalf",
+                        thumbW / 2f + 9.dp.toPx() * up,
+                        SliderThumbHeight.toPx() / 2f + 7.dp.toPx() * up
+                    )
+                    shader.setFloatUniform("uLift", up.coerceIn(0f, 1f))
+                    shader.setFloatUniform("uDensity", density)
+                    shader.setFloatUniform("uPixelSize", pixelSizePx)
+                    shader.setFloatUniform("uIsDark", 1f)
+                    shader.setFloatUniform("uTintAmount", 0f)
+                    shader.setFloatUniform("uSpecularBoost", 0f)
+                    shader.setFloatUniform("uBackdropDrop", 0f)
+                    shader.setFloatUniform("uTouchPos", 0f, 0f)
+                    shader.setFloatUniform("uPressProgress", 0f)
+                    shader.setFloatUniform("uBody", 1f)
+                    shader.setColorUniform("uCustomTint", 0)
+                    renderEffect = RenderEffect.createRuntimeShaderEffect(shader, "uIcons").asComposeRenderEffect()
+                    clip = true
+                }
+                .drawBehind {
+                    val cell = pixelSizePx
+                    val barH = (7.dp.toPx() / cell).roundToInt() * cell
+                    val left = overhangPx + (6.dp.toPx() / cell).roundToInt() * cell
+                    val top = ((size.height - barH) / 2f / cell).roundToInt() * cell
+                    val width = size.width - 2f * left
+                    drawSteppedBar(Brush.horizontalGradient(listOf(trackColor, trackColor)), Offset(left, top), Size(width, barH), cell)
+                    val thumb = SliderThumbWidth.toPx()
+                    val end = overhangPx + thumb / 2f + (size.width - 2f * overhangPx - thumb) * shown.value
+                    val fill = ((end - left) / cell).roundToInt() * cell
+                    drawSteppedBar(
+                        Brush.horizontalGradient(listOf(startColor, endColor), startX = left, endX = left + width),
+                        Offset(left, top),
+                        Size(fill.coerceAtLeast(barH), barH),
+                        cell
+                    )
+                }
+        )
+    }
+}
+
+/** A pill in whole cells: its ends step instead of being smoothed. */
+private fun DrawScope.drawSteppedBar(brush: Brush, topLeft: Offset, size: Size, cell: Float) {
+    val rows = (size.height / cell).roundToInt()
+    val r = min(size.height, size.width) / 2f
+    for (row in 0 until rows) {
+        val dy = r - (row + 0.5f) * cell
+        val inset = ((r - sqrt((r * r - dy * dy).coerceAtLeast(0f))) / cell).roundToInt() * cell
+        drawRect(brush, topLeft + Offset(inset, row * cell), Size(size.width - 2 * inset, cell))
+    }
+}
+
+private val SliderThumbWidth = 30.dp
+private val SliderThumbHeight = 20.dp

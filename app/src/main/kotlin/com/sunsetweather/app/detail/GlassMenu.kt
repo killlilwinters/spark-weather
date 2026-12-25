@@ -4,6 +4,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -13,7 +15,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -22,7 +23,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -34,13 +39,21 @@ import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.boundsInParent
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.sunsetweather.core.designsystem.PixelTheme
 import com.sunsetweather.core.designsystem.PixelTinyIcon
 import com.sunsetweather.core.designsystem.PixelWeatherPalette
-import com.sunsetweather.core.shaders.PixelLiquidGlassSurface
+import com.sunsetweather.core.shaders.PixelLiquidGlassPanel
 import kotlin.math.roundToInt
 
 internal class MenuItem(
@@ -129,62 +142,117 @@ internal fun GlassMenuOverlay(spec: MenuSpec, glass: SheetGlass, onDismiss: () -
 
 @Composable
 private fun MenuPanel(spec: MenuSpec, glass: SheetGlass, onDismiss: () -> Unit) {
-    val typo = PixelTheme.typography
-    PixelLiquidGlassSurface(
-        cornerRadius = 24.dp,
+    PixelLiquidGlassPanel(
+        cornerRadius = 32.dp,
         customBackdropLayer = glass.layer,
         customBackdropRootOrigin = glass.origin(),
         pixelSizePxOverride = glass.pixelSizePx,
         tintAmountOverride = glass.tintAmount,
-        maxLumaSdrOverride = 0.4f,
-        isCompactPill = false,
-        customTint = Color(0x99212833),
-        blurScale = 1f,
         modifier = Modifier.width(236.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                // Enough body that text behind the glass never competes with the labels
-                .pixelBackground(Color(0xEB232A35), 24.dp)
-                .verticalScroll(rememberScrollState())
-                .padding(vertical = 8.dp)
-        ) {
-            spec.items.forEachIndexed { index, item ->
-                if (item.dividerBefore) {
-                    Box(Modifier.padding(horizontal = 14.dp, vertical = 5.dp)) { PixelDivider() }
+        MenuRows(spec) { index ->
+            onDismiss()
+            spec.onSelect(index)
+        }
+    }
+}
+
+/** The labels alone, without glass, so that they can move apart from it. */
+@Composable
+private fun MenuRows(spec: MenuSpec, onChoose: (Int) -> Unit) {
+    val scroll = rememberScrollState()
+    val rows = remember(spec) { arrayOfNulls<Rect>(spec.items.size) }
+    var held by remember(spec) { mutableIntStateOf(-1) }
+    val choose by rememberUpdatedState(onChoose)
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(scroll)
+            .pointerInput(spec) {
+                fun rowAt(position: Offset) = rows.indexOfFirst { it?.contains(position) == true }
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    down.consume()
+                    held = rowAt(down.position)
+                    try {
+                        while (true) {
+                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) {
+                                change.consume()
+                                if (held >= 0) choose(held)
+                                break
+                            }
+                            // In a menu too long for the screen a drag scrolls instead
+                            if (scroll.maxValue > 0) {
+                                if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) break
+                            } else {
+                                held = rowAt(change.position)
+                                change.consume()
+                            }
+                        }
+                    } finally {
+                        held = -1
+                    }
                 }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(interactionSource = null, indication = null) {
-                            onDismiss()
-                            spec.onSelect(index)
-                        }
-                        .padding(horizontal = 14.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(Modifier.size(14.dp)) {
-                        if (index == spec.selected) PixelTinyIcon("check", modifier = Modifier.size(14.dp))
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    if (item.icon != null) {
-                        PixelTinyIcon(item.icon, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(10.dp))
-                    } else if (item.glyph != null) {
-                        Box(Modifier.width(18.dp), contentAlignment = Alignment.Center) {
-                            Text(text = item.glyph, style = typo.metricValue, color = PixelWeatherPalette.TextPrimary)
-                        }
-                        Spacer(Modifier.width(10.dp))
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(text = item.label, style = typo.metricValue, color = PixelWeatherPalette.TextPrimary)
-                        if (item.subtitle != null) {
-                            Text(text = item.subtitle, style = typo.caption.copy(color = DetailColors.Muted))
+            }
+            .padding(vertical = 9.dp)
+    ) {
+        spec.items.forEachIndexed { index, item ->
+            if (item.dividerBefore) {
+                Box(Modifier.padding(start = 24.dp, end = 24.dp, top = 5.dp, bottom = 5.dp)) { PixelDivider() }
+            }
+            MenuRow(
+                item = item,
+                isSelected = index == spec.selected,
+                isHeld = index == held,
+                modifier = Modifier
+                    // Measured within the column, so the whole width counts as the row
+                    .onPlaced { rows[index] = it.boundsInParent() }
+                    .semantics(mergeDescendants = true) {
+                        role = Role.Button
+                        selected = index == spec.selected
+                        onClick {
+                            choose(index)
+                            true
                         }
                     }
-                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun MenuRow(item: MenuItem, isSelected: Boolean, isHeld: Boolean, modifier: Modifier = Modifier) {
+    val typo = PixelTheme.typography
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 9.dp)
+            .then(if (isHeld) Modifier.pixelBackground(HeldRow, 19.dp) else Modifier)
+            .padding(horizontal = 11.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(14.dp)) {
+            if (isSelected) PixelTinyIcon("check", modifier = Modifier.size(14.dp))
+        }
+        Spacer(Modifier.width(9.dp))
+        if (item.icon != null) {
+            PixelTinyIcon(item.icon, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(10.dp))
+        } else if (item.glyph != null) {
+            Box(Modifier.width(18.dp), contentAlignment = Alignment.Center) {
+                Text(text = item.glyph, style = typo.metricValue, color = PixelWeatherPalette.TextPrimary)
+            }
+            Spacer(Modifier.width(10.dp))
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = item.label, style = typo.metricValue, color = PixelWeatherPalette.TextPrimary)
+            if (item.subtitle != null) {
+                Text(text = item.subtitle, style = typo.caption.copy(color = PixelWeatherPalette.TextMuted))
             }
         }
     }
 }
+
+private val HeldRow = Color(0x26F0F6FF)

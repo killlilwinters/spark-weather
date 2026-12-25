@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -428,6 +429,8 @@ fun PixelLiquidGlassSurface(
     specularBoost: Float = 1.6f,
     blurScale: Float = 0.24f,
     isCompactPill: Boolean = true,
+    /** Blurs the backdrop before it is refracted, for glass that carries text. Replaces [blurScale]. */
+    frostRadius: Dp = 0.dp,
     content: @Composable BoxScope.() -> Unit = {}
 ) {
     val backdrop = LocalGlassBackdrop.current
@@ -444,11 +447,12 @@ fun PixelLiquidGlassSurface(
     val isDark = backdrop?.isDark ?: true
     val maxLuma = maxLumaSdrOverride ?: if (isDark) 0.725f else 0.97f
     val tintArgb = customTint.toArgb()
+    val frostPx = with(LocalDensity.current) { frostRadius.toPx() }
 
     val cachedEffect = remember(
         w, h, density, pixelSizePx, cornerRadiusPx,
         isClear, foldStrength, dispersion, isDark, maxLuma,
-        tintAmount, pressProgress, touchPos, tintArgb, specularBoost, blurScale, isCompactPill
+        tintAmount, pressProgress, touchPos, tintArgb, specularBoost, blurScale, isCompactPill, frostPx
     ) {
         if (w <= 2f || h <= 2f) {
             null
@@ -474,7 +478,7 @@ fun PixelLiquidGlassSurface(
             shader.setFloatUniform("uSize", w, h)
             shader.setFloatUniform("uDensity", density)
             shader.setFloatUniform("uPixelSize", pixelSizePx)
-            shader.setFloatUniform("uPreBlurred", 0f)
+            shader.setFloatUniform("uPreBlurred", if (frostPx > 0f) 1f else 0f)
             shader.setFloatUniform("uRadiusPx", radiusPx)
             shader.setFloatUniform("uGradRadiusPx", gradRadiusPx)
             shader.setFloatUniform("uOvalization", ovalization)
@@ -492,7 +496,13 @@ fun PixelLiquidGlassSurface(
             shader.setFloatUniform("uBlurScale", blurScale)
             shader.setColorUniform("uCustomTint", tintArgb)
 
-            RenderEffect.createRuntimeShaderEffect(shader, "uSharp").asComposeRenderEffect()
+            val glass = RenderEffect.createRuntimeShaderEffect(shader, "uSharp")
+            if (frostPx > 0f) {
+                val frost = RenderEffect.createBlurEffect(frostPx, frostPx, Shader.TileMode.CLAMP)
+                RenderEffect.createChainEffect(glass, frost).asComposeRenderEffect()
+            } else {
+                glass.asComposeRenderEffect()
+            }
         }
     }
 
@@ -699,6 +709,7 @@ fun PixelLiquidGlassCircleButton(
     backdropRevision: Long = 0L,
     pixelSizePxOverride: Float? = null,
     tintAmountOverride: Float? = null,
+    customTint: Color = Color(0x1C263442),
     content: @Composable BoxScope.() -> Unit
 ) {
     val density = LocalDensity.current
@@ -774,7 +785,7 @@ fun PixelLiquidGlassCircleButton(
         visualOffset = transOffset,
         specularBoost = 1.0f + 0.45f * tPull,
         blurScale = 0.22f,
-        customTint = Color(0x1C263442),
+        customTint = customTint,
         modifier = modifier
             .size(size)
             .semantics {
@@ -1024,6 +1035,8 @@ fun PixelLiquidGlassSegmentedPill(
     itemCount: Int = 3,
     modifier: Modifier = Modifier,
     height: Dp = 38.dp,
+    /** Refract the sky behind the track. For a pill on a card inside [HoistedBackdropHost]. */
+    refractsSky: Boolean = false,
     content: @Composable (index: Int, isSelected: Boolean) -> Unit
 ) {
     val backdrop = LocalGlassBackdrop.current
@@ -1038,6 +1051,9 @@ fun PixelLiquidGlassSegmentedPill(
     var isPressed by remember { mutableStateOf(false) }
     var isDragging by remember { mutableStateOf(false) }
     var dragFraction by remember { mutableFloatStateOf(selectedIndex.toFloat()) }
+    var touch by remember { mutableStateOf(Offset.Zero) }
+    var originInRoot by remember { mutableStateOf(Offset.Zero) }
+    val sky = backdrop.takeIf { refractsSky }
 
     val lensFraction = animateFloatAsState(
         targetValue = if (isDragging) dragFraction else selectedIndex.toFloat(),
@@ -1059,6 +1075,11 @@ fun PixelLiquidGlassSegmentedPill(
         animationSpec = spring(dampingRatio = 0.78f, stiffness = 280f, visibilityThreshold = 0.001f),
         label = "lensLift"
     )
+    val glow = animateFloatAsState(
+        targetValue = if (isPressed) 1f else 0f,
+        animationSpec = tween(durationMillis = if (isPressed) 70 else 220),
+        label = "pillGlow"
+    )
     val activeDisplayIdx by remember(maxIdx) {
         derivedStateOf { lensFraction.value.roundToInt().coerceIn(0, maxIdx) }
     }
@@ -1071,6 +1092,7 @@ fun PixelLiquidGlassSegmentedPill(
     Box(
         modifier = modifier
             .height(height)
+            .then(if (sky != null) Modifier.onGloballyPositioned { originInRoot = it.positionInRoot() } else Modifier)
             .pointerInput(itemCount) {
                 val padPx = LENS_TRACK_INSET.toPx()
                 val dragSlopPx = 4.dp.toPx()
@@ -1093,6 +1115,7 @@ fun PixelLiquidGlassSegmentedPill(
                     val downPos = down.position
                     val pointerId = down.id
                     isPressed = true
+                    touch = downPos
                     var hasDragged = false
 
                     val startRaw = rawFractionFromX(downPos.x).coerceIn(0f, maxIdx.toFloat())
@@ -1120,6 +1143,7 @@ fun PixelLiquidGlassSegmentedPill(
                                 break
                             }
                             lastPos = change.position
+                            touch = lastPos
                             val dx = lastPos.x - downPos.x
                             if (!hasDragged && abs(dx) > dragSlopPx) {
                                 hasDragged = true
@@ -1158,26 +1182,28 @@ fun PixelLiquidGlassSegmentedPill(
                 .layout { measurable, constraints ->
                     val w = constraints.maxWidth
                     val h = constraints.maxHeight
-                    val placeable = measurable.measure(
-                        Constraints.fixed(w + 2 * overhangPx, h + 2 * overhangPx)
-                    )
+                    // With a backdrop the layer is twice as tall: the shader has one input, so the
+                    // sky it refracts is drawn below the icons, where nothing of it is shown.
+                    val layerH = (h + 2 * overhangPx) * (if (sky != null) 2 else 1)
+                    val placeable = measurable.measure(Constraints.fixed(w + 2 * overhangPx, layerH))
                     layout(w, h) { placeable.place(-overhangPx, -overhangPx) }
                 }
                 .graphicsLayer {
                     val trackW = size.width - 2f * overhangPx
-                    val trackH = size.height - 2f * overhangPx
+                    val controlH = if (sky != null) size.height * 0.5f else size.height
+                    val trackH = controlH - 2f * overhangPx
                     if (trackW <= 0f || trackH <= 0f) return@graphicsLayer
                     val padPx = LENS_TRACK_INSET.toPx()
                     val segW = (trackW - 2f * padPx) / itemCount
                     val lift = lensLift.value
                     val lensX = (padPx + segW * lensFraction.value).coerceIn(0f, trackW - segW)
 
-                    lensShader.setFloatUniform("uTrackCenter", size.width * 0.5f, size.height * 0.5f)
+                    lensShader.setFloatUniform("uTrackCenter", size.width * 0.5f, controlH * 0.5f)
                     lensShader.setFloatUniform("uTrackHalf", trackW * 0.5f, trackH * 0.5f)
                     lensShader.setFloatUniform(
                         "uLensCenter",
                         overhangPx + lensX + segW * 0.5f,
-                        size.height * 0.5f
+                        controlH * 0.5f
                     )
                     lensShader.setFloatUniform(
                         "uLensHalf",
@@ -1190,11 +1216,34 @@ fun PixelLiquidGlassSegmentedPill(
                     lensShader.setFloatUniform("uIsDark", 1f)
                     lensShader.setFloatUniform("uTintAmount", tintAmount)
                     lensShader.setFloatUniform("uSpecularBoost", 0.30f)
+                    lensShader.setFloatUniform("uBackdropDrop", if (sky != null) controlH else 0f)
+                    lensShader.setFloatUniform("uTouchPos", touch.x + overhangPx, touch.y + overhangPx)
+                    lensShader.setFloatUniform("uPressProgress", glow.value)
+                    lensShader.setFloatUniform("uBody", 0f)
                     lensShader.setColorUniform("uCustomTint", SEGMENTED_TRACK_TINT)
                     // RenderEffect snapshots the uniforms, so a new one is needed per lens move
                     renderEffect = RenderEffect.createRuntimeShaderEffect(lensShader, "uIcons")
                         .asComposeRenderEffect()
                     clip = true
+                }
+                .drawBehind {
+                    if (sky == null) return@drawBehind
+                    val controlH = size.height * 0.5f
+                    clipRect(top = controlH) {
+                        translate(
+                            left = sky.rootOrigin.x - originInRoot.x + overhangPx,
+                            top = sky.rootOrigin.y - originInRoot.y + overhangPx + controlH
+                        ) {
+                            scale(sky.blurScaleX, sky.blurScaleY, pivot = Offset.Zero) {
+                                drawLayer(sky.skyBlurLayer)
+                            }
+                        }
+                    }
+                }
+                .layout { measurable, constraints ->
+                    val h = if (sky != null) constraints.maxHeight / 2 else constraints.maxHeight
+                    val placeable = measurable.measure(Constraints.fixed(constraints.maxWidth, h))
+                    layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, 0) }
                 }
                 .padding(with(LocalDensity.current) { overhangPx.toDp() })
                 .padding(horizontal = LENS_TRACK_INSET),

@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,7 +21,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -28,11 +31,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.sunsetweather.app.detail.pixelBackground
 import com.sunsetweather.core.designsystem.PixelTinyIcon
 import com.sunsetweather.core.designsystem.PixelWeatherPalette
 import com.sunsetweather.core.model.LocationList
 import com.sunsetweather.core.model.SavedLocation
+import com.sunsetweather.core.shaders.GlassTouchState
+import com.sunsetweather.core.shaders.PixelLiquidGlassControl
+import com.sunsetweather.core.shaders.trackGlassTouch
 
 /** Width of the delete button and of the drag handle beside a card in edit mode. */
 internal val EditControlWidth = 44.dp
@@ -163,37 +168,66 @@ internal fun DragHandle(
     }
 }
 
+/** What the edit controls refract: they stand on the list, so not the scene that contains them. */
+internal class ListBackdrop(val layer: GraphicsLayer, val pixelSizePx: Float, val tintAmount: Float)
+
 /** Asks to delete; a second tap on the red bin that appears does it. */
 @Composable
-internal fun RemoveButton(name: String, onClick: () -> Unit) {
+internal fun RemoveButton(name: String, backdrop: ListBackdrop, onClick: () -> Unit) {
+    val touch = remember { GlassTouchState() }
     Box(
         modifier = Modifier
             .width(EditControlWidth)
             .fillMaxHeight()
+            .trackGlassTouch(touch)
             .clickable(interactionSource = null, indication = null, onClick = onClick)
             .semantics { contentDescription = "Remove $name" },
         contentAlignment = Alignment.CenterStart
     ) {
-        Box(Modifier.size(26.dp).pixelBackground(DeleteRed, 13.dp), contentAlignment = Alignment.Center) {
+        DeleteGlass(touch, backdrop, Modifier.size(28.dp)) {
             PixelTinyIcon(type = "minus", tint = Color.White, modifier = Modifier.size(22.dp))
         }
     }
 }
 
 @Composable
-internal fun ConfirmDeleteButton(name: String, onClick: () -> Unit) {
+internal fun ConfirmDeleteButton(name: String, backdrop: ListBackdrop, onClick: () -> Unit) {
+    val touch = remember { GlassTouchState() }
     Box(
         modifier = Modifier
             .width(EditControlWidth)
             .fillMaxHeight()
+            .trackGlassTouch(touch)
             .clickable(interactionSource = null, indication = null, onClick = onClick)
             .semantics { contentDescription = "Delete $name" },
         contentAlignment = Alignment.CenterEnd
     ) {
-        Box(Modifier.size(36.dp).pixelBackground(DeleteRed, 12.dp), contentAlignment = Alignment.Center) {
+        DeleteGlass(touch, backdrop, Modifier.size(38.dp)) {
             PixelTinyIcon(type = "trash", tint = Color.White, modifier = Modifier.size(22.dp))
         }
     }
 }
 
-private val DeleteRed = Color(0xFFE5484D)
+/** Red all the way through: only the rim, the light in it and its give say that it is glass. */
+@Composable
+private fun DeleteGlass(
+    touch: GlassTouchState,
+    backdrop: ListBackdrop,
+    modifier: Modifier,
+    content: @Composable BoxScope.() -> Unit
+) = PixelLiquidGlassControl(
+    touch = touch,
+    customTint = DeleteRed,
+    maxLumaSdr = 0.42f,
+    frostRadius = 0.dp,
+    specularBoost = 1.5f,
+    pressGrowth = 0.12f,
+    customBackdropLayer = backdrop.layer,
+    customBackdropRootOrigin = Offset.Zero,
+    pixelSizePxOverride = backdrop.pixelSizePx,
+    tintAmountOverride = backdrop.tintAmount,
+    modifier = modifier,
+    content = content
+)
+
+private val DeleteRed = Color(0xE6EE4046)
