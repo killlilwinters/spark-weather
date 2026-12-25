@@ -62,7 +62,7 @@ private enum class MapPanel { NONE, LAYERS, LOCATIONS, SOURCES }
 /**
  * Full-screen weather map above the whole app.
  *
- * [onCoveredChange] reports when the map hides everything below it, so the screen underneath can
+ * [onCoveringChange] reports when the map hides everything below it, so the screen underneath can
  * stop drawing. [onSelectLocation] follows the city chosen on the map.
  */
 @Composable
@@ -75,14 +75,14 @@ internal fun WeatherMapHost(
     onDismiss: () -> Unit,
     initialLayer: WeatherMapLayer? = null,
     onSelectLocation: (SavedLocation) -> Unit = {},
-    onCoveredChange: (Boolean) -> Unit = {}
+    onCoveringChange: (Boolean) -> Unit = {}
 ) {
     var lastLayer by rememberSaveable { mutableStateOf(WeatherMapLayer.PRECIPITATION) }
-    val covered by rememberUpdatedState(onCoveredChange)
+    val report by rememberUpdatedState(onCoveringChange)
     AnimatedVisibility(visible = visible, enter = fadeIn(tween(220)), exit = fadeOut(tween(180))) {
         val isCovering = transition.currentState == EnterExitState.Visible && transition.targetState == EnterExitState.Visible
-        LaunchedEffect(isCovering) { covered(isCovering) }
-        DisposableEffect(Unit) { onDispose { covered(false) } }
+        LaunchedEffect(isCovering) { report(isCovering) }
+        DisposableEffect(Unit) { onDispose { report(false) } }
         WeatherMapScreen(
             activeLocation = activeLocation,
             locations = locations,
