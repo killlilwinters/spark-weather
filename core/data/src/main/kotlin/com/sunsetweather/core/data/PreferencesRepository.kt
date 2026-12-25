@@ -47,7 +47,7 @@ class PreferencesRepository(private val context: Context) {
 
         AppPreferences(
             typographyMode = typo,
-            tintAmount = (p[keyTintAmount] ?: 0.50f).coerceIn(0f, 1f),
+            tintAmount = (p[keyTintAmount] ?: 0f).coerceIn(0f, 1f),
             pixelSizePx = (p[keyPixelSize] ?: 2f).coerceIn(2f, 4f),
             useFahrenheit = p[keyUseFahrenheit] ?: false,
             windUnit = wind,

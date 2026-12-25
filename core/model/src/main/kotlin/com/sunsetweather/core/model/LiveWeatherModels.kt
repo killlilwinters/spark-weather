@@ -142,7 +142,7 @@ data class WeatherSnapshot(
 @Serializable
 data class AppPreferences(
     val typographyMode: TypographyMode = TypographyMode.CRISP_PIXEL_SANS,
-    val tintAmount: Float = 0.50f,
+    val tintAmount: Float = 0f,
     val pixelSizePx: Float = 2f,
     val useFahrenheit: Boolean = false,
     val windUnit: WindUnit = WindUnit.MS,
