@@ -20,6 +20,7 @@ import okhttp3.Request
 import java.io.IOException
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneOffset
 import java.time.format.TextStyle
 import java.util.Locale
 import java.util.concurrent.TimeUnit
@@ -164,6 +165,7 @@ class OpenMeteoClient(
         )
 
         val zone = zoneOrUtc(forecast.timezone?.ifBlank { null } ?: location.timezoneId)
+        val offset = forecast.utcOffsetSeconds?.let(ZoneOffset::ofTotalSeconds)
         val hourlyItems = ArrayList<HourlyForecastItem>(24)
         val endIdx = minOf(startIdx + 24, hourlyDto.time.size)
         for (i in startIdx until endIdx) {
@@ -188,12 +190,19 @@ class OpenMeteoClient(
                     gustMs = hGust.roundToInt(),
                     windDirDeg = hDir,
                     icon = if (isNow) mappedCur.icon else mapped.icon,
-                    epochSec = runCatching { LocalDateTime.parse(hourlyDto.time[i]).atZone(zone).toEpochSecond() }
-                        .getOrDefault(0L),
+                    epochSec = runCatching {
+                        val local = LocalDateTime.parse(hourlyDto.time[i])
+                        offset?.let(local::toEpochSecond) ?: local.atZone(zone).toEpochSecond()
+                    }.getOrDefault(0L),
                     precipMm = hPrecip,
                     isSnow = hourlyDto.snowfall.getOrElse(i) { 0f } > 0f,
                     windExactMs = hWind,
-                    gustExactMs = hGust
+                    gustExactMs = hGust,
+                    wmoCode = hourlyDto.weatherCode.getOrNull(i),
+                    tempExactC = if (isNow) cur.temperature else hourlyDto.temperature.getOrNull(i),
+                    humidityPct = hourlyDto.humidity.getOrNull(i)?.roundToInt()?.coerceIn(0, 100),
+                    pressureHpa = hourlyDto.pressure.getOrNull(i),
+                    uvIndex = hourlyDto.uvIndex.getOrNull(i)
                 )
             )
         }
@@ -221,7 +230,8 @@ class OpenMeteoClient(
                     icon = mapped.icon,
                     isSnow = mapped.condition.isSnow,
                     precipExactMm = dPrecipMm,
-                    hours = hours
+                    hours = hours,
+                    uvMax = dailyDto.uvIndexMax.getOrNull(i)
                 )
             )
         }
@@ -248,11 +258,7 @@ class OpenMeteoClient(
             "Steady"
         }
 
-        val precipNorm = when {
-            currentPrecip <= 0.02f -> 0f
-            mappedCur.condition.isSnow -> (currentPrecip / 2.0f).coerceIn(0.28f, 1.0f)
-            else -> (currentPrecip / 5.0f).coerceIn(0.22f, 1.0f)
-        }
+        val precipNorm = WmoCodeMapper.precipIntensityNorm(currentPrecip, mappedCur.condition.isSnow)
 
         val resolvedLocation = location.copy(
             timezoneId = forecast.timezone?.ifBlank { location.timezoneId } ?: location.timezoneId
@@ -333,6 +339,8 @@ class OpenMeteoClient(
 @Serializable
 data class OpenMeteoForecastDto(
     val timezone: String? = null,
+    /** The one offset all local times of the response are written with, across clock changes too. */
+    @SerialName("utc_offset_seconds") val utcOffsetSeconds: Int? = null,
     val current: OpenMeteoCurrentDto,
     val hourly: OpenMeteoHourlyDto,
     val daily: OpenMeteoDailyDto

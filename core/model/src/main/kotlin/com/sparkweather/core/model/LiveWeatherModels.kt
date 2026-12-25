@@ -94,32 +94,33 @@ data class AirQualityInfo(
     val o3: Float
 )
 
+/** A null is a figure that is not known for the present moment, and shows as "--". */
 @Serializable
 data class CurrentWeatherMetrics(
-    val tempC: Int,
-    val feelsLikeC: Int,
-    val highC: Int,
-    val lowC: Int,
-    val wmoCode: Int,
+    val tempC: Int?,
+    val feelsLikeC: Int?,
+    val highC: Int?,
+    val lowC: Int?,
+    val wmoCode: Int?,
     val isDay: Boolean,
     val conditionLabel: String,
     val condition: WeatherCondition,
     val cloudCoverFraction: Float,
     val precipMmHr: Float,
     val precipIntensityNorm: Float,
-    val precip24hMm: Float,
-    val windSpeedMs: Float,
-    val windGustMs: Float,
-    val windDirDeg: Float,
-    val windCardinal: String,
-    val uvIndex: Float,
-    val uvMaxToday: Float,
-    val uvCategory: String,
-    val humidityPct: Int,
-    val dewPointC: Int,
-    val visibilityKm: Float,
-    val pressureHpa: Int,
-    val pressureTrend: String,
+    val precip24hMm: Float?,
+    val windSpeedMs: Float?,
+    val windGustMs: Float?,
+    val windDirDeg: Float?,
+    val windCardinal: String?,
+    val uvIndex: Float?,
+    val uvMaxToday: Float?,
+    val uvCategory: String?,
+    val humidityPct: Int?,
+    val dewPointC: Int?,
+    val visibilityKm: Float?,
+    val pressureHpa: Int?,
+    val pressureTrend: String?,
     /** Unrounded, for what turns on a threshold. Null in forecasts stored by older versions. */
     val tempExactC: Float? = null
 )
@@ -135,14 +136,19 @@ data class WeatherSnapshot(
     val hourly: List<HourlyForecastItem>,
     val daily: List<DailyForecastItem>,
     /** Today's and tomorrow's. */
-    val sunEvents: List<SunEvent> = emptyList()
+    val sunEvents: List<SunEvent> = emptyList(),
+    /**
+     * The fetched current conditions were too old to show, so [current] comes from the stored
+     * forecast. Set only on a snapshot read for a later moment, which is never stored.
+     */
+    val isOutdated: Boolean = false
 ) {
     fun toSceneState(lightningFlash: Float = 0f): WeatherSceneState = WeatherSceneState(
         condition = current.condition,
         solarElevationDeg = astronomy.solarElevationDeg,
         cloudCover = current.cloudCoverFraction,
         precipIntensity = current.precipIntensityNorm,
-        windSpeed = (current.windSpeedMs / 10f).coerceIn(0.12f, 1.5f),
+        windSpeed = ((current.windSpeedMs ?: 0f) / 10f).coerceIn(0.12f, 1.5f),
         lightningFlash = lightningFlash,
         moonPhase = astronomy.moonPhase
     )

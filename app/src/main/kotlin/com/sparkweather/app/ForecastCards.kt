@@ -443,7 +443,8 @@ internal fun TenDayForecastCard(
     selectedTab: ForecastTab,
     onOpenDay: (dayOffset: Int) -> Unit,
     items: List<DailyForecastItem>,
-    nowC: Int,
+    /** Null leaves the bar without its mark for now. */
+    nowC: Int?,
     timezoneId: String,
     useFahrenheit: Boolean,
     windUnit: WindUnit,
@@ -535,13 +536,11 @@ internal class TemperatureScale(private val low: Int, private val high: Int) {
     fun share(tempC: Int): Float = ((tempC - low).toFloat() / (high - low)).coerceIn(0f, 1f)
 
     companion object {
-        fun of(days: List<DailyForecastItem>, nowC: Int): TemperatureScale {
-            val low = min(days.minOfOrNull { it.lowC } ?: nowC, nowC)
-            return TemperatureScale(low, max(days.maxOfOrNull { it.highC } ?: nowC, low + 1, nowC))
+        fun of(days: List<DailyForecastItem>, nowC: Int?): TemperatureScale {
+            val low = listOfNotNull(days.minOfOrNull { it.lowC }, nowC).minOrNull() ?: 0
+            val high = listOfNotNull(days.maxOfOrNull { it.highC }, nowC).maxOrNull() ?: low
+            return TemperatureScale(low, maxOf(high, low + 1))
         }
-
-        private fun min(a: Int, b: Int) = if (a < b) a else b
-        private fun max(vararg values: Int) = values.max()
     }
 }
 

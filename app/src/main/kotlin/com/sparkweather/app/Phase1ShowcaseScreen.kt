@@ -163,9 +163,9 @@ internal fun Phase1ShowcaseScreen(
     val prefs by prefsRepo.preferences.collectAsState(initial = start.prefs)
 
     var savedLocations by remember { mutableStateOf(start.locations) }
-    val snapshotsById = remember {
-        mutableStateMapOf<String, WeatherSnapshot>().apply { putAll(start.snapshots) }
-    }
+    // Fetched forecasts go in; what comes out reads them for the present, see [PresentSnapshots]
+    val forecasts = remember { PresentSnapshots(start.snapshots) }
+    val snapshotsById = forecasts.shown
     var demoOverride by remember { mutableStateOf<WeatherCondition?>(null) }
     // From the lab, for the ice on the glass only: no figure on screen is made up from it
     var labCold by remember { mutableStateOf<LabCold?>(null) }
@@ -184,7 +184,7 @@ internal fun Phase1ShowcaseScreen(
     var isRefreshing by remember { mutableStateOf(false) }
     val statusNotes = remember {
         mutableStateMapOf<String, String>().apply {
-            start.snapshots.values.filter { it.isLive }.forEach {
+            snapshotsById.values.filter { it.isLive }.forEach {
                 put(it.location.id, "Cached · ${formatEpochTime(it.fetchedAtEpochMs)}")
             }
         }
@@ -196,6 +196,7 @@ internal fun Phase1ShowcaseScreen(
         pageCount = { savedLocations.size.coerceAtLeast(1) }
     )
     val assemblies = rememberPageAssemblies(pagerState)
+    ReadForecastsForNow(forecasts, pagerState, repository::withSkyOfNow)
 
     suspend fun refreshLocation(location: SavedLocation, checkGpsIfPermitted: Boolean = false) {
         val resolved = if (checkGpsIfPermitted && location.isCurrentLocation && repository.locationProvider.hasLocationPermission()) {
@@ -214,7 +215,7 @@ internal fun Phase1ShowcaseScreen(
             if (savedLocations.any { it.id == resolved.id && it.timezoneId != zone }) {
                 savedLocations = savedLocations.map { if (it.id == resolved.id) it.copy(timezoneId = zone) else it }
             }
-            snapshotsById[liveSnap.location.id] = liveSnap
+            forecasts[liveSnap.location.id] = liveSnap
             statusNotes[liveSnap.location.id] = "Live · ${formatEpochTime(liveSnap.fetchedAtEpochMs)}"
         }.onFailure {
             val existing = snapshotsById[resolved.id]
@@ -378,7 +379,7 @@ internal fun Phase1ShowcaseScreen(
                     val page = LocationList.pageAfterChange(old, updated, pagerState.currentPage)
                     savedLocations = updated
                     (old.map { it.id } - updated.mapTo(HashSet()) { it.id }).forEach { id ->
-                        snapshotsById.remove(id)
+                        forecasts.remove(id)
                         statusNotes.remove(id)
                     }
                     pagerState.requestScrollToPage(page)
@@ -412,7 +413,7 @@ internal fun Phase1ShowcaseScreen(
                         )
                         val updated = savedLocations + newLoc
                         savedLocations = updated
-                        snapshotsById[newId] = repository.clearSky(newLoc)
+                        forecasts[newId] = repository.clearSky(newLoc)
                         val newIndex = updated.lastIndex
                         scope.launch {
                             repository.upsertLocation(newLoc)
@@ -451,6 +452,7 @@ internal fun Phase1ShowcaseScreen(
                             // recompose the cards that are moving
                             val loc = savedLocations.getOrNull(pageIdx) ?: savedLocations.lastOrNull() ?: DefaultLocations.losAngeles
                             val snap = snapshotsById[loc.id] ?: remember(loc) { repository.clearSky(loc) }
+                            val is24Hour = rememberIs24Hour()
                             val latest = PageContent(
                                 location = loc,
                                 snapshot = snap,
@@ -459,8 +461,12 @@ internal fun Phase1ShowcaseScreen(
                                 note = when {
                                     demoOverride != null ->
                                         "Demo Preview · ${demoOverride?.displayName}  ·  Tap Live in Lab"
+                                    !snap.isLive && snap.isOutdated && !isRefreshing -> NO_WEATHER
                                     !snap.isLive -> statusNotes[loc.id].takeIf { !isRefreshing } ?: "Loading…"
                                     isRefreshing -> "Updating from Open-Meteo…"
+                                    snap.isOutdated -> savedNote(
+                                        snap.fetchedAtEpochMs, System.currentTimeMillis(), zoneOf(loc.timezoneId), is24Hour
+                                    )
                                     else -> null
                                 }
                             )

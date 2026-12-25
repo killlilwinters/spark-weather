@@ -48,7 +48,7 @@ internal class ThawedGlass {
 
 /** The temperature that freezes a city's glass. Null, and so no frost, without a real forecast. */
 internal fun WeatherSnapshot.frostTemperatureC(): Float? =
-    if (isLive) current.tempExactC ?: current.tempC.toFloat() else null
+    if (isLive) current.tempExactC ?: current.tempC?.toFloat() else null
 
 /** How cold the lab makes the ice of one city. The others keep their own weather, so that one can swipe between. */
 internal data class LabCold(val cityId: String, val tempC: Float)

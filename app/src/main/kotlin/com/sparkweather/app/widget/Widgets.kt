@@ -132,14 +132,16 @@ internal object Widgets {
             ?: return WidgetContent.Message(location.name, "No data yet. It loads when online.")
 
         val now = System.currentTimeMillis()
-        val elevation = SunCalcService().compute(
+        val sun = SunCalcService().compute(
             snapshot.location.latitude,
             snapshot.location.longitude,
             snapshot.location.timezoneId
-        ).solarElevationDeg
+        )
         return WidgetContent.Weather(
             city = snapshot.location.name,
-            forecast = widgetForecast(snapshot, now, elevation, ZoneId.systemDefault()),
+            forecast = widgetForecast(
+                snapshot, now, sun.solarElevationDeg, ZoneId.systemDefault(), sun.solarAzimuthDeg
+            ),
             note = if (location.isCurrentLocation && !permitted) "Location off" else null
         )
     }
