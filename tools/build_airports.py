@@ -15,6 +15,10 @@ import sys
 SIZES = {"large_airport": "L", "medium_airport": "M"}
 
 
+# Airports listed under a suburb, but searched for by the city they serve
+CITIES = {"KBP": "Kyiv (Boryspil)"}
+
+
 def clean(value):
     return " ".join(value.split())
 
@@ -41,7 +45,7 @@ def main(source, target):
                 iata,
                 icao,
                 clean(row["name"]),
-                clean(row["municipality"]),
+                CITIES.get(iata) or clean(row["municipality"]),
                 clean(row["iso_country"]),
                 "%.4f" % float(row["latitude_deg"]),
                 "%.4f" % float(row["longitude_deg"]),

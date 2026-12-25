@@ -34,6 +34,11 @@ class AirportSearchTest {
     }
 
     @Test
+    fun kyivFindsBothItsAirports() {
+        assertTrue(codes("Kyiv").containsAll(listOf("IEV", "KBP")))
+    }
+
+    @Test
     fun largerAirportsComeFirstForACity() {
         assertTrue(codes("London").take(4).containsAll(listOf("LHR", "LGW")))
     }
