@@ -4,43 +4,34 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class PixelScaleTest {
-    private val densities = listOf(1.5f, 2f, 2.625f, 2.75f, 3f, 3.5f, 4f)
-
     @Test
     fun startsAtTheDesignedLookAndNeverGoesFiner() {
         val default = AppPreferences().pixelSizePx
-        assertEquals(2f, default, 0f)
-        for (density in densities) {
-            val scale = PixelScale.forDensity(density)
-            assertEquals(0f, scale.position(default), 0f)
-            assertEquals(default, scale.atPosition(0f), 0f)
-            assertEquals(default, scale.atPosition(-1f), 0f)
-        }
+        assertEquals("1x", PixelScale.label(default))
+        assertEquals(0f, PixelScale.position(default), 0f)
+        assertEquals(default, PixelScale.atPosition(0f), 0f)
+        assertEquals(default, PixelScale.atPosition(-1f), 0f)
     }
 
     @Test
-    fun stopsBeforeRoundThingsTurnSquare() {
-        assertEquals(5f, PixelScale.forDensity(2.75f).atPosition(1f), 0f)
-        assertEquals(6f, PixelScale.forDensity(3.5f).atPosition(1f), 0f)
-        for (density in densities) assert(PixelScale.forDensity(density).atPosition(1f) / density < 2.2f)
+    fun endsAtFourTimesTheDesignedLook() {
+        assertEquals("4x", PixelScale.label(PixelScale.atPosition(1f)))
+        assertEquals("4x", PixelScale.label(PixelScale.clean(100f)))
     }
 
     @Test
     fun everyStopIsWholeAndSurvivesTheSlider() {
-        for (density in densities) {
-            val scale = PixelScale.forDensity(density)
-            for (step in 0..100) {
-                val px = scale.atPosition(step / 100f)
-                assertEquals(0f, px % 1f, 0f)
-                assertEquals(px, scale.atPosition(scale.position(px)), 0f)
-            }
+        for (step in 0..100) {
+            val px = PixelScale.atPosition(step / 100f)
+            assertEquals(0f, px % 1f, 0f)
+            assertEquals(px, PixelScale.atPosition(PixelScale.position(px)), 0f)
         }
     }
 
     @Test
     fun isNamedAfterTheDesignedLook() {
-        assertEquals("1x", PixelScale.label(2f))
         assertEquals("1.5x", PixelScale.label(3f))
         assertEquals("2.5x", PixelScale.label(5f))
+        assertEquals("3x", PixelScale.label(6f))
     }
 }

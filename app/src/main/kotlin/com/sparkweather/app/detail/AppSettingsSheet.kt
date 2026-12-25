@@ -53,7 +53,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -98,13 +97,11 @@ internal fun AppSettingsSheet(
     // Held out here so that a write started as the sheet leaves is not cancelled with its content
     val scope = rememberCoroutineScope()
     val draft = remember { SliderDraft() }
-    val density = LocalDensity.current.density
-    val scale = remember(density) { PixelScale.forDensity(density) }
-    val pixels = remember(scale) { SliderDraft { scale.position(scale.atPosition(it)) } }
+    val pixels = remember { SliderDraft { PixelScale.position(PixelScale.atPosition(it)) } }
     val commit by rememberUpdatedState {
         draft.takePending()?.let { value -> scope.launch { prefsRepository.setTintAmount(value) } }
         pixels.takePending()?.let { value ->
-            scope.launch { prefsRepository.setPixelSizePx(scale.atPosition(value)) }
+            scope.launch { prefsRepository.setPixelSizePx(PixelScale.atPosition(value)) }
         }
         Unit
     }
@@ -126,7 +123,7 @@ internal fun AppSettingsSheet(
     }
     DisposableEffect(Unit) { onDispose { commit() } }
     LaunchedEffect(prefs.tintAmount) { draft.onStored(prefs.tintAmount) }
-    val storedPixels = scale.position(prefs.pixelSizePx)
+    val storedPixels = PixelScale.position(prefs.pixelSizePx)
     LaunchedEffect(storedPixels) { pixels.onStored(storedPixels) }
     if (!shown) return
 
@@ -135,7 +132,6 @@ internal fun AppSettingsSheet(
             prefs = prefs,
             tint = draft.shown(prefs.tintAmount),
             pixels = pixels.shown(storedPixels),
-            scale = scale,
             scene = scene,
             onEasierText = { on -> scope.launch { prefsRepository.setTypographyMode(typographyFor(on)) } },
             onHdr = { on -> scope.launch { prefsRepository.setHdrEnabled(on) } },
@@ -145,7 +141,7 @@ internal fun AppSettingsSheet(
             onReset = {
                 val defaults = AppPreferences()
                 draft.drag(defaults.tintAmount)
-                pixels.drag(scale.position(defaults.pixelSizePx))
+                pixels.drag(PixelScale.position(defaults.pixelSizePx))
                 commit()
                 scope.launch {
                     prefsRepository.setTypographyMode(defaults.typographyMode)
@@ -246,7 +242,6 @@ private fun AppSettingsContent(
     prefs: AppPreferences,
     tint: Float,
     pixels: Float,
-    scale: PixelScale,
     scene: WeatherSceneState,
     onEasierText: (Boolean) -> Unit,
     onHdr: (Boolean) -> Unit,
@@ -263,7 +258,7 @@ private fun AppSettingsContent(
     var origin by remember { mutableStateOf(Offset.Zero) }
     val easierText = prefs.typographyMode == TypographyMode.HYBRID_PIXEL_SANS
     val percent = (tint * 100).roundToInt()
-    val pixelSize = scale.atPosition(pixels)
+    val pixelSize = PixelScale.atPosition(pixels)
 
     Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot() }) {
         Column(
