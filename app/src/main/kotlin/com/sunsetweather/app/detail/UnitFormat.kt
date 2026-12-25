@@ -61,6 +61,15 @@ internal data class UnitFormat(
         }
     }
 
+    /** A rate or legend figure in the chosen unit, without the unit: "1.4", or "0.06" in inches. */
+    fun precipRate(mm: Float): String = when {
+        precip == PrecipUnit.INCH -> (mm / MM_PER_INCH).let { if (it < 0.005f) "<0.01" else decimals(it, 2) }
+        mm < 10f -> decimals(mm, 1)
+        else -> mm.roundToInt().toString()
+    }
+
+    val precipRateUnit: String get() = "${precip.label}/h"
+
     /** Snow depth, which follows the precipitation unit: cm beside mm, inches beside inches. */
     fun snowDepth(cm: Float?): String {
         if (cm == null) return NO_VALUE

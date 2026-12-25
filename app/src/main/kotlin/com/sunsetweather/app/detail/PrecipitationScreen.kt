@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.sunsetweather.core.model.PrecipUnit
 import com.sunsetweather.core.designsystem.PixelTheme
 import com.sunsetweather.core.model.DetailDay
 import com.sunsetweather.core.model.HourPoint
@@ -153,8 +154,10 @@ internal fun PrecipitationSections(ctx: SheetContext, day: DetailDay) {
     }
     TextSection(
         "About Precipitation Intensity",
-        "Each bar is the water that falls in one hour. Up to 2.5 mm counts as light, up to 7.6 mm as " +
-            "moderate and anything above as heavy. Snow is shown in white and measured as melted water, " +
+        "Each bar is the water that falls in one hour. Up to " +
+            (if (ctx.units.precip == PrecipUnit.INCH) "0.1 in" else "2.5 mm") + " counts as light, up to " +
+            (if (ctx.units.precip == PrecipUnit.INCH) "0.3 in" else "7.6 mm") +
+            " as moderate and anything above as heavy. Snow is shown in white and measured as melted water, " +
             "while snow totals give the depth that settles."
     )
     OptionsSection(ctx.openMenu, ctx.pickers.precipitation())

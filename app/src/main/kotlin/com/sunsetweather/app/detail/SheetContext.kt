@@ -171,8 +171,12 @@ internal class UnitPickers(
 }
 
 @Composable
-internal fun OptionsSection(openMenu: (MenuSpec) -> Unit, vararg options: UnitOption) {
-    SectionTitle("Options")
+internal fun OptionsSection(
+    openMenu: (MenuSpec) -> Unit,
+    vararg options: UnitOption,
+    title: String? = "Options"
+) {
+    if (title != null) SectionTitle(title)
     DetailCard(padding = androidx.compose.ui.unit.Dp(0f)) {
         options.forEachIndexed { index, option ->
             if (index > 0) PixelDivider()

@@ -117,6 +117,10 @@ ios-weather-pixelated/
 
 ---
 
+## Data
+
+Airport search uses a bundled extract of [OurAirports](https://ourairports.com/data/) (public domain), rebuilt with [`tools/build_airports.py`](tools/build_airports.py).
+
 ## License
 
 Released under the [MIT License](LICENSE).

@@ -27,6 +27,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -106,7 +107,8 @@ internal fun MoonDetailSheet(snapshot: WeatherSnapshot, onDismiss: () -> Unit) {
 
     val haptics = rememberMoonDialHaptics()
     val timeline = rememberMoonTimeline(snapshot.location, haptics)
-    val readout = remember(timeline) { MoonReadout(timeline) }
+    val units = rememberUpdatedState(prefs.unitFormat())
+    val readout = remember(timeline) { MoonReadout(timeline) { units.value } }
     val isSouthernHemisphere = snapshot.location.latitude < 0.0
     val scroll = rememberScrollState()
     val density = LocalDensity.current
@@ -161,7 +163,8 @@ internal fun MoonDetailSheet(snapshot: WeatherSnapshot, onDismiss: () -> Unit) {
                     title = "About Moon Distance",
                     text = "The Moon follows a slightly stretched orbit, coming closer and drifting away " +
                         "again about once every four weeks. The distance here runs from the centre of the " +
-                        "Earth to the centre of the Moon. It ranges from roughly 356 400 km to 406 700 km, " +
+                        "Earth to the centre of the Moon. It ranges from roughly " +
+                        "${distanceText(356_400f, prefs.unitFormat())} to ${distanceText(406_700f, prefs.unitFormat())}, " +
                         "which makes the nearest full Moons look about 14% wider than the farthest ones.",
                     px = px
                 )
@@ -206,7 +209,10 @@ private class HeaderCollapse(private val scroll: ScrollState, density: Density) 
 
 /** Everything the sheet prints, recomputed when the dial reaches another tick. */
 @Stable
-private class MoonReadout(private val timeline: MoonTimeline) {
+private class MoonReadout(
+    private val timeline: MoonTimeline,
+    private val units: () -> UnitFormat
+) {
     private val zone: ZoneId = timeline.zone
     private val day = derivedStateOf { timeline.day(timeline.selectedDay) }
     private val tick = derivedStateOf { timeline.tickOfDay(timeline.selectedPosition) }
@@ -221,7 +227,7 @@ private class MoonReadout(private val timeline: MoonTimeline) {
         day.value?.let { "${(it.illuminationAt(tick.value) * 100f).roundToInt()}%" } ?: MISSING
     }
     val distance = text {
-        day.value?.let { groupThousands(it.distanceKmAt(tick.value).roundToInt()) + " km" } ?: MISSING
+        day.value?.let { distanceText(it.distanceKmAt(tick.value).toFloat(), units()) } ?: MISSING
     }
     val rise = text { event(day.value?.riseEpochSec, none = "No moonrise") }
     val set = text { event(day.value?.setEpochSec, none = "No moonset") }
@@ -262,9 +268,6 @@ private class MoonReadout(private val timeline: MoonTimeline) {
 
     private fun format(epochSec: Long, formatter: DateTimeFormatter): String =
         Instant.ofEpochSecond(epochSec).atZone(zone).format(formatter)
-
-    private fun groupThousands(value: Int): String =
-        "${value / 1000} ${(value % 1000).toString().padStart(3, '0')}"
 
     private fun text(compute: () -> String): State<String> = derivedStateOf(compute)
 }
@@ -548,3 +551,9 @@ internal fun MoonDivider(color: Color, px: Float, modifier: Modifier = Modifier)
     val height = with(LocalDensity.current) { px.toDp() }
     Spacer(modifier = modifier.fillMaxWidth().height(height).background(color))
 }
+
+private fun groupThousands(value: Int): String =
+    "${value / 1000} ${(value % 1000).toString().padStart(3, '0')}"
+
+private fun distanceText(km: Float, units: UnitFormat): String =
+    "${groupThousands(units.distanceValue(km).roundToInt())} ${units.distance.label}"

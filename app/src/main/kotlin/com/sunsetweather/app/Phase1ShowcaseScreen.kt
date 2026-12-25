@@ -75,6 +75,7 @@ import com.sunsetweather.app.detail.UnitFormat
 import com.sunsetweather.app.detail.DetailStore
 import com.sunsetweather.app.detail.WeatherDetailHost
 import com.sunsetweather.app.detail.unitFormat
+import com.sunsetweather.app.detail.UnitsSheet
 import com.sunsetweather.app.detail.visibleWhen
 import com.sunsetweather.app.map.WeatherMapCard
 import com.sunsetweather.app.map.WeatherMapHost
@@ -99,6 +100,8 @@ import com.sunsetweather.core.model.TypographyMode
 import com.sunsetweather.core.model.WeatherCondition
 import com.sunsetweather.core.model.WeatherMapLayer
 import com.sunsetweather.core.model.WeatherSnapshot
+import com.sunsetweather.core.data.shortAirportName
+import com.sunsetweather.core.model.LocationList
 import com.sunsetweather.core.model.WindUnit
 import com.sunsetweather.core.model.formatTemp
 import com.sunsetweather.core.shaders.HoistedBackdropHost
@@ -135,6 +138,7 @@ fun Phase1ShowcaseScreen(
     var demoOverride by remember { mutableStateOf<WeatherCondition?>(null) }
     var forecastTab by remember { mutableStateOf(ForecastTab.CONDITIONS) }
     var showTuningDrawer by remember { mutableStateOf(false) }
+    var showUnits by remember { mutableStateOf(false) }
     var openDetail by remember { mutableStateOf<DetailRequest?>(null) }
     var showMap by remember { mutableStateOf(false) }
     var detailCovering by remember { mutableStateOf(false) }
@@ -161,6 +165,11 @@ fun Phase1ShowcaseScreen(
             savedLocations = savedLocations.map { if (it.id == resolved.id) resolved else it }
         }
         repository.refresh(resolved).onSuccess { liveSnap ->
+            // An airport arrives without a time zone; the forecast is what knows it
+            val zone = liveSnap.location.timezoneId
+            if (savedLocations.any { it.id == resolved.id && it.timezoneId != zone }) {
+                savedLocations = savedLocations.map { if (it.id == resolved.id) it.copy(timezoneId = zone) else it }
+            }
             snapshotsById[liveSnap.location.id] = liveSnap
             statusNotes[liveSnap.location.id] = "Live · ${formatEpochTime(liveSnap.fetchedAtEpochMs)}"
         }.onFailure {
@@ -219,6 +228,7 @@ fun Phase1ShowcaseScreen(
             openDetail = null
             showMap = false
             showTuningDrawer = false
+            showUnits = false
             pagerState.scrollToPage(index)
             if (transitionState.isShowingLocations) transitionState.openFromCard(id)
         }
@@ -273,21 +283,23 @@ fun Phase1ShowcaseScreen(
                         transitionState.openFromCard(locId)
                     }
                 },
-                onDeleteLocation = { id ->
-                    if (savedLocations.size <= 1) return@WeatherMorphHost
-                    val updated = savedLocations.filterNot { it.id == id }
+                onEditLocations = edit@{ updated ->
+                    if (!locationsLoaded) return@edit
+                    val old = savedLocations
+                    val page = LocationList.pageAfterChange(old, updated, pagerState.currentPage)
                     savedLocations = updated
-                    snapshotsById.remove(id)
-                    statusNotes.remove(id)
-                    scope.launch {
-                        repository.deleteLocation(id)
-                        val clamped = pagerState.currentPage.coerceIn(0, updated.lastIndex)
-                        if (clamped != pagerState.currentPage) pagerState.scrollToPage(clamped)
+                    (old.map { it.id } - updated.mapTo(HashSet()) { it.id }).forEach { id ->
+                        snapshotsById.remove(id)
+                        statusNotes.remove(id)
                     }
+                    pagerState.requestScrollToPage(page)
+                    scope.launch { repository.saveLocationList(updated) }
                 },
-                onSearchCities = { query -> repository.searchCities(query) },
+                onSearch = repository::search,
+                onSelectFahrenheit = { scope.launch { prefsRepo.setUseFahrenheit(it) } },
+                onOpenUnits = { showUnits = true },
                 onAddCity = { geo ->
-                    val newId = "geo_${geo.id}"
+                    val newId = geo.locationId
                     val existingIdx = savedLocations.indexOfFirst { it.id == newId }
                     if (existingIdx >= 0) {
                         scope.launch {
@@ -298,7 +310,8 @@ fun Phase1ShowcaseScreen(
                         val nextOrder = (savedLocations.maxOfOrNull { it.sortOrder } ?: 0) + 1
                         val newLoc = SavedLocation(
                             id = newId,
-                            name = geo.name,
+                            name = if (geo.isAirport) shortAirportName(geo.name) else geo.name,
+                            airportCode = geo.iata,
                             admin1 = geo.admin1,
                             country = geo.country,
                             latitude = geo.latitude,
@@ -587,6 +600,13 @@ fun Phase1ShowcaseScreen(
                 initialLayer = mapLayer,
                 onDismiss = { showMap = false },
                 onCoveringChange = { mapCovering = it }
+            )
+
+            UnitsSheet(
+                visible = showUnits,
+                prefs = prefs,
+                prefsRepository = prefsRepo,
+                onDismiss = { showUnits = false }
             )
 
             // Shader, Units & Font Lab drawer rendered ABOVE both detail & locations screens

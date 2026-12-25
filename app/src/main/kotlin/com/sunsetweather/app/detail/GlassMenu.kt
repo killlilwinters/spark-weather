@@ -43,7 +43,15 @@ import com.sunsetweather.core.designsystem.PixelWeatherPalette
 import com.sunsetweather.core.shaders.PixelLiquidGlassSurface
 import kotlin.math.roundToInt
 
-internal class MenuItem(val label: String, val subtitle: String? = null, val icon: String? = null)
+internal class MenuItem(
+    val label: String,
+    val subtitle: String? = null,
+    val icon: String? = null,
+    /** Short text standing in for the icon, such as "°C". */
+    val glyph: String? = null,
+    /** Starts a new group. */
+    val dividerBefore: Boolean = false
+)
 
 /** A menu to open beside [anchor] (root coordinates). */
 internal class MenuSpec(
@@ -143,6 +151,9 @@ private fun MenuPanel(spec: MenuSpec, glass: SheetGlass, onDismiss: () -> Unit) 
                 .padding(vertical = 8.dp)
         ) {
             spec.items.forEachIndexed { index, item ->
+                if (item.dividerBefore) {
+                    Box(Modifier.padding(horizontal = 14.dp, vertical = 5.dp)) { PixelDivider() }
+                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -159,6 +170,11 @@ private fun MenuPanel(spec: MenuSpec, glass: SheetGlass, onDismiss: () -> Unit) 
                     Spacer(Modifier.width(10.dp))
                     if (item.icon != null) {
                         PixelTinyIcon(item.icon, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(10.dp))
+                    } else if (item.glyph != null) {
+                        Box(Modifier.width(18.dp), contentAlignment = Alignment.Center) {
+                            Text(text = item.glyph, style = typo.metricValue, color = PixelWeatherPalette.TextPrimary)
+                        }
                         Spacer(Modifier.width(10.dp))
                     }
                     Column(modifier = Modifier.weight(1f)) {
