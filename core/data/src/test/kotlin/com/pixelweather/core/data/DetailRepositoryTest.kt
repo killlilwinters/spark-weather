@@ -46,7 +46,8 @@ class DetailRepositoryTest {
         http.offline = true
         val stale = repository.loadDetail(kyiv).getOrThrow()
         assertEquals(CAPTURED_AT_MS, stale.fetchedAtEpochMs)
-        assertEquals(4, http.urls.size)
+        // The air-quality request beside it may be cancelled before it is sent.
+        assertEquals(2, http.urls.count { it.host == "api.open-meteo.com" })
 
         now += 40L * 86_400_000
         assertTrue(repository.loadDetail(kyiv).isFailure)
