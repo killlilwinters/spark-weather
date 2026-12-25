@@ -909,7 +909,7 @@ internal fun CityCardSummaryContent(
             ) {
                 Text(
                     text = tempStr,
-                    style = typo.heroTemp.copy(fontSize = 56.sp, lineHeight = 58.sp, letterSpacing = (-1.5).sp),
+                    style = typo.heroTemp.copy(fontSize = 53.sp, lineHeight = 58.sp, letterSpacing = (-1.5).sp),
                     maxLines = 1,
                     softWrap = false
                 )
