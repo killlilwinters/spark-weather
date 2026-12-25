@@ -42,6 +42,9 @@ import java.util.function.Consumer
 /** How long the window stays in HDR mode without light, so passing clouds or a sheet switch nothing. */
 private const val LINGER_MS = 4000L
 
+/** How long room for a finger's light is kept after the last touch, so a row of taps is one change. */
+internal const val TOUCH_HOLD_MS = 8000L
+
 /**
  * Whether this device can show light brighter than white: offer the HDR setting only if it can.
  *
@@ -75,10 +78,30 @@ internal fun desiredHeadroom(scene: WeatherSceneState): Float {
     }
 }
 
+/** Remembers for [TOUCH_HOLD_MS] that a finger lit up glass. */
+internal class TouchHold {
+    private var isLit = false
+    private var untilMs = Long.MIN_VALUE
+
+    fun update(isLitNow: Boolean, nowMs: Long): Boolean {
+        if (isLitNow || isLit) untilMs = nowMs + TOUCH_HOLD_MS
+        isLit = isLitNow
+        return nowMs < untilMs
+    }
+
+    /** Time until [update] will answer something else by itself, or null if it will not. */
+    fun leftMs(nowMs: Long): Long? = if (isLit || nowMs >= untilMs) null else untilMs - nowMs
+}
+
 /**
- * Puts the window in HDR while [scene] has light to show, and tells the sky how bright it may be.
- * Off when [isEnabled] is false, behind something opaque ([isCovered]), in the background, in power
- * saver, and wherever [isHdrLightSupported] is false; the sky is then drawn in SDR.
+ * Puts the window in HDR while [scene] has light to show or a finger lights up glass, and tells both
+ * how bright they may be.
+ *
+ * The sky's light counts only while nothing opaque [isCovered] it. The light of a finger counts
+ * everywhere. Under a sky with light the room for it is there already; elsewhere the first touch asks
+ * for it, so the glow of that touch grows into HDR only if it is held, and the ones after it have it
+ * at once. Off when [isEnabled] is false, in the background, in power saver, and wherever
+ * [isHdrLightSupported] is false; everything is then drawn in SDR.
  */
 @Composable
 internal fun rememberHdrLight(isEnabled: Boolean, scene: WeatherSceneState, isCovered: Boolean): HdrLight {
@@ -89,12 +112,12 @@ internal fun rememberHdrLight(isEnabled: Boolean, scene: WeatherSceneState, isCo
     if (activity == null || !isSupported || Build.VERSION.SDK_INT < HDR_MIN_SDK) return light
 
     val isSaving = rememberPowerSaver(context)
-    val wanted = if (isEnabled && !isSaving && !isCovered) desiredHeadroom(scene) else 1f
-    val currentWanted by rememberUpdatedState(wanted)
+    val isAllowed by rememberUpdatedState(isEnabled && !isSaving)
+    val forSky by rememberUpdatedState(if (isEnabled && !isSaving && !isCovered) desiredHeadroom(scene) else 1f)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(activity, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            runHdrWindow(activity, light) { currentWanted }
+            runHdrWindow(activity, light, forSky = { forSky }, isTouched = { isAllowed && light.isGlassLit }, isAllowed = { isAllowed })
         }
     }
     return light
@@ -119,10 +142,17 @@ private fun rememberPowerSaver(context: Context): Boolean {
 
 /** Runs until cancelled, then leaves the window in SDR. Works only while something changes. */
 @RequiresApi(HDR_MIN_SDK)
-private suspend fun runHdrWindow(activity: Activity, light: HdrLight, wanted: () -> Float) {
+private suspend fun runHdrWindow(
+    activity: Activity,
+    light: HdrLight,
+    forSky: () -> Float,
+    isTouched: () -> Boolean,
+    isAllowed: () -> Boolean
+) {
     val window = activity.window
     val display = activity.display ?: return
     val tracker = HeadroomTracker()
+    val hold = TouchHold()
     val firstEpoch = light.layerEpoch
     val wake = Channel<Unit>(Channel.CONFLATED)
     val listener = Consumer<Display> { wake.trySend(Unit) }
@@ -137,6 +167,7 @@ private suspend fun runHdrWindow(activity: Activity, light: HdrLight, wanted: ()
 
     fun leave() {
         light.headroom = 1f
+        light.touchHeadroom = 1f
         ask(1f)
         if (isHdr) window.colorMode = ActivityInfo.COLOR_MODE_DEFAULT
         isHdr = false
@@ -146,11 +177,13 @@ private suspend fun runHdrWindow(activity: Activity, light: HdrLight, wanted: ()
     display.registerHdrSdrRatioChangedListener(activity.mainExecutor, listener)
     try {
         coroutineScope {
-            launch { snapshotFlow(wanted).collect { wake.trySend(Unit) } }
+            launch { snapshotFlow { Triple(forSky(), isTouched(), isAllowed()) }.collect { wake.trySend(Unit) } }
             var last = SystemClock.uptimeMillis()
             while (true) {
                 val now = SystemClock.uptimeMillis()
-                val desired = wanted()
+                val sky = forSky()
+                val touch = if (hold.update(isTouched(), now) && isAllowed()) LightLevel.TOUCH_HEADROOM else 1f
+                val desired = maxOf(sky, touch)
                 val target = if (desired > 1f) {
                     if (!isHdr) window.colorMode = ActivityInfo.COLOR_MODE_HDR
                     isHdr = true
@@ -160,11 +193,17 @@ private suspend fun runHdrWindow(activity: Activity, light: HdrLight, wanted: ()
                     1f
                 }
                 light.layerEpoch = firstEpoch + tracker.layerEpoch
-                light.headroom = HeadroomTracker.ease(light.headroom, target, (now - last).coerceIn(1L, 50L))
+                val elapsed = (now - last).coerceIn(1L, 50L)
                 last = now
+                val skyTarget = minOf(target, sky)
+                // Whatever the room is there for, a finger may use it
+                val touchTarget = minOf(target, LightLevel.TOUCH_HEADROOM)
+                light.headroom = HeadroomTracker.ease(light.headroom, skyTarget, elapsed)
+                light.touchHeadroom = HeadroomTracker.ease(light.touchHeadroom, touchTarget, elapsed)
 
                 val isLit = desired > 1f
-                if (light.headroom != target || isLit && tracker.isSettling) {
+                val isEasing = light.headroom != skyTarget || light.touchHeadroom != touchTarget
+                if (isEasing || isLit && tracker.isSettling) {
                     withFrameNanos { }
                     continue
                 }
@@ -173,7 +212,8 @@ private suspend fun runHdrWindow(activity: Activity, light: HdrLight, wanted: ()
                     ask(1f)
                     if (withTimeoutOrNull(LINGER_MS) { wake.receive() } == null) leave()
                 } else {
-                    wake.receive()
+                    val left = hold.leftMs(now)
+                    if (left == null) wake.receive() else withTimeoutOrNull(left) { wake.receive() }
                 }
             }
         }

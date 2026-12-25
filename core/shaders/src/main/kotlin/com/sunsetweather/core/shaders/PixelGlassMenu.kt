@@ -8,6 +8,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -131,8 +132,10 @@ fun PixelGlassMenuStage(
     val tint = tintAmount.coerceIn(0f, 1f)
     val accessibility = LocalAccessibilityStyle.current
     val isSolid = accessibility.reduceTransparency
+    val hdr = LocalHdrLight.current
+    GlassTouchLight { touch.glow > 0f }
 
-    Spacer(
+    key(hdr.layerEpoch) { Spacer(
         modifier = modifier
             // Only the first entry of the atlas is a picture; the rest is what it is made from
             .drawWithContent {
@@ -185,6 +188,7 @@ fun PixelGlassMenuStage(
                     setFloatUniform("uGlyph", ((frame.buttonPresence - 0.25f) / 0.6f).coerceIn(0f, 1f))
                     setFloatUniform("uTouch", finger.x, finger.y)
                     setFloatUniform("uGlow", GlassPanelStyle.Glow * touch.glow)
+                    setShinePeak(hdr, isLit = touch.glow > 0f || frame.flush > 0.01f)
                     setFloatUniform("uButtonSoft", GlassClearStyle.softness(tint))
                     // The atlas has the menu's own frost, which is stronger until both meet at 1
                     val share = GlassClearStyle.frost(tint) / GlassPanelStyle.frost(tint)
@@ -231,7 +235,7 @@ fun PixelGlassMenuStage(
                     if (buttonRadiusPx != null) translate(0f, 4 * h) { drawLayer(layers.glyph) }
                 }
             }
-    )
+    ) }
 }
 
 /** Corner radius of an open menu. */

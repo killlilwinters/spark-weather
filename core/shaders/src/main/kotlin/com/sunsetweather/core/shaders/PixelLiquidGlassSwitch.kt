@@ -147,6 +147,7 @@ fun PixelLiquidGlassSwitch(
     val view = LocalView.current
     val shader = remember { hdrAwareShader(GLASS_SWITCH_AGSL) }
     val brush = remember(shader) { ShaderBrush(shader) }
+    val hdr = LocalHdrLight.current
 
     val stored by rememberUpdatedState(checked)
     val onChange by rememberUpdatedState(onCheckedChange)
@@ -192,6 +193,8 @@ fun PixelLiquidGlassSwitch(
                 }
             }
     }
+
+    GlassTouchLight { frame >= 0 && motion.lifted > 0f && !style.reduceTransparency }
 
     Spacer(
         modifier = modifier
@@ -252,7 +255,7 @@ fun PixelLiquidGlassSwitch(
             }
             .drawBehind {
                 frame
-                drawSwitch(motion, shader, brush, onColor, cell, tintAmount, style)
+                drawSwitch(motion, shader, brush, onColor, cell, tintAmount, style, hdr)
             }
     )
 }
@@ -268,7 +271,8 @@ private fun DrawScope.drawSwitch(
     onColor: Color,
     cell: Float,
     tintAmount: Float,
-    style: AccessibilityStyle
+    style: AccessibilityStyle,
+    hdr: HdrLight
 ) {
     val s = GlassSwitchStyle
     val track = Size(size.width, cells(s.TrackHeight.toPx(), cell))
@@ -311,6 +315,7 @@ private fun DrawScope.drawSwitch(
         thumb.height / 2f + s.LiftY.toPx() * swell - stretch / 2f
     )
     shader.setFloatUniform("uGlass", glass)
+    shader.setShinePeak(hdr, isLit = glass > 0f)
     shader.setFloatUniform("uDispersion", split * glass)
     shader.setFloatUniform("uVeil", 0.02f + 0.10f * tintAmount)
     shader.setFloatUniform("uShade", s.ThumbShade)
@@ -351,6 +356,7 @@ float bayer8(float2 p) {
     return bayer2(p) + 0.25 * bayer2(0.5 * p) + 0.0625 * bayer2(0.25 * p);
 }
 
+$TOUCH_SHINE_AGSL
 half4 track(float2 pos) {
     float2 q = (floor(pos / uPixelSize) + 0.5) * uPixelSize;
     float d = sdRoundBoxGrad(q - uTrackCenter, uTrackHalf, uTrackHalf.y).x;
@@ -412,6 +418,11 @@ half4 main(float2 fragCoord) {
     float c1 = step(depth, max(px * 2.6, uDensity * 1.8)) - c0;
     half rim = half((c0 * (0.24 + 0.56 * lit) + c1 * 0.18 * lit) * uGlass);
     o = half4(half3(0.95, 0.98, 1.0) * rim, rim) + o * (1.0 - rim);
+    if (uShinePeak > 1.0) {
+        // The lens is under the finger or has just left it
+        float light = floor(uGlass * 32.0 + bayer8(cell)) / 32.0;
+        o = touchShineOver(o, light, lensEdge(depth, R, c0, lit));
+    }
 
     return half4(uThumb.rgb, 1.0) * solid + o * (1.0 - solid);
 }

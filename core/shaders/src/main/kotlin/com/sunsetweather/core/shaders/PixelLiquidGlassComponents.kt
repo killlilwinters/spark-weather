@@ -482,8 +482,12 @@ fun PixelLiquidGlassSurface(
         drawRect(brush = plateBrush)
     }
 
+    val isLit = pressProgress > 0f && !accessibility.reduceTransparency
+    GlassTouchLight { isLit }
+    val shinePeak = if (isLit) LocalHdrLight.current.touchHeadroom else 1f
+
     val cachedEffect = remember(
-        w, h, density, pixelSizePx, cornerRadiusPx,
+        shinePeak, w, h, density, pixelSizePx, cornerRadiusPx,
         isClear, foldStrength, dispersion, isDark, maxLuma,
         tintAmount, pressProgress, touchPos, tintArgb, specularBoost, blurScale, isCompactPill, frostPx
     ) {
@@ -525,6 +529,7 @@ fun PixelLiquidGlassSurface(
             shader.setFloatUniform("uBleedAmount", 0f)
             shader.setFloatUniform("uPressProgress", pressProgress)
             shader.setFloatUniform("uTouchPos", resolvedTouch.x, resolvedTouch.y)
+            shader.setFloatUniform("uShinePeak", shinePeak)
             shader.setFloatUniform("uSpecularBoost", specularBoost)
             shader.setFloatUniform("uBlurScale", blurScale)
             shader.setFloatUniform("uSoftness", GlassClearStyle.softness(tintAmount))
@@ -842,8 +847,10 @@ fun PixelLiquidGlassCircleButton(
         animationSpec = tween(durationMillis = if (isPressed) 70 else 190),
         label = "glassBtnPressProg"
     )
+    val hdr = LocalHdrLight.current
     val glyphAlpha by animateFloatAsState(
-        targetValue = if (isPressed && !opensMenu) 0.56f else 1f,
+        // In HDR the glass gets much brighter, and a dimmed icon would be lost in it
+        targetValue = if (isPressed && !opensMenu) 0.56f + 0.44f * (hdr.touchHeadroom - 1f).coerceIn(0f, 1f) else 1f,
         animationSpec = when {
             // One dim frame when the finger lands, gone 50 ms later
             opensMenu && isPressed -> keyframes {
@@ -1183,6 +1190,8 @@ fun PixelLiquidGlassSegmentedPill(
         animationSpec = tween(durationMillis = if (isPressed) 70 else 220),
         label = "pillGlow"
     )
+    val hdr = LocalHdrLight.current
+    GlassTouchLight { glow.value > 0f }
     val activeDisplayIdx by remember(maxIdx) {
         derivedStateOf { lensFraction.value.roundToInt().coerceIn(0, maxIdx) }
     }
@@ -1280,7 +1289,7 @@ fun PixelLiquidGlassSegmentedPill(
                 }
             }
     ) {
-        Row(
+        key(hdr.layerEpoch) { Row(
             modifier = Modifier
                 .layout { measurable, constraints ->
                     val w = constraints.maxWidth
@@ -1322,6 +1331,8 @@ fun PixelLiquidGlassSegmentedPill(
                     lensShader.setFloatUniform("uBackdropDrop", if (sky != null) controlH else 0f)
                     lensShader.setFloatUniform("uTouchPos", touch.x + overhangPx, touch.y + overhangPx)
                     lensShader.setFloatUniform("uPressProgress", glow.value)
+                    lensShader.setFloatUniform("uShine", glow.value)
+                    lensShader.setShinePeak(hdr, isLit = glow.value > 0f)
                     lensShader.setFloatUniform("uBody", 0f)
                     lensShader.setColorUniform("uCustomTint", trackTint)
                     // RenderEffect snapshots the uniforms, so a new one is needed per lens move
@@ -1371,7 +1382,7 @@ fun PixelLiquidGlassSegmentedPill(
                     content(i, i == activeDisplayIdx)
                 }
             }
-        }
+        } }
     }
 }
 

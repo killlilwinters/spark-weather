@@ -13,13 +13,23 @@ import kotlin.math.exp
 
 /**
  * How much brighter than white light may be right now. 1 is SDR, where the sky is drawn exactly as
- * it is without HDR. Only the sky's light sources and their light in the glass ever use the rest;
- * text, icons, cards and controls stay at or below white.
+ * it is without HDR. Only the sky's light sources, their light in the glass and the light of a finger
+ * on glass ever use the rest; text, icons and resting controls stay at or below white.
  */
 @Stable
 class HdrLight {
     /** Brightest light, as a multiple of white in linear light. Changes smoothly. */
     var headroom by mutableFloatStateOf(1f)
+
+    /**
+     * The same for glass under a finger, up to [LightLevel.TOUCH_HEADROOM]. On its own, because a touch
+     * on a cloudy day or in Settings must not brighten the sky.
+     */
+    var touchHeadroom by mutableFloatStateOf(1f)
+
+    /** How many pieces of glass a finger lights up, until their glow has faded. */
+    internal var litGlass by mutableIntStateOf(0)
+    val isGlassLit: Boolean get() = litGlass > 0
 
     /**
      * Counts up when every layer that carries light has to be made anew. Android gives a layer its
@@ -43,6 +53,9 @@ object LightLevel {
     /** Headroom to ask for. Little enough for the white text around the light not to look grey. */
     const val NIGHT_HEADROOM = 2f
     const val BRIGHT_HEADROOM = 2.5f
+
+    /** Glass under a finger: as bright as the moon's surroundings allow, so it is there at once at night. */
+    const val TOUCH_HEADROOM = 2f
 
     /**
      * Fits scene light [level] into [headroom]. It leaves white as steeply as it reached it, rolls

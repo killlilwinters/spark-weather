@@ -17,6 +17,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -110,6 +111,8 @@ fun PixelLiquidGlassToggle(
         animationSpec = tween(durationMillis = if (isPressed) 70 else 220),
         label = "toggleGlow"
     )
+    val hdr = LocalHdrLight.current
+    GlassTouchLight { glow.value > 0f }
     val glowShader = remember { hdrAwareShader(TOGGLE_GLOW_AGSL) }
     val glowBrush = remember(glowShader) { ShaderBrush(glowShader) }
 
@@ -179,10 +182,11 @@ fun PixelLiquidGlassToggle(
                 glowShader.setFloatUniform("uDensity", density)
                 glowShader.setFloatUniform("uTouch", finger.x, finger.y)
                 glowShader.setFloatUniform("uAmount", glow.value)
+                glowShader.setShinePeak(hdr, isLit = true)
                 drawRect(glowBrush)
             }
     ) {
-        Row(
+        key(hdr.layerEpoch) { Row(
             modifier = Modifier
                 .layout { measurable, constraints ->
                     val w = constraints.maxWidth
@@ -214,6 +218,10 @@ fun PixelLiquidGlassToggle(
                         setFloatUniform("uTintAmount", shownTint)
                         setFloatUniform("uSpecularBoost", 0.30f)
                         setColorUniform("uCustomTint", shownTrack.toArgb())
+                        // The track has its light from the glow above; here it is the lens that shines
+                        setFloatUniform("uTouchPos", finger.x + overhangPx, finger.y + overhangPx)
+                        setFloatUniform("uShine", glow.value)
+                        setShinePeak(hdr, isLit = glow.value > 0f)
                     }
                     // RenderEffect snapshots the uniforms, so a new one is needed per lens move
                     renderEffect = RenderEffect.createRuntimeShaderEffect(lensShader, "uIcons").asComposeRenderEffect()
@@ -239,7 +247,7 @@ fun PixelLiquidGlassToggle(
                         }
                 ) { label(i) }
             }
-        }
+        } }
     }
 }
 
@@ -260,6 +268,7 @@ float bayer8(float2 p) {
     return bayer2(p) + 0.25 * bayer2(0.5 * p) + 0.0625 * bayer2(0.25 * p);
 }
 
+$TOUCH_SHINE_AGSL
 half4 main(float2 fragCoord) {
     float px = max(uPixelSize, 1.0);
     float2 cell = floor(fragCoord / px);
@@ -272,7 +281,12 @@ half4 main(float2 fragCoord) {
     float rim = step(depth, max(px * 1.35, uDensity * 0.9));
     float g = 0.07 * exp(-0.5 * d2) + 0.05 * exp(-2.5 * d2) + 0.36 * rim * exp(-0.9 * d2);
     half a = half(floor(g * uAmount * 32.0 + bayer8(cell)) / 32.0);
-    return half4(half3(0.90, 0.96, 1.0) * a, a);
+    half4 o = half4(half3(0.90, 0.96, 1.0) * a, a);
+    if (uShinePeak > 1.0) {
+        float light = shineLight(at - uTouch, uAmount, uDensity, bayer8(cell)).x;
+        o = touchShineOver(o, light, shineEdge(depth, 0.35 * r, 0.6 * rim));
+    }
+    return o;
 }
 """
 

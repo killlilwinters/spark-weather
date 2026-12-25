@@ -36,7 +36,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -48,6 +47,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.sunsetweather.core.shaders.LocalAccessibilityStyle
+import com.sunsetweather.core.shaders.drawIn
+import com.sunsetweather.core.shaders.rememberLightSurface
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -167,6 +168,7 @@ internal fun DetailSheetShell(
     val connection = remember(state) { sheetScrollConnection(state) }
     val rim = if (LocalAccessibilityStyle.current.increaseContrast) ContrastRim else Rim
     val dragState = rememberDraggableState { state.dragBy(it) }
+    val surfaceLayer = rememberLightSurface()
 
     Box(modifier = Modifier.fillMaxSize()) {
         // Reaches solid exactly when the app behind stops being drawn, so there is no jump
@@ -184,9 +186,9 @@ internal fun DetailSheetShell(
                 .graphicsLayer {
                     translationY = if (state.isFading) 0f else (state.hidden * size.height / cell).roundToInt() * cell
                     alpha = if (state.isFading) 1f - state.hidden else 1f
-                    // Its own surface, so the corners can be erased from it
-                    compositingStrategy = CompositingStrategy.Offscreen
                 }
+                // Its own surface, so the corners can be erased from it
+                .drawIn(surfaceLayer)
                 .drawWithCache {
                     val insets = cornerInsets(34.dp.toPx(), cell)
                     onDrawWithContent {

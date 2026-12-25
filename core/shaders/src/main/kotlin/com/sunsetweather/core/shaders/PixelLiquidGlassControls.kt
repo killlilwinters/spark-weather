@@ -17,6 +17,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -370,6 +371,8 @@ fun PixelLiquidGlassSlider(
         animationSpec = spring(dampingRatio = 0.72f, stiffness = 300f, visibilityThreshold = 0.001f),
         label = "sliderLift"
     )
+    val hdr = LocalHdrLight.current
+    GlassTouchLight { lift.value > 0f }
     val overhangPx = with(LocalDensity.current) { (ceil(12.dp.toPx() / pixelSizePx) * pixelSizePx).roundToInt() }
 
     Box(
@@ -413,7 +416,7 @@ fun PixelLiquidGlassSlider(
                 }
             }
     ) {
-        Spacer(
+        key(hdr.layerEpoch) { Spacer(
             modifier = Modifier
                 .layout { measurable, constraints ->
                     val w = constraints.maxWidth
@@ -443,8 +446,10 @@ fun PixelLiquidGlassSlider(
                     shader.setFloatUniform("uTintAmount", 0f)
                     shader.setFloatUniform("uSpecularBoost", 0f)
                     shader.setFloatUniform("uBackdropDrop", 0f)
-                    shader.setFloatUniform("uTouchPos", 0f, 0f)
+                    shader.setFloatUniform("uTouchPos", x, size.height * 0.5f)
                     shader.setFloatUniform("uPressProgress", 0f)
+                    shader.setFloatUniform("uShine", 1f)
+                    shader.setShinePeak(hdr, isLit = up > 0f)
                     shader.setFloatUniform("uBody", 1f)
                     shader.setColorUniform("uCustomTint", 0)
                     renderEffect = RenderEffect.createRuntimeShaderEffect(shader, "uIcons").asComposeRenderEffect()
@@ -467,7 +472,7 @@ fun PixelLiquidGlassSlider(
                         cell
                     )
                 }
-        )
+        ) }
     }
 }
 
