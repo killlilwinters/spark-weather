@@ -1,6 +1,5 @@
 package com.sparkweather.core.shaders
 
-import com.sparkweather.core.model.WeatherCondition
 import com.sparkweather.core.model.WeatherSceneState
 import com.sparkweather.core.shaders.SkyMath.smoothstep
 import kotlin.math.PI
@@ -27,13 +26,14 @@ private const val STAR_FLARE_PAIR_CHANCE = 0.3f
  * How dark and starry the sky is: 1 on a clear night, 0 by day, in twilight or under broken cloud,
  * where the night sky keeps its usual slate blue. Follows cloud cover and the sun without steps.
  */
-fun nightClarity(scene: WeatherSceneState): Float {
-    val canBeClear = scene.condition == WeatherCondition.CLEAR_NIGHT ||
-        scene.condition == WeatherCondition.PARTLY_CLOUDY_NIGHT
-    if (!canBeClear) return 0f
-    val night = 1f - smoothstep(-14f, -5f, scene.solarElevationDeg)
-    val open = 1f - smoothstep(0.22f, 0.66f, scene.cloudCover)
-    return night * open
+fun nightClarity(scene: WeatherSceneState): Float =
+    if (SkyDisc.isCalledNight(scene)) nightClarity(1f, scene.solarElevationDeg, scene.cloudCover) else 0f
+
+/** The same from values, for a sky between two scenes. [canBeClear] is 1 where the forecast says night. */
+internal fun nightClarity(canBeClear: Float, elevation: Float, cover: Float): Float {
+    val night = 1f - smoothstep(-14f, -5f, elevation)
+    val open = 1f - smoothstep(0.22f, 0.66f, cover)
+    return canBeClear * (night * open)
 }
 
 /**
