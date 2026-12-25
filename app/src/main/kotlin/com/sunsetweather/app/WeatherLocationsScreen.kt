@@ -17,9 +17,11 @@ import androidx.compose.ui.zIndex
 import com.sunsetweather.app.detail.GlassMenuOverlay
 import com.sunsetweather.app.detail.LocalPixelCell
 import com.sunsetweather.app.detail.MenuItem
+import com.sunsetweather.app.detail.MenuGesture
 import com.sunsetweather.app.detail.MenuSpec
+import com.sunsetweather.app.detail.MenuTrigger
+import com.sunsetweather.app.detail.opensMenu
 import com.sunsetweather.app.detail.SheetGlass
-import com.sunsetweather.app.detail.pixelBackground
 import com.sunsetweather.core.data.SearchResults
 import com.sunsetweather.core.model.LocationList
 import kotlinx.coroutines.flow.Flow
@@ -33,6 +35,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -81,7 +84,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -120,9 +122,14 @@ import com.sunsetweather.core.model.SavedLocation
 import com.sunsetweather.core.model.WeatherCondition
 import com.sunsetweather.core.model.WeatherSnapshot
 import com.sunsetweather.core.model.formatTemp
+import com.sunsetweather.core.shaders.GlassTouchState
 import com.sunsetweather.core.shaders.PixelLiquidGlassCapsule
 import com.sunsetweather.core.shaders.PixelLiquidGlassCircleButton
+import com.sunsetweather.core.shaders.PixelLiquidGlassControl
+import com.sunsetweather.core.shaders.PixelLiquidGlassPanel
 import com.sunsetweather.core.shaders.PixelQuantizedBox
+import com.sunsetweather.core.shaders.recordBackdropOnce
+import com.sunsetweather.core.shaders.trackGlassTouch
 import kotlinx.coroutines.flow.drop
 import java.time.Instant
 import java.time.ZoneId
@@ -171,6 +178,7 @@ internal fun WeatherLocationsScreen(
     var isEditing by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf<MenuSpec?>(null) }
     var moreBounds by remember { mutableStateOf(Rect.Zero) }
+    val menuGesture = remember { MenuGesture() }
     val reorder = rememberReorderState(listState)
     // Leaving the list, for instance from a widget, leaves edit mode and closes the menu
     LaunchedEffect(isActive) {
@@ -217,13 +225,15 @@ internal fun WeatherLocationsScreen(
             isEditing = isEditing,
             reorder = reorder,
             onEditLocations = onEditLocations,
+            pixelSizePx = pixelSizePx,
+            tintAmount = tintAmount,
             modifier = Modifier
                 .fillMaxSize()
                 .onGloballyPositioned { coords ->
                     val origin = coords.positionInRoot()
                     if (origin != sceneOriginInRoot) sceneOriginInRoot = origin
                 }
-                .recordOnce(sceneLayer)
+                .recordBackdropOnce(sceneLayer)
         )
 
         val context = LocalContext.current
@@ -260,27 +270,41 @@ internal fun WeatherLocationsScreen(
                 }
             )
         }
+        val moreTint = if (isEditing) DoneBlue else Color(0x1C263442)
+        val moreGlyph: @Composable BoxScope.() -> Unit = {
+            PixelTinyIcon(
+                type = if (isEditing) "check" else "more",
+                tint = PixelWeatherPalette.TextPrimary,
+                modifier = Modifier.size(20.dp)
+            )
+        }
         PixelLiquidGlassCircleButton(
             size = 48.dp,
-            onClick = { if (isEditing) isEditing = false else openMenu() },
+            onClick = {
+                when {
+                    menuGesture.hasOpened -> Unit
+                    isEditing -> isEditing = false
+                    else -> openMenu()
+                }
+            },
             customBackdropLayer = sceneLayer,
             customBackdropRootOrigin = sceneOriginInRoot,
             backdropRevision = backdropRevision(),
             pixelSizePxOverride = pixelSizePx,
             tintAmountOverride = tintAmount,
+            customTint = moreTint,
+            opensMenu = !isEditing,
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .statusBarsPadding()
                 .padding(top = 10.dp, end = 16.dp)
                 .onGloballyPositioned { moreBounds = Rect(it.positionInRoot(), it.size.toSize()) }
                 .semantics { contentDescription = if (isEditing) "Done" else "More options" }
-        ) {
-            PixelTinyIcon(
-                type = if (isEditing) "check" else "more",
-                tint = if (isEditing) PixelWeatherPalette.RainBlue else PixelWeatherPalette.TextPrimary,
-                modifier = Modifier.size(20.dp)
-            )
-        }
+                .opensMenu(menuGesture, enabled = !isEditing) { openMenu() }
+                // The menu draws the button while it grows out of it and shrinks back
+                .graphicsLayer { alpha = if (menu != null) 0f else 1f },
+            content = moreGlyph
+        )
 
         if (!isEditing) {
             LocationsSearchLayer(
@@ -301,32 +325,14 @@ internal fun WeatherLocationsScreen(
                 GlassMenuOverlay(
                     spec = spec,
                     glass = SheetGlass(sceneLayer, { sceneOriginInRoot }, pixelSizePx, tintAmount),
+                    trigger = MenuTrigger(cornerRadius = 24.dp, tint = moreTint, glyph = moreGlyph),
+                    gesture = menuGesture,
                     onDismiss = { menu = null }
                 )
             }
         }
     }
 }
-
-/**
- * Records the scene into [layer] for the glass controls to refract, once per size.
- *
- * The scene lives in its own render node (the inner graphicsLayer) and the recording only holds a
- * reference to it. Scrolling, ripples, fresh forecasts and unit changes update that node directly,
- * so there is no content key that could go stale and nothing is re-recorded on morph frames.
- */
-private fun Modifier.recordOnce(layer: GraphicsLayer): Modifier = this
-    .drawWithCache {
-        var isRecorded = false
-        onDrawWithContent {
-            if (!isRecorded) {
-                isRecorded = true
-                layer.record { this@onDrawWithContent.drawContent() }
-            }
-            drawLayer(layer)
-        }
-    }
-    .graphicsLayer { }
 
 /** Full-bleed scrolling list: cards pass under both the "..." button and the search bar. */
 @Composable
@@ -342,12 +348,18 @@ private fun LocationsScene(
     isEditing: Boolean,
     reorder: ReorderState,
     onEditLocations: (List<SavedLocation>) -> Unit,
+    pixelSizePx: Float,
+    tintAmount: Float,
     modifier: Modifier = Modifier
 ) {
     val typo = PixelTheme.typography
     val statusBarPad = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBarPad = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val sheen = remember { PixelBitmaps.sheen() }
+    val sheenLayer = rememberGraphicsLayer()
+    val editBackdrop = remember(sheenLayer, pixelSizePx, tintAmount) {
+        ListBackdrop(sheenLayer, pixelSizePx, tintAmount)
+    }
     val shown = reorder.order ?: locations
     reorder.slotPx = with(LocalDensity.current) { (CityCardHeight + CardSpacing).toPx() }
     var confirmingId by remember(isEditing) { mutableStateOf<String?>(null) }
@@ -356,7 +368,10 @@ private fun LocationsScene(
         state = listState,
         // Same as the detail pages: the stretch effect must not wrap content that glass samples
         overscrollEffect = null,
-        modifier = modifier.drawBehind { drawPixelBitmap(sheen) },
+        modifier = modifier.drawBehind {
+            sheenLayer.record { drawPixelBitmap(sheen) }
+            drawLayer(sheenLayer)
+        },
         contentPadding = PaddingValues(
             start = CityCardSidePadding,
             end = CityCardSidePadding,
@@ -402,7 +417,7 @@ private fun LocationsScene(
                     if (location.isCurrentLocation) {
                         Spacer(Modifier.width(EditControlWidth))
                     } else {
-                        RemoveButton(location.name) {
+                        RemoveButton(location.name, editBackdrop) {
                             confirmingId = location.id.takeIf { it != confirmingId }
                         }
                     }
@@ -437,7 +452,7 @@ private fun LocationsScene(
                 if (isEditing) {
                     when {
                         location.isCurrentLocation -> Spacer(Modifier.width(EditControlWidth))
-                        confirmingId == location.id -> ConfirmDeleteButton(location.name) {
+                        confirmingId == location.id -> ConfirmDeleteButton(location.name, editBackdrop) {
                             confirmingId = null
                             onEditLocations(LocationList.remove(locations, location.id))
                         }
@@ -542,7 +557,7 @@ private fun LocationsSearchLayer(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color(0xEB04070B))
+                    .background(Color(0xB804070B))
                     .clickable(
                         interactionSource = dismissInteraction,
                         indication = null,
@@ -553,19 +568,30 @@ private fun LocationsSearchLayer(
                     .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 70.dp),
                 contentAlignment = Alignment.BottomCenter
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(Color(0xFF101822))
-                        .border(1.dp, Color(0x3DFFFFFF), RoundedCornerShape(22.dp))
-                        .verticalScroll(rememberScrollState())
-                        .padding(vertical = 6.dp)
+                PixelLiquidGlassPanel(
+                    cornerRadius = 26.dp,
+                    customBackdropLayer = sceneLayer,
+                    customBackdropRootOrigin = sceneOriginInRoot,
+                    pixelSizePxOverride = pixelSizePx,
+                    tintAmountOverride = tintAmount,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    SearchResultRows(results) { result ->
-                        searchFieldState.clearText()
-                        results = null
-                        onAddCity(result)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState())
+                            .padding(vertical = 6.dp)
+                    ) {
+                        SearchResultRows(
+                            results = results,
+                            addGlass = { touch ->
+                                AddGlass(touch, sceneLayer, sceneOriginInRoot, pixelSizePx, tintAmount)
+                            }
+                        ) { result ->
+                            searchFieldState.clearText()
+                            results = null
+                            onAddCity(result)
+                        }
                     }
                 }
             }
@@ -583,7 +609,7 @@ private fun LocationsSearchLayer(
             pixelSizePxOverride = pixelSizePx,
             enablePull = !isSearchFocused,
             tintAmountOverride = tintAmount,
-            customTint = if (isSearchActive) Color(0xF20C141E) else Color(0x42151F2A),
+            customTint = if (isSearchActive) Color(0x8C0C141E) else Color(0x42151F2A),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
@@ -685,7 +711,33 @@ private fun LocationsSearchLayer(
 }
 
 @Composable
-private fun SearchResultRows(results: SearchResults?, onPick: (GeocodingResult) -> Unit) {
+private fun AddGlass(
+    touch: GlassTouchState,
+    sceneLayer: GraphicsLayer,
+    sceneOriginInRoot: Offset,
+    pixelSizePx: Float,
+    tintAmount: Float
+) {
+    PixelLiquidGlassControl(
+        touch = touch,
+        customTint = AddBlue,
+        customBackdropLayer = sceneLayer,
+        customBackdropRootOrigin = sceneOriginInRoot,
+        pixelSizePxOverride = pixelSizePx,
+        tintAmountOverride = tintAmount,
+        modifier = Modifier.size(30.dp)
+    ) {
+        PixelTinyIcon(type = "plus", tint = Color.White, modifier = Modifier.size(14.5.dp))
+    }
+}
+
+/** [addGlass] draws the "+" of a row; it lights up wherever on the row the finger is. */
+@Composable
+private fun SearchResultRows(
+    results: SearchResults?,
+    addGlass: @Composable (GlassTouchState) -> Unit,
+    onPick: (GeocodingResult) -> Unit
+) {
     val typo = PixelTheme.typography
 
     @Composable
@@ -705,10 +757,12 @@ private fun SearchResultRows(results: SearchResults?, onPick: (GeocodingResult) 
     }
     results.items.forEachIndexed { index, result ->
         if (index > 0) HorizontalDivider(color = PixelWeatherPalette.Divider, thickness = 1.dp)
+        val touch = remember { GlassTouchState() }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable { onPick(result) }
+                .trackGlassTouch(touch)
+                .clickable(interactionSource = null, indication = null) { onPick(result) }
                 .padding(horizontal = 16.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -744,14 +798,7 @@ private fun SearchResultRows(results: SearchResults?, onPick: (GeocodingResult) 
                 }
             }
             Spacer(modifier = Modifier.width(8.dp))
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .pixelBackground(Color(0xFF213C52), 14.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                PixelTinyIcon(type = "plus", tint = Color.White, modifier = Modifier.size(14.5.dp))
-            }
+            addGlass(touch)
         }
     }
     if (results.citiesUnavailable) Note("City search is unavailable. Showing airports only.")
@@ -1073,6 +1120,8 @@ private fun miniSkyRamp(condition: WeatherCondition, isDaylight: Boolean): List<
     )
 }
 
+private val DoneBlue = Color(0xD92F86C4)
+private val AddBlue = Color(0x8C3F93CC)
 private val CityCardShape = RoundedCornerShape(CityCardCorner)
 private val LocalClockFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
