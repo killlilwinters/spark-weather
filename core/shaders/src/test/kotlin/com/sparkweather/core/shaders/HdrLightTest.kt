@@ -44,6 +44,25 @@ class HdrLightTest {
     }
 
     @Test
+    fun intensityScalesWhatIsAboveWhiteAndNothingElse() {
+        for (h in listOf(2f, 2.5f, 4f)) for (level in levels) {
+            val own = LightLevel.shown(level, h)
+            assertEquals(own, LightLevel.shown(level, LightLevel.atIntensity(h, 1f), 1f), 0f)
+            for (k in listOf(0.1f, 0.5f, 2f, 3f)) {
+                val shown = LightLevel.shown(level, LightLevel.atIntensity(h, k), k)
+                assertEquals("$level at $h times $k", 1f + (own - 1f) * k, shown, 0.001f)
+                assertEquals(0.7f, LightLevel.shown(0.7f, LightLevel.atIntensity(h, k), k), 0f)
+                // A display that gives less than asked for is never overrun
+                assertTrue(LightLevel.shown(level, h, k) <= h)
+            }
+            assertEquals(1f, LightLevel.shown(level, LightLevel.atIntensity(h, 0f), 0f), 0f)
+        }
+        assertEquals(1f, LightLevel.shown(LightLevel.SUN, 2f, 0f), 0f)
+        assertEquals(1f, LightThroughGlass.rimPeak(2.5f, 0f), 1e-6f)
+        assertTrue(LightThroughGlass.rimPeak(5f, 2f) > LightThroughGlass.rimPeak(5f, 1f))
+    }
+
+    @Test
     fun lightFollowsHeadroomSmoothly() {
         for (level in levels) {
             var last = LightLevel.shown(level, 1f)

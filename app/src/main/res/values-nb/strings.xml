@@ -428,6 +428,7 @@
     <string name="settings_hdr_title">HDR (eksperimentelt)</string>
     <string name="settings_hdr_summary">Solen, månen, stjernene og glass du berører, skinner sterkere enn hvitt.</string>
     <string name="settings_hdr_unavailable">Ikke tilgjengelig: Denne telefonen tilbyr ikke HDR-lysstyrke til apper.</string>
+    <string name="settings_hdr_intensity">HDR-intensitet</string>
     <string name="settings_vibrations_title">Vibrasjoner</string>
     <string name="settings_vibrations_summary">Alt du kan kjenne i appen.</string>
     <string name="settings_section_immersive">Levende effekter</string>

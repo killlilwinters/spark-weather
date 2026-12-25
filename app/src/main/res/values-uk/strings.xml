@@ -418,6 +418,7 @@
     <string name="settings_hdr_title">HDR (експериментально)</string>
     <string name="settings_hdr_summary">Сонце, місяць, зорі та скло при дотику світяться яскравіше за білий.</string>
     <string name="settings_hdr_unavailable">Недоступно: цей телефон не надає застосункам яскравість HDR.</string>
+    <string name="settings_hdr_intensity">Інтенсивність HDR</string>
     <string name="settings_vibrations_title">Вібрація</string>
     <string name="settings_vibrations_summary">Усі тактильні відгуки в застосунку.</string>
     <string name="settings_section_immersive">Ефекти присутності</string>

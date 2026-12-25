@@ -329,6 +329,7 @@ fun HoistedBackdropHost(
                         parts = SkyBands.countFor(view.display?.refreshRate ?: 60f)
                     }
                     if (parts > 1) {
+                        skyHolder.intensity = hdr.intensity
                         skyHolder.prepare(grid.width.toFloat(), grid.height.toFloat(), director.frame, now, currentState.pixelSizePx, headroom = hdr.headroom, lean = lean, towards = currentDrops?.towards ?: 0f)
                         bands.begin(grid.width, grid.height, parts, tick)
                         paintBand()
@@ -395,7 +396,7 @@ fun HoistedBackdropHost(
                                 director.snapTo(scene)
                                 grid.snaps++
                             }
-                            val key = "$skyRev|${grid.snaps}|$safePx|${size.width}|${size.height}|$isStill|$layerEpoch|${hdr.headroom}"
+                            val key = "$skyRev|${grid.snaps}|$safePx|${size.width}|${size.height}|$isStill|$layerEpoch|${hdr.headroom}|${hdr.intensity}"
                             if (key != lastRecordedKey[0]) {
                                 lastRecordedKey[0] = key
                                 // Time zero has no lightning, so a still sky never freezes mid-flash
@@ -413,6 +414,7 @@ fun HoistedBackdropHost(
                                     grid.width == gridW && grid.height == gridH && grid.revision != skyRev
                                 if (!isInBands) {
                                     bands.giveUp()
+                                    skyHolder.intensity = hdr.intensity
                                     skyHolder.prepare(
                                         gridW = gridW.toFloat(),
                                         gridH = gridH.toFloat(),

@@ -155,7 +155,7 @@ internal fun WeatherMapSurface(
                     liveFrame
                     val frame = state.frame()
                     val effects = frame?.let {
-                        live.on(it.plate, state.timeSec, state.storms, MapFlash.peakGain(hdr.mapHeadroom))
+                        live.on(it.plate, state.timeSec, state.storms, MapFlash.peakGain(hdr.mapHeadroom, hdr.intensity))
                     }
                     drawGround(
                         frame, state.plate, state.field, state.layer, state.timeSec, shader, state.weatherStrength, effects

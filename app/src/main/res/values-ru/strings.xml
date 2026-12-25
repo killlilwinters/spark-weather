@@ -430,6 +430,7 @@
     <string name="settings_hdr_title">HDR (эксперимент)</string>
     <string name="settings_hdr_summary">Солнце, луна, звёзды и стекло под пальцем светятся ярче белого.</string>
     <string name="settings_hdr_unavailable">Недоступно: этот телефон не даёт приложениям яркость HDR.</string>
+    <string name="settings_hdr_intensity">Интенсивность HDR</string>
     <string name="settings_vibrations_title">Вибрация</string>
     <string name="settings_vibrations_summary">Все отклики в приложении, которые можно почувствовать.</string>
     <string name="settings_section_immersive">Эффекты погружения</string>

@@ -428,6 +428,7 @@
     <string name="settings_hdr_title">HDR (эксперименттік)</string>
     <string name="settings_hdr_summary">Күн, ай, жұлдыздар және саусақ тиген шыны ақ түстен де жарық болып көрінеді.</string>
     <string name="settings_hdr_unavailable">Қолжетімсіз: бұл телефон қолданбаларға HDR жарықтығын бермейді.</string>
+    <string name="settings_hdr_intensity">HDR қарқындылығы</string>
     <string name="settings_vibrations_title">Діріл</string>
     <string name="settings_vibrations_summary">Қолданбада қолға білінетін дірілдің бәрі.</string>
     <string name="settings_section_immersive">Әсерлі эффектілер</string>

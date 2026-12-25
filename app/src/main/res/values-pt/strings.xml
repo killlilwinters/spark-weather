@@ -429,6 +429,7 @@
     <string name="settings_hdr_title">HDR (experimental)</string>
     <string name="settings_hdr_summary">O sol, a lua, as estrelas e o vidro em que toca brilham mais do que o branco.</string>
     <string name="settings_hdr_unavailable">Indisponível: este telefone não oferece o brilho HDR às apps.</string>
+    <string name="settings_hdr_intensity">Intensidade do HDR</string>
     <string name="settings_vibrations_title">Vibrações</string>
     <string name="settings_vibrations_summary">Tudo o que se sente ao toque na app.</string>
     <string name="settings_section_immersive">Efeitos imersivos</string>

@@ -404,6 +404,7 @@ internal fun Phase1ShowcaseScreen(
     }
     val hdrLight = rememberHdrLight(
         isEnabled = prefs.hdrEnabled,
+        intensity = prefs.hdrIntensity,
         scene = scene,
         isCovered = detailCovering || mapCovering || !transitionState.showDetailLayer
     )

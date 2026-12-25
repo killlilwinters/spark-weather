@@ -169,7 +169,7 @@ object MapFlash {
      * What the brightest tone is multiplied by, as the shader's encoded colours take it. 1 without
      * headroom, so that in SDR a flash only ever reaches white.
      */
-    fun peakGain(headroom: Float): Float = LightLevel.shown(LEVEL, headroom).pow(1f / 2.4f)
+    fun peakGain(headroom: Float, intensity: Float = 1f): Float = LightLevel.shown(LEVEL, headroom, intensity).pow(1f / 2.4f)
 }
 
 /** What moves on the map besides the forecast. [WeatherMapShader] reads it for every frame it draws. */

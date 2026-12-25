@@ -400,7 +400,7 @@ internal fun GlassDropOverlay(
     current.pixelSizePx = backdrop.pixelSizePx
     current.lights = backdrop.lights
     // A glint is small enough to stand a little more than white where the display has it to give
-    current.glint = min(hdr.headroom, GLINT_HEADROOM)
+    current.glint = min(hdr.headroom, LightLevel.atIntensity(GLINT_HEADROOM, hdr.intensity))
     current.bends = bends
 
     LaunchedEffect(drops, sky, gravity, isPaused) {

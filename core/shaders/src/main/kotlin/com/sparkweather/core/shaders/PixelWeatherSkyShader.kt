@@ -601,6 +601,10 @@ class WeatherSkyShaderHolder(
     private var preparedW = 1f
     private var preparedH = 1f
     private var preparedHeadroom = 1f
+    private var preparedIntensity = 1f
+
+    /** See [HdrLight.intensity]. Counts from the next [prepare] on. */
+    var intensity = 1f
 
     fun drawLowRes(
         drawScope: DrawScope,
@@ -630,7 +634,7 @@ class WeatherSkyShaderHolder(
 
     /** Lets the glass know of the lights in the sky as last [prepare]d. Call it as that sky is shown. */
     fun showPreparedLights() {
-        lights.update(preparedFrame, events.fallingStar, preparedW, preparedH, preparedHeadroom, lightning?.glint)
+        lights.update(preparedFrame, events.fallingStar, preparedW, preparedH, preparedHeadroom, lightning?.glint, preparedIntensity)
         lightning?.shown()
     }
 
@@ -676,10 +680,14 @@ class WeatherSkyShaderHolder(
         preparedW = gridW
         preparedH = gridH
         preparedHeadroom = headroom
+        preparedIntensity = intensity
 
         // A storm has more room than other weather, and it is lightning's alone
         val calm = if (!frame.hasLightning) headroom
-            else minOf(headroom, if (frame.discIsSun) LightLevel.BRIGHT_HEADROOM else LightLevel.NIGHT_HEADROOM)
+            else minOf(
+                headroom,
+                LightLevel.atIntensity(if (frame.discIsSun) LightLevel.BRIGHT_HEADROOM else LightLevel.NIGHT_HEADROOM, intensity)
+            )
         fill(sky, field, gridW, gridH, timeSeconds, calm, headroom, pixelSizePx, lean, towards)
         val i = if (isHdr) 1 else 0
         if (lightning != null && !areStrikesWarm[i]) {
@@ -710,10 +718,10 @@ class WeatherSkyShaderHolder(
         sky.setStars(field)
         shader.setFloatUniform(
             "uEmission",
-            LightLevel.shown(if (frame.discIsSun) LightLevel.SUN else LightLevel.MOON, calm),
-            LightLevel.shown(LightLevel.STAR, calm),
-            LightLevel.shown(LightLevel.FLARE, calm),
-            LightLevel.shown(LightLevel.LIGHTNING, headroom)
+            LightLevel.shown(if (frame.discIsSun) LightLevel.SUN else LightLevel.MOON, calm, preparedIntensity),
+            LightLevel.shown(LightLevel.STAR, calm, preparedIntensity),
+            LightLevel.shown(LightLevel.FLARE, calm, preparedIntensity),
+            LightLevel.shown(LightLevel.LIGHTNING, headroom, preparedIntensity)
         )
         shader.setFloatUniform("uDisc", frame.discX, frame.discY, frame.discLight, if (frame.discIsSun) 1f else 0f)
         shader.setFloatUniform("uDiscShown", frame.discShown)

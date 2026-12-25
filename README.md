@@ -135,7 +135,7 @@ Spark Weather follows Android's **Remove animations** setting (replacing morphs,
 - **Cloud light scattering:** Sunlight, moonlight, and lightning scatter through clouds using Beer-Lambert optical depth attenuation, Henyey-Greenstein forward scattering, and multi-scattering octaves. For lightning, the scattered light field is computed once per strike on a background thread into a coarse map that the sky shader multiplies by cloud density.
 - **Stepped-leader lightning:** Bolts grow procedurally from a seed as branching stepped leaders; each raster cell records leader and return-stroke arrival times so animation only compares against the clock.
 - **Drop physics & optics:** Water on the glass runs a fixed-timestep (1/120 s) simulation with contact-line pinning and mass conservation. Refraction, total internal reflection, and Fresnel highlights are solved per virtual cell on the CPU and looked up by a lightweight AGSL pass.
-- **HDR (Experimental):** Off by default and available only on phones running Android 15 or newer that offer HDR headroom and wide colour gamut to apps. When enabled, only light sources (sun, moon, stars, lightning), their light in glass and clouds, touched glass, and map storm flashes rise above SDR white; SDR output remains identical.
+- **HDR (Experimental):** Off by default and available only on phones running Android 15 or newer that offer HDR headroom and wide colour gamut to apps. When enabled, only light sources (sun, moon, stars, lightning), their light in glass and clouds, touched glass, and map storm flashes rise above SDR white; SDR output remains identical. While it is on, **HDR Intensity** (0–300%) sets how far above white that light goes; 100% is the default look.
 
 ---
 

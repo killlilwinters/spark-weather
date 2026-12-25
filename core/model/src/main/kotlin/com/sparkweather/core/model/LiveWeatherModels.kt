@@ -172,6 +172,8 @@ data class AppPreferences(
     val increaseContrast: Boolean = false,
     /** Light brighter than white, on displays that can show it. */
     val hdrEnabled: Boolean = false,
+    /** How far above white that light goes, see [HdrIntensity]. */
+    val hdrIntensity: Float = HdrIntensity.DEFAULT,
     /** Whether anything in the app may be felt. Off silences it all, whatever the phone allows. */
     val vibrations: Boolean = true,
     /** Glass buttons of a city below zero are iced over. */

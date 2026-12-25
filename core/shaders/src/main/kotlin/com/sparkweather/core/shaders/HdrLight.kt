@@ -34,6 +34,12 @@ class HdrLight {
     var mapRequest by mutableFloatStateOf(1f)
     var mapHeadroom by mutableFloatStateOf(1f)
 
+    /**
+     * The user's HDR Intensity: what is above white is this many times what it is by itself. 1 is
+     * the look the lights were tuned to. Follows the slider while it is dragged.
+     */
+    var intensity by mutableFloatStateOf(1f)
+
     /** How many pieces of glass a finger lights up, until their glow has faded. */
     internal var litGlass by mutableIntStateOf(0)
     val isGlassLit: Boolean get() = litGlass > 0
@@ -76,18 +82,24 @@ object LightLevel {
     /** Glass under a finger: as bright as the moon's surroundings allow, so it is there at once at night. */
     const val TOUCH_HEADROOM = 2f
 
+    /** A brightness of ours at the user's [intensity], which scales only what is above white. */
+    fun atIntensity(brightness: Float, intensity: Float): Float = 1f + (brightness - 1f) * intensity
+
     /**
      * Fits scene light [level] into [headroom]. It leaves white as steeply as it reached it, rolls
      * off, and only the sun gets all of the room. Used as a gain on all three channels alike, so a
      * light keeps its hue.
+     *
+     * [intensity] scales the light just as [atIntensity] scales the room asked for, so with both
+     * every light is exactly that many times as far above white, and all keep their proportions.
      */
-    fun shown(level: Float, headroom: Float): Float {
+    fun shown(level: Float, headroom: Float, intensity: Float = 1f): Float {
         val room = headroom - 1f
         if (level <= 1f || room <= 0f) return minOf(level, 1f)
-        val x = (level - 1f) / room
-        val most = (SUN - 1f) / room
+        val x = (level - 1f) * intensity / room
+        val most = (SUN - 1f) * intensity / room
         // More room than light: nothing to roll off
-        if (most <= 1f) return minOf(level, headroom)
+        if (most <= 1f) return minOf(atIntensity(level, intensity), headroom)
         return minOf(1f + room * x * (1f + x / (most * most)) / (1f + x), headroom)
     }
 }

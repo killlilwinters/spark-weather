@@ -102,11 +102,13 @@ internal class TouchHold {
  * everywhere, and so does lightning on the weather map, which asks through [HdrLight.mapRequest]. Under a sky with light the room for it is there already; elsewhere the first touch asks
  * for it, so the glow of that touch grows into HDR only if it is held, and the ones after it have it
  * at once. Off when [isEnabled] is false, in the background, in power saver, and wherever
- * [isHdrLightSupported] is false; everything is then drawn in SDR.
+ * [isHdrLightSupported] is false; everything is then drawn in SDR. The stored [intensity] scales
+ * the room asked for and the light in it alike, see [LightLevel.atIntensity].
  */
 @Composable
-internal fun rememberHdrLight(isEnabled: Boolean, scene: WeatherSceneState, isCovered: Boolean): HdrLight {
+internal fun rememberHdrLight(isEnabled: Boolean, intensity: Float, scene: WeatherSceneState, isCovered: Boolean): HdrLight {
     val light = remember { HdrLight() }
+    LaunchedEffect(intensity) { light.intensity = intensity }
     val context = LocalContext.current
     val activity = LocalActivity.current
     val isSupported = remember(context) { isHdrLightSupported(context) }
@@ -186,13 +188,15 @@ private suspend fun runHdrWindow(
     display.registerHdrSdrRatioChangedListener(activity.mainExecutor, listener)
     try {
         coroutineScope {
-            launch { snapshotFlow { listOf(forSky(), forMap(), isTouched(), isAllowed()) }.collect { wake.trySend(Unit) } }
+            launch { snapshotFlow { listOf(forSky(), forMap(), isTouched(), isAllowed(), light.intensity) }.collect { wake.trySend(Unit) } }
             var last = SystemClock.uptimeMillis()
             while (true) {
                 val now = SystemClock.uptimeMillis()
-                val sky = forSky()
-                val map = forMap()
-                val touch = if (hold.update(isTouched(), now) && isAllowed()) LightLevel.TOUCH_HEADROOM else 1f
+                val intensity = light.intensity
+                val sky = LightLevel.atIntensity(forSky(), intensity)
+                val map = LightLevel.atIntensity(forMap(), intensity)
+                val touchRoom = LightLevel.atIntensity(LightLevel.TOUCH_HEADROOM, intensity)
+                val touch = if (hold.update(isTouched(), now) && isAllowed()) touchRoom else 1f
                 val desired = maxOf(sky, map, touch)
                 val target = if (desired > 1f) {
                     if (!isHdr) window.colorMode = ActivityInfo.COLOR_MODE_HDR
@@ -207,7 +211,7 @@ private suspend fun runHdrWindow(
                 last = now
                 val skyTarget = minOf(target, sky)
                 // Whatever the room is there for, a finger may use it
-                val touchTarget = minOf(target, LightLevel.TOUCH_HEADROOM)
+                val touchTarget = minOf(target, touchRoom)
                 light.headroom = HeadroomTracker.ease(light.headroom, skyTarget, elapsed)
                 light.touchHeadroom = HeadroomTracker.ease(light.touchHeadroom, touchTarget, elapsed)
                 val mapTarget = minOf(target, map)

@@ -427,6 +427,7 @@
     <string name="settings_hdr_title">HDR（試験的）</string>
     <string name="settings_hdr_summary">太陽、月、星、触れたガラスが白よりも明るく輝きます。</string>
     <string name="settings_hdr_unavailable">利用できません。このスマートフォンでは、アプリがHDRの明るさを使えません。</string>
+    <string name="settings_hdr_intensity">HDRの強さ</string>
     <string name="settings_vibrations_title">振動</string>
     <string name="settings_vibrations_summary">アプリ内で手に伝わるすべての振動です。</string>
     <string name="settings_section_immersive">臨場感のある効果</string>

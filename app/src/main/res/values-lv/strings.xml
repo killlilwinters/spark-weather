@@ -429,6 +429,7 @@
     <string name="settings_hdr_title">HDR (eksperimentāls)</string>
     <string name="settings_hdr_summary">Saule, Mēness, zvaigznes un stikls, kam pieskaraties, spīd spožāk nekā balta krāsa.</string>
     <string name="settings_hdr_unavailable">Nav pieejams: šis tālrunis lietotnēm nepiedāvā HDR spilgtumu.</string>
+    <string name="settings_hdr_intensity">HDR intensitāte</string>
     <string name="settings_vibrations_title">Vibrācijas</string>
     <string name="settings_vibrations_summary">Viss, ko lietotnē var sajust.</string>
     <string name="settings_section_immersive">Klātbūtnes efekti</string>

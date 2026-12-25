@@ -67,12 +67,14 @@ import com.sparkweather.core.data.PreferencesRepository
 import com.sparkweather.core.designsystem.PixelTheme
 import com.sparkweather.core.designsystem.PixelTinyIcon
 import com.sparkweather.core.model.AppPreferences
+import com.sparkweather.core.model.HdrIntensity
 import com.sparkweather.core.model.PixelScale
 import com.sparkweather.core.model.TypographyMode
 import com.sparkweather.core.model.WeatherSceneState
 import com.sparkweather.core.shaders.LiquidGlassBackdropState
 import com.sparkweather.core.shaders.LocalAccessibilityStyle
 import com.sparkweather.core.shaders.LocalGlassBackdrop
+import com.sparkweather.core.shaders.LocalHdrLight
 import com.sparkweather.core.shaders.PixelLiquidGlassCard
 import com.sparkweather.core.shaders.PixelLiquidGlassCircleButton
 import com.sparkweather.core.shaders.PixelLiquidGlassSlider
@@ -100,10 +102,20 @@ internal fun AppSettingsSheet(
     val scope = rememberCoroutineScope()
     val draft = remember { SliderDraft() }
     val pixels = remember { SliderDraft { PixelScale.position(PixelScale.atPosition(it)) } }
+    val hdr = remember { SliderDraft { HdrIntensity.position(HdrIntensity.atPosition(it)) } }
+    val hdrLight = LocalHdrLight.current
+    val dragHdr = { position: Float ->
+        hdr.drag(position)
+        // At once, so the slider's own glass shows under the finger what it does
+        hdrLight.intensity = HdrIntensity.atPosition(position)
+    }
     val commit by rememberUpdatedState {
         draft.takePending()?.let { value -> scope.launch { prefsRepository.setTintAmount(value) } }
         pixels.takePending()?.let { value ->
             scope.launch { prefsRepository.setPixelSizePx(PixelScale.atPosition(value)) }
+        }
+        hdr.takePending()?.let { value ->
+            scope.launch { prefsRepository.setHdrIntensity(HdrIntensity.atPosition(value)) }
         }
         Unit
     }
@@ -120,6 +132,7 @@ internal fun AppSettingsSheet(
                 shown = false
                 draft.clear()
                 pixels.clear()
+                hdr.clear()
             }
         }
     }
@@ -127,6 +140,8 @@ internal fun AppSettingsSheet(
     LaunchedEffect(prefs.tintAmount) { draft.onStored(prefs.tintAmount) }
     val storedPixels = PixelScale.position(prefs.pixelSizePx)
     LaunchedEffect(storedPixels) { pixels.onStored(storedPixels) }
+    val storedHdr = HdrIntensity.position(prefs.hdrIntensity)
+    LaunchedEffect(storedHdr) { hdr.onStored(storedHdr) }
     if (!shown) return
 
     DetailSheetShell(state = sheet, interactive = visible, pixelSizePx = prefs.pixelSizePx) {
@@ -134,17 +149,20 @@ internal fun AppSettingsSheet(
             prefs = prefs,
             tint = draft.shown(prefs.tintAmount),
             pixels = pixels.shown(storedPixels),
+            hdr = hdr.shown(storedHdr),
             scene = scene,
             onEasierText = { on -> scope.launch { prefsRepository.setTypographyMode(typographyFor(on)) } },
             onStore = { change -> scope.launch { prefsRepository.change() } },
             onHdr = { on -> scope.launch { prefsRepository.setHdrEnabled(on) } },
             onTintChange = draft::drag,
             onPixelsChange = pixels::drag,
+            onHdrIntensityChange = dragHdr,
             onCommit = { commit() },
             onReset = {
                 val defaults = AppPreferences()
                 draft.drag(defaults.tintAmount)
                 pixels.drag(PixelScale.position(defaults.pixelSizePx))
+                dragHdr(HdrIntensity.position(defaults.hdrIntensity))
                 commit()
                 scope.launch {
                     prefsRepository.setTypographyMode(defaults.typographyMode)
@@ -247,12 +265,14 @@ private fun AppSettingsContent(
     prefs: AppPreferences,
     tint: Float,
     pixels: Float,
+    hdr: Float,
     scene: WeatherSceneState,
     onEasierText: (Boolean) -> Unit,
     onStore: (suspend PreferencesRepository.() -> Unit) -> Unit,
     onHdr: (Boolean) -> Unit,
     onTintChange: (Float) -> Unit,
     onPixelsChange: (Float) -> Unit,
+    onHdrIntensityChange: (Float) -> Unit,
     onCommit: () -> Unit,
     onReset: () -> Unit,
     onDismiss: () -> Unit
@@ -306,6 +326,22 @@ private fun AppSettingsContent(
                     tint = tint,
                     enabled = isHdrSupported
                 )
+                if (isHdrSupported && prefs.hdrEnabled) {
+                    val intensity = HdrIntensity.percent(HdrIntensity.atPosition(hdr))
+                    Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp)) {
+                        LabelledSlider(
+                            title = stringResource(R.string.settings_hdr_intensity),
+                            value = hdr,
+                            shown = stringResource(R.string.percent, intensity),
+                            spoken = stringResource(R.string.settings_percent_spoken, intensity),
+                            ends = stringResource(R.string.percent, 0) to
+                                stringResource(R.string.percent, HdrIntensity.percent(HdrIntensity.MOST)),
+                            pixelSizePx = prefs.pixelSizePx,
+                            onChange = onHdrIntensityChange,
+                            onCommit = onCommit
+                        )
+                    }
+                }
                 SwitchRow(
                     title = stringResource(R.string.settings_vibrations_title),
                     caption = stringResource(R.string.settings_vibrations_summary),
