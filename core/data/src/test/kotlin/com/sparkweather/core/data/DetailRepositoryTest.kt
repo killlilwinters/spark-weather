@@ -187,7 +187,9 @@ class DetailRepositoryTest {
         assertTrue(sentAfter(60_000))
         reason = "Hourly limit"
         assertTrue(sentAfter(240_000))
-        assertTrue(!sentAfter(59 * 60_000))
-        assertTrue(sentAfter(60_000))
+        // Until a minute past the next full hour
+        val untilTheHour = 3_600_000 - now % 3_600_000
+        assertTrue(!sentAfter(untilTheHour + 60_000))
+        assertTrue(sentAfter(1_000))
     }
 }

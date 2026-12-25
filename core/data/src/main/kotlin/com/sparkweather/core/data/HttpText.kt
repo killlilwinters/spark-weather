@@ -29,8 +29,8 @@ internal fun interface HttpText {
 }
 
 /**
- * After a 429 from a host, fails its requests without sending them for a while: a minute, hour or
- * day according to the limit named, doubling from a minute on repeats, at most a day.
+ * After a 429 from a host, fails its requests without sending them for a while: as long as the
+ * refusal says ([namedWaitMs]), else a minute, doubling on repeats, at most a day.
  */
 internal class BackoffHttpText(
     private val delegate: HttpText,
@@ -49,23 +49,18 @@ internal class BackoffHttpText(
             blocks.computeIfPresent(url.host) { _, old -> old.takeIf { clock() < it.untilMs } }
             return body
         } catch (e: OpenMeteoHttpException) {
-            if (e.code == 429) blocks.compute(url.host) { _, old -> nextBlock(old, e.message.orEmpty()) }
+            if (e.code == 429) blocks.compute(url.host) { _, old -> nextBlock(old, e) }
             throw e
         }
     }
 
-    private fun nextBlock(old: Block?, reason: String): Block {
+    private fun nextBlock(old: Block?, error: OpenMeteoHttpException): Block {
         val now = clock()
         // Parallel requests rejected together count as one strike.
         if (old != null && now < old.untilMs) return old
         val strikes = (old?.strikes ?: 0) + 1
-        val named = when {
-            reason.contains("daily", ignoreCase = true) -> DAY_MS
-            reason.contains("hourly", ignoreCase = true) -> 60 * MINUTE_MS
-            else -> MINUTE_MS
-        }
-        val growing = MINUTE_MS shl minOf(strikes - 1, 11)
-        return Block(now + maxOf(named, growing).coerceAtMost(DAY_MS), strikes, reason)
+        val wait = namedWaitMs(error, now) ?: (MINUTE_MS shl minOf(strikes - 1, 11)).coerceAtMost(DAY_MS)
+        return Block(now + wait, strikes, error.message.orEmpty())
     }
 
     private companion object {

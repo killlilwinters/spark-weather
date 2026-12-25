@@ -71,16 +71,19 @@ class RefreshPolicyTest {
 
     @Test
     fun theWaitAfterAFailureDoublesUpToTheRefreshAge() {
-        val waits = (1..7).map { retryDelayMs(it, offline) / MINUTE }
+        val waits = (1..7).map { retryDelayMs(it, offline, now) / MINUTE }
         assertEquals(listOf(1L, 2L, 4L, 8L, 15L, 15L, 15L), waits)
     }
 
     @Test
     fun theServersOwnWaitAndItsNamedLimitsAreKept() {
-        assertEquals(20 * MINUTE, retryDelayMs(1, OpenMeteoHttpException(429, "no", retryAfterMs = 20 * MINUTE)))
-        assertEquals(MINUTE, retryDelayMs(1, OpenMeteoHttpException(503, "no", retryAfterMs = 0L)))
+        assertEquals(20 * MINUTE, retryDelayMs(1, OpenMeteoHttpException(429, "no", retryAfterMs = 20 * MINUTE), now))
+        assertEquals(MINUTE, retryDelayMs(1, OpenMeteoHttpException(503, "no", retryAfterMs = 0L), now))
         val hourly = OpenMeteoHttpException(429, "rate limit reached: Hourly API request limit exceeded.")
-        assertEquals(60 * MINUTE, retryDelayMs(1, hourly))
+        // now is 08:00:00 UTC: the hour has just begun, and 16 of the day are left
+        assertEquals(60 * MINUTE + 61_000L, retryDelayMs(1, hourly, now))
+        val daily = OpenMeteoHttpException(429, "rate limit reached: Daily API request limit exceeded.")
+        assertEquals(16 * 60 * MINUTE + 61_000L, retryDelayMs(1, daily, now))
     }
 
     @Test

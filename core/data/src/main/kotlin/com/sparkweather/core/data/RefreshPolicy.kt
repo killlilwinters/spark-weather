@@ -14,11 +14,13 @@ const val REFRESH_AGE_MS = 15 * 60_000L
 /** The wait after a first failure. It doubles with each further one, up to [REFRESH_AGE_MS]. */
 private const val FIRST_RETRY_MS = 60_000L
 
-/** A refusal that names its hourly or daily limit is not over in a minute. */
-private const val NAMED_LIMIT_RETRY_MS = 60 * 60_000L
+private const val HOUR_MS = 3_600_000L
 
 /** No server is believed for longer. */
-private const val DAY_MS = 86_400_000L
+private const val DAY_MS = 24 * HOUR_MS
+
+/** Open-Meteo starts counting anew up to a minute after the full hour or day, each client at its own second. */
+private const val RESET_MARGIN_MS = 61_000L
 
 /** About 5 km: nearer than that it is the same forecast. */
 private const val SAME_PLACE_DEG = 0.05
@@ -99,7 +101,7 @@ class RefreshGate {
 
     private fun next(old: Hold?, error: Throwable, nowMs: Long): Hold {
         val strikes = (old?.strikes ?: 0) + 1
-        return Hold(strikes, nowMs + retryDelayMs(strikes, error))
+        return Hold(strikes, nowMs + retryDelayMs(strikes, error, nowMs))
     }
 
     companion object {
@@ -108,15 +110,25 @@ class RefreshGate {
     }
 }
 
-/** The server's Retry-After where it sends one, else growing from a minute. */
-internal fun retryDelayMs(strikes: Int, error: Throwable): Long {
-    val http = error as? OpenMeteoHttpException
-    http?.retryAfterMs?.let { return it.coerceIn(FIRST_RETRY_MS, DAY_MS) }
-    val reason = http?.takeIf { it.code == 429 }?.message.orEmpty()
-    if (reason.contains("hourly", ignoreCase = true) || reason.contains("daily", ignoreCase = true)) {
-        return NAMED_LIMIT_RETRY_MS
+/** The wait the server names, else growing from a minute. */
+internal fun retryDelayMs(strikes: Int, error: Throwable, nowMs: Long): Long =
+    namedWaitMs(error, nowMs)
+        ?: (FIRST_RETRY_MS shl (strikes - 1).coerceIn(0, 4)).coerceAtMost(REFRESH_AGE_MS)
+
+/**
+ * How long a refusal says it lasts: its Retry-After, else until the hourly or daily limit it names
+ * starts anew, which is on the full hour and at midnight in UTC. Null if it says neither.
+ */
+internal fun namedWaitMs(error: Throwable, nowMs: Long): Long? {
+    val http = error as? OpenMeteoHttpException ?: return null
+    http.retryAfterMs?.let { return it.coerceIn(FIRST_RETRY_MS, DAY_MS) }
+    val reason = http.message.orEmpty().takeIf { http.code == 429 } ?: return null
+    val window = when {
+        reason.contains("daily", ignoreCase = true) -> DAY_MS
+        reason.contains("hourly", ignoreCase = true) -> HOUR_MS
+        else -> return null
     }
-    return (FIRST_RETRY_MS shl (strikes - 1).coerceIn(0, 4)).coerceAtMost(REFRESH_AGE_MS)
+    return window - Math.floorMod(nowMs, window) + RESET_MARGIN_MS
 }
 
 /** A Retry-After header, in seconds or as a date, as a wait from [nowMs]. */

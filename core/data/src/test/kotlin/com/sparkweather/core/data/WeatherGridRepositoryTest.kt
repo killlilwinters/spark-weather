@@ -107,13 +107,23 @@ class WeatherGridRepositoryTest {
     fun rateLimitStopsFurtherRequests() = runBlocking {
         val http = FakeHttp { throw OpenMeteoHttpException(429, "Hourly API request limit exceeded.") }
         val repository = repository(http)
-        val expected = GridStatus.RateLimited(500_001L * 3_600_000L)
+        val expected = GridStatus.RateLimited(500_001L * 3_600_000L + 61_000L)
         assertEquals(expected, repository.refresh(GridSource.WEATHER, window, emptyList()))
         assertEquals(expected, repository.refresh(GridSource.WEATHER, window, emptyList()))
         assertEquals(1, http.urls.size)
         nowMs = expected.retryAtMs + 1
         http.answer = { forecast(it) }
         assertEquals(GridStatus.Complete, repository.refresh(GridSource.WEATHER, window, emptyList()))
+    }
+
+    @Test
+    fun theDailyLimitLastsUntilMidnightInUtcUnlessTheServerSaysOtherwise() = runBlocking {
+        val daily = "Daily API request limit exceeded. Please try again tomorrow."
+        val midnight = (nowMs / 86_400_000L + 1) * 86_400_000L
+        val unsaid = repository(FakeHttp { throw OpenMeteoHttpException(429, daily) })
+        assertEquals(GridStatus.RateLimited(midnight + 61_000L), unsaid.refresh(GridSource.WEATHER, window, emptyList()))
+        val said = repository(FakeHttp { throw OpenMeteoHttpException(429, daily, retryAfterMs = 7_200_000L) })
+        assertEquals(GridStatus.RateLimited(nowMs + 7_200_000L), said.refresh(GridSource.WEATHER, window, emptyList()))
     }
 
     @Test

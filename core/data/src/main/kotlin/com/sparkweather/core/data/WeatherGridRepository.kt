@@ -259,7 +259,7 @@ class WeatherGridRepository internal constructor(
         } catch (e: OpenMeteoHttpException) {
             Log.w(TAG, "Grid request refused: ${e.message}")
             if (e.code == 429) {
-                blockedUntilMs = retryTime(e.message.orEmpty(), nowMs)
+                blockedUntilMs = nowMs + (namedWaitMs(e, nowMs) ?: MINUTE_LIMIT_WAIT_MS)
                 GridStatus.RateLimited(blockedUntilMs)
             } else {
                 GridStatus.Failed(e.code)
@@ -313,12 +313,6 @@ class WeatherGridRepository internal constructor(
 
     private fun release(reservedAtMs: Long, count: Int) = synchronized(recentPoints) {
         recentPoints.remove(reservedAtMs to count)
-    }
-
-    private fun retryTime(body: String, nowMs: Long): Long = when {
-        body.contains("daily", ignoreCase = true) -> nowMs + 3 * HOUR_MS
-        body.contains("hourly", ignoreCase = true) -> (nowMs / HOUR_MS + 1) * HOUR_MS
-        else -> nowMs + 61_000L
     }
 
     private fun assemble(source: GridSource, window: GridWindow): WeatherGrid {
@@ -449,6 +443,7 @@ class WeatherGridRepository internal constructor(
     private companion object {
         const val TAG = "SparkMap"
         const val HOUR_MS = 3_600_000L
+        const val MINUTE_LIMIT_WAIT_MS = 61_000L
         const val PRUNE_AFTER_MS = 24 * HOUR_MS
         const val MAX_POINTS_PER_REQUEST = 400
         const val POINTS_PER_MINUTE = 560
