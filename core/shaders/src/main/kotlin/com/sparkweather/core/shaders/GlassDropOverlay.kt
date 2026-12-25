@@ -176,21 +176,12 @@ internal class GlassDrops(private val haptics: GlassDropHaptics?) : GlassHits {
     }
 
     /**
-     * One frame. [down] is where gravity points, or null if nobody knows, which is as good as a
-     * phone held upright. [falls] is how hard it rains or snows, 0 for a dry sky. Returns false
-     * when there is nothing left to do until it rains again.
+     * One frame of what happens on the glass, without the picture of it, see [show]. [down] is
+     * where gravity points, or null if nobody knows, which is as good as a phone held upright.
+     * [falls] is how hard it rains or snows, 0 for a dry sky. Returns false when there is nothing
+     * left to do until it rains again.
      */
-    fun frame(
-        frameNanos: Long,
-        down: ScreenGravity.Down?,
-        size: IntSize,
-        density: Float,
-        pixelSizePx: Float,
-        falls: Float,
-        lights: SkyLights,
-        glint: Float,
-        bends: Boolean
-    ): Boolean {
+    fun frame(frameNanos: Long, down: ScreenGravity.Down?, size: IntSize, density: Float, falls: Float): Boolean {
         val dt = if (lastNanos == 0L) 0f else ((frameNanos - lastNanos) / 1_000_000_000f).coerceIn(0f, 0.1f)
         lastNanos = frameNanos
         this.density = density
@@ -203,7 +194,7 @@ internal class GlassDrops(private val haptics: GlassDropHaptics?) : GlassHits {
         dryFor = if (falls > 0f) 0f else dryFor + dt
 
         // How many of the drops that arrive stay as drops: more in heavier rain, fewer on a full glass
-        val room = (1f - simulation.dropCount / FULL_AT).coerceAtLeast(0f)
+        val room = (1f - simulation.fullDrops / FULL_AT).coerceAtLeast(0f)
         if (falls > 0f) {
             rainOwed = min(rainOwed + towards * room * (DROPS_LIGHT + (DROPS_HEAVY - DROPS_LIGHT) * falls) * dt, 1.5f)
             snowOwed = min(snowOwed + towards * (FLAKES_LIGHT + (FLAKES_HEAVY - FLAKES_LIGHT) * falls) * dt, 1.5f)
@@ -222,6 +213,11 @@ internal class GlassDrops(private val haptics: GlassDropHaptics?) : GlassHits {
             simulation.takeHits()
         }
 
+        return falls > 0f || simulation.hasWater || dryFor < LAST_ARRIVE_S
+    }
+
+    /** The picture of this frame, if it is another than the last. Call it after [frame]. */
+    fun show(size: IntSize, density: Float, pixelSizePx: Float, lights: SkyLights, glint: Float, bends: Boolean) {
         val hasWater = simulation.hasWater && size.width > 0
         if (hasWater) {
             // A new picture whenever something moves, and now and then for what only dries. The
@@ -236,7 +232,6 @@ internal class GlassDrops(private val haptics: GlassDropHaptics?) : GlassHits {
             }
         }
         if (hasWater != isShown) isShown = hasWater
-        return falls > 0f || simulation.hasWater || dryFor < LAST_ARRIVE_S
     }
 
     /** Nothing comes towards the glass while nobody steps what is on it. */
@@ -293,8 +288,8 @@ internal class GlassDrops(private val haptics: GlassDropHaptics?) : GlassHits {
         const val FLAKES_LIGHT = 0.5f
         const val FLAKES_HEAVY = 1.8f
 
-        /** With this many drops and beads on it the glass takes no more, so the screen stays usable. */
-        const val FULL_AT = 56f
+        /** With this many drops on it, beads not counted, the glass takes no more: the screen stays usable. */
+        const val FULL_AT = 40f
 
         /** Frames between pictures while nothing moves and drops only dry: ten a second. */
         const val SLOW_PICTURE_EVERY = 6
@@ -360,10 +355,8 @@ internal fun GlassDropOverlay(
                 while (goesOn) {
                     withFrameNanos { nanos ->
                         val falls = if (sky.frame.precip > SkyDirector.PRECIP_SEEN) sky.frame.precip else 0f
-                        goesOn = drops.frame(
-                            nanos, gravity?.read(nanos), current.size, current.density, current.pixelSizePx,
-                            falls, current.lights, current.glint, current.bends
-                        )
+                        goesOn = drops.frame(nanos, gravity?.read(nanos), current.size, current.density, falls)
+                        drops.show(current.size, current.density, current.pixelSizePx, current.lights, current.glint, current.bends)
                     }
                 }
                 gravity?.listen(drops, false)

@@ -156,8 +156,7 @@ class GlassHitsTest {
     private fun GlassDrops.second(z: Float, falls: Float, arrivals: Int, from: Long) {
         val rng = FastRandom(11)
         for (i in 0 until 60) {
-            // Without a size nothing is drawn, which a desk could not do
-            frame(from + i * 16_666_667L, down(z), IntSize.Zero, 2.75f, 5f, falls, SkyLights(), 1f, true)
+            frame(from + i * 16_666_667L, down(z), GLASS, 2.75f, falls)
             repeat(arrivals) { rain(rng.next() * W, rng.next() * H) }
             simulation.takeHits()
         }
@@ -181,8 +180,22 @@ class GlassHitsTest {
         val light = GlassDrops(null).also { it.second(1f, falls = 0.1f, arrivals = 2, from = 1L) }
         val heavy = GlassDrops(null).also { it.second(1f, falls = 1f, arrivals = 2, from = 1L) }
         assertEquals(1f, light.towards, 0f)
-        assertTrue("${light.dropCount()}", light.dropCount() in 1..3)
-        assertTrue("${heavy.dropCount()}", heavy.dropCount() in 3..8)
+        // Drops, not the beads of their splashes
+        assertTrue("${light.simulation.fullDrops}", light.simulation.fullDrops in 1..3)
+        assertTrue("${heavy.simulation.fullDrops}", heavy.simulation.fullDrops in 3..8)
+    }
+
+    @Test
+    fun aFullGlassTakesNoMoreDrops() {
+        val drops = GlassDrops(null)
+        var from = 1L
+        // A level phone in a downpour for two minutes: nothing runs off
+        repeat(120) {
+            drops.second(1f, falls = 1f, arrivals = 3, from = from)
+            from += 1_000_000_000L
+            assertTrue("${drops.simulation.fullDrops}", drops.simulation.fullDrops <= 44)
+        }
+        assertTrue("${drops.simulation.fullDrops}", drops.simulation.fullDrops >= 15)
     }
 
     @Test
@@ -196,7 +209,7 @@ class GlassHitsTest {
     fun withoutASensorNothingLands() {
         val drops = GlassDrops(null)
         for (i in 0 until 60) {
-            drops.frame(1L + i * 16_666_667L, null, IntSize.Zero, 2.75f, 5f, 1f, SkyLights(), 1f, true)
+            drops.frame(1L + i * 16_666_667L, null, GLASS, 2.75f, 1f)
             drops.rain(100f, 100f)
         }
         assertEquals(0f, drops.towards, 0f)
@@ -207,12 +220,12 @@ class GlassHitsTest {
     fun theFrameLoopEndsOnceItIsDryAndTheGlassIsToo() {
         val drops = GlassDrops(null)
         // A dry city asks for no second frame
-        assertTrue(!drops.frame(1L, down(1f), IntSize.Zero, 2.75f, 5f, 0f, SkyLights(), 1f, true))
-        assertTrue(drops.frame(2L, down(1f), IntSize.Zero, 2.75f, 5f, 0.5f, SkyLights(), 1f, true))
+        assertTrue(!drops.frame(1L, down(1f), GLASS, 2.75f, 0f))
+        assertTrue(drops.frame(2L, down(1f), GLASS, 2.75f, 0.5f))
         var goesOn = true
         var frames = 0
         while (goesOn) {
-            goesOn = drops.frame(2L + (frames + 1) * 16_666_667L, down(1f), IntSize.Zero, 2.75f, 5f, 0f, SkyLights(), 1f, true)
+            goesOn = drops.frame(2L + (frames + 1) * 16_666_667L, down(1f), GLASS, 2.75f, 0f)
             frames++
             assertTrue("still going after 10 s", frames < 600)
         }
@@ -225,5 +238,6 @@ class GlassHitsTest {
     private companion object {
         const val W = 1080f
         const val H = 2160f
+        val GLASS = IntSize(1080, 2160)
     }
 }

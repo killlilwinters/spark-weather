@@ -222,6 +222,10 @@ internal class GlassDropSimulation(seed: Int = 0x0D120B5) {
     var dropCount = 0
         private set
 
+    /** Those of them that are drops to look at, and not the beads of a trail or a splash. */
+    var fullDrops = 0
+        private set
+
     private val rng = FastRandom(seed)
     private var owed = 0f
 
@@ -254,6 +258,7 @@ internal class GlassDropSimulation(seed: Int = 0x0D120B5) {
         isBusy = false
         hasWater = false
         dropCount = 0
+        fullDrops = 0
     }
 
     /** Forgets the hits that were to be felt, once they have been. */
@@ -569,8 +574,14 @@ internal class GlassDropSimulation(seed: Int = 0x0D120B5) {
         var inFlight = false
         for (i in 0 until MAX_SPRAY) if (sprayLive[i]) inFlight = true
         var count = 0
-        for (i in 0 until MAX_DROPS) if (live[i]) count++
+        var full = 0
+        for (i in 0 until MAX_DROPS) {
+            if (!live[i]) continue
+            count++
+            if (radius[i] >= NEVER_SLIDES_BELOW) full++
+        }
         dropCount = count
+        fullDrops = full
         isBusy = busy || ripples
         hasWater = count > 0 || flakes || inFlight || ripples
     }
