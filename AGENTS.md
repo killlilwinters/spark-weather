@@ -193,6 +193,7 @@ The target is a smooth 60 fps on a Snapdragon 845, a 2018 phone, and more where 
 
 - **Optimise without changing the look.** Never simplify the sky, clouds, glass or blur, or freeze refraction, to gain frames.
 - Read fast-changing state in draw or layer lambdas, not in composition. Don't allocate per frame.
+- A frame loop that follows the finger reads the finger anew in every frame, and is never restarted by it (no `collectLatest` or effect keyed on the position). A new loop spends its first frame on setting its clock, so under a finger that moves in every frame nothing moves at all, although no frame is late (`GlassSwitchMotion.follow`).
 - Shaders run at virtual pixel resolution and are then enlarged with nearest-neighbour. Elements at rest must cost nothing.
 - Prefer one shared blur or offscreen layer to several.
 - **A start is judged on a fresh install.** Until Android compiles an app, days later perhaps, its code is interpreted and several times slower, and in a debug build it always is. So nothing composes more than a few cards' worth in one frame, and nothing that can wait shares a frame with something else. Look at a start in a Perfetto trace, on a release build installed but not compiled.

@@ -39,7 +39,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.min
@@ -88,6 +88,9 @@ internal object GlassSwitchStyle {
     const val FastTravels = 9f
 }
 
+/** What the finger and the setting ask of the thumb at this moment. */
+internal data class SwitchGoal(val target: Float, val isPressed: Boolean, val isDragged: Boolean)
+
 /** Where the thumb is, 0 = off and 1 = on, and how far it has lifted into a lens. */
 internal class GlassSwitchMotion(isOn: Boolean) {
     private val place = SpringValue(if (isOn) 1f else 0f)
@@ -109,7 +112,35 @@ internal class GlassSwitchMotion(isOn: Boolean) {
         return false
     }
 
+    /**
+     * Moves after [goal] for as long as it is not cancelled, and takes no frames while there is
+     * nothing to move. The goal is read anew in every frame and never starts the loop again: the
+     * first frame of a loop only sets its clock, so under a finger that moves in every frame the
+     * thumb would stand still.
+     */
+    suspend fun follow(goal: () -> SwitchGoal, isCalm: Boolean, onFrame: () -> Unit) {
+        var reached: SwitchGoal? = null
+        while (true) {
+            snapshotFlow(goal).first { it != reached }
+            var last = withFrameNanos { it }
+            var isMoving = true
+            while (isMoving) {
+                withFrameNanos { now ->
+                    val seconds = ((now - last) / 1e9f).coerceAtMost(LONGEST_STEP_S)
+                    last = now
+                    val next = goal()
+                    isMoving = advance(next.target, next.isPressed, next.isDragged, isCalm, seconds)
+                    reached = next
+                    onFrame()
+                }
+            }
+        }
+    }
+
     companion object {
+        /** A frame that took too long is not made up for by a jump. */
+        private const val LONGEST_STEP_S = 1f / 24f
+
         /** Which end a released thumb goes to, by its place and its speed in travels per second. */
         fun landsOn(position: Float, velocity: Float): Boolean =
             position + velocity * GlassSwitchStyle.FlickSeconds > 0.5f
@@ -179,19 +210,11 @@ fun PixelLiquidGlassSwitch(
     var isDragged by remember { mutableStateOf(false) }
     var held by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(motion, style.reduceMotion) {
-        snapshotFlow { Triple(if (isDragged) held else if (wanted) 1f else 0f, isPressed, isDragged) }
-            .collectLatest { (target, pressed, dragged) ->
-                var last = withFrameNanos { it }
-                var isMoving = true
-                while (isMoving) {
-                    withFrameNanos { now ->
-                        val seconds = ((now - last) / 1e9f).coerceAtMost(1f / 24f)
-                        last = now
-                        isMoving = motion.advance(target, pressed, dragged, style.reduceMotion, seconds)
-                        frame++
-                    }
-                }
-            }
+        motion.follow(
+            goal = { SwitchGoal(if (isDragged) held else if (wanted) 1f else 0f, isPressed, isDragged) },
+            isCalm = style.reduceMotion,
+            onFrame = { frame++ }
+        )
     }
 
     GlassTouchLight { frame >= 0 && motion.lifted > 0f && !style.reduceTransparency }
