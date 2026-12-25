@@ -46,7 +46,6 @@ import com.sunsetweather.core.shaders.PixelLiquidGlassCard
 import com.sunsetweather.core.shaders.PixelMoon3D
 import java.util.Locale
 import kotlin.math.PI
-import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.sin
 
@@ -83,7 +82,7 @@ internal fun WeatherBentoGrid(
                 useFahrenheit = useFahrenheit,
                 modifier = Modifier.weight(1f).opens(DetailMetric.CONDITIONS)
             )
-            WindCompassBentoCard(
+            WindBentoCard(
                 metrics = metrics,
                 windUnit = windUnit,
                 modifier = Modifier.weight(1f).opens(DetailMetric.WIND)
@@ -347,94 +346,6 @@ private fun SunPathBentoCard(
             }
             Spacer(modifier = Modifier.height(6.dp))
             Text(text = footerLabel, style = typo.caption, maxLines = 1)
-        }
-    }
-}
-
-@Composable
-private fun WindCompassBentoCard(
-    metrics: CurrentWeatherMetrics,
-    windUnit: WindUnit,
-    modifier: Modifier = Modifier
-) {
-    val typo = PixelTheme.typography
-    val px = LocalGlassBackdrop.current?.pixelSizePx ?: 2f
-
-    PixelLiquidGlassCard(
-        cornerRadius = 28.dp,
-        modifier = modifier.aspectRatio(1f)
-    ) {
-        PinnedCardColumn(
-            header = { BentoHeader(iconType = "wind", title = "WIND") },
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            fillBody = true
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                contentAlignment = Alignment.Center
-            ) {
-                Canvas(modifier = Modifier.fillMaxSize().padding(4.dp)) {
-                    val cell = px.coerceAtLeast(2f)
-                    val cx = size.width * 0.5f
-                    val cy = size.height * 0.5f
-                    val radius = minOf(size.width, size.height) * 0.44f
-                    val stepCount = 36
-                    for (i in 0 until stepCount) {
-                        val a = i * (2.0 * PI / stepCount)
-                        val isCardinal = i % 9 == 0
-                        val rx = floor((cx + cos(a).toFloat() * radius) / cell) * cell
-                        val ry = floor((cy + sin(a).toFloat() * radius) / cell) * cell
-                        val sz = if (isCardinal) cell * 2f else cell
-                        drawRect(
-                            color = if (isCardinal) Color(0xCCFFFFFF) else Color(0x4DFFFFFF),
-                            topLeft = Offset(rx - sz * 0.5f, ry - sz * 0.5f),
-                            size = Size(sz, sz)
-                        )
-                    }
-
-                    // Pixelated wind direction pointer (pointing FROM windDirDeg toward center/outward)
-                    val rad = (metrics.windDirDeg - 90f) * (PI / 180.0)
-                    val tipX = cx + cos(rad).toFloat() * (radius * 0.88f)
-                    val tipY = cy + sin(rad).toFloat() * (radius * 0.88f)
-                    val tailX = cx - cos(rad).toFloat() * (radius * 0.84f)
-                    val tailY = cy - sin(rad).toFloat() * (radius * 0.84f)
-                    val segs = 12
-                    for (s in 0..segs) {
-                        val f = s.toFloat() / segs.toFloat()
-                        if (f in 0.30f..0.70f) continue // leave clean room for speed label
-                        val pxX = floor((tailX + (tipX - tailX) * f) / cell) * cell
-                        val pxY = floor((tailY + (tipY - tailY) * f) / cell) * cell
-                        val isTip = s >= segs - 1
-                        val sz = if (isTip) cell * 2.5f else cell * 1.25f
-                        drawRect(
-                            color = if (isTip) Color(0xFF7CD4FF) else Color(0xCCEAF4FF),
-                            topLeft = Offset(pxX - sz * 0.5f, pxY - sz * 0.5f),
-                            size = Size(sz, sz)
-                        )
-                    }
-                }
-
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = windUnit.formatSpeedValue(metrics.windSpeedMs),
-                        style = typo.metricValueLarge.copy(fontSize = 22.sp)
-                    )
-                    Text(
-                        text = windUnit.label,
-                        style = typo.caption.copy(fontSize = 10.sp)
-                    )
-                }
-            }
-            Text(
-                text = "Gusts ${windUnit.formatSpeed(metrics.windGustMs)} · ${metrics.windCardinal}",
-                style = typo.caption,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
         }
     }
 }
