@@ -85,7 +85,7 @@ import kotlin.math.ceil
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
-/** The look of the app: pixel font and glass opacity, opened from the city list's menu. */
+/** The look of the app: readability and glass opacity, opened from the city list's menu. */
 @Composable
 internal fun AppSettingsSheet(
     visible: Boolean,
@@ -129,7 +129,7 @@ internal fun AppSettingsSheet(
             prefs = prefs,
             tint = draft.shown(prefs.tintAmount),
             scene = scene,
-            onPixelFont = { on -> scope.launch { prefsRepository.setTypographyMode(typographyFor(on)) } },
+            onEasierText = { on -> scope.launch { prefsRepository.setTypographyMode(typographyFor(on)) } },
             onTintChange = draft::drag,
             onTintCommit = { commit() },
             onReset = {
@@ -143,8 +143,8 @@ internal fun AppSettingsSheet(
     }
 }
 
-internal fun typographyFor(pixelFont: Boolean): TypographyMode =
-    if (pixelFont) TypographyMode.CRISP_PIXEL_SANS else TypographyMode.HYBRID_PIXEL_SANS
+internal fun typographyFor(easierText: Boolean): TypographyMode =
+    if (easierText) TypographyMode.HYBRID_PIXEL_SANS else TypographyMode.CRISP_PIXEL_SANS
 
 /**
  * The glass opacity while it is being scrubbed. It lives in memory and is written once, when the
@@ -184,7 +184,7 @@ private fun AppSettingsContent(
     prefs: AppPreferences,
     tint: Float,
     scene: WeatherSceneState,
-    onPixelFont: (Boolean) -> Unit,
+    onEasierText: (Boolean) -> Unit,
     onTintChange: (Float) -> Unit,
     onTintCommit: () -> Unit,
     onReset: () -> Unit,
@@ -193,7 +193,7 @@ private fun AppSettingsContent(
     val typo = PixelTheme.typography
     val layer = rememberGraphicsLayer()
     var origin by remember { mutableStateOf(Offset.Zero) }
-    val pixelFont = prefs.typographyMode == TypographyMode.CRISP_PIXEL_SANS
+    val easierText = prefs.typographyMode == TypographyMode.HYBRID_PIXEL_SANS
     val percent = (tint * 100).roundToInt()
 
     Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot() }) {
@@ -212,7 +212,7 @@ private fun AppSettingsContent(
                 .padding(bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 28.dp)
         ) {
             Box(Modifier.fillMaxWidth().height(DetailHeaderHeight), contentAlignment = Alignment.Center) {
-                Text(text = "Settings", style = typo.metricValueLarge)
+                Text(text = "Settings", style = typo.heading)
             }
 
             DetailCard(padding = 0.dp) {
@@ -220,27 +220,33 @@ private fun AppSettingsContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .toggleable(
-                            value = pixelFont,
+                            value = easierText,
                             interactionSource = null,
                             indication = null,
                             role = Role.Switch,
-                            onValueChange = onPixelFont
+                            onValueChange = onEasierText
                         )
                         .heightIn(min = 60.dp)
                         .padding(horizontal = 16.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(text = "Pixel Font", style = typo.metricValue, modifier = Modifier.weight(1f))
+                    Column(Modifier.weight(1f)) {
+                        Text(text = "Easier-to-Read Text", style = typo.metricValue)
+                        Text(
+                            text = "Uses a regular font for small text. Headings stay pixelated.",
+                            style = typo.caption
+                        )
+                    }
                     Spacer(Modifier.width(10.dp))
                     SettingsSwitch(
-                        selectedIndex = if (pixelFont) 1 else 0,
-                        onSelect = { onPixelFont(it == 1) },
+                        selectedIndex = if (easierText) 1 else 0,
+                        onSelect = { onEasierText(it == 1) },
                         itemCount = 2,
                         pixelSizePx = prefs.pixelSizePx,
                         tintAmount = tint,
-                        trackTint = if (pixelFont) SwitchOnTrack else DetailColors.CardRaised,
+                        trackTint = if (easierText) SwitchOnTrack else DetailColors.CardRaised,
                         // The row is the switch as far as accessibility goes
-                        modifier = Modifier.width(108.dp).clearAndSetSemantics { }
+                        modifier = Modifier.width(96.dp).clearAndSetSemantics { }
                     ) { index ->
                         Text(
                             text = if (index == 1) "On" else "Off",
@@ -251,7 +257,11 @@ private fun AppSettingsContent(
                 }
             }
 
-            SectionTitle("Liquid Glass")
+            Text(
+                text = "Liquid Glass",
+                style = typo.heading,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 9.dp)
+            )
             DetailCard {
                 GlassPreview(scene, prefs.pixelSizePx, tint)
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp)) {

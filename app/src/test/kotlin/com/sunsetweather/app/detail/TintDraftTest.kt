@@ -42,7 +42,7 @@ class TintDraftTest {
 
     @Test
     fun theSwitchMapsOntoTheTwoTypographyModes() {
-        assertEquals(TypographyMode.CRISP_PIXEL_SANS, typographyFor(true))
-        assertEquals(TypographyMode.HYBRID_PIXEL_SANS, typographyFor(false))
+        assertEquals(TypographyMode.HYBRID_PIXEL_SANS, typographyFor(true))
+        assertEquals(TypographyMode.CRISP_PIXEL_SANS, typographyFor(false))
     }
 }
