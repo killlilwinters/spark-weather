@@ -122,6 +122,8 @@ import com.sparkweather.core.shaders.PixelLiquidGlassControl
 import com.sparkweather.core.shaders.PixelLiquidGlassPanel
 import com.sparkweather.core.shaders.PixelLiquidGlassSlider
 import com.sparkweather.core.shaders.RecordedBackdropProvider
+import com.sparkweather.core.shaders.ScreenGravity
+import com.sparkweather.core.shaders.rememberScreenGravity
 import com.sparkweather.core.shaders.recordBackdropOnce
 import com.sparkweather.core.shaders.trackGlassTouch
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -167,6 +169,8 @@ internal fun Phase1ShowcaseScreen(
     var demoOverride by remember { mutableStateOf<WeatherCondition?>(null) }
     var forecastTab by remember { mutableStateOf(ForecastTab.CONDITIONS) }
     var showTuningDrawer by remember { mutableStateOf(false) }
+    val gravity = rememberScreenGravity()
+    var labPose by remember { mutableStateOf<ScreenGravity.Pose?>(null) }
     var showUnits by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
     var openDetail by remember { mutableStateOf<DetailRequest?>(null) }
@@ -676,6 +680,11 @@ internal fun Phase1ShowcaseScreen(
                     onTintAmountChange = { v ->
                         scope.launch { prefsRepo.setTintAmount(v) }
                     },
+                    pose = labPose,
+                    onPoseChange = {
+                        labPose = it
+                        gravity.override = it
+                    },
                     onPixelSizeChange = { px ->
                         scope.launch { prefsRepo.setPixelSizePx(px) }
                     },
@@ -717,6 +726,8 @@ private fun ShaderTuningSheet(
     onSelectWindUnit: (WindUnit) -> Unit,
     onTintAmountChange: (Float) -> Unit,
     onPixelSizeChange: (Float) -> Unit,
+    pose: ScreenGravity.Pose?,
+    onPoseChange: (ScreenGravity.Pose?) -> Unit,
     motionReducedBySystem: Boolean,
     onReduceTransparency: (Boolean) -> Unit,
     onReduceMotion: (Boolean) -> Unit,
@@ -762,7 +773,7 @@ private fun ShaderTuningSheet(
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(text = "Sky Mode (Live or Bayer dissolve preview)", style = typo.caption)
+                Text(text = "Sky Mode (Live or a demo sky)", style = typo.caption)
                 // Lazy, so that chips scrolled out of sight cost nothing
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                     item(key = "live") {
@@ -836,6 +847,25 @@ private fun ShaderTuningSheet(
                 )
             }
 
+            // How the phone is held, without holding it so. Not stored: a new start follows the sensor
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = pose?.let { "Lean ${it.lean.roundToInt()}°, pitch ${it.pitch.roundToInt()}°" } ?: "Lean and pitch",
+                        style = typo.caption
+                    )
+                    LabChip("Follow phone", active = pose == null, onClick = { onPoseChange(null) })
+                }
+                val held = pose ?: ScreenGravity.Pose(0f, 0f)
+                LabAngle("Lean", held.lean) { onPoseChange(held.copy(lean = it)) }
+                // To the right the screen faces the ground, to the left the ceiling
+                LabAngle("Pitch", held.pitch) { onPoseChange(held.copy(pitch = it)) }
+            }
+
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     text = "ACCESSIBILITY",
@@ -853,6 +883,16 @@ private fun ShaderTuningSheet(
             }
         }
     }
+}
+
+/** From -90 to 90 degrees, 0 in the middle. */
+@Composable
+private fun LabAngle(name: String, degrees: Float, onChange: (Float) -> Unit) {
+    PixelLiquidGlassSlider(
+        value = degrees / 180f + 0.5f,
+        onValueChange = { onChange(((it - 0.5f) * 180f).roundToInt().toFloat()) },
+        modifier = Modifier.fillMaxWidth().semantics { contentDescription = name }
+    )
 }
 
 private val PixelSizes = listOf(2f, 3f, 4f)
