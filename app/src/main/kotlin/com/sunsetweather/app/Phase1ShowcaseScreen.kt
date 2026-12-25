@@ -742,7 +742,7 @@ fun Phase1ShowcaseScreen(
 
 /** The iPhone's margin beside the cards, and the gap between them. */
 private val CardSide = 20.dp
-private val CardGap = 10.dp
+internal val CardGap = 10.dp
 
 /** Own scope: opening or closing the city list must not recompose the whole showcase screen. */
 private val ForecastTab.detailMetric: DetailMetric
