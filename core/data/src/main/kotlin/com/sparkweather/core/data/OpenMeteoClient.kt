@@ -101,14 +101,17 @@ class OpenMeteoClient(
             }.getOrNull()
         }
 
-    suspend fun searchLocations(query: String): List<GeocodingResult> =
+    suspend fun searchLocations(
+        query: String,
+        language: String = Locale.getDefault().language.ifBlank { "en" }
+    ): List<GeocodingResult> =
         withContext(Dispatchers.IO) {
             val trimmed = query.trim()
             if (trimmed.length < 2) return@withContext emptyList()
             val url = "https://geocoding-api.open-meteo.com/v1/search".toHttpUrl().newBuilder()
                 .addQueryParameter("name", trimmed)
                 .addQueryParameter("count", "12")
-                .addQueryParameter("language", "en")
+                .addQueryParameter("language", language)
                 .addQueryParameter("format", "json")
                 .build()
 

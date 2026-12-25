@@ -107,7 +107,7 @@ class DeviceLocationProvider(context: Context) {
             if (!Geocoder.isPresent()) return@withContext null
             suspendCancellableCoroutine { cont ->
                 runCatching {
-                    val geocoder = Geocoder(appContext, Locale.ENGLISH)
+                    val geocoder = Geocoder(appContext, Locale.getDefault())
                     geocoder.getFromLocation(lat, lon, 1, object : Geocoder.GeocodeListener {
                         override fun onGeocode(addresses: MutableList<Address>) {
                             if (cont.isActive) cont.resume(addresses.firstOrNull())
