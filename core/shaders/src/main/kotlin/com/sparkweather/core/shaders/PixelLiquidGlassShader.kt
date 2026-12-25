@@ -85,6 +85,27 @@ half4 frostedGlass(float2 p, float2 halfSize, float radiusPx, float edge) {
 half4 frostedGlass(float2 p, float2 halfSize, float radiusPx) {
     return frostedGlass(p, halfSize, radiusPx, 1.0);
 }
+
+/**
+ * Translucent glass pill without the card's dark flank contour, so a control sitting on a bright
+ * sky reflects a delicate light rim instead of drawing a black outline.
+ */
+half4 frostedGlassLightRim(float2 p, float2 halfSize, float radiusPx, float edge) {
+    half4 o = frostedGlass(p, halfSize, radiusPx, 0.0);
+    if (o.a <= 0.0 || edge <= 0.001) return o;
+    float px = max(uPixelSize, 1.0);
+    float3 shp = sdRoundBoxGrad(p, halfSize, radiusPx);
+    float depthPx = max(-shp.x, 0.0);
+    float2 n = shp.yz;
+    float outerCell = step(depthPx, max(px * 1.25, uDensity * 0.85));
+    float rimPx = max(1.8 * uDensity, px * 2.5);
+    float rimMask = smoothstep(rimPx, px * 0.35, depthPx);
+    float2 L1 = float2(-0.70710678, -0.70710678);
+    float2 L2 = float2( 0.70710678,  0.70710678);
+    float specLobe = pow(max(dot(n, L1), 0.0), 4.0) + 0.65 * pow(max(dot(n, L2), 0.0), 4.0);
+    half rim = half(edge * (outerCell * (0.08 + 0.42 * specLobe) + rimMask * specLobe * 0.28) * uSpecularBoost);
+    return half4(half3(0.90, 0.95, 1.0) * rim, rim) + o * (1.0 - rim);
+}
 """
 
 /**
@@ -372,10 +393,11 @@ float bayer8(float2 p) {
 
 $TOUCH_SHINE_AGSL
 // Seen through the lens the track has no `edge`: on the iPhone its fill just ends there, in a soft
-// step of shade, and its rim never shows as a line inside the lens
+// step of shade, and its rim never shows as a line inside the lens. Even at rest the track omits
+// the card's dark flank contour so it never draws a black outline on bright daytime skies.
 half4 track(float2 pos, float edge) {
     float2 p = pos - uTrackCenter;
-    half4 o = frostedGlass(p, uTrackHalf, uTrackHalf.y, edge);
+    half4 o = frostedGlassLightRim(p, uTrackHalf, uTrackHalf.y, edge);
     if (o.a <= 0.0) return o;
     float px = max(uPixelSize, 1.0);
     float3 shape = sdRoundBoxGrad(p, uTrackHalf, uTrackHalf.y);
