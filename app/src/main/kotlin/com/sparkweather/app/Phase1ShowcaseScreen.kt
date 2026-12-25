@@ -145,8 +145,12 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
 
+/** In place of a city's condition when there is neither a stored nor a new forecast. */
+private const val NO_WEATHER = "No weather data"
+
 @Composable
-fun Phase1ShowcaseScreen(
+internal fun Phase1ShowcaseScreen(
+    start: StartState,
     launchCityId: String? = null,
     onLaunchCityShown: () -> Unit = {}
 ) {
@@ -154,15 +158,11 @@ fun Phase1ShowcaseScreen(
     val scope = rememberCoroutineScope()
     val repository = remember(context) { WeatherRepository(context.applicationContext) }
     val prefsRepo = remember(context) { PreferencesRepository(context.applicationContext) }
-    val prefs by prefsRepo.preferences.collectAsState(initial = AppPreferences())
+    val prefs by prefsRepo.preferences.collectAsState(initial = start.prefs)
 
-    var savedLocations by remember { mutableStateOf(DefaultLocations.initialList()) }
+    var savedLocations by remember { mutableStateOf(start.locations) }
     val snapshotsById = remember {
-        mutableStateMapOf<String, WeatherSnapshot>().apply {
-            DefaultLocations.initialList().forEach { loc ->
-                put(loc.id, DefaultLocations.fallbackSnapshot(loc, WeatherCondition.PARTLY_CLOUDY_NIGHT))
-            }
-        }
+        mutableStateMapOf<String, WeatherSnapshot>().apply { putAll(start.snapshots) }
     }
     var demoOverride by remember { mutableStateOf<WeatherCondition?>(null) }
     var forecastTab by remember { mutableStateOf(ForecastTab.CONDITIONS) }
@@ -178,12 +178,17 @@ fun Phase1ShowcaseScreen(
     var mapLayer by remember { mutableStateOf<WeatherMapLayer?>(null) }
     var mapCovering by remember { mutableStateOf(false) }
     var isRefreshing by remember { mutableStateOf(false) }
-    var locationsLoaded by remember { mutableStateOf(false) }
-    val statusNotes = remember { mutableStateMapOf<String, String>() }
+    val statusNotes = remember {
+        mutableStateMapOf<String, String>().apply {
+            start.snapshots.values.filter { it.isLive }.forEach {
+                put(it.location.id, "Cached · ${formatEpochTime(it.fetchedAtEpochMs)}")
+            }
+        }
+    }
 
     val transitionState = rememberWeatherTransitionState(DefaultLocations.MY_LOCATION_ID)
     val pagerState = rememberPagerState(
-        initialPage = 0,
+        initialPage = start.pageOf(launchCityId),
         pageCount = { savedLocations.size.coerceAtLeast(1) }
     )
     val assemblies = rememberPageAssemblies(pagerState)
@@ -209,7 +214,7 @@ fun Phase1ShowcaseScreen(
             statusNotes[liveSnap.location.id] = "Live · ${formatEpochTime(liveSnap.fetchedAtEpochMs)}"
         }.onFailure {
             val existing = snapshotsById[resolved.id]
-            statusNotes[resolved.id] = if (existing?.isLive == true) "Cached · Offline" else "Offline Fallback"
+            statusNotes[resolved.id] = if (existing?.isLive == true) "Cached · Offline" else NO_WEATHER
         }
     }
 
@@ -240,24 +245,11 @@ fun Phase1ShowcaseScreen(
         }
     }
 
-    // Hydrate SQLite cache for every saved city, then refresh active page first & siblings in parallel
-    LaunchedEffect(Unit) {
-        val loaded = repository.getSavedLocations()
-        savedLocations = loaded
-        locationsLoaded = true
-        loaded.forEach { loc ->
-            val cached = repository.loadCachedOrFallback(loc)
-            snapshotsById[loc.id] = cached
-            if (cached.isLive) {
-                statusNotes[loc.id] = "Cached · ${formatEpochTime(cached.fetchedAtEpochMs)}"
-            }
-        }
-        refreshAllLocations(checkGps = true)
-    }
+    // The active page first, then the others side by side
+    LaunchedEffect(Unit) { refreshAllLocations(checkGps = true) }
 
-    LaunchedEffect(launchCityId, locationsLoaded) {
+    LaunchedEffect(launchCityId) {
         val id = launchCityId ?: return@LaunchedEffect
-        if (!locationsLoaded) return@LaunchedEffect
         val index = savedLocations.indexOfFirst { it.id == id }
         if (index >= 0) {
             openDetail = null
@@ -275,7 +267,7 @@ fun Phase1ShowcaseScreen(
 
     val safePage = pagerState.currentPage.coerceIn(0, savedLocations.lastIndex.coerceAtLeast(0))
     val activeLocation = savedLocations.getOrNull(safePage) ?: DefaultLocations.losAngeles
-    val activeSnapshot = snapshotsById[activeLocation.id] ?: DefaultLocations.fallbackSnapshot(activeLocation)
+    val activeSnapshot = snapshotsById[activeLocation.id] ?: remember(activeLocation) { repository.clearSky(activeLocation) }
 
     val activeCondition = demoOverride ?: activeSnapshot.current.condition
     val scene = remember(demoOverride, activeSnapshot) {
@@ -342,8 +334,7 @@ fun Phase1ShowcaseScreen(
                         transitionState.openFromCard(locId)
                     }
                 },
-                onEditLocations = edit@{ updated ->
-                    if (!locationsLoaded) return@edit
+                onEditLocations = { updated ->
                     val old = savedLocations
                     val page = LocationList.pageAfterChange(old, updated, pagerState.currentPage)
                     savedLocations = updated
@@ -382,10 +373,7 @@ fun Phase1ShowcaseScreen(
                         )
                         val updated = savedLocations + newLoc
                         savedLocations = updated
-                        snapshotsById[newId] = DefaultLocations.fallbackSnapshot(
-                            newLoc,
-                            WeatherCondition.PARTLY_CLOUDY_NIGHT
-                        )
+                        snapshotsById[newId] = repository.clearSky(newLoc)
                         val newIndex = updated.lastIndex
                         scope.launch {
                             repository.upsertLocation(newLoc)
@@ -421,7 +409,7 @@ fun Phase1ShowcaseScreen(
                                 // Reads nothing of the current page: a swipe past the middle must not
                                 // recompose the cards that are moving
                                 val loc = savedLocations.getOrNull(pageIdx) ?: savedLocations.lastOrNull() ?: DefaultLocations.losAngeles
-                                val snap = snapshotsById[loc.id] ?: remember(loc) { DefaultLocations.fallbackSnapshot(loc) }
+                                val snap = snapshotsById[loc.id] ?: remember(loc) { repository.clearSky(loc) }
                                 val latest = PageContent(
                                     location = loc,
                                     snapshot = snap,
@@ -430,9 +418,9 @@ fun Phase1ShowcaseScreen(
                                     note = when {
                                         demoOverride != null ->
                                             "Demo Preview · ${demoOverride?.displayName}  ·  Tap Live in Lab"
+                                        !snap.isLive -> statusNotes[loc.id].takeIf { !isRefreshing } ?: "Loading…"
                                         isRefreshing -> "Updating from Open-Meteo…"
-                                        snap.isLive -> null
-                                        else -> statusNotes[loc.id] ?: "Cached"
+                                        else -> null
                                     }
                                 )
                                 val assembly = assemblies.rememberPage(pageIdx, pagerState, latest)

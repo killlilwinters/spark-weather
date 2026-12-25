@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import com.sparkweather.core.model.DefaultLocations
 import com.sparkweather.core.model.SavedLocation
+import com.sparkweather.core.model.WeatherCondition
 import com.sparkweather.core.model.WeatherSnapshot
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -37,7 +38,7 @@ class WeatherRepository(
     suspend fun saveLocationList(locations: List<SavedLocation>) =
         listWrites.withLock { cache.replaceLocations(locations) }
 
-    suspend fun loadCachedOrFallback(location: SavedLocation): WeatherSnapshot {
+    suspend fun loadCachedOrClearSky(location: SavedLocation): WeatherSnapshot {
         val cached = cache.getSnapshot(location.id)
         if (cached != null) {
             val freshAstro = sunCalc.compute(
@@ -50,7 +51,21 @@ class WeatherRepository(
             )
             return cached.copy(astronomy = freshAstro, sunEvents = sunEvents)
         }
-        return DefaultLocations.fallbackSnapshot(location)
+        return clearSky(location)
+    }
+
+    /**
+     * For a city whose weather is not known yet: an empty sky, with the sun or moon where they really
+     * are. Its figures are stand-ins that must not be shown, which `isLive = false` tells.
+     */
+    fun clearSky(location: SavedLocation): WeatherSnapshot {
+        val astronomy = sunCalc.compute(location.latitude, location.longitude, location.timezoneId)
+        val condition = if (astronomy.solarElevationDeg > SUNRISE_ELEVATION_DEG) {
+            WeatherCondition.CLEAR_DAY
+        } else {
+            WeatherCondition.CLEAR_NIGHT
+        }
+        return DefaultLocations.fallbackSnapshot(location, condition).copy(astronomy = astronomy)
     }
 
     suspend fun refresh(location: SavedLocation): Result<WeatherSnapshot> = runCatching {
@@ -120,6 +135,9 @@ class WeatherRepository(
 
     companion object {
         private const val TAG = "SparkData"
+
+        /** The sun's upper edge touches the horizon, with the air's refraction. */
+        private const val SUNRISE_ELEVATION_DEG = -0.833f
         private const val SEARCH_DEBOUNCE_MS = 200L
     }
 }
