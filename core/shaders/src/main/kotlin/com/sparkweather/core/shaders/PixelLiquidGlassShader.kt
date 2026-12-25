@@ -24,11 +24,12 @@ float3 sdRoundBoxGrad(float2 p, float2 b, float r) {
  *
  * Crystal follows the curve measured on the iPhone's dark glass, black to 32 and white to 185 of 255:
  * on a dark card the whole button is a shade lighter, which is what shows its shape there. The lift
- * keeps the colour of what is behind, or it would look grey.
+ * keeps the colour of what is behind, or it would look grey; a bright sky has colour enough.
  */
 internal const val CLEAR_GLASS_AGSL = """
 float3 clearGlass(float3 lin, float y, float milk) {
-    float3 crystal = float3(0.1244 + y * (0.9976 - 0.3961 * y)) + 1.35 * (lin - float3(y));
+    float chroma = mix(1.35, 0.95, smoothstep(0.15, 0.40, y));
+    float3 crystal = float3(0.1244 + y * (0.9976 - 0.3961 * y)) + chroma * (lin - float3(y));
     float3 milky = float3(mix(0.20, 0.52, y)) + float3(-0.012, 0.002, 0.022) + 0.80 * (lin - float3(y));
     return clamp(mix(crystal, milky, milk), 0.0, 1.0);
 }
