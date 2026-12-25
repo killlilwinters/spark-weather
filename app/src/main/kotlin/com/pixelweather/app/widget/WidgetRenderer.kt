@@ -36,7 +36,7 @@ private const val IconW = 20
 
 /**
  * Draws a widget at art resolution, then enlarges it by a whole factor with no filtering. The result
- * is sent as PNG, which keeps the hard edges and costs a few tens of kilobytes.
+ * is sent as lossless WebP, which keeps the hard edges and is far smaller than the pixels.
  */
 internal class WidgetRenderer(context: Context) {
     private val font = context.resources.getFont(DesignR.font.dotgothic16_regular)
@@ -48,12 +48,12 @@ internal class WidgetRenderer(context: Context) {
     }
     private val fill = Paint()
 
-    fun png(content: WidgetContent, widthPx: Int, heightPx: Int, cellPx: Int, useFahrenheit: Boolean): ByteArray {
+    fun encode(content: WidgetContent, widthPx: Int, heightPx: Int, cellPx: Int, useFahrenheit: Boolean): ByteArray {
         val art = render(content, widthPx / cellPx, heightPx / cellPx, useFahrenheit)
         val scaled = createBitmap(widthPx, heightPx)
         Canvas(scaled).drawBitmap(art, null, Rect(0, 0, widthPx, heightPx), Paint())
         val out = ByteArrayOutputStream()
-        scaled.compress(Bitmap.CompressFormat.PNG, 100, out)
+        scaled.compress(Bitmap.CompressFormat.WEBP_LOSSLESS, 75, out)
         art.recycle()
         scaled.recycle()
         return out.toByteArray()

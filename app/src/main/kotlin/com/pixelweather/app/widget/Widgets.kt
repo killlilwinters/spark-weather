@@ -94,10 +94,10 @@ internal object Widgets {
         val views = sizes(manager.getAppWidgetOptions(id)).associateWith { size ->
             val width = (size.width * density).roundToInt()
             val height = (size.height * density).roundToInt()
-            val png = renderer.png(content, width, height, cellPx, useFahrenheit)
-            Log.i(TAG, "Widget $id ${width}x$height px, payload ${png.size} bytes")
+            val image = renderer.encode(content, width, height, cellPx, useFahrenheit)
+            Log.i(TAG, "Widget $id ${width}x$height px, payload ${image.size} bytes")
             RemoteViews(context.packageName, R.layout.widget_frame).apply {
-                setImageViewIcon(R.id.widget_image, Icon.createWithData(png, 0, png.size))
+                setImageViewIcon(R.id.widget_image, Icon.createWithData(image, 0, image.size))
                 setContentDescription(R.id.widget_image, description)
                 setOnClickPendingIntent(R.id.widget_root, click)
             }
