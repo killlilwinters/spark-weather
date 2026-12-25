@@ -336,6 +336,7 @@ internal fun WeatherMorphHost(
     onAddCity: (GeocodingResult) -> Unit,
     onSelectFahrenheit: (Boolean) -> Unit,
     onOpenUnits: () -> Unit,
+    onOpenSettings: () -> Unit,
     onOpenLab: () -> Unit,
     detailContent: @Composable (morphTProvider: () -> Float) -> Unit
 ) {
@@ -431,6 +432,7 @@ internal fun WeatherMorphHost(
                     onAddCity = onAddCity,
                     onSelectFahrenheit = onSelectFahrenheit,
                     onOpenUnits = onOpenUnits,
+                    onOpenSettings = onOpenSettings,
                     onOpenLab = onOpenLab
                 )
             }

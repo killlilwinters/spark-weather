@@ -5,6 +5,7 @@ import android.graphics.RuntimeShader
 import android.graphics.Shader
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -765,6 +766,7 @@ fun PixelLiquidGlassCircleButton(
     backdropRevision: Long = 0L,
     pixelSizePxOverride: Float? = null,
     tintAmountOverride: Float? = null,
+    customTint: Color = Color(0x1C263442),
     content: @Composable BoxScope.() -> Unit
 ) {
     val density = LocalDensity.current
@@ -840,7 +842,7 @@ fun PixelLiquidGlassCircleButton(
         visualOffset = transOffset,
         specularBoost = 1.0f + 0.45f * tPull,
         blurScale = 0.22f,
-        customTint = Color(0x1C263442),
+        customTint = customTint,
         modifier = modifier
             .size(size)
             .semantics {
@@ -1095,7 +1097,9 @@ fun PixelLiquidGlassSegmentedPill(
 ) {
     val backdrop = LocalGlassBackdrop.current
     val pixelSizePx = backdrop?.pixelSizePx ?: 2f
-    val isSolid = LocalAccessibilityStyle.current.reduceTransparency
+    val accessibility = LocalAccessibilityStyle.current
+    val isSolid = accessibility.reduceTransparency
+    val isStill = accessibility.reduceMotion
     val tintAmount = if (isSolid) 1f else backdrop?.tintAmount ?: 0.5f
     val trackTint = if (isSolid) SOLID_TRACK_TINT else SEGMENTED_TRACK_TINT
     val lensShader = remember { createPixelSegmentedLensShader() }
@@ -1110,7 +1114,9 @@ fun PixelLiquidGlassSegmentedPill(
 
     val lensFraction = animateFloatAsState(
         targetValue = if (isDragging) dragFraction else selectedIndex.toFloat(),
-        animationSpec = if (isDragging) {
+        animationSpec = if (isStill) {
+            snap()
+        } else if (isDragging) {
             spring(dampingRatio = 0.88f, stiffness = 900f)
         } else {
             spring(dampingRatio = 0.82f, stiffness = 240f, visibilityThreshold = 0.001f)
@@ -1124,7 +1130,7 @@ fun PixelLiquidGlassSegmentedPill(
         }
     }
     val lensLift = animateFloatAsState(
-        targetValue = if (isLifted) 1f else 0f,
+        targetValue = if (isLifted && !isStill) 1f else 0f,
         animationSpec = spring(dampingRatio = 0.78f, stiffness = 280f, visibilityThreshold = 0.001f),
         label = "lensLift"
     )

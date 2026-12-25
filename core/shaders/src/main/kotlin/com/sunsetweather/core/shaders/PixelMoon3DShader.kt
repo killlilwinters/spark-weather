@@ -202,10 +202,22 @@ internal class PixelMoon3DShaderHolder {
     private val shader = RuntimeShader(PIXEL_MOON_3D_AGSL)
     private val brush = ShaderBrush(shader)
 
-    fun upscaleEffect(pixelSizePx: Float): RenderEffect {
-        val upscale = RuntimeShader(NEAREST_UPSCALE_AGSL)
-        upscale.setFloatUniform("uPixelSize", pixelSizePx)
-        return AndroidRenderEffect.createRuntimeShaderEffect(upscale, "uLowRes").asComposeRenderEffect()
+    private var upscale: RenderEffect? = null
+    private var upscaleSize = Size.Unspecified
+    private var upscalePixelSizePx = 0f
+
+    /** Enlarges what [drawLowRes] or [drawPose] drew into a layer of [size]. */
+    fun upscaleEffect(size: Size, pixelSizePx: Float): RenderEffect {
+        upscale?.let { if (upscaleSize == size && upscalePixelSizePx == pixelSizePx) return it }
+        val shader = RuntimeShader(NEAREST_UPSCALE_AGSL)
+        shader.setFloatUniform("uPixelSize", pixelSizePx)
+        // Without the grid size every pixel reads the empty top-left cell and the Moon disappears
+        shader.setFloatUniform("uGridSize", ceil(size.width / pixelSizePx), ceil(size.height / pixelSizePx))
+        val effect = AndroidRenderEffect.createRuntimeShaderEffect(shader, "uLowRes").asComposeRenderEffect()
+        upscale = effect
+        upscaleSize = size
+        upscalePixelSizePx = pixelSizePx
+        return effect
     }
 
     /** Draws at virtual pixel resolution into the top-left corner; [upscaleEffect] enlarges it. */
@@ -353,13 +365,12 @@ fun PixelMoon3D(
 ) {
     val px = pixelSizePx.coerceAtLeast(1f)
     val holder = remember { PixelMoon3DShaderHolder() }
-    val upscaleEffect = remember(holder, px) { holder.upscaleEffect(px) }
     val pose = remember { MoonPose() }
     val hasPose = remember { booleanArrayOf(false) }
     Spacer(
         modifier = modifier
             .graphicsLayer {
-                renderEffect = upscaleEffect
+                renderEffect = holder.upscaleEffect(size, px)
                 clip = true
             }
             .drawBehind {
@@ -391,11 +402,10 @@ fun PixelMoon3D(
 ) {
     val px = pixelSizePx.coerceAtLeast(1f)
     val holder = remember { PixelMoon3DShaderHolder() }
-    val upscaleEffect = remember(holder, px) { holder.upscaleEffect(px) }
     Spacer(
         modifier = modifier
             .graphicsLayer {
-                renderEffect = upscaleEffect
+                renderEffect = holder.upscaleEffect(size, px)
                 clip = true
             }
             .drawBehind {

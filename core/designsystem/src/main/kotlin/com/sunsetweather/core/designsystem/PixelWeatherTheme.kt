@@ -59,6 +59,7 @@ data class PixelWeatherTypography(
     val heroCondition: TextStyle,
     val heroMeta: TextStyle,
     val cardHeader: TextStyle,
+    val heading: TextStyle,
     val sectionLabel: TextStyle,
     val metricValue: TextStyle,
     val metricValueLarge: TextStyle,
@@ -149,13 +150,21 @@ fun buildPixelWeatherTypography(
             lineHeight = 18.sp,
             color = if (increaseContrast) secondary else Color(0xFFD0DFEE)
         ),
+        // Headings stay pixelated in both modes; only the smaller text changes family
         cardHeader = TextStyle(
-            fontFamily = bodyFamily,
-            fontWeight = if (isPixelBody) FontWeight.Normal else FontWeight.SemiBold,
-            fontSize = if (isPixelBody) 13.sp else 12.sp,
+            fontFamily = DotGothicFamily,
+            fontWeight = FontWeight.Normal,
+            fontSize = 13.sp,
             lineHeight = 16.sp,
-            letterSpacing = if (isPixelBody) 1.0.sp else 0.8.sp,
+            letterSpacing = 1.0.sp,
             color = secondary
+        ),
+        heading = TextStyle(
+            fontFamily = DotGothicFamily,
+            fontWeight = FontWeight.Normal,
+            fontSize = 20.sp,
+            lineHeight = 24.sp,
+            color = PixelWeatherPalette.TextPrimary
         ),
         sectionLabel = TextStyle(
             fontFamily = bodyFamily,

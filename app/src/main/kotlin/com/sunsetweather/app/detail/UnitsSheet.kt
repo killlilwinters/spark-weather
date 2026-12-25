@@ -38,6 +38,7 @@ import com.sunsetweather.core.designsystem.PixelTheme
 import com.sunsetweather.core.designsystem.PixelTinyIcon
 import com.sunsetweather.core.model.AppPreferences
 import com.sunsetweather.core.shaders.PixelLiquidGlassCircleButton
+import com.sunsetweather.core.shaders.glassButtonTint
 
 /** Every unit preference in one place, opened from the city list's menu. */
 @Composable
@@ -91,7 +92,7 @@ private fun UnitsContent(prefs: AppPreferences, prefsRepository: PreferencesRepo
                 .padding(bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 28.dp)
         ) {
             Box(Modifier.fillMaxWidth().height(DetailHeaderHeight), contentAlignment = Alignment.Center) {
-                Text(text = "Units", style = PixelTheme.typography.metricValueLarge)
+                Text(text = "Units", style = PixelTheme.typography.heading)
             }
             OptionsSection(
                 { menu = it },
@@ -109,6 +110,8 @@ private fun UnitsContent(prefs: AppPreferences, prefsRepository: PreferencesRepo
             customBackdropLayer = layer,
             customBackdropRootOrigin = origin,
             pixelSizePxOverride = prefs.pixelSizePx,
+            tintAmountOverride = prefs.tintAmount,
+            customTint = glassButtonTint(prefs.tintAmount),
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(top = 10.dp, end = 14.dp)

@@ -22,7 +22,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -35,6 +41,8 @@ import com.sunsetweather.core.designsystem.PixelWeatherIcon
 import com.sunsetweather.core.designsystem.PixelWeatherPalette
 import com.sunsetweather.core.model.DetailDay
 import com.sunsetweather.core.model.DetailMetric
+import com.sunsetweather.core.shaders.ControlPanelGlass
+import com.sunsetweather.core.shaders.PixelGlassControlPanel
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -94,6 +102,9 @@ internal fun HourlyScreen(
     ) { days.size }
     val scrub = remember { ScrubState() }
     var feelsLike by remember { mutableStateOf(false) }
+    // The page, kept as a layer for the glass switcher over it to refract
+    val pageLayer = rememberGraphicsLayer()
+    var pageOrigin by remember { mutableStateOf(Offset.Zero) }
 
     DayStrip(days, pager.currentPage) { scope.launch { pager.animateScrollToPage(it) } }
     Text(
@@ -107,7 +118,14 @@ internal fun HourlyScreen(
     Box(Modifier.fillMaxWidth()) {
         HorizontalPager(
             state = pager,
-            modifier = Modifier.fillMaxWidth().height(HeadlineHeight + ChartAreaHeight),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(HeadlineHeight + ChartAreaHeight)
+                .onGloballyPositioned { pageOrigin = it.positionInRoot() }
+                .drawWithContent {
+                    pageLayer.record { this@drawWithContent.drawContent() }
+                    drawLayer(pageLayer)
+                },
             beyondViewportPageCount = 1,
             key = { days.getOrNull(it)?.date ?: it },
             verticalAlignment = Alignment.Top
@@ -117,6 +135,8 @@ internal fun HourlyScreen(
         }
         MetricSwitcher(
             metric = metric,
+            backdrop = pageLayer,
+            backdropOrigin = { pageOrigin },
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(top = 16.dp, end = 14.dp)
@@ -233,35 +253,57 @@ private fun HeadlineBlock(page: HourlyPage, scrub: ScrubState) {
     }
 }
 
+/** Glass pill that names the metric and opens the list of the others. */
 @Composable
 private fun MetricSwitcher(
     metric: DetailMetric,
+    backdrop: GraphicsLayer,
+    backdropOrigin: () -> Offset,
     modifier: Modifier,
     openMenu: (MenuSpec) -> Unit,
     onMetric: (DetailMetric) -> Unit
 ) {
     var bounds by remember { mutableStateOf(Rect.Zero) }
-    Row(
-        modifier = modifier
-            .onGloballyPositioned { bounds = Rect(it.positionInRoot(), it.size.toSize()) }
-            .pixelBackground(DetailColors.Card, 18.dp)
-            .clickable(interactionSource = null, indication = null) {
-                val items = SwitchableMetrics.map {
-                    MenuItem(
-                        label = it.title,
-                        subtitle = "Actual · Feels Like".takeIf { _ -> it == DetailMetric.CONDITIONS },
-                        icon = it.icon
+    val tintAmount = LocalGlassTint.current
+    PixelGlassControlPanel(
+        cornerRadius = 18.dp,
+        backdropLayer = backdrop,
+        backdropOrigin = backdropOrigin,
+        backdropFill = DetailColors.Sheet,
+        pixelSizePx = LocalPixelCell.current,
+        tintAmount = tintAmount,
+        style = remember(tintAmount) { switcherGlass(tintAmount) },
+        modifier = modifier.onGloballyPositioned { bounds = Rect(it.positionInRoot(), it.size.toSize()) }
+    ) {
+        Row(
+            modifier = Modifier
+                .clickable(interactionSource = null, indication = null) {
+                    val items = SwitchableMetrics.map {
+                        MenuItem(
+                            label = it.title,
+                            subtitle = "Actual · Feels Like".takeIf { _ -> it == DetailMetric.CONDITIONS },
+                            icon = it.icon
+                        )
+                    }
+                    openMenu(
+                        MenuSpec(bounds, items, SwitchableMetrics.indexOf(metric)) { onMetric(SwitchableMetrics[it]) }
                     )
                 }
-                openMenu(
-                    MenuSpec(bounds, items, SwitchableMetrics.indexOf(metric)) { onMetric(SwitchableMetrics[it]) }
-                )
-            }
-            .padding(horizontal = 12.dp, vertical = 9.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        PixelTinyIcon(type = metric.icon, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(6.dp))
-        PixelTinyIcon(type = "chevron_down", tint = DetailColors.Muted, modifier = Modifier.size(12.dp))
+                .padding(horizontal = 12.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            PixelTinyIcon(type = metric.icon, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            PixelTinyIcon(type = "chevron_down", tint = DetailColors.Muted, modifier = Modifier.size(12.dp))
+        }
     }
 }
+
+/** Lifted a little off the dark sheet, or only its rim would show. */
+private fun switcherGlass(tintAmount: Float) = ControlPanelGlass(
+    isFrosted = false,
+    tint = Color(0xFF5A6675).copy(alpha = 0.14f + 0.32f * tintAmount),
+    maxLuma = 0.58f,
+    foldStrength = 0.30f,
+    glow = 1f
+)

@@ -30,6 +30,9 @@ internal object DetailColors {
 /** Size of one virtual pixel on the sheet, from the user's pixel grid setting. */
 internal val LocalPixelCell = staticCompositionLocalOf { 2f }
 
+/** The user's glass transparency setting, for glass inside the scrolling content. */
+internal val LocalGlassTint = staticCompositionLocalOf { 0.5f }
+
 /**
  * How far each row of virtual pixels is cut in at a rounded corner, outermost row first. Whole
  * cells, so the curve reads as pixel art and never anti-aliases.
