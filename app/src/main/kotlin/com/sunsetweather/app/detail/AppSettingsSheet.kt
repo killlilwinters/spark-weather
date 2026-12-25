@@ -550,13 +550,16 @@ private fun SettingsSlider(
 /** A capsule cut to the virtual pixel grid. */
 private fun DrawScope.steppedPill(color: Color, topLeft: Offset, size: Size, cell: Float) {
     val insets = cornerInsets(minOf(size.width, size.height) / 2f, cell)
-    insets.forEachIndexed { row, inset ->
+    // No row is filled twice, which a translucent colour would show as a seam
+    val rows = minOf(insets.size, (size.height / cell / 2f).toInt())
+    for (row in 0 until rows) {
+        val inset = insets[row]
         val width = Size(size.width - 2 * inset, cell)
         drawRect(color, topLeft + Offset(inset, row * cell), width)
         drawRect(color, topLeft + Offset(inset, size.height - (row + 1) * cell), width)
     }
-    val middle = size.height - 2 * insets.size * cell
-    if (middle > 0f) drawRect(color, topLeft + Offset(0f, insets.size * cell), Size(size.width, middle))
+    val middle = size.height - 2 * rows * cell
+    if (middle > 0f) drawRect(color, topLeft + Offset(0f, rows * cell), Size(size.width, middle))
 }
 
 private val ThumbWidth = 34.dp
