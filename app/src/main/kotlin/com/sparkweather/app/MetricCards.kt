@@ -20,12 +20,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -59,7 +62,7 @@ internal object MetricCardStyle {
     val Inset = Modifier.padding(horizontal = Side)
 }
 
-/** Text of the square cards at the iPhone's sizes. Every line is as tall as it says, single ones too. */
+/** Text of the square cards at the iPhone's sizes; use it with [snug]. */
 internal object MetricText {
     private val exactLines = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
 
@@ -76,6 +79,18 @@ internal object MetricText {
             lineHeightStyle = exactLines,
             color = PixelWeatherPalette.TextPrimary
         )
+}
+
+/** Takes away what Compose adds above and below text whose lines are closer than the font's own. */
+@Composable
+internal fun Modifier.snug(style: TextStyle): Modifier {
+    val line = with(LocalDensity.current) { style.lineHeight.toPx() }
+    return layout { measurable, constraints ->
+        // Without a limit, or the untrimmed height would cost the last line
+        val text = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+        val height = ((text.height / line).toInt().coerceAtLeast(1) * line).roundToInt()
+        layout(text.width, height) { text.place(0, (height - text.height) / 2) }
+    }
 }
 
 /** A square glass card with a [title]; [body] reaches the card's sides and pads itself. */
@@ -103,7 +118,7 @@ internal fun MetricCard(
 @Composable
 private fun CardNumber(text: AnnotatedString) {
     Spacer(Modifier.height(10.dp))
-    Text(text = text, style = MetricText.number, maxLines = 1, softWrap = false, modifier = MetricCardStyle.Inset)
+    Text(text = text, style = MetricText.number, maxLines = 1, softWrap = false, modifier = MetricCardStyle.Inset.snug(MetricText.number))
 }
 
 @Composable
@@ -111,7 +126,7 @@ internal fun CardNumber(text: String) = CardNumber(AnnotatedString(text))
 
 @Composable
 private fun CardNote(text: String, modifier: Modifier = MetricCardStyle.Inset) =
-    Text(text = text, style = MetricText.note, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = modifier)
+    Text(text = text, style = MetricText.note, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = modifier.snug(MetricText.note))
 
 @Composable
 internal fun FeelsLikeBentoCard(metrics: CurrentWeatherMetrics, units: UnitFormat, modifier: Modifier = Modifier) {
@@ -123,7 +138,7 @@ internal fun FeelsLikeBentoCard(metrics: CurrentWeatherMetrics, units: UnitForma
             text = "Actual: ${units.temp(actual)}",
             style = MetricText.second.copy(color = PixelWeatherPalette.TextMuted),
             maxLines = 1,
-            modifier = MetricCardStyle.Inset
+            modifier = MetricCardStyle.Inset.snug(MetricText.second)
         )
         Spacer(Modifier.height(6.dp))
         FeltDifference(units.tempDifference(feels, actual), feels - actual, MetricCardStyle.Inset)
@@ -200,7 +215,7 @@ internal fun UvIndexBentoCard(metrics: CurrentWeatherMetrics, modifier: Modifier
     val uv = metrics.uvIndex.roundToInt()
     MetricCard(icon = "uv", title = "UV INDEX", modifier = modifier) {
         CardNumber(uv.toString())
-        Text(text = WmoCodeMapper.uvCategory(uv.toFloat()), style = MetricText.second, maxLines = 1, modifier = MetricCardStyle.Inset)
+        Text(text = WmoCodeMapper.uvCategory(uv.toFloat()), style = MetricText.second, maxLines = 1, modifier = MetricCardStyle.Inset.snug(MetricText.second))
         Spacer(Modifier.height(20.dp))
         SpectrumBar(fraction = metrics.uvIndex / 11f, colors = UvGradientColors, modifier = MetricCardStyle.Inset)
         Spacer(Modifier.weight(1f))
@@ -233,7 +248,7 @@ internal fun PrecipitationBentoCard(
 ) {
     MetricCard(icon = "drop", title = "PRECIPITATION", modifier = modifier) {
         CardNumber(units.precipAmount(todayMm))
-        Text(text = "Today", style = MetricText.second, maxLines = 1, modifier = MetricCardStyle.Inset)
+        Text(text = "Today", style = MetricText.second, maxLines = 1, modifier = MetricCardStyle.Inset.snug(MetricText.second))
         Spacer(Modifier.weight(1f))
         CardNote(MetricNotes.precipitation(tomorrowMm, units))
     }
@@ -282,7 +297,7 @@ internal fun MoonPhaseBentoCard(
             style = MetricText.note,
             maxLines = 1,
             textAlign = TextAlign.Center,
-            modifier = MetricCardStyle.Inset.fillMaxWidth()
+            modifier = MetricCardStyle.Inset.fillMaxWidth().snug(MetricText.note)
         )
     }
 }
@@ -312,7 +327,7 @@ internal fun SunPathBentoCard(
             style = MetricText.note,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = MetricCardStyle.Inset
+            modifier = MetricCardStyle.Inset.snug(MetricText.note)
         )
     }
 }

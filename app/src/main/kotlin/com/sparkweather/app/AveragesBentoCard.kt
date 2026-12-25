@@ -22,7 +22,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sparkweather.app.detail.NO_VALUE
 import com.sparkweather.app.detail.UnitFormat
-import com.sparkweather.core.designsystem.PixelTheme
 import com.sparkweather.core.designsystem.PixelWeatherPalette
 import com.sparkweather.core.model.ClimateNormals
 import com.sparkweather.core.shaders.PinnedCardColumn
@@ -48,7 +47,6 @@ internal fun AveragesBentoCard(
     var seen by remember { mutableStateOf(false) }
     if (seen) LaunchedEffect(refreshKey) { onShown() }
 
-    val typo = PixelTheme.typography
     val delta = if (normals != null && todayHighC != null) units.tempDifference(todayHighC, normals.avgHighC) else null
 
     val visibility = modifier.onGloballyPositioned {
@@ -56,6 +54,7 @@ internal fun AveragesBentoCard(
         val bounds = it.boundsInWindow()
         if (!seen && bounds.width > 0f && bounds.height > 0f) seen = true
     }
+    val sentence = MetricText.note.copy(lineHeight = 20.sp)
     MetricCard(icon = "chart", title = "AVERAGES", modifier = visibility) {
         CardNumber(
             when {
@@ -72,9 +71,9 @@ internal fun AveragesBentoCard(
                 delta < 0 -> "below average daily high"
                 else -> "the average daily high"
             },
-            style = MetricText.note.copy(lineHeight = 20.sp),
+            style = sentence,
             maxLines = 2,
-            modifier = MetricCardStyle.Inset
+            modifier = MetricCardStyle.Inset.snug(sentence)
         )
         Spacer(modifier = Modifier.weight(1f))
         AverageRow("Today", units.temp(todayHighC))
@@ -89,8 +88,8 @@ private fun AverageRow(label: String, high: String) {
             text = label,
             style = MetricText.note.copy(color = PixelWeatherPalette.TextMuted),
             maxLines = 1,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f).snug(MetricText.note)
         )
-        Text(text = "H:$high", style = MetricText.note, maxLines = 1)
+        Text(text = "H:$high", style = MetricText.note, maxLines = 1, modifier = Modifier.snug(MetricText.note))
     }
 }
