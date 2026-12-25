@@ -7,9 +7,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -75,6 +78,7 @@ internal fun WeatherMapSurface(
     onSelect: (SavedLocation) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val shader = remember { WeatherMapShader() }
     val streaks = remember { WindStreaks() }
     var streakFrame by remember { mutableLongStateOf(0L) }
@@ -113,7 +117,7 @@ internal fun WeatherMapSurface(
                     }
             )
         }
-        Spacer(Modifier.fillMaxSize().drawBehind { drawLabels(state.frame(), state.plate) })
+        Spacer(Modifier.fillMaxSize().drawBehind { drawLabels(state.frame(), state.plate, statusBar.toPx()) })
         for (location in locations) {
             key(location.id) {
                 val isSelected = state.selectedId == location.id
@@ -177,7 +181,8 @@ internal fun DrawScope.drawGround(
     }
 }
 
-internal fun DrawScope.drawLabels(frame: MapFrame?, plate: MapPlate?) {
+/** Labels never enter the top [reserved] px, where the clock and status icons are. */
+internal fun DrawScope.drawLabels(frame: MapFrame?, plate: MapPlate?, reserved: Float = 0f) {
     if (frame == null || plate == null) return
     drawIntoCanvas { canvas ->
         for (label in plate.labels) {
@@ -186,7 +191,7 @@ internal fun DrawScope.drawLabels(frame: MapFrame?, plate: MapPlate?) {
             val bitmap = label.art.bitmap
             val left = x + label.dx
             val top = y + label.dy
-            if (left > size.width || top > size.height || left + bitmap.width < 0 || top + bitmap.height < 0) continue
+            if (left > size.width || top > size.height || left + bitmap.width < 0 || top < reserved - bitmap.height * 0.25f || top + bitmap.height < 0) continue
             if (label.place.kind != PlaceKind.COUNTRY && label.place.kind != PlaceKind.STATE) {
                 val dot = label.art.dot.toFloat()
                 val corner = Offset(x - 1.5f * dot, y - 1.5f * dot)

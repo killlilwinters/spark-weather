@@ -102,7 +102,8 @@ private fun TileFeature.toPlace(key: TileKey, world: Double, extent: Int): MapPl
     return MapPlace(
         x = (key.x + point[0].toDouble() / extent) * world,
         y = (key.y + point[1].toDouble() / extent) * world,
-        name = name,
+        // Some villages are tagged with their whole address
+        name = name.substringBefore(','),
         kind = kind,
         rank = long("rank")?.toInt() ?: 99
     )

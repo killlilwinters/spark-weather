@@ -2,6 +2,9 @@ package com.pixelweather.core.data
 
 import com.pixelweather.core.model.GridVariable
 import com.pixelweather.core.model.SavedLocation
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import okhttp3.HttpUrl
 import org.junit.Assert.assertEquals
@@ -143,5 +146,19 @@ class WeatherGridRepositoryTest {
         assertTrue(grid.hasGaps(GridVariable.TEMPERATURE_C, 0))
         assertEquals(1, grid.slice(GridVariable.TEMPERATURE_C, 0)!!.count { it.isNaN() })
         assertFalse(grid.hasGaps(GridVariable.WIND_U, 0))
+    }
+
+    @Test
+    fun cancelledOrParallelReadsNeverHideSavedPoints() = runBlocking {
+        repository(FakeHttp { forecast(it) }).refresh(GridSource.WEATHER, window, emptyList())
+        repeat(30) { round ->
+            val repository = repository(FakeHttp { throw IOException("must not be needed") })
+            // The map cancels a read whenever the camera moves on
+            val abandoned = List(4) { launch(Dispatchers.Default) { repository.cached(GridSource.WEATHER, window) } }
+            abandoned.take(round % 5).forEach { it.cancel() }
+            val grid = repository.cached(GridSource.WEATHER, window)
+            assertFalse("round $round", grid.hasGaps(GridVariable.TEMPERATURE_C, 0))
+            abandoned.forEach { it.cancelAndJoin() }
+        }
     }
 }

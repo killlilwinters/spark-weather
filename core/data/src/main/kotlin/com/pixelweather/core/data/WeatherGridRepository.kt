@@ -275,11 +275,11 @@ class WeatherGridRepository internal constructor(
     }
 
     private suspend fun loadFile(source: GridSource, name: String) {
-        if (!loadedFiles.add(name)) return
+        if (name in loadedFiles) return
         fileLock.withLock {
+            if (name in loadedFiles) return
             val file = File(directory, name)
-            if (!file.exists()) return@withLock
-            runCatching {
+            if (file.exists()) runCatching {
                 DataInputStream(file.inputStream().buffered()).use { input ->
                     if (input.readInt() != FILE_VERSION) return@use
                     val store = points.getValue(source)
@@ -295,6 +295,8 @@ class WeatherGridRepository internal constructor(
                 Log.w(TAG, "Dropping unreadable grid cache $name")
                 file.delete()
             }
+            // Only now: a caller that finds the name here must also find its points
+            loadedFiles.add(name)
         }
     }
 
