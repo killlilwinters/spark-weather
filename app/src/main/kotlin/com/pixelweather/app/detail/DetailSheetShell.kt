@@ -31,7 +31,9 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -62,7 +64,9 @@ internal class DetailSheetState(private val scope: CoroutineScope) {
     var onDismiss: () -> Unit = {}
 
     private var job: Job? = null
-    private var target: Float? = null
+    /** Where the running animation is headed, if one is running. */
+    var target: Float? = null
+        private set
 
     val isMoving: Boolean get() = job?.isActive == true
 
@@ -161,18 +165,13 @@ internal fun DetailSheetShell(
                 }
                 .drawWithCache {
                     val path = steppedPath(size, 34.dp.toPx(), cell, roundBottom = false)
-                    val rim = steppedPath(
-                        Size(size.width, size.height + cell),
-                        34.dp.toPx(),
-                        cell,
-                        roundBottom = false
-                    )
+                    val shifted = Path().apply { addPath(path, Offset(0f, cell)) }
                     onDrawWithContent {
                         clipPath(path) {
                             drawRect(DetailColors.Sheet)
                             this@onDrawWithContent.drawContent()
                             // One-cell highlight along the top edge: the rim minus itself shifted down
-                            clipPath(rim.copyOffset(Offset(0f, cell)), androidx.compose.ui.graphics.ClipOp.Difference) {
+                            clipPath(shifted, ClipOp.Difference) {
                                 drawRect(Color(0x30FFFFFF), size = Size(size.width, 40.dp.toPx()))
                             }
                         }
@@ -199,19 +198,20 @@ internal fun DetailSheetShell(
     }
 }
 
-private fun androidx.compose.ui.graphics.Path.copyOffset(offset: Offset) =
-    androidx.compose.ui.graphics.Path().also { it.addPath(this, offset) }
-
-/** A finger landing on a moving sheet catches it; lifting without dragging lets it settle. */
+/**
+ * A finger landing on a moving sheet catches it. If it lifts without having dragged, the sheet
+ * carries on to where it was going; a drag is released by whichever gesture moved it.
+ */
 private fun Modifier.stopSettlingOnTouch(state: DetailSheetState): Modifier = pointerInput(state) {
     awaitEachGesture {
         awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        val goal = state.target.takeIf { state.isMoving }
         state.stop()
+        val caughtAt = state.hidden
         do {
             val event = awaitPointerEvent(PointerEventPass.Final)
         } while (event.changes.any { it.pressed })
-        // A drag or fling will already have released it
-        if (!state.isMoving) state.release(0f)
+        if (state.hidden == caughtAt && caughtAt > 0f && !state.isMoving) state.animateTo(goal ?: 0f)
     }
 }
 

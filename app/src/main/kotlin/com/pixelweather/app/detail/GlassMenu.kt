@@ -5,6 +5,9 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,7 +32,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.pixelweather.core.designsystem.PixelTheme
 import com.pixelweather.core.designsystem.PixelTinyIcon
@@ -55,6 +62,12 @@ internal class SheetGlass(
     val tintAmount: Float
 )
 
+private val SwallowScroll = object : NestedScrollConnection {
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource) = available
+
+    override suspend fun onPostFling(consumed: Velocity, available: Velocity) = available
+}
+
 /** Liquid Glass dropdown over the sheet; taps outside and back close it. */
 @Composable
 internal fun GlassMenuOverlay(spec: MenuSpec, glass: SheetGlass, onDismiss: () -> Unit) {
@@ -67,6 +80,9 @@ internal fun GlassMenuOverlay(spec: MenuSpec, glass: SheetGlass, onDismiss: () -
         modifier = Modifier
             .fillMaxSize()
             .clickable(interactionSource = null, indication = null, onClick = onDismiss)
+            // Drags on or around the menu must not pull the sheet down underneath it
+            .nestedScroll(SwallowScroll)
+            .draggable(rememberDraggableState { }, Orientation.Vertical)
     ) {
         val opensUp = remember(spec) { BooleanArray(1) }
         Layout(

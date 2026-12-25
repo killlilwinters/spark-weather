@@ -44,8 +44,7 @@ internal fun SheetContext.conditionsPage(day: DetailDay, feelsLike: Boolean): Ho
     val headline = if (current != null) {
         Headline(
             value = units.temp(currentValue),
-            secondary = "H:${temp(high)} L:${temp(low)}",
-            caption = if (feelsLike) "Feels Like now" else "Now, ${units.tempName}",
+            caption = "${if (feelsLike) "Feels like now" else "Now"} · H:${temp(high)} L:${temp(low)}",
             icon = current.icon
         )
     } else {
@@ -106,7 +105,7 @@ internal fun ConditionsSections(ctx: SheetContext, day: DetailDay) {
         "Feels Like is an estimate of how warm or cold the air is on your skin. Wind carries heat away " +
             "and makes it colder; humidity slows sweat from drying and direct sun adds warmth."
     )
-    OptionsSection(ctx.openMenu, ctx.temperatureOption(), ctx.precipOption())
+    OptionsSection(ctx.openMenu, ctx.pickers.temperature(), ctx.pickers.precipitation())
 }
 
 internal fun DetailDay.high(): Float? = highC ?: hours.span { it.tempC }?.max?.value

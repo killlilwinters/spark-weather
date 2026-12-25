@@ -86,10 +86,12 @@ internal fun MetricDetailSheet(
     }
     val navBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
+    val pickers = remember(units, prefsRepository) { UnitPickers(units, prefsRepository, scope) }
+
     val forecast = store.forecast(location.id)
     val sheetContext = forecast.value?.takeIf { it.days.isNotEmpty() }?.let { data ->
-        remember(data, snapshot, units, zone, is24Hour, nowSec, prefsRepository) {
-            SheetContext(data, snapshot, units, zone, is24Hour, nowSec, prefsRepository, scope, openMenu)
+        remember(data, snapshot, units, zone, is24Hour, nowSec, pickers) {
+            SheetContext(data, snapshot, units, zone, is24Hour, nowSec, pickers, openMenu)
         }
     }
 
@@ -137,13 +139,6 @@ internal fun MetricDetailSheet(
                             // Today's forecast high, or the live snapshot's, never sample data
                             val todayHigh = sheetContext?.data?.day(0)?.high()
                                 ?: snapshot.current.highC.toFloat().takeIf { snapshot.fetchedAtEpochMs > 0L }
-                            val options = sheetContext
-                                ?: SheetContext(
-                                    com.pixelweather.core.model.WeatherDetailData(
-                                        location.id, location.timezoneId, 0L, emptyList()
-                                    ),
-                                    snapshot, units, zone, is24Hour, nowSec, prefsRepository, scope, openMenu
-                                )
                             AveragesScreen(
                                 normals = normals,
                                 ctx = sheetContext,
@@ -151,7 +146,7 @@ internal fun MetricDetailSheet(
                                 summaries = summaries,
                                 todayHighC = todayHigh,
                                 openMenu = openMenu,
-                                options = listOf(options.temperatureOption(), options.precipOption())
+                                pickers = pickers
                             )
                         }
                         climate.failed -> LoadFailed("Couldn't load climate history", retry)
@@ -172,8 +167,9 @@ internal fun MetricDetailSheet(
                         }
                         HourlyScreen(sheetContext, metric, request.dayOffset) { metric = it }
                     }
-                    forecast.isLoading -> LoadingSkeleton()
-                    else -> LoadFailed("Couldn't load the forecast", retry)
+                    // Not having started yet counts as loading; so does a load cut off by closing
+                    forecast.failed || forecast.value != null -> LoadFailed("Couldn't load the forecast", retry)
+                    else -> LoadingSkeleton()
                 }
             }
             Spacer(Modifier.height(8.dp))

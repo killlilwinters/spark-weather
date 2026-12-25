@@ -32,8 +32,7 @@ internal class SheetContext(
     val zone: ZoneId,
     val is24Hour: Boolean,
     val nowSec: Long,
-    val prefsRepository: PreferencesRepository,
-    val scope: CoroutineScope,
+    val pickers: UnitPickers,
     val openMenu: (MenuSpec) -> Unit
 ) {
     val summaries = DetailSummaries(units, zone, is24Hour)
@@ -144,25 +143,32 @@ internal class UnitOption(
     val onSelect: (Int) -> Unit
 )
 
-internal fun SheetContext.temperatureOption() = UnitOption(
-    "Temperature", listOf("°C", "°F"), if (units.useFahrenheit) 1 else 0
-) { scope.launch { prefsRepository.setUseFahrenheit(it == 1) } }
+/** The unit settings, each written straight back to preferences. */
+internal class UnitPickers(
+    private val units: UnitFormat,
+    private val repository: PreferencesRepository,
+    private val scope: CoroutineScope
+) {
+    fun temperature() = UnitOption("Temperature", listOf("°C", "°F"), if (units.useFahrenheit) 1 else 0) {
+        scope.launch { repository.setUseFahrenheit(it == 1) }
+    }
 
-internal fun SheetContext.windOption() = UnitOption(
-    "Wind speed", WindUnit.entries.map { it.label }, units.wind.ordinal
-) { scope.launch { prefsRepository.setWindUnit(WindUnit.entries[it]) } }
+    fun wind() = UnitOption("Wind speed", WindUnit.entries.map { it.label }, units.wind.ordinal) {
+        scope.launch { repository.setWindUnit(WindUnit.entries[it]) }
+    }
 
-internal fun SheetContext.precipOption() = UnitOption(
-    "Precipitation", PrecipUnit.entries.map { it.label }, units.precip.ordinal
-) { scope.launch { prefsRepository.setPrecipUnit(PrecipUnit.entries[it]) } }
+    fun precipitation() = UnitOption("Precipitation", PrecipUnit.entries.map { it.label }, units.precip.ordinal) {
+        scope.launch { repository.setPrecipUnit(PrecipUnit.entries[it]) }
+    }
 
-internal fun SheetContext.pressureOption() = UnitOption(
-    "Pressure", PressureUnit.entries.map { it.label }, units.pressure.ordinal
-) { scope.launch { prefsRepository.setPressureUnit(PressureUnit.entries[it]) } }
+    fun pressure() = UnitOption("Pressure", PressureUnit.entries.map { it.label }, units.pressure.ordinal) {
+        scope.launch { repository.setPressureUnit(PressureUnit.entries[it]) }
+    }
 
-internal fun SheetContext.distanceOption() = UnitOption(
-    "Distance", DistanceUnit.entries.map { it.label }, units.distance.ordinal
-) { scope.launch { prefsRepository.setDistanceUnit(DistanceUnit.entries[it]) } }
+    fun distance() = UnitOption("Distance", DistanceUnit.entries.map { it.label }, units.distance.ordinal) {
+        scope.launch { repository.setDistanceUnit(DistanceUnit.entries[it]) }
+    }
+}
 
 @Composable
 internal fun OptionsSection(openMenu: (MenuSpec) -> Unit, vararg options: UnitOption) {

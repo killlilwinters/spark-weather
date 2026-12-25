@@ -160,7 +160,7 @@ internal fun HumiditySections(ctx: SheetContext, day: DetailDay) {
             "of it. The higher it is, the muggier it feels; below about 10 degrees Celsius the air " +
             "feels dry."
     )
-    OptionsSection(ctx.openMenu, ctx.temperatureOption())
+    OptionsSection(ctx.openMenu, ctx.pickers.temperature())
 }
 
 internal fun SheetContext.visibilityPage(day: DetailDay): HourlyPage {
@@ -170,10 +170,11 @@ internal fun SheetContext.visibilityPage(day: DetailDay): HourlyPage {
     val span = day.hours.span { it.visibilityKm }
     val current = current(day)
 
+    val nowKm = current?.visibilityKm
     val headline = when {
-        current?.visibilityKm != null -> Headline(
-            value = units.distanceText(current.visibilityKm),
-            caption = visibilityWord(current.visibilityKm!!).capitalised()
+        nowKm != null -> Headline(
+            value = units.distanceText(nowKm),
+            caption = visibilityWord(nowKm).capitalised()
         )
         span != null -> Headline(
             value = "${units.distanceNumber(span.min.value)} to ${units.distanceText(span.max.value)}",
@@ -233,7 +234,7 @@ internal fun VisibilitySections(ctx: SheetContext, day: DetailDay) {
             "snow, smoke and haze, and says nothing about how dark it is. Ten kilometres or more " +
             "counts as a clear view."
     )
-    OptionsSection(ctx.openMenu, ctx.distanceOption())
+    OptionsSection(ctx.openMenu, ctx.pickers.distance())
 }
 
 internal fun SheetContext.pressurePage(day: DetailDay): HourlyPage {
@@ -309,7 +310,7 @@ internal fun PressureSections(ctx: SheetContext, day: DetailDay) {
             "be compared. A quick fall often comes before wind and rain; a steady rise usually " +
             "means calmer, drier weather."
     )
-    OptionsSection(ctx.openMenu, ctx.pressureOption())
+    OptionsSection(ctx.openMenu, ctx.pickers.pressure())
 }
 
 private fun everySecond(day: DetailDay, label: (com.pixelweather.core.model.HourPoint) -> String?): List<String?> =

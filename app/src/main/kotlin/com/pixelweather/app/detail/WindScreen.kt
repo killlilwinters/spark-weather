@@ -101,7 +101,7 @@ internal fun WindSections(ctx: SheetContext, day: DetailDay) {
         "The Beaufort scale sorts wind into thirteen forces by what it does, from smoke rising " +
             "straight up to widespread destruction. The highlighted row is the wind right now."
     )
-    OptionsSection(ctx.openMenu, ctx.windOption())
+    OptionsSection(ctx.openMenu, ctx.pickers.wind())
 }
 
 /**

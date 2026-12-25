@@ -157,5 +157,5 @@ internal fun PrecipitationSections(ctx: SheetContext, day: DetailDay) {
             "moderate and anything above as heavy. Snow is shown in white and measured as melted water, " +
             "while snow totals give the depth that settles."
     )
-    OptionsSection(ctx.openMenu, ctx.precipOption())
+    OptionsSection(ctx.openMenu, ctx.pickers.precipitation())
 }
