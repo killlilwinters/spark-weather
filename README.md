@@ -111,9 +111,13 @@ ios-weather-pixelated/
 - [x] **Phase 1:** High-DPI Bayer volumetric sky, native AGSL Liquid Glass optics, 60 Hz precipitation / splash / snow-cap / glass-droplet physics, live Shader & Font Lab.
 - [x] **Phase 2:** Live Open-Meteo Forecast/AQI/Geocoding API, `commons-suncalc` astronomy, WAL SQLite offline cache, DataStore preferences, GPS `LocationManager`, full squared Bento grid (AQI, UV, Solar Arc, Wind Compass, Precipitation, Feels Like, Humidity, Visibility, Pressure, Moon Phase).
 - [x] **Phase 3:** Horizontal pager, saved Locations list & live Open-Meteo search, Liquid Glass `...` button & search capsule, 60 fps shared-element morph & 2-finger scale/translate/twist pinch-to-close physics, and real-geography 3D pixelated Moon.
-- [ ] **Phase 4:** All 9 interactive detail modal sheets, **3D pixelated Moon** with watch-crown haptic scrubbing.
-- [ ] **Phase 5:** MapLibre Compose + OpenFreeMap + RainViewer radar overlay.
-- [ ] **Phase 6:** Accessibility overrides, Glance home-screen widgets, release polish.
+- [x] **Phase 4:** Interactive detail sheets for every metric, and the 3D pixelated Moon with a haptic dial and calendar.
+- [x] **Phase 5:** Full-screen map with wind, precipitation, temperature and air quality, drawn from OpenFreeMap tiles and Open-Meteo data.
+- [ ] **Phase 6:** Accessibility settings and home-screen widgets are in; release polish remains.
+
+## Contributing
+
+Read [`AGENTS.md`](AGENTS.md) first. It covers the visual style, the Liquid Glass components and the checks to run, for people and coding agents alike.
 
 ---
 
