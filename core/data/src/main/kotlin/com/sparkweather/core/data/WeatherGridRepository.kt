@@ -10,6 +10,7 @@ import com.sparkweather.core.model.SavedLocation
 import com.sparkweather.core.model.WeatherGrid
 import com.sparkweather.core.model.WebMercator
 import com.sparkweather.core.model.snowFraction
+import com.sparkweather.core.model.thunderOf
 import com.sparkweather.core.model.windU
 import com.sparkweather.core.model.windV
 import kotlinx.coroutines.Dispatchers
@@ -51,13 +52,17 @@ enum class GridSource(
     val gridSteps: Int,
     internal val spareSteps: Int
 ) {
-    /** Four hours back to twelve ahead, and what interpolation needs past either end. */
+    /**
+     * Four hours back to twelve ahead, and what interpolation needs past either end. The weather
+     * code is there for its thunderstorms. Six variables are free: a point costs more than one call
+     * only beyond ten.
+     */
     WEATHER(
         "https://api.open-meteo.com/v1/forecast",
-        "hourly=temperature_2m,precipitation,snowfall,wind_speed_10m,wind_direction_10m",
+        "hourly=temperature_2m,precipitation,snowfall,wind_speed_10m,wind_direction_10m,weather_code",
         listOf(
             GridVariable.TEMPERATURE_C, GridVariable.PRECIPITATION_MM, GridVariable.SNOW_FRACTION,
-            GridVariable.WIND_U, GridVariable.WIND_V
+            GridVariable.WIND_U, GridVariable.WIND_V, GridVariable.THUNDER
         ),
         stepSec = HOUR_SEC, pastSteps = 4, gridSteps = 18, spareSteps = 2
     ),
@@ -72,7 +77,9 @@ enum class GridSource(
      * Precipitation from models that really compute it every 15 minutes. Open-Meteo answers for the
      * whole world, but elsewhere it only divides hourly values, so the models are named one by one:
      * a point outside all of them has no value. The global model is there because a request in which
-     * some point has no model at all is refused as a whole; it is not read.
+     * some point has no model at all is refused as a whole; it is not read. Variables count once
+     * per model here, so a third one would make every point cost 1.2 calls: thunder is read from
+     * the hourly forecast instead.
      */
     PRECIPITATION_15MIN(
         "https://api.open-meteo.com/v1/forecast",
@@ -83,6 +90,18 @@ enum class GridSource(
 
     internal val steps: Int get() = gridSteps + spareSteps
     internal val stepMs: Long get() = stepSec * 1000L
+
+    /** What a cache file of [version] holds for every point, or null if it cannot be read. */
+    internal fun storedVariables(version: Int): List<GridVariable>? = when (version) {
+        FILE_VERSION -> variables
+        // Written before the map knew thunder: still good, and nothing flashes over it
+        FILE_VERSION - 1 -> variables - GridVariable.THUNDER
+        else -> null
+    }
+
+    internal companion object {
+        const val FILE_VERSION = 3
+    }
 }
 
 /** Central Europe, France with its neighbours, and the contiguous United States. */
@@ -339,13 +358,16 @@ class WeatherGridRepository internal constructor(
             val file = File(directory, name)
             if (file.exists()) runCatching {
                 DataInputStream(file.inputStream().buffered()).use { input ->
-                    if (input.readInt() != FILE_VERSION) return@use
+                    val stored = source.storedVariables(input.readInt()) ?: return@use
+                    val rows = stored.map { source.variables.indexOf(it) }
+                    val steps = source.steps
                     val store = points.getValue(source)
                     repeat(input.readInt()) {
                         val key = input.readLong()
                         val startStep = input.readLong()
                         val fetchedAt = input.readLong()
-                        val values = FloatArray(source.variables.size * source.steps) { input.readFloat() }
+                        val values = FloatArray(source.variables.size * steps) { Float.NaN }
+                        for (row in rows) for (k in 0 until steps) values[row * steps + k] = input.readFloat()
                         store.putIfAbsent(
                             key,
                             PointSeries(startStep, source.steps, fetchedAt, source.variables, values, source.stepSec)
@@ -367,7 +389,7 @@ class WeatherGridRepository internal constructor(
             directory.mkdirs()
             val temporary = File(directory, "$name.tmp")
             DataOutputStream(temporary.outputStream().buffered()).use { output ->
-                output.writeInt(FILE_VERSION)
+                output.writeInt(GridSource.FILE_VERSION)
                 output.writeInt(entries.size)
                 entries.forEach { (key, series) ->
                     output.writeLong(key)
@@ -432,7 +454,6 @@ class WeatherGridRepository internal constructor(
         const val POINTS_PER_MINUTE = 560
         const val MAX_POINTS_IN_MEMORY = 4000
         const val FILE_POINTS = 8
-        const val FILE_VERSION = 2
     }
 }
 
@@ -447,7 +468,8 @@ private class GridHourlyDto(
     val snowfall: List<Float?> = emptyList(),
     @SerialName("wind_speed_10m") val windSpeed: List<Float?> = emptyList(),
     @SerialName("wind_direction_10m") val windDirection: List<Float?> = emptyList(),
-    @SerialName("european_aqi") val europeanAqi: List<Float?> = emptyList()
+    @SerialName("european_aqi") val europeanAqi: List<Float?> = emptyList(),
+    @SerialName("weather_code") val weatherCode: List<Float?> = emptyList()
 ) {
     fun toSeries(source: GridSource, fetchedAtMs: Long): PointSeries {
         val hours = source.steps
@@ -463,6 +485,7 @@ private class GridHourlyDto(
                     GridVariable.WIND_U -> windU(windSpeed.orNaN(h), windDirection.orNaN(h))
                     GridVariable.WIND_V -> windV(windSpeed.orNaN(h), windDirection.orNaN(h))
                     GridVariable.EUROPEAN_AQI -> europeanAqi.orNaN(h)
+                    GridVariable.THUNDER -> thunderOf(weatherCode.orNaN(h))
                 }
             }
         }

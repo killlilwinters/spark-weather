@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -60,7 +61,12 @@ import com.sparkweather.core.model.SavedLocation
 import com.sparkweather.core.model.WeatherMapLayer
 import com.sparkweather.core.model.WeatherSnapshot
 import com.sparkweather.core.model.WebMercator
+import com.sparkweather.core.shaders.LightLevel
 import com.sparkweather.core.shaders.LocalAccessibilityStyle
+import com.sparkweather.core.shaders.LocalHdrLight
+import com.sparkweather.core.shaders.MAP_ANCHOR_WRAP
+import com.sparkweather.core.shaders.MapEffects
+import com.sparkweather.core.shaders.MapFlash
 import com.sparkweather.core.shaders.WeatherMapShader
 import kotlinx.coroutines.delay
 import kotlin.math.abs
@@ -97,6 +103,27 @@ internal fun WeatherMapSurface(
         LaunchedEffect(streaks) { animateStreaks(state, streaks) { streakFrame = it } }
     }
 
+    // Snow twinkles and storms flash by the clock, playing or paused. Neither with Reduce Motion,
+    // and a forecast with no snow and no thunder never starts this
+    val live = remember(state) { MapLiveEffects() }
+    var liveFrame by remember { mutableLongStateOf(0L) }
+    val hdr = LocalHdrLight.current
+    val isLive by remember(state) { derivedStateOf {
+        state.layer == WeatherMapLayer.PRECIPITATION && state.weatherStrength > 0f &&
+            state.field?.let { it.layer == WeatherMapLayer.PRECIPITATION && (it.hasSnow || state.storms != null) } == true
+    } }
+    val hasStorms by remember(state) { derivedStateOf { state.storms != null } }
+    if (isLive && !LocalAccessibilityStyle.current.reduceMotion) {
+        LaunchedEffect(state, live) { animateWeather(state, live) { liveFrame = it } }
+        // Room above white for the middle of a flash, where the display has any
+        if (hasStorms) {
+            DisposableEffect(hdr) {
+                hdr.mapRequest = LightLevel.NIGHT_HEADROOM
+                onDispose { hdr.mapRequest = 1f }
+            }
+        }
+    }
+
     Box(
         modifier = modifier
             .graphicsLayer {}
@@ -120,8 +147,14 @@ internal fun WeatherMapSurface(
                     }
                 }
                 .drawBehind {
+                    @Suppress("UNUSED_EXPRESSION")
+                    liveFrame
+                    val frame = state.frame()
+                    val effects = frame?.let {
+                        live.on(it.plate, state.timeSec, state.storms, MapFlash.peakGain(hdr.mapHeadroom))
+                    }
                     drawGround(
-                        state.frame(), state.plate, state.field, state.layer, state.timeSec, shader, state.weatherStrength
+                        frame, state.plate, state.field, state.layer, state.timeSec, shader, state.weatherStrength, effects
                     )
                 }
         )
@@ -195,6 +228,41 @@ private suspend fun animateStreaks(state: WeatherMapState, streaks: WindStreaks,
     }
 }
 
+private suspend fun animateWeather(state: WeatherMapState, live: MapLiveEffects, onFrame: (Long) -> Unit) {
+    // Frames are timed from when the phone started; the clock that every map shares is this far ahead
+    var ahead = Double.NaN
+    try {
+        while (true) {
+            withFrameNanos { frame ->
+                if (ahead.isNaN()) ahead = System.currentTimeMillis() / 1000.0 - frame / 1e9
+                val halfX = state.viewport.width / 2 / state.pixelsPerWorld
+                val halfY = state.viewport.height / 2 / state.pixelsPerWorld
+                val changed = live.advance(
+                    nowSec = frame / 1e9 + ahead,
+                    forecastSec = state.timeSec,
+                    storms = state.storms,
+                    hasSnow = state.field?.hasSnow == true,
+                    left = state.centerX - halfX,
+                    top = state.centerY - halfY,
+                    right = state.centerX + halfX,
+                    bottom = state.centerY + halfY,
+                    zoom = state.zoom
+                )
+                if (changed) onFrame(frame)
+            }
+            // Every frame while something flashes; otherwise often enough to catch the next one
+            if (!live.isFlashing) delay(LIVE_IDLE_MS)
+        }
+    } finally {
+        live.stop()
+        onFrame(-1L)
+    }
+}
+
+/** Between flashes the map is looked at this often: the first light of one comes within two frames. */
+private const val LIVE_IDLE_MS = 24L
+
+/** Without [effects] snowflakes are still and nothing flashes. */
 internal fun DrawScope.drawGround(
     frame: MapFrame?,
     plate: MapPlate?,
@@ -202,7 +270,8 @@ internal fun DrawScope.drawGround(
     layer: WeatherMapLayer,
     timeSec: Double,
     shader: WeatherMapShader,
-    strength: Float
+    strength: Float,
+    effects: MapEffects? = null
 ) {
     val slice = if (frame != null) field.sliceToDraw(layer, timeSec, frame.plate, strength) else null
     with(shader) {
@@ -211,7 +280,10 @@ internal fun DrawScope.drawGround(
             origin = Offset(frame?.originX ?: 0f, frame?.originY ?: 0f),
             cellPx = frame?.cellPx ?: 1f,
             field = slice,
-            palette = paletteOf(layer, strength)
+            palette = paletteOf(layer, strength),
+            anchorX = frame?.plate?.let { Math.floorMod(it.firstCellX, MAP_ANCHOR_WRAP.toLong()).toFloat() } ?: 0f,
+            anchorY = frame?.plate?.let { Math.floorMod(it.firstCellY, MAP_ANCHOR_WRAP.toLong()).toFloat() } ?: 0f,
+            effects = effects
         )
     }
 }

@@ -93,6 +93,7 @@ internal fun PrecipitationMapCard(
     val value = placeTemperature(snapshot, prefs)
     val badge by rememberUpdatedState<@Composable () -> Unit> { PlaceDot(value, location.mapName, mapCellPx(prefs.pixelSizePx)) }
     val origin = remember { MapOrigin(CORNER, badge = { badge() }, matchesMap = true) }
+    var hasStorms by remember(location.id) { mutableStateOf(false) }
 
     PixelLiquidGlassCard(cornerRadius = 30.dp, modifier = Modifier.fillMaxWidth()) {
         PinnedCardColumn(
@@ -108,7 +109,8 @@ internal fun PrecipitationMapCard(
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onOpen(origin) }
                     .clearAndSetSemantics {
                         role = Role.Button
-                        contentDescription = "Precipitation map, ${location.mapName}. Opens the full map"
+                        contentDescription = "Precipitation map, ${location.mapName}. " +
+                            (if (hasStorms) "Thunderstorms on it in the next 12 hours. " else "") + "Opens the full map"
                         onClick {
                             onOpen(origin)
                             true
@@ -116,7 +118,7 @@ internal fun PrecipitationMapCard(
                     }
             ) {
                 val size = IntSize(constraints.maxWidth, constraints.maxHeight)
-                PlayingMap(location, locations, prefs, size, origin, morph)
+                PlayingMap(location, locations, prefs, size, origin, morph, onStorms = { hasStorms = it })
                 badge()
             }
         }
@@ -151,7 +153,18 @@ internal fun WindMapCard(
 
 /** The ground and names under the rain, ready to draw, and the film that plays on it. */
 @Stable
-private class CardScene(val plate: MapPlate, val frame: MapFrame, val film: MapFilm?) {
+private class CardScene(
+    val plate: MapPlate,
+    val frame: MapFrame,
+    val film: MapFilm?,
+    /** Where the forecast has thunderstorms, if anywhere. */
+    val storms: Thunderstorms?,
+    private val camera: MapCamera,
+    private val halfWidth: Double,
+    private val halfHeight: Double
+) {
+    /** Twinkling snow and lightning while the film plays; they keep the clock of the full map. */
+    private val live = MapLiveEffects()
     /** Three, so the one being painted has not been on screen for a whole tick. */
     private val pictures = film?.let { f -> List(3) { Bitmap.createBitmap(f.columns, f.rows, Bitmap.Config.ARGB_8888) } }
     private val images = pictures?.map { it.asImageBitmap() }
@@ -160,10 +173,23 @@ private class CardScene(val plate: MapPlate, val frame: MapFrame, val film: MapF
     @Volatile var shown = images?.first()
         private set
 
-    suspend fun paint(epochSec: Double, strength: Float) {
+    /** [isLive] lets snow twinkle and storms flash: only while the film plays, never in a still picture. */
+    suspend fun paint(epochSec: Double, strength: Float, isLive: Boolean = false) {
         if (film == null || pictures == null || images == null) return
         val at = next
-        withContext(Dispatchers.Default) { film.paint(epochSec, strength, pictures[at]) }
+        withContext(Dispatchers.Default) {
+            val effects = if (isLive) {
+                live.advance(
+                    System.currentTimeMillis() / 1000.0, epochSec, storms, film.hasSnow,
+                    camera.x - halfWidth, camera.y - halfHeight, camera.x + halfWidth, camera.y + halfHeight, camera.zoom
+                )
+                live.on(plate.geometry, epochSec, storms)
+            } else {
+                live.stop()
+                null
+            }
+            film.paint(epochSec, strength, pictures[at], effects)
+        }
         shown = images[at]
         next = (at + 1) % pictures.size
     }
@@ -176,7 +202,8 @@ private fun PlayingMap(
     prefs: AppPreferences,
     size: IntSize,
     origin: MapOrigin,
-    morph: MapMorph
+    morph: MapMorph,
+    onStorms: (Boolean) -> Unit
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current.density
@@ -211,6 +238,7 @@ private fun PlayingMap(
             while (true) {
                 val isFinal = loadScene(assets, key, location, locations, size, density) { next ->
                     next.paint(System.currentTimeMillis() / 1000.0, if (morph.isShown) 0f else 1f)
+                    onStorms(next.storms?.isNear(System.currentTimeMillis() / 1000.0, MapSpan.TWELVE_HOURS.aheadHours.toInt()) == true)
                     scene = next
                     revision++
                 }
@@ -249,7 +277,8 @@ private fun PlayingMap(
                 label = cardTimeLabel(playback.hourOffset)
                 current.paint(
                     System.currentTimeMillis() / 1000.0 + playback.hourOffset * 3600.0,
-                    (shownFor / FADE_IN_SECONDS).coerceAtMost(1f)
+                    (shownFor / FADE_IN_SECONDS).coerceAtMost(1f),
+                    isLive = true
                 )
             }
         }
@@ -336,7 +365,12 @@ private suspend fun loadScene(
         val film = if (!grid.covers) null else MapFilm(
             plate, MapField.build(LAYER, grid), frame.originX.toInt(), frame.originY.toInt(), key.cellPx, size.width, size.height
         )
-        CardScene(plate, frame, film)
+        val scale = pixelsPerWorld(camera.zoom, density)
+        CardScene(
+            plate, frame, film,
+            storms = Thunderstorms(grid).takeIf { film != null && it.isForecast },
+            camera = camera, halfWidth = width / 2 / scale, halfHeight = height / 2 / scale
+        )
     }
 
     val ready = assets.stage(key)

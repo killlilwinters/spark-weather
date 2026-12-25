@@ -37,6 +37,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -81,6 +82,7 @@ import com.sparkweather.core.model.WeatherMapLayer
 import com.sparkweather.core.model.WeatherSnapshot
 import com.sparkweather.core.model.WebMercator
 import com.sparkweather.core.shaders.LocalAccessibilityStyle
+import com.sparkweather.core.shaders.LocalHdrLight
 import com.sparkweather.core.shaders.PixelLiquidGlassCircleButton
 import com.sparkweather.core.shaders.glassButtonTint
 import com.sparkweather.core.shaders.rememberSoftBackdrop
@@ -161,7 +163,8 @@ private fun WeatherMapScreen(
     val motion = remember(state) { MapMotion(state, scope) }
     val reduceMotion = LocalAccessibilityStyle.current.reduceMotion
     motion.reduceMotion = reduceMotion
-    val recording = rememberGraphicsLayer()
+    // Made anew when the window goes HDR, or a flash would stop at white in it
+    val recording = key(LocalHdrLight.current.layerEpoch) { rememberGraphicsLayer() }
     val softened = rememberSoftBackdrop(SOFT_SHRINK, softBlur(prefs.tintAmount))
     val glass = remember(recording, softened, prefs.pixelSizePx, prefs.tintAmount) {
         MapGlass(recording, softened.layer, prefs.pixelSizePx, prefs.tintAmount)

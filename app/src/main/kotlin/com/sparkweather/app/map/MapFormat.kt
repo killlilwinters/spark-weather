@@ -76,7 +76,9 @@ internal fun readingFor(
             val isSnow = mm >= 0.05f && at(GridVariable.SNOW_FRACTION) >= 0.5f
             val units = prefs.unitFormat()
             val value = if (mm < 0.05f) "0" else units.precipRate(mm)
-            val kind = if (mm < 0.05f) "Dry" else if (isSnow) "Snow" else "Rain"
+            // Only the hourly forecast knows thunder; without it this is plain rain or snow
+            val isStorm = at(GridVariable.THUNDER) >= 0.5f
+            val kind = if (mm < 0.05f) "Dry" else if (isStorm) "Thunderstorm" else if (isSnow) "Snow" else "Rain"
             val unit = units.precipRateUnit
             PlaceReading(value, unit, if (mm < 0.05f) "" else kind, if (mm < 0.05f) "Dry" else "$kind, $value $unit", mm)
         }

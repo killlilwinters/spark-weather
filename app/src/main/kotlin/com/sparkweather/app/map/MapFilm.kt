@@ -2,7 +2,11 @@ package com.sparkweather.app.map
 
 import android.graphics.Bitmap
 import com.sparkweather.core.model.WeatherMapLayer
+import com.sparkweather.core.shaders.MapEffects
+import com.sparkweather.core.shaders.MapFlash
 import com.sparkweather.core.shaders.MapGround
+import com.sparkweather.core.shaders.MapSnow
+import com.sparkweather.core.shaders.SnowClock
 import kotlin.math.ceil
 import kotlin.math.floor
 
@@ -12,41 +16,35 @@ internal fun mapBayer(x: Int, y: Int): Float {
     return bayer2(x, y) + 0.25f * bayer2(x shr 1, y shr 1) + 0.0625f * bayer2(x shr 2, y shr 2)
 }
 
-private fun hash21(px: Float, py: Float): Float {
-    fun fract(v: Float) = v - floor(v)
-    val x = fract(px * 0.1231f)
-    val y = fract(py * 0.4562f)
-    val d = x * (x + 4.532f) + y * (y + 4.532f)
-    return fract((x + d) * (y + d) * 91.7f)
-}
-
-/** Every colour a cell can have: by ground class, checker, scale row, scale step and snowflake. */
+/** Every colour a cell can have: by ground class, checker, scale row, scale step and how bright a snowflake on it is. */
 internal class MapColorTable(private val ramp: IntArray, private val rampRows: Int, strength: Float) {
     val steps = ramp.size / rampRows
-    private val colors = IntArray(MapGround.entries.size * 2 * rampRows * steps * 2)
+    private val colors = IntArray(MapGround.entries.size * 2 * rampRows * steps * FLECKS)
 
     init {
         for (ground in MapGround.entries) for (checker in 0..1) for (row in 0 until rampRows) for (step in 0 until steps) {
-            for (fleck in 0..1) {
+            for (fleck in 0 until FLECKS) {
                 colors[index(ground.ordinal * 2 + checker, row, step) + fleck] =
-                    mix(ground, checker, ramp[row * steps + step], if (row == 1) fleck else 0, strength)
+                    mix(ground, checker, ramp[row * steps + step], fleck.toFloat() / MapSnow.TONES, strength)
             }
         }
     }
 
-    private fun index(ground: Int, row: Int, step: Int): Int = ((ground * rampRows + row) * steps + step) * 2
+    private fun index(ground: Int, row: Int, step: Int): Int = ((ground * rampRows + row) * steps + step) * FLECKS
 
+    /** [fleck] is a snowflake's tone, 0 for none up to [MapSnow.TONES]. */
     fun color(ground: Int, row: Int, step: Int, fleck: Int): Int = colors[index(ground, row, step) + fleck]
 
     companion object {
+        private const val FLECKS = MapSnow.TONES + 1
         private val DITHER = floatArrayOf(0.55f, 0.72f, 0.9f)
         private val LIGHT = floatArrayOf(0.72f, 0.86f, 1f)
 
         /** Ground without weather. */
         fun bare(ground: MapGround, checker: Int, hatched: Boolean): Int =
-            mix(ground, checker, 0, 0, 0f, if (hatched) floatArrayOf(0.075f, 0.085f, 0.10f) else null)
+            mix(ground, checker, 0, 0f, 0f, if (hatched) floatArrayOf(0.075f, 0.085f, 0.10f) else null)
 
-        private fun mix(ground: MapGround, checker: Int, weather: Int, fleck: Int, strength: Float, add: FloatArray? = null): Int {
+        private fun mix(ground: MapGround, checker: Int, weather: Int, fleck: Float, strength: Float, add: FloatArray? = null): Int {
             val alpha = (weather ushr 24) / 255f * strength
             var argb = 0xFF
             for (c in 0..2) {
@@ -54,7 +52,7 @@ internal class MapColorTable(private val ramp: IntArray, private val rampRows: I
                 val dither = ground.dither * checker
                 val base = (ground.color shr shift and 0xFF) / 255f + DITHER[c] * dither + (add?.get(c) ?: 0f)
                 val over = (weather ushr shift and 0xFF) / 255f * alpha * ground.shade +
-                    LIGHT[c] * (ground.lift + dither + 0.35f * fleck * alpha) * alpha
+                    LIGHT[c] * (ground.lift + dither + MapSnow.LIFT * fleck * alpha) * alpha
                 argb = (argb shl 8) or ((over + base * (1f - alpha)).coerceIn(0f, 1f) * 255f + 0.5f).toInt()
             }
             return argb
@@ -66,6 +64,7 @@ internal class MapColorTable(private val ramp: IntArray, private val rampRows: I
  * The weather card's moving picture. It gives each map cell the colour WeatherMapShader would, but
  * works it out once per cell instead of once per pixel and away from the GPU: the card scrolls with
  * the page and is refracted by the dock, so on screen it must stay as cheap as a still image.
+ * Snowflakes and lightning are worked out here too, the way the shader does, from [MapEffects].
  *
  * Not thread safe: one [paint] at a time.
  */
@@ -80,6 +79,8 @@ internal class MapFilm(
     heightPx: Int
 ) {
     val isComplete: Boolean = field.isComplete
+    /** Whether any hour of the forecast has snow, and so flakes to move. */
+    val hasSnow: Boolean = field.hasSnow
     private val geometry = plate.geometry
     private val firstColumn = floor(-originX / cellPx.toFloat()).toInt()
     private val firstRow = floor(-originY / cellPx.toFloat()).toInt()
@@ -89,7 +90,20 @@ internal class MapFilm(
     val left = originX + firstColumn * cellPx
     val top = originY + firstRow * cellPx
 
+    /** The cell of the ground in the film's corner: snowflakes are placed by it, as on the full map. */
+    private val groundX = geometry.firstCellX + firstColumn
+    private val groundY = geometry.firstCellY + firstRow
+    private val blockColumns = (Math.floorDiv(groundX + columns - 1, BLOCK) - Math.floorDiv(groundX, BLOCK)).toInt() + 1
+    private val blockRows = (Math.floorDiv(groundY + rows - 1, BLOCK) - Math.floorDiv(groundY, BLOCK)).toInt() + 1
+    /** Per block and slot: the flake's cell in the block as x + 6 y, and its brightness. */
+    private val flakeSpot = IntArray(blockColumns * blockRows * MapSnow.SLOTS)
+    private val flakeLight = FloatArray(blockColumns * blockRows * MapSnow.SLOTS)
+    private val stillSnow = SnowClock()
+
     private val size = columns * rows
+    /** Per cell while lightning flashes: how much of its light the precipitation there shows, and the light. */
+    private val scatter = FloatArray(size)
+    private val glow = FloatArray(size)
     private val pixels = IntArray(size)
     private val bare = IntArray(size)
     private val hatched = IntArray(size)
@@ -99,6 +113,7 @@ internal class MapFilm(
     private val ramp = IntArray(palette.width * palette.height).also {
         palette.getPixels(it, 0, palette.width, 0, 0, palette.width, palette.height)
     }
+    private val rampAlpha = FloatArray(ramp.size) { (ramp[it] ushr 24) / 255f }
     private var table = MapColorTable(ramp, palette.height, 1f)
     private var tableStrength = 1f
     private var before = Moment()
@@ -166,8 +181,11 @@ internal class MapFilm(
         }
     }
 
-    /** Draws the forecast for [epochSec] into [out], which is [columns] x [rows]. */
-    fun paint(epochSec: Double, strength: Float, out: Bitmap) {
+    /**
+     * Draws the forecast for [epochSec] into [out], which is [columns] x [rows]. Without [effects]
+     * snowflakes are still and nothing flashes.
+     */
+    fun paint(epochSec: Double, strength: Float, out: Bitmap, effects: MapEffects? = null) {
         val slice = field.slice(epochSec, geometry)
         if (slice == null) {
             out.setPixels(hatched, 0, columns, 0, 0, columns, rows)
@@ -184,35 +202,93 @@ internal class MapFilm(
         val b = after
         val mix = slice.hourMix
         val last = palette.width - 1
-        val hasSnow = field.layer == WeatherMapLayer.PRECIPITATION
+        val snowScale = field.layer == WeatherMapLayer.PRECIPITATION
+        val hasFlakes = hasSnow
+        if (hasFlakes) placeFlakes(effects?.snow ?: stillSnow)
+        val isFlashing = effects != null && effects.flashCount > 0
+        val steps = palette.width
         for (r in 0 until rows) {
             val y = firstRow + r
+            val blockRow = (Math.floorDiv(groundY + r, BLOCK) - Math.floorDiv(groundY, BLOCK)).toInt() * blockColumns
+            val inBlockY = Math.floorMod(groundY + r, BLOCK).toInt() * BLOCK.toInt()
             for (c in 0 until columns) {
                 val i = r * columns + c
                 val from = a.main[i]
                 val to = b.main[i]
+                if (isFlashing) scatter[i] = 0f
                 if (from < 0f || to < 0f) {
                     pixels[i] = hatched[i]
                     continue
                 }
-                if (hasSnow && from == 0f && to == 0f) {
+                if (snowScale && from == 0f && to == 0f) {
                     pixels[i] = bare[i]
                     continue
                 }
                 val x = firstColumn + c
                 val order = threshold[(y and 7) * 8 + (x and 7)]
-                val step = minOf(((from + (to - from) * mix) * last + order).toInt(), last)
-                val isSnow = hasSnow && a.snow[i] + (b.snow[i] - a.snow[i]) * mix >= order + 0.004f
-                val fleck = if (isSnow && isFlake(x, y)) 1 else 0
-                pixels[i] = table.color(ground[i].toInt(), if (isSnow) 1 else 0, step, fleck)
+                val position = from + (to - from) * mix
+                val step = minOf((position * last + order).toInt(), last)
+                val share = a.snow[i] + (b.snow[i] - a.snow[i]) * mix
+                val row = if (snowScale && share >= order + 0.004f) 1 else 0
+                var fleck = 0
+                if (hasFlakes) {
+                    val block = (blockRow + (Math.floorDiv(groundX + c, BLOCK) - Math.floorDiv(groundX, BLOCK)).toInt()) * MapSnow.SLOTS
+                    val spot = inBlockY + Math.floorMod(groundX + c, BLOCK).toInt()
+                    for (slot in 0 until MapSnow.SLOTS) {
+                        if (flakeSpot[block + slot] != spot) continue
+                        fleck = maxOf(fleck, MapSnow.tone(flakeLight[block + slot], MapSnow.presence(position * COVER_SCALE, share)))
+                    }
+                }
+                pixels[i] = table.color(ground[i].toInt(), row, step, fleck)
+                if (isFlashing) scatter[i] = rampAlpha[row * steps + step] * strength * MapFlash.scatter(position)
             }
         }
+        if (effects != null && isFlashing) flash(effects)
         out.setPixels(pixels, 0, columns, 0, 0, columns, rows)
     }
 
-    private fun isFlake(x: Int, y: Int): Boolean {
-        val bx = Math.floorDiv(x, 6).toFloat()
-        val by = Math.floorDiv(y, 6).toFloat()
-        return x - bx.toInt() * 6 == (hash21(bx, by) * 5f).toInt() && y - by.toInt() * 6 == (hash21(bx + 17f, by + 17f) * 5f).toInt()
+    /** Where each block's flakes are at the time of [clock]. */
+    private fun placeFlakes(clock: SnowClock) {
+        val firstBlockX = Math.floorDiv(groundX, BLOCK).toInt()
+        val firstBlockY = Math.floorDiv(groundY, BLOCK).toInt()
+        val flake = FloatArray(3)
+        for (by in 0 until blockRows) for (bx in 0 until blockColumns) for (slot in 0 until MapSnow.SLOTS) {
+            MapSnow.flake(firstBlockX + bx, firstBlockY + by, slot, clock, flake)
+            val at = (by * blockColumns + bx) * MapSnow.SLOTS + slot
+            flakeSpot[at] = flake[0].toInt() + flake[1].toInt() * MapSnow.BLOCK
+            flakeLight[at] = flake[2]
+        }
+    }
+
+    /** Lights up the precipitation around every flash, in the tones the shader would give it. */
+    private fun flash(effects: MapEffects) {
+        fun each(k: Int, action: (i: Int, reach: Float) -> Unit) {
+            val x = effects.flashes[k * 4] - firstColumn
+            val y = effects.flashes[k * 4 + 1] - firstRow
+            val radius = effects.flashes[k * 4 + 2]
+            for (r in maxOf(floor(y - radius).toInt(), 0)..minOf(ceil(y + radius).toInt(), rows - 1)) {
+                for (c in maxOf(floor(x - radius).toInt(), 0)..minOf(ceil(x + radius).toInt(), columns - 1)) {
+                    val dx = (c + 0.5f - x) / radius
+                    val dy = (r + 0.5f - y) / radius
+                    action(r * columns + c, MapFlash.falloff(dx * dx + dy * dy))
+                }
+            }
+        }
+        for (k in 0 until effects.flashCount) each(k) { i, reach -> glow[i] += effects.flashes[k * 4 + 3] * reach }
+        // Each lit cell once, however many flashes reach it; and the light is used up for the next picture
+        for (k in 0 until effects.flashCount) each(k) { i, _ ->
+            val light = glow[i]
+            if (light > 0f) {
+                glow[i] = 0f
+                val x = firstColumn + i % columns
+                val y = firstRow + i / columns
+                val tone = MapFlash.tone(light, scatter[i], threshold[(y and 7) * 8 + (x and 7)])
+                if (tone > 0) pixels[i] = MapFlash.lit(pixels[i], tone)
+            }
+        }
+    }
+
+    private companion object {
+        const val BLOCK = MapSnow.BLOCK.toLong()
     }
 }

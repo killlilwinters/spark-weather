@@ -99,7 +99,10 @@ The stretch, highlight, haptics, cancelling and Reduce Motion then come for free
 - **Cards** keep their title pinned while they slide under the header: use `PinnedCardColumn` and `CardPinning.kt`.
 - **City list** (`WeatherLocationsScreen.kt`) and the pinch or tap morph between it and a city (`WeatherMorphContainer.kt`).
 - **Detail sheets** (`app/detail/`): `DetailSheetShell` is the frame. Build pages from `SectionTitle`, `DetailCard`, `ValueRow`, `OptionRow`, `Footnote` and `PixelDivider`, and charts with `PixelChart`. Axes come from `niceAxis` and `temperatureAxis`.
-- **Map** (`app/map/`): own renderer for OpenFreeMap vector tiles and Open-Meteo grids, with its own morph from the card.
+- **Map** (`app/map/`): own renderer for OpenFreeMap vector tiles and Open-Meteo grids, with its own morph from the card. The full map is drawn by a shader (`WeatherMapShader`) and its card on the main screen by `MapFilm` on the CPU, cell for cell alike: change one and you change the other.
+  - **Snow twinkles** (`MapSnow`): flakes fade out and others fade in elsewhere, in stepped tones, each with its own phase and lifetime. Nothing drifts.
+  - **Thunderstorms flash** (`MapFlash`, `LightningSchedule`): never a drawn bolt, only its light scattered by the precipitation around it, dithered, small and sparse. A place sees at most two strokes a second and no flash is ever larger than about 60 dp; keep it that way.
+  - Both run by the clock, playing or paused, cost nothing where the forecast has neither, and are off with Reduce Motion.
 - **Widgets** (`app/widget/`): pixel art rendered to bitmaps for `RemoteViews`.
 - **Display Lab** is for development and will be hidden in a release.
 
@@ -108,6 +111,8 @@ The stretch, highlight, haptics, cancelling and Reduce Motion then come for free
 - **Never show invented data.** A missing value is "--" or an honest empty state, and cached or demo data is labelled as such.
 - Every measurement goes through `UnitFormat` and follows the user's units. For differences use `tempDifference` and `precipDifference`, so they match the rounded figures on screen.
 - Clock times follow the phone's 12/24-hour setting and the city's time zone.
+- Lightning on the map is shown only where and when the hourly forecast's `weather_code` is a thunderstorm (95 to 99) and there is precipitation to light up. A place without a code has no storm.
+- Open-Meteo counts a map point as one call only up to ten variables, where a variable counts once per model asked for. The hourly map request has six; the 15-minute one has two for four models and no room for a third.
 - Sources are Open-Meteo (weather, air quality, archive, geocoding), SunCalc and OpenFreeMap. Keep their credits visible, and go through the repositories in `core/data`, which cache and respect Open-Meteo's free quota. Don't add requests per frame, per card or per recomposition.
 - Explanations are short, plain and our own.
 
@@ -119,7 +124,7 @@ Read `LocalAccessibilityStyle`:
 - `reduceTransparency`: near-opaque glass without refraction.
 - `increaseContrast`: brighter secondary text and visible edges.
 
-Also give controls a content description, a role and a 48 dp touch target. HDR is experimental and off by default: only light sources, their light in glass and touched glass may go above white. SDR must look exactly the same as without it.
+Also give controls a content description, a role and a 48 dp touch target. HDR is experimental and off by default: only light sources, their light in glass, touched glass and the middle of a flash on the map may go above white. SDR must look exactly the same as without it.
 
 **Never add workarounds for a specific device.** Use capabilities that Android reports.
 
