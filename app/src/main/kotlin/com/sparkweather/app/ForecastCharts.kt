@@ -297,19 +297,22 @@ internal fun CellRaster.dayWind(hours: DayHours, scale: Float, now: Float?) {
     now?.let { dot(margin + (it * w).roundToInt().coerceIn(0, w - 1), row(speedAt(it)), cells(6f), s.SNOW) }
 }
 
-/** The range of a day on the scale of all ten, with a dot in a gap where the temperature is now. */
-internal fun CellRaster.temperatureBar(from: Float, to: Float, now: Float?, track: Int, start: Int, end: Int) {
+/**
+ * The range of a day on the scale of all ten, with a dot in a gap where the temperature is now.
+ * [colour] gives the ARGB at a share of the range, from the low to the high.
+ */
+internal fun CellRaster.temperatureBar(from: Float, to: Float, now: Float?, track: Int, colour: (Float) -> Int) {
     val r = height / 2
     bar(0, 0, width, height, r, track)
     val least = min(width, height * 2)
     val left = (from * width).roundToInt().coerceIn(0, width - least)
     val right = (to * width).roundToInt().coerceIn(left + least, width)
     val across = right - left
-    val shape = CellRaster(across, height, perDp).apply { bar(0, 0, across, height, r, end) }
-    for (row in 0 until height) for (x in 0 until across) {
-        if (shape.pixels[row * across + x] != 0) {
-            put(left + x, row, dithered(start, end, x / across.toFloat(), x, row))
-        }
+    val shape = CellRaster(across, height, perDp).apply { bar(0, 0, across, height, r, -1) }
+    for (x in 0 until across) {
+        // Two cells to a step, so the scale is made of pixels too
+        val argb = colour((x / 2 * 2) / (across - 1f).coerceAtLeast(1f))
+        for (row in 0 until height) if (shape.pixels[row * across + x] != 0) put(left + x, row, argb)
     }
     if (now != null) dotInGap(now)
 }

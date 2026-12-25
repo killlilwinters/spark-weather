@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.sparkweather.app.detail.UnitFormat
+import com.sparkweather.app.detail.temperatureColor
 import com.sparkweather.core.designsystem.PixelTheme
 import com.sparkweather.core.designsystem.PixelTinyIcon
 import com.sparkweather.core.designsystem.PixelWeatherIcon
@@ -572,13 +573,10 @@ private fun RowScope.ConditionsDay(
     val from = scale.share(day.lowC)
     val to = scale.share(day.highC)
     val now = nowC?.let(scale::share)
-    CellPicture(Modifier.weight(1f).height(6.dp), from, to, now) {
-        temperatureBar(
-            from, to, now,
-            track = PixelWeatherPalette.TrackBg.toArgb(),
-            start = PixelWeatherPalette.TempBarStart.toArgb(),
-            end = PixelWeatherPalette.TempBarEnd.toArgb()
-        )
+    CellPicture(Modifier.weight(1f).height(6.dp), from, to, now, day.lowC, day.highC) {
+        temperatureBar(from, to, now, track = PixelWeatherPalette.TrackBg.toArgb()) { share ->
+            temperatureColor(day.lowC + (day.highC - day.lowC) * share)
+        }
     }
     Text(
         text = formatTemp(day.highC, useFahrenheit),
@@ -602,7 +600,7 @@ private fun RowScope.PrecipitationDay(day: DailyForecastItem, units: UnitFormat,
     ) { dayBars(day.hours, nowBin) }
     Text(
         text = units.precipAmount(amount),
-        style = figure.copy(color = if (amount > 0f) PixelWeatherPalette.TextMuted.copy(alpha = 0.8f) else PixelWeatherPalette.TextFaint),
+        style = figure.copy(color = if (amount > 0f) PixelWeatherPalette.TextMuted else PixelWeatherPalette.TextFaint),
         textAlign = TextAlign.End,
         maxLines = 1,
         softWrap = false,
@@ -623,7 +621,7 @@ private fun RowScope.PrecipitationDay(day: DailyForecastItem, units: UnitFormat,
                 color = if (day.precipChancePct > 0) {
                     PixelWeatherPalette.TextPrimary
                 } else {
-                    PixelWeatherPalette.TextFaint
+                    PixelWeatherPalette.TextFaint.let { it.copy(alpha = it.alpha * 0.7f) }
                 }
             ),
             maxLines = 1,

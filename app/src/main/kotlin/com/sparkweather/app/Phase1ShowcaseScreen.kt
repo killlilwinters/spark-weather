@@ -95,6 +95,7 @@ import com.sparkweather.app.detail.visibleWhen
 import com.sparkweather.app.map.MapOrigin
 import com.sparkweather.app.map.PrecipitationMapCard
 import com.sparkweather.app.map.WeatherMapHost
+import com.sparkweather.app.map.WindMapCard
 import com.sparkweather.app.map.fadesBehindMap
 import com.sparkweather.app.map.rememberMapMorph
 import com.sparkweather.app.widget.WidgetSync
@@ -487,18 +488,26 @@ fun Phase1ShowcaseScreen(
 
                                 Spacer(modifier = Modifier.height(CardGap))
 
-                                PrecipitationMapCard(
-                                    location = loc,
-                                    locations = savedLocations,
-                                    prefs = prefs,
-                                    snapshot = snap,
-                                    morph = mapMorph,
-                                    onOpen = {
+                                if (forecastTab == ForecastTab.WIND) {
+                                    WindMapCard(loc, prefs, snap) {
                                         mapMorph.from(it)
-                                        mapLayer = WeatherMapLayer.PRECIPITATION
+                                        mapLayer = WeatherMapLayer.WIND
                                         showMap = true
                                     }
-                                )
+                                } else {
+                                    PrecipitationMapCard(
+                                        location = loc,
+                                        locations = savedLocations,
+                                        prefs = prefs,
+                                        snapshot = snap,
+                                        morph = mapMorph,
+                                        onOpen = {
+                                            mapMorph.from(it)
+                                            mapLayer = WeatherMapLayer.PRECIPITATION
+                                            showMap = true
+                                        }
+                                    )
+                                }
 
                                 Spacer(modifier = Modifier.height(CardGap))
 

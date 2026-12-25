@@ -123,6 +123,32 @@ internal fun PrecipitationMapCard(
     }
 }
 
+/** Takes the place of [PrecipitationMapCard] while the forecast above shows wind: the wind there is now. */
+@Composable
+internal fun WindMapCard(
+    location: SavedLocation,
+    prefs: AppPreferences,
+    snapshot: WeatherSnapshot?,
+    onOpen: (MapOrigin) -> Unit
+) {
+    PixelLiquidGlassCard(cornerRadius = 30.dp, modifier = Modifier.fillMaxWidth()) {
+        PinnedCardColumn(
+            header = { BentoHeader(iconType = "wind", title = "WIND MAP") },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)
+        ) {
+            Spacer(Modifier.height(10.dp))
+            WeatherMapCard(
+                location = location,
+                layer = WeatherMapLayer.WIND,
+                prefs = prefs,
+                onClick = onOpen,
+                snapshot = snapshot,
+                modifier = Modifier.fillMaxWidth().aspectRatio(1f)
+            )
+        }
+    }
+}
+
 /** The ground and names under the rain, ready to draw, and the film that plays on it. */
 @Stable
 private class CardScene(val plate: MapPlate, val frame: MapFrame, val film: MapFilm?) {

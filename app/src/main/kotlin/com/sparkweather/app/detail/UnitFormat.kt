@@ -119,7 +119,7 @@ internal data class UnitFormat(
     fun distanceNumber(km: Float?): String {
         if (km == null) return NO_VALUE
         val value = distanceValue(km)
-        return if (value < 10f) decimals(value, 1).removeSuffix(".0") else value.roundToInt().toString()
+        return if (value < 0.95f) decimals(value, 1).removeSuffix(".0") else value.roundToInt().toString()
     }
 
     fun distanceText(km: Float?): String = km?.let { "${distanceNumber(it)} ${distance.label}" } ?: NO_VALUE
