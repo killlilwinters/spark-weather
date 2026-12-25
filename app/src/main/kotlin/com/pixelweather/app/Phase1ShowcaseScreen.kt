@@ -132,6 +132,7 @@ fun Phase1ShowcaseScreen(
     var showTuningDrawer by remember { mutableStateOf(false) }
     var openDetail by remember { mutableStateOf<DetailRequest?>(null) }
     var showMap by remember { mutableStateOf(false) }
+    var mapCovering by remember { mutableStateOf(false) }
     var isRefreshing by remember { mutableStateOf(false) }
     var locationsLoaded by remember { mutableStateOf(false) }
     val statusNotes = remember { mutableStateMapOf<String, String>() }
@@ -320,6 +321,7 @@ fun Phase1ShowcaseScreen(
                     tintAmount = prefs.tintAmount,
                     isDark = true,
                     modifier = Modifier.fillMaxSize(),
+                    isPaused = mapCovering,
                     scrollableContent = {
                         CompositionLocalProvider(LocalOverscrollFactory provides null) {
                             HorizontalPager(
@@ -530,7 +532,8 @@ fun Phase1ShowcaseScreen(
                 locations = savedLocations,
                 snapshots = snapshotsById,
                 prefs = prefs,
-                onDismiss = { showMap = false }
+                onDismiss = { showMap = false },
+                onCoveringChange = { mapCovering = it }
             )
 
             WeatherDetailHost(

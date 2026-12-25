@@ -131,6 +131,10 @@ class WeatherCardBoundsRegistry {
 
 val LocalWeatherCardRegistry = staticCompositionLocalOf<WeatherCardBoundsRegistry?> { null }
 
+/**
+ * The animated sky with the weather content and glass on top. [isPaused] freezes the sky and the
+ * precipitation where they are; set it while something opaque covers the whole host.
+ */
 @Composable
 fun HoistedBackdropHost(
     scene: WeatherSceneState,
@@ -139,6 +143,7 @@ fun HoistedBackdropHost(
     tintAmount: Float,
     isDark: Boolean,
     modifier: Modifier = Modifier,
+    isPaused: Boolean = false,
     scrollableContent: @Composable BoxScope.() -> Unit,
     overlayChrome: @Composable BoxScope.() -> Unit
 ) {
@@ -175,11 +180,13 @@ fun HoistedBackdropHost(
 
     val timeSecondsState = remember { mutableStateOf(0f) }
     val skyRevisionState = remember { mutableLongStateOf(0L) }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(isPaused) {
+        if (isPaused) return@LaunchedEffect
         var startNanos = -1L
         while (true) {
             withFrameNanos { frameNanos ->
-                if (startNanos < 0L) startNanos = frameNanos
+                // Carries on from the time it was paused at, so the clouds do not jump
+                if (startNanos < 0L) startNanos = frameNanos - (timeSecondsState.value * 1e9).toLong()
                 timeSecondsState.value = (frameNanos - startNanos) / 1_000_000_000f
                 skyRevisionState.longValue = frameNanos
                 state.revision = frameNanos
@@ -277,6 +284,7 @@ fun HoistedBackdropHost(
                 scene = scene,
                 backdrop = state,
                 registry = weatherCardRegistry,
+                isPaused = isPaused,
                 modifier = Modifier.matchParentSize()
             )
 

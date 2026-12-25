@@ -40,13 +40,15 @@ internal fun PixelPrecipitationOverlay(
     scene: WeatherSceneState,
     backdrop: LiquidGlassBackdropState,
     registry: WeatherCardBoundsRegistry,
+    isPaused: Boolean,
     modifier: Modifier = Modifier
 ) {
     val simulation = remember(registry) { PrecipitationSimulation(registry) }
     val batch = remember { PixelQuadBatch() }
     val tick = remember { mutableLongStateOf(0L) }
 
-    LaunchedEffect(simulation, scene) {
+    LaunchedEffect(simulation, scene, isPaused) {
+        if (isPaused) return@LaunchedEffect
         simulation.wake()
         val onFrame: (Long) -> Unit = { tick.longValue = it }
         while (simulation.isActive) withFrameNanos(onFrame)
