@@ -45,7 +45,7 @@ Use `PixelWeatherPalette` on the main screen and `DetailColors` in sheets. Sever
 All icons are string grids in `PixelWeatherIcons.kt`: `PixelWeatherIcon(kind)` for weather (20x18) and `PixelTinyIcon(name)` for interface icons (mostly 20x20).
 
 - Reuse an existing icon if there is one. No vector drawables, no Material icons, no emoji.
-- New ones share the style of rain, sun and snowflake: chunky, simple, few tones, optically centred, light from the top left. Draw them at their real proportions; squashed icons have been rejected before.
+- New ones share the style of rain, sun and snowflake: chunky, simple, few tones, optically centred, light from the top left. Draw them at their real proportions; squashed icons have been rejected before. Something round, such as a sun, gear or dial, is exactly as wide as it is tall, its hole or pupil included.
 - Weather icons and the launcher icon are approved artwork. Show the maintainer a picture and get a yes before changing any of them.
 - Launcher icon: a calm close-up of a glass storm cloud with a blurred bolt. The themed (monochrome) version is a whole soft-glass cloud.
 
