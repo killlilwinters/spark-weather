@@ -111,6 +111,35 @@ internal interface GlassHits {
 }
 
 /**
+ * Rain and snow come in waves: a few seconds thicker, a few thinner. 1 on average, and always on
+ * the way from one height drawn by lot to the next, so that it never jumps.
+ */
+internal class Gusts(private val rng: FastRandom) {
+    private var from = 1f
+    private var to = 1f
+    private var at = 1f
+    private var lasts = 1f
+
+    fun advance(dt: Float): Float {
+        at += dt / lasts
+        if (at >= 1f) {
+            from = to
+            to = rng.range(THINNEST, THICKEST)
+            lasts = rng.range(SHORTEST_S, LONGEST_S)
+            at = 0f
+        }
+        return from + (to - from) * at
+    }
+
+    companion object {
+        const val THINNEST = 0.4f
+        const val THICKEST = 1.6f
+        private const val SHORTEST_S = 1f
+        private const val LONGEST_S = 4f
+    }
+}
+
+/**
  * The water on the inside of the screen of one city screen: its [GlassDropSimulation], the picture
  * of it, and what goes in and out. Made by [rememberGlassDrops], kept by [HoistedBackdropHost].
  *
@@ -145,8 +174,14 @@ internal class GlassDrops(private val haptics: GlassDropHaptics?) : GlassHits {
     private var lastNanos = 0L
     private var density = 1f
     private var precip = 0f
+
+    // A drop lands when as much is owed as was drawn by lot for it, 1 on average
+    private val rng = FastRandom(0x0D20B5)
     private var rainOwed = 0f
+    private var rainDue = rng.wait()
     private var snowOwed = 0f
+    private var snowDue = rng.wait()
+    private val gusts = Gusts(rng)
     private var sinceDrawn = 0
     // Dry to begin with: a city without rain asks for no second frame
     private var dryFor = LAST_ARRIVE_S
@@ -161,8 +196,9 @@ internal class GlassDrops(private val haptics: GlassDropHaptics?) : GlassHits {
     override fun rain(x: Float, y: Float) {
         if (towards <= 0f) return
         seen++
-        if (rainOwed >= 1f) {
-            rainOwed -= 1f
+        if (rainOwed >= rainDue) {
+            rainOwed -= rainDue
+            rainDue = rng.wait()
             simulation.rainHit(x / density, y / density, strength = precip)
         } else if (seen % RIPPLE_EVERY == 0) {
             simulation.ripple(x / density, y / density)
@@ -170,8 +206,9 @@ internal class GlassDrops(private val haptics: GlassDropHaptics?) : GlassHits {
     }
 
     override fun snow(x: Float, y: Float, size: Float) {
-        if (towards <= 0f || snowOwed < 1f) return
-        snowOwed -= 1f
+        if (towards <= 0f || snowOwed < snowDue) return
+        snowOwed -= snowDue
+        snowDue = rng.wait()
         simulation.snowHit(x / density, y / density, size)
     }
 
@@ -196,8 +233,9 @@ internal class GlassDrops(private val haptics: GlassDropHaptics?) : GlassHits {
         // How many of the drops that arrive stay as drops: more in heavier rain, fewer on a full glass
         val room = (1f - simulation.fullDrops / FULL_AT).coerceAtLeast(0f)
         if (falls > 0f) {
-            rainOwed = min(rainOwed + towards * room * (DROPS_LIGHT + (DROPS_HEAVY - DROPS_LIGHT) * falls) * dt, 1.5f)
-            snowOwed = min(snowOwed + towards * (FLAKES_LIGHT + (FLAKES_HEAVY - FLAKES_LIGHT) * falls) * dt, 1.5f)
+            val gust = gusts.advance(dt)
+            rainOwed = min(rainOwed + gust * towards * room * (DROPS_LIGHT + (DROPS_HEAVY - DROPS_LIGHT) * falls) * dt, rainDue + MOST_OWED)
+            snowOwed = min(snowOwed + gust * towards * (FLAKES_LIGHT + (FLAKES_HEAVY - FLAKES_LIGHT) * falls) * dt, snowDue + MOST_OWED)
         }
 
         if (size.width > 0 && size.height > 0) {
@@ -287,6 +325,9 @@ internal class GlassDrops(private val haptics: GlassDropHaptics?) : GlassHits {
         const val DROPS_HEAVY = 5f
         const val FLAKES_LIGHT = 0.5f
         const val FLAKES_HEAVY = 1.8f
+
+        /** What is kept for the next one while nothing arrives that could land. */
+        const val MOST_OWED = 0.5f
 
         /** With this many drops on it, beads not counted, the glass takes no more: the screen stays usable. */
         const val FULL_AT = 40f

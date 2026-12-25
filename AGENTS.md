@@ -97,7 +97,7 @@ Hold the phone above you, screen down, and it rains onto the glass: drops splash
 - **Optics** are worked out on the CPU, once per cell (`GlassDropRaster`, `DropOptics`: Snell, total reflection for the dark rim, Fresnel), into one int per cell. `GLASS_DROPS_AGSL` only looks up what a cell shows, in steps through the Bayer matrix. The scene behind is drawn for it one pixel to a cell.
 - **Cost.** `GlassDropOverlay` exists only while there is water, redraws only while it moves, and its frame loop sleeps when the sky is dry and the glass too. At most 128 drops and beads, and no new drops on a glass that holds 40.
 - **It lies under the dock and menus**, takes no touches, and does not move or stretch with the pages. It refracts `sceneLayer`, so it must stay outside it.
-- **Haptics** (`GlassDropHaptics`, `DropTickGate`): a tick far lighter than a button's for a drop that lands, lighter still for snow, never two within 90 ms and about 3.5 a second at most. Sent as touch feedback, so the system's setting decides, and silent while Vibrations is off in Settings.
+- **Haptics** (`GlassDropHaptics`, `DropTickGate`): a tick far lighter than a button's for a drop that lands, lighter still for snow, never two within 90 ms and about three a second in a downpour. Drops land, and are felt, at intervals drawn by lot (`FastRandom.wait`) and in waves (`Gusts`): an even rate or a fixed limit ticks like a clock. Sent as touch feedback, so the system's setting decides, and silent while Vibrations is off in Settings.
 - Look at a change offline first: `GlassDropPreview` renders the simulation over any screenshot (`DROP_PREVIEW_OUT`, `DROP_PREVIEW_BG`, `DROP_PREVIEW_PX`).
 
 ### Approved: do not change

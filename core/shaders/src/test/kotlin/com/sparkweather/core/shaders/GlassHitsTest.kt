@@ -186,6 +186,36 @@ class GlassHitsTest {
     }
 
     @Test
+    fun dropsLandByChanceAndNotLikeAClock() {
+        val drops = GlassDrops(null)
+        val rng = FastRandom(5)
+        val landed = ArrayList<Int>()
+        // Half a minute of downpour, on a glass that is wiped so that it never fills
+        for (i in 0 until 1_800) {
+            drops.frame(1L + i * 16_666_667L, down(1f), GLASS, 2.75f, 1f)
+            repeat(3) { drops.rain(rng.next() * W, rng.next() * H) }
+            if (drops.simulation.hitCount > 0) landed += i
+            if (i % 60 == 59) drops.simulation.clear()
+        }
+        val gaps = landed.zipWithNext { a, b -> (b - a).toDouble() }
+        val mean = gaps.average()
+        val spread = kotlin.math.sqrt(gaps.sumOf { (it - mean) * (it - mean) } / gaps.size)
+        assertTrue("$mean", mean in 9.0..20.0)
+        // Of a clock it is 0, of pure chance 1
+        assertTrue("${spread / mean}", spread / mean > 0.6)
+    }
+
+    @Test
+    fun rainComesInWavesThatNeverJumpAndEvenOut() {
+        val gusts = Gusts(FastRandom(3))
+        val dt = 1f / 60f
+        val seen = List(60 * 600) { gusts.advance(dt) }
+        assertTrue("${seen.average()}", seen.average() in 0.9..1.1)
+        assertTrue(seen.min() < 0.6f && seen.max() > 1.4f)
+        assertTrue(seen.zipWithNext { a, b -> abs(b - a) }.max() < 0.03f)
+    }
+
+    @Test
     fun aFullGlassTakesNoMoreDrops() {
         val drops = GlassDrops(null)
         var from = 1L

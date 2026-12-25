@@ -449,7 +449,7 @@ class DropTickGateTest {
         val gate = DropTickGate()
         assertTrue(gate.allows(1_000L, 1f))
         assertFalse(gate.allows(1_000L + DropTickGate.MIN_GAP_MS - 1, 1f))
-        assertTrue(gate.allows(1_000L + DropTickGate.MIN_GAP_MS, 1f))
+        assertTrue(gate.allows(3_000L, 1f))
     }
 
     @Test
@@ -467,8 +467,7 @@ class DropTickGateTest {
             }
             now += 16L
         }
-        val most = DropTickGate.MOST_SAVED + 30f * DropTickGate.PER_SECOND
-        assertTrue("$felt", felt <= most.toInt() + 1)
+        assertTrue("$felt", felt <= 30 * 7)
         assertTrue("$felt", felt > 30 * 2)
     }
 
@@ -495,15 +494,12 @@ class DropTickGateTest {
     }
 
     @Test
-    fun afterAQuietMomentAFewMayComeQuickly() {
+    fun aDownpourIsFeltAtUnevenIntervals() {
         val gate = DropTickGate()
-        var felt = 0
-        var now = 60_000L
-        repeat(6) {
-            if (gate.allows(now, 1f)) felt++
-            now += DropTickGate.MIN_GAP_MS
-        }
-        // What was saved, and what came in meanwhile
-        assertTrue("$felt", felt >= DropTickGate.MOST_SAVED.toInt() && felt < 6)
+        val felt = (0L until 60_000L step 16L).filter { gate.allows(it, 1f) }
+        val gaps = felt.zipWithNext { a, b -> b - a }
+        // Often twice as long as the shortest, and never the same for long
+        assertTrue("$gaps", gaps.count { it > 2 * DropTickGate.MIN_GAP_MS } > gaps.size / 5)
+        assertTrue("$gaps", gaps.windowed(5).none { it.distinct().size == 1 })
     }
 }

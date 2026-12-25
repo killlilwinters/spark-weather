@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.floor
+import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -267,6 +268,16 @@ internal class FastRandom(private var state: Int) {
     }
 
     fun range(a: Float, b: Float): Float = a + (b - a) * next()
+
+    /**
+     * How long until the next of things that happen by chance, like drops landing, 1 on average:
+     * often short, now and then long. Equal waits would tick like a clock.
+     */
+    fun wait(): Float = -ln(1f - next()).coerceAtMost(LONGEST_WAIT)
+
+    private companion object {
+        const val LONGEST_WAIT = 4f
+    }
 }
 
 /**

@@ -7,37 +7,35 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.view.HapticFeedbackConstants
 import android.view.View
-import kotlin.math.min
 
 /**
  * Decides which of the hits on the glass are felt, so that rain taps and never buzzes.
  *
- * Two hits are never closer than [MIN_GAP_MS], and over a longer time no more than [PER_SECOND] a
- * second get through; a few may come quickly after a quiet moment, as real rain does. When it is
- * down to its last, only the heavier hits are let through: they are the ones worth feeling.
+ * Two hits are never closer than [MIN_GAP_MS]. After each one the hand rests a while longer, and how
+ * long is drawn by lot: a fixed limit would even out a downpour into the beat of a clock. Light hits
+ * wait longer than heavy ones, which are those worth feeling.
  */
 internal class DropTickGate {
+    private val rng = FastRandom(0x71C4)
     private var lastMs = Long.MIN_VALUE / 2
-    private var saved = MOST_SAVED
+    private var rest = 0f
 
     /** True if a hit of [strength], 0..1, at [nowMs] may be felt. Time may only go forwards. */
     fun allows(nowMs: Long, strength: Float): Boolean {
         val since = nowMs - lastMs
-        if (since < MIN_GAP_MS) return false
-        val now = min(saved + since.coerceAtMost(LONG_AGO_MS) * PER_SECOND / 1000f, MOST_SAVED)
-        if (now < 1f) return false
-        if (now < 2f && strength < WORTH_THE_LAST) return false
-        saved = now - 1f
+        if (since < MIN_GAP_MS + rest * (if (strength < HEAVY) LIGHT_REST_MS else HEAVY_REST_MS)) return false
         lastMs = nowMs
+        rest = rng.wait()
         return true
     }
 
     companion object {
         const val MIN_GAP_MS = 90L
-        const val PER_SECOND = 3.5f
-        const val MOST_SAVED = 3f
-        const val WORTH_THE_LAST = 0.5f
-        private const val LONG_AGO_MS = 10_000L
+
+        /** On average. With the five drops a second of a downpour, about three of them are felt. */
+        const val HEAVY_REST_MS = 80f
+        const val LIGHT_REST_MS = 200f
+        const val HEAVY = 0.5f
     }
 }
 

@@ -305,7 +305,7 @@ internal class GlassDropSimulation(seed: Int = 0x0D120B5) {
             wobble[i] = splash
             crown[i] = 1f
         }
-        feel(0.35f + 0.65f * force * rng.range(0.7f, 1f), isSnow = false)
+        feel(0.35f + 0.65f * force * rng.range(0.35f, 1f), isSnow = false)
     }
 
     /** A drop of [radius] at rest at ([px], [py]), as if it had always been there. Returns it, or -1. */
