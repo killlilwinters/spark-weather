@@ -238,6 +238,10 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
 
     private val rng = FastRandom(0x5EED1E55)
     private val cards = ArrayList<CardPhysics>()
+
+    /** The first [visibleCount] of these are the cards on screen, the only ones that can hide a drop. */
+    private var visibleCards = arrayOfNulls<CardPhysics>(16)
+    private var visibleCount = 0
     private var syncedVersion = -1
 
     private var lastNanos = 0L
@@ -351,20 +355,37 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
     private fun syncCards(rootX: Float, rootY: Float) {
         if (syncedVersion != registry.structureVersion) {
             syncedVersion = registry.structureVersion
+            // Splashes know their card by its index. Cards of other pages come and go during a
+            // swipe, which must not take away the splashes on those that stay.
+            var kept = 0
+            for (i in 0 until cards.size) {
+                val isKept = registry.cards.values.any { it === cards[i].bounds }
+                moveSplashes(from = i, to = if (isKept) kept++ else -1)
+            }
             cards.removeAll { card -> registry.cards.values.none { it === card.bounds } }
             for (bounds in registry.cards.values) {
                 if (cards.none { it.bounds === bounds }) {
                     cards.add(CardPhysics(bounds, seed = (rng.next() * 100_000f).toInt()))
                 }
             }
-            // Splashes address cards by index, which has just been reshuffled.
-            splashLife.fill(0f)
         }
         collidableCards = 0
+        visibleCount = 0
+        if (visibleCards.size < cards.size) visibleCards = arrayOfNulls(cards.size + 8)
         for (i in 0 until cards.size) {
             val card = cards[i]
             card.updateFrame(rootX, rootY, w, h, px, density)
             if (card.bounds.collidesWithWeather && card.topVisible) collidableCards++
+            if (card.visible) visibleCards[visibleCount++] = card
+        }
+    }
+
+    /** [to] is never above [from] and indices are moved in order, so none is moved twice. */
+    private fun moveSplashes(from: Int, to: Int) {
+        if (from == to) return
+        for (s in 0 until SPLASH_CAPACITY) {
+            if (splashLife[s] <= 0f || splashCard[s] != from) continue
+            if (to < 0) splashLife[s] = 0f else splashCard[s] = to
         }
     }
 
@@ -381,10 +402,7 @@ internal class PrecipitationSimulation(private val registry: WeatherCardBoundsRe
     }
 
     private fun occluded(x: Float, y: Float): Boolean {
-        for (i in 0 until cards.size) {
-            val card = cards[i]
-            if (card.visible && card.contains(x, y)) return true
-        }
+        for (i in 0 until visibleCount) if (visibleCards[i]!!.contains(x, y)) return true
         return false
     }
 
@@ -674,6 +692,9 @@ internal class CardPhysics(val bounds: CardWeatherBounds, private val seed: Int)
     var topVisible = false
         private set
 
+    /** Past the left or right edge of the screen. */
+    private var isBeside = false
+
     private var width = 0f
     private var height = 0f
     private var radius = 0f
@@ -697,6 +718,7 @@ internal class CardPhysics(val bounds: CardWeatherBounds, private val seed: Int)
         visible = width > 8f && height > 8f &&
             top < viewH && top + height > 0f && left < viewW && left + width > 0f
         topVisible = visible && top > 0f
+        isBeside = left >= viewW || left + width <= 0f
         if (bounds.collidesWithWeather && width > 8f && (abs(width - binsForWidth) > 0.5f || px != binsForPx)) {
             rebuildBins(px, density)
         }
@@ -767,6 +789,13 @@ internal class CardPhysics(val bounds: CardWeatherBounds, private val seed: Int)
     }
 
     fun stepSnow(dt: Float, snowing: Boolean, raining: Boolean, density: Float, px: Float): Boolean {
+        if (isBeside) {
+            // On another city's page. Its snow starts to settle as the page comes into view
+            if (hasSnow) snow.fill(0f)
+            hasSnow = false
+            wasSnowing = false
+            return false
+        }
         if (snowing && !wasSnowing) seedLeft = SNOW_SEED_SECONDS
         wasSnowing = snowing
         if (!snowing && !hasSnow) return false

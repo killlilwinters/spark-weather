@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -67,7 +66,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -88,14 +86,11 @@ import androidx.compose.ui.unit.sp
 import com.sparkweather.app.detail.UnitFormat
 import com.sparkweather.app.detail.DetailStore
 import com.sparkweather.app.detail.WeatherDetailHost
-import com.sparkweather.app.detail.unitFormat
 import com.sparkweather.app.detail.AppSettingsSheet
 import com.sparkweather.app.detail.UnitsSheet
 import com.sparkweather.app.detail.visibleWhen
 import com.sparkweather.app.map.MapOrigin
-import com.sparkweather.app.map.PrecipitationMapCard
 import com.sparkweather.app.map.WeatherMapHost
-import com.sparkweather.app.map.fadesBehindMap
 import com.sparkweather.app.map.rememberMapMorph
 import com.sparkweather.app.widget.WidgetSync
 import com.sparkweather.core.data.PreferencesRepository
@@ -108,12 +103,10 @@ import com.sparkweather.core.designsystem.PixelWeatherTheme
 import com.sparkweather.core.model.AppPreferences
 import com.sparkweather.core.model.DailyForecastItem
 import com.sparkweather.core.model.DefaultLocations
-import com.sparkweather.core.model.DetailMetric
 import com.sparkweather.core.model.DetailRequest
 import com.sparkweather.core.model.ForecastTab
 import com.sparkweather.core.model.HourlyForecastItem
 import com.sparkweather.core.model.HourlyIconKind
-import com.sparkweather.core.model.SampleWeatherData
 import com.sparkweather.core.model.SavedLocation
 import com.sparkweather.core.model.TypographyMode
 import com.sparkweather.core.model.WeatherCondition
@@ -123,7 +116,6 @@ import com.sparkweather.core.data.shortAirportName
 import com.sparkweather.core.model.LocationList
 import com.sparkweather.core.model.WindUnit
 import com.sparkweather.core.model.formatTemp
-import com.sparkweather.core.shaders.CardPinLine
 import com.sparkweather.core.shaders.HoistedBackdropHost
 import com.sparkweather.core.shaders.GlassTouchState
 import com.sparkweather.core.shaders.PixelLiquidGlassControl
@@ -139,7 +131,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.graphics.layer.CompositingStrategy
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import com.sparkweather.core.shaders.LocalAccessibilityStyle
-import com.sparkweather.core.shaders.LocalCardPinLine
 import com.sparkweather.core.shaders.LocalHdrLight
 import com.sparkweather.core.shaders.PinnedCardColumn
 import com.sparkweather.core.shaders.PixelLiquidGlassCard
@@ -195,6 +186,7 @@ fun Phase1ShowcaseScreen(
         initialPage = 0,
         pageCount = { savedLocations.size.coerceAtLeast(1) }
     )
+    val assemblies = rememberPageAssemblies(pagerState)
 
     suspend fun refreshLocation(location: SavedLocation, checkGpsIfPermitted: Boolean = false) {
         val resolved = if (checkGpsIfPermitted && location.isCurrentLocation && repository.locationProvider.hasLocationPermission()) {
@@ -205,7 +197,9 @@ fun Phase1ShowcaseScreen(
         if (resolved.id == location.id && resolved != location) {
             savedLocations = savedLocations.map { if (it.id == resolved.id) resolved else it }
         }
-        repository.refresh(resolved).onSuccess { liveSnap ->
+        val result = repository.refresh(resolved)
+        pagerState.awaitRest()
+        result.onSuccess { liveSnap ->
             // An airport arrives without a time zone; the forecast is what knows it
             val zone = liveSnap.location.timezoneId
             if (savedLocations.any { it.id == resolved.id && it.timezoneId != zone }) {
@@ -290,6 +284,7 @@ fun Phase1ShowcaseScreen(
     }
 
     val skyTransition = remember { Animatable(1f) }
+    val skyProgress = remember(skyTransition) { { skyTransition.value } }
     LaunchedEffect(activeCondition, activeLocation.id) {
         skyTransition.snapTo(0f)
         skyTransition.animateTo(1f, animationSpec = tween(durationMillis = 480))
@@ -405,11 +400,12 @@ fun Phase1ShowcaseScreen(
                 HoistedBackdropHost(
                     scene = scene,
                     pixelSizePx = prefs.pixelSizePx,
-                    transitionProgress = skyTransition.value,
+                    transitionProgress = skyProgress,
                     tintAmount = prefs.tintAmount,
                     isDark = true,
                     modifier = Modifier.fillMaxSize(),
                     isPaused = detailCovering || mapCovering || !transitionState.showDetailLayer,
+                    isMoving = { pagerState.isScrollInProgress },
                     scrollableContent = {
                         // White text over a bright daytime sky needs the sky turned down
                         if (accessibility.increaseContrast) {
@@ -418,126 +414,50 @@ fun Phase1ShowcaseScreen(
                         CompositionLocalProvider(LocalOverscrollFactory provides null) {
                             HorizontalPager(
                                 state = pagerState,
+                                // The neighbours stand ready beside the page, see [PageAssemblies]
+                                beyondViewportPageCount = PageAssemblies.READY_BESIDE,
                                 modifier = Modifier.fillMaxSize().onTouch { isBackShown = false }
                             ) { pageIdx ->
-                                val loc = savedLocations.getOrNull(pageIdx) ?: activeLocation
-                                val snap = snapshotsById[loc.id] ?: DefaultLocations.fallbackSnapshot(loc)
-                                val hourlyItems = demoOverride?.let { SampleWeatherData.hourlyFor(it) } ?: snap.hourly
-                                val dailyItems = demoOverride?.let { SampleWeatherData.dailyFor(it) } ?: snap.daily
-                                val pageScrollState = rememberScrollState()
-                                val pinLine = remember(pageScrollState) { CardPinLine { pageScrollState.value } }
-
-                                CompositionLocalProvider(LocalCardPinLine provides pinLine) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .verticalScroll(state = pageScrollState, overscrollEffect = null)
-                                        .onPlaced { pinLine.content = it }
-                                        .padding(
-                                            top = statusBarPad + 18.dp,
-                                            bottom = Dock.cover(navBarPad),
-                                            start = CardSide,
-                                            end = CardSide
-                                        ),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                CollapsingWeatherHeader(
+                                // Reads nothing of the current page: a swipe past the middle must not
+                                // recompose the cards that are moving
+                                val loc = savedLocations.getOrNull(pageIdx) ?: savedLocations.lastOrNull() ?: DefaultLocations.losAngeles
+                                val snap = snapshotsById[loc.id] ?: remember(loc) { DefaultLocations.fallbackSnapshot(loc) }
+                                val latest = PageContent(
+                                    location = loc,
                                     snapshot = snap,
                                     demoOverride = demoOverride,
-                                    useFahrenheit = prefs.useFahrenheit,
-                                    scrollState = pageScrollState,
-                                    pinLine = pinLine,
-                                    placement = HeaderPlacement(
-                                        windowHeightPx = LocalWindowInfo.current.containerSize.height,
-                                        columnTop = statusBarPad + 18.dp,
-                                        pinnedTop = statusBarPad + 6.dp,
-                                        bottomCover = Dock.cover(navBarPad),
-                                        skyTop = statusBarPad
-                                    )
+                                    forecastTab = forecastTab,
+                                    note = when {
+                                        demoOverride != null ->
+                                            "Demo Preview · ${demoOverride?.displayName}  ·  Tap Live in Lab"
+                                        isRefreshing -> "Updating from Open-Meteo…"
+                                        snap.isLive -> null
+                                        else -> statusNotes[loc.id] ?: "Cached"
+                                    }
                                 )
-
-                                // All but the header makes way for the map
-                                Column(
-                                    modifier = Modifier.fadesBehindMap(mapMorph),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                HourlyForecastCard(
-                                    selectedTab = forecastTab,
-                                    onSelectTab = { forecastTab = it },
-                                    onOpenDetail = { openDetail = DetailRequest(forecastTab.detailMetric) },
-                                    hours = hourlyItems,
-                                    sunEvents = if (demoOverride == null) snap.sunEvents else emptyList(),
-                                    timezoneId = snap.location.timezoneId,
-                                    useFahrenheit = prefs.useFahrenheit,
-                                    windUnit = prefs.windUnit
-                                )
-
-                                Spacer(modifier = Modifier.height(CardGap))
-
-                                TenDayForecastCard(
-                                    selectedTab = forecastTab,
-                                    onOpenDay = { openDetail = DetailRequest(forecastTab.detailMetric, it) },
-                                    items = dailyItems,
-                                    nowC = demoOverride?.defaultTempC ?: snap.current.tempC,
-                                    timezoneId = snap.location.timezoneId,
-                                    useFahrenheit = prefs.useFahrenheit,
-                                    windUnit = prefs.windUnit,
-                                    units = prefs.unitFormat()
-                                )
-
-                                Spacer(modifier = Modifier.height(CardGap))
-
-                                PrecipitationMapCard(
-                                    location = loc,
+                                val assembly = assemblies.rememberPage(pageIdx, pagerState, latest)
+                                val content = assembly.content(latest)
+                                CityPage(
+                                    assembly = assembly,
+                                    location = content.location,
                                     locations = savedLocations,
+                                    snapshot = content.snapshot,
+                                    demoOverride = content.demoOverride,
                                     prefs = prefs,
-                                    snapshot = snap,
-                                    morph = mapMorph,
-                                    onOpen = {
+                                    forecastTab = content.forecastTab,
+                                    detailStore = detailStore,
+                                    mapMorph = mapMorph,
+                                    statusBar = statusBarPad,
+                                    navigationBar = navBarPad,
+                                    note = content.note,
+                                    onSelectTab = { forecastTab = it },
+                                    onOpenDetail = { openDetail = it },
+                                    onOpenMap = {
                                         mapMorph.from(it)
                                         mapLayer = WeatherMapLayer.PRECIPITATION
                                         showMap = true
                                     }
                                 )
-
-                                Spacer(modifier = Modifier.height(CardGap))
-
-                                WeatherBentoGrid(
-                                    metrics = snap.current,
-                                    astronomy = snap.astronomy,
-                                    airQuality = snap.airQuality,
-                                    daily = snap.daily,
-                                    sunEvents = snap.sunEvents,
-                                    timezoneId = snap.location.timezoneId,
-                                    windUnit = prefs.windUnit,
-                                    units = prefs.unitFormat(),
-                                    normals = detailStore.todaysNormals(snap.location),
-                                    normalsLoading = detailStore.isLoadingClimate(snap.location),
-                                    onAveragesShown = { detailStore.requestClimate(snap.location) },
-                                    averagesKey = snap.location to snap.fetchedAtEpochMs,
-                                    todayHighC = snap.current.highC.toFloat().takeIf { snap.fetchedAtEpochMs > 0L },
-                                    isSouthernHemisphere = loc.latitude < 0.0,
-                                    onOpenDetail = { openDetail = DetailRequest(it) }
-                                )
-
-                                Spacer(modifier = Modifier.height(12.dp))
-                                ReportIssueCard()
-                                Spacer(modifier = Modifier.height(20.dp))
-                                OpenInMapsRow(loc)
-                                Spacer(modifier = Modifier.height(20.dp))
-
-                                    DataCredits(
-                                        note = when {
-                                            demoOverride != null ->
-                                                "Demo Preview · ${demoOverride?.displayName}  ·  Tap Live in Lab"
-                                            isRefreshing -> "Updating from Open-Meteo…"
-                                            snap.isLive -> null
-                                            else -> statusNotes[loc.id] ?: "Cached"
-                                        }
-                                    )
-                                }
-                                }
-                                }
                             }
                         }
                     },
@@ -767,18 +687,7 @@ fun Phase1ShowcaseScreen(
     }
 }
 
-/** The iPhone's margin beside the cards, and the gap between them. */
-private val CardSide = 20.dp
-internal val CardGap = 10.dp
-
 /** Own scope: opening or closing the city list must not recompose the whole showcase screen. */
-private val ForecastTab.detailMetric: DetailMetric
-    get() = when (this) {
-        ForecastTab.CONDITIONS -> DetailMetric.CONDITIONS
-        ForecastTab.PRECIPITATION -> DetailMetric.PRECIPITATION
-        ForecastTab.WIND -> DetailMetric.WIND
-    }
-
 @Composable
 private fun WeatherBackHandler(
     transitionState: WeatherTransitionState,

@@ -2,8 +2,11 @@ package com.sparkweather.core.shaders
 
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
+import android.graphics.RenderEffect
 import android.graphics.RuntimeShader
 import android.graphics.Shader
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.sparkweather.core.model.WeatherCondition
@@ -44,7 +47,6 @@ uniform float uIsStorm;
 uniform float uIsFog;
 uniform float uLightning;
 uniform float uMoonPhase;
-uniform float uTransition;
 uniform float3 uRamp[6];      // SkyRamp: the six tones of this sky, dark to light
 uniform float3 uPlainRamp[6]; // The same before a clear night darkens it
 uniform float4 uDisc;         // SkyDisc: x, y, light, 1 = sun or 0 = moon
@@ -419,15 +421,6 @@ half4 main(float2 fragCoord) {
         col = mix(col, float3(0.96, 0.98, 1.0), clamp(snowHit, 0.0, 0.94));
     }
 
-    // 10. Bayer-threshold transition dissolve when switching conditions
-    if (uTransition < 0.999) {
-        float bMask = bayer8(cell);
-        float reveal = smoothstep(uTransition - 0.08, uTransition + 0.02, bMask);
-        float edge = 1.0 - smoothstep(0.0, 0.08, abs(bMask - uTransition));
-        col = mix(col, col * 0.38 + float3(0.14, 0.20, 0.26), reveal * 0.68);
-        col += float3(0.26, 0.34, 0.42) * edge;
-    }
-
     return half4(half3(col), 1.0);
 }
 """
@@ -488,13 +481,37 @@ class WeatherSkyShaderHolder {
     private fun starField(width: Int, height: Int): StarField =
         stars?.takeIf { it.width == width && it.height == height } ?: StarField(width, height).also { stars = it }
 
+    private var prepared: SkyProgram? = null
+    private var showLights: () -> Unit = {}
+
     fun drawLowRes(
         drawScope: DrawScope,
         gridW: Float,
         gridH: Float,
         scene: WeatherSceneState,
         timeSeconds: Float,
-        transitionProgress: Float,
+        isStill: Boolean = false,
+        headroom: Float = 1f
+    ) {
+        prepare(gridW, gridH, scene, timeSeconds, isStill, headroom)
+        drawPrepared(drawScope)
+        showLights()
+    }
+
+    /** Draws the sky as last [prepare]d, or only a part of it. */
+    fun drawPrepared(drawScope: DrawScope, topLeft: Offset = Offset.Zero, size: Size = drawScope.size) {
+        prepared?.let { drawScope.drawRect(brush = it.brush, topLeft = topLeft, size = size) }
+    }
+
+    /** Lets the glass know of the lights in the sky as last [prepare]d. Call it as that sky is shown. */
+    fun showPreparedLights() = showLights()
+
+    /** Sets everything for the sky at [timeSeconds], and draws nothing yet. */
+    fun prepare(
+        gridW: Float,
+        gridH: Float,
+        scene: WeatherSceneState,
+        timeSeconds: Float,
         isStill: Boolean = false,
         headroom: Float = 1f
     ) {
@@ -506,7 +523,7 @@ class WeatherSkyShaderHolder {
         val (flareA, flareB) = events.flares
         val fall = events.fallingStar
         val disc = SkyDisc.of(scene)
-        lights.update(scene, disc, fall, gridW, gridH, timeSeconds, headroom)
+        showLights = { lights.update(scene, disc, fall, gridW, gridH, timeSeconds, headroom) }
         shader.setFloatUniform(
             "uEmission",
             LightLevel.shown(if (disc.isSun) LightLevel.SUN else LightLevel.MOON, headroom),
@@ -532,8 +549,76 @@ class WeatherSkyShaderHolder {
         shader.setFloatUniform("uIsFog", if (scene.condition.isFog) 1f else 0f)
         shader.setFloatUniform("uLightning", scene.lightningFlash)
         shader.setFloatUniform("uMoonPhase", scene.moonPhase)
-        shader.setFloatUniform("uTransition", transitionProgress)
         sky.setRamp(scene.condition, clarity)
-        drawScope.drawRect(brush = sky.brush)
+        prepared = sky
+    }
+}
+
+/**
+ * The Bayer dissolve with which another city's sky comes in. It changes on every frame while the
+ * sky itself only moves on its ticks, so it is laid over the finished sky: a frame of the fade then
+ * costs a few instructions a pixel and not the clouds again.
+ */
+private const val DISSOLVE_AGSL = """
+uniform float uTransition; // 0 as the new sky arrives, 1 once it is all there
+
+float bayer2(float2 a) {
+    a = floor(a);
+    return fract(a.x * 0.5 + a.y * a.y * 0.75);
+}
+
+float bayer8(float2 p) {
+    return bayer2(p) + 0.25 * bayer2(0.5 * p) + 0.0625 * bayer2(0.25 * p);
+}
+
+half4 dissolve(half4 sky, float2 cell) {
+    float3 col = float3(sky.rgb);
+    float bMask = bayer8(cell);
+    float reveal = smoothstep(uTransition - 0.08, uTransition + 0.02, bMask);
+    float edge = 1.0 - smoothstep(0.0, 0.08, abs(bMask - uTransition));
+    col = mix(col, col * 0.38 + float3(0.14, 0.20, 0.26), reveal * 0.68);
+    col += float3(0.26, 0.34, 0.42) * edge;
+    return half4(half3(col), 1.0);
+}
+"""
+
+/** [NEAREST_UPSCALE_AGSL] with the dissolve on the way. */
+internal const val DISSOLVE_UPSCALE_AGSL = "uniform shader uLowRes;\n" + DISSOLVE_AGSL + """
+uniform float uPixelSize;
+uniform float2 uGridSize;
+half4 main(float2 fragCoord) {
+    float2 cell = floor(fragCoord / max(uPixelSize, 1.0)) + 0.5;
+    float2 at = clamp(cell, float2(0.5), max(uGridSize - float2(0.5), float2(0.5)));
+    return dissolve(uLowRes.eval(at), floor(at));
+}
+"""
+
+/** The dissolve on the small sky that is about to be blurred, where one pixel is several cells. */
+internal const val DISSOLVE_SMALL_AGSL = "uniform shader uLowRes;\n" + DISSOLVE_AGSL + """
+uniform float2 uCellsPerPixel;
+half4 main(float2 fragCoord) {
+    return dissolve(uLowRes.eval(fragCoord), floor(fragCoord * uCellsPerPixel));
+}
+"""
+
+/** From here on the dissolve no longer shows. */
+internal const val DISSOLVED = 0.999f
+
+/** The dissolve for the two places that show the sky. Make a new effect of each per frame. */
+internal class SkyDissolve {
+    private val upscale = hdrAwareShader(DISSOLVE_UPSCALE_AGSL)
+    private val small = hdrAwareShader(DISSOLVE_SMALL_AGSL)
+
+    fun upscaled(progress: Float, pixelSizePx: Float, gridW: Float, gridH: Float): RenderEffect {
+        upscale.setFloatUniform("uTransition", progress)
+        upscale.setFloatUniform("uPixelSize", pixelSizePx)
+        upscale.setFloatUniform("uGridSize", gridW, gridH)
+        return RenderEffect.createRuntimeShaderEffect(upscale, "uLowRes")
+    }
+
+    fun small(progress: Float, gridW: Float, gridH: Float): RenderEffect {
+        small.setFloatUniform("uTransition", progress)
+        small.setFloatUniform("uCellsPerPixel", gridW / SKY_BLUR_W, gridH / SKY_BLUR_H)
+        return RenderEffect.createRuntimeShaderEffect(small, "uLowRes")
     }
 }

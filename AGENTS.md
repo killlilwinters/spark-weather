@@ -68,12 +68,15 @@ Glass refracts what is really behind it, on the pixel grid. Don't imitate it wit
 How it works:
 
 - `HoistedBackdropHost` draws the sky and provides `LocalGlassBackdrop`: the sky at virtual resolution, a small blurred copy shared by all cards, and the whole scene.
-- Cards are cheap frosted glass over the shared blurred sky. Floating controls refract the full scene, so text and icons bend at their rims.
+- While pages move, the next picture of the sky is painted in bands, one per frame, and shown when it is complete (`SkyBands`). At rest it is painted in one go.
+- The dissolve to another city's sky lies over the finished sky (`SkyDissolve`), so the clouds are not painted again for each of its frames.
+- Cards are cheap frosted glass over the shared blurred sky. Their sky, frost and light are layers of their own: a card that only moves is not recorded again. Floating controls refract the full scene, so text and icons bend at their rims.
 - Glass outside that host needs a backdrop: `RecordedBackdropProvider` with `recordBackdropOnce`. Several small controls side by side share one blur (`FrostedBackdrop`, `rememberSoftBackdrop`), since the number of blurs costs more than their size.
 - Glass must never sample itself.
 - A rainbow appears only at the edges of a lifted lens, not on resting glass.
 - Touched glass lights up evenly as if from behind, and gives elastically towards the finger (`TouchShine.kt`).
 - `AppPreferences.tintAmount` is the user's glass opacity: 0 (default) is clear, 1 is milky. New glass must follow it; see `GlassClearStyle`, `GlassControlStyle` and `GlassPanelStyle`.
+- Compiling a shader takes milliseconds. Never do it while drawing, and share one between elements that come in numbers (`SharedGlass`).
 - Create shaders with `hdrAwareShader(...)`, not `RuntimeShader(...)`, unless they only move pixels around.
 
 ### Approved: do not change
@@ -95,6 +98,7 @@ The stretch, highlight, haptics, cancelling and Reduce Motion then come for free
 ## Screens and their parts
 
 - **Main screen** (`Phase1ShowcaseScreen.kt`; the name is historical): pager of cities, collapsing header, hourly card with the selector, 10-day card, map card, metric cards, footer, dock.
+- **City pages** (`CityPage.kt`): the pages beside the current one are built ahead, one part per frame, while the pager rests (`PageAssembly.kt`). Nothing on a page may read which page is current, and new data waits for the end of a swipe (`awaitRest`). A new card becomes a part in `CityPagePart`.
 - **Cards** keep their title pinned while they slide under the header: use `PinnedCardColumn` and `CardPinning.kt`.
 - **City list** (`WeatherLocationsScreen.kt`) and the pinch or tap morph between it and a city (`WeatherMorphContainer.kt`).
 - **Detail sheets** (`app/detail/`): `DetailSheetShell` is the frame. Build pages from `SectionTitle`, `DetailCard`, `ValueRow`, `OptionRow`, `Footnote` and `PixelDivider`, and charts with `PixelChart`. Axes come from `niceAxis` and `temperatureAxis`.

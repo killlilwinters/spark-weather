@@ -43,6 +43,10 @@ class SkyLights {
     val lightning = Light()
     val all = arrayOf(disc, fallingStar, lightning)
 
+    /** False for a sky with no light in it. Follows [revision], so it can be read while drawing. */
+    val isAnyOn: Boolean
+        get() = revision >= 0 && all.any { it.level > 0f }
+
     /** The disc is the sun, whose light is warmer when it is [warmth] of the way down. */
     var warmth = 0f
         private set
@@ -181,7 +185,7 @@ half4 main(float2 fragCoord) {
 }
 """
 
-/** One per card. Draws nothing, and costs nothing, while no light is near. */
+/** Draws nothing, and costs nothing, while no light is near. One does for all cards. */
 class LightThroughGlass {
     private val shader: RuntimeShader by lazy(LazyThreadSafetyMode.NONE) { hdrAwareShader(LIGHT_THROUGH_GLASS_AGSL) }
     private val brush by lazy(LazyThreadSafetyMode.NONE) { ShaderBrush(shader) }

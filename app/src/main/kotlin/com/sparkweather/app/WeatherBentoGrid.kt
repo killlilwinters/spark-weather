@@ -53,12 +53,14 @@ internal fun WeatherBentoGrid(
     onAveragesShown: () -> Unit,
     averagesKey: Any,
     isSouthernHemisphere: Boolean = false,
+    /** How many of the rows are there yet, see [PageAssembly]. */
+    rows: Int = CityPagePart.METRIC_ROWS,
     onOpenDetail: (DetailMetric) -> Unit = {}
 ) {
     fun Modifier.opens(metric: DetailMetric) = quietClickable { onOpenDetail(metric) }
 
     Column(verticalArrangement = Arrangement.spacedBy(CardGap)) {
-        if (airQuality != null) {
+        if (airQuality != null && rows > 0) {
             AirQualityBentoCard(
                 aqi = airQuality,
                 modifier = Modifier.opens(DetailMetric.AIR_QUALITY)
@@ -66,7 +68,7 @@ internal fun WeatherBentoGrid(
         }
 
         // Same order and shapes as iOS: everything below air quality is a square
-        BentoRow {
+        if (rows > 1) BentoRow {
             FeelsLikeBentoCard(
                 metrics = metrics,
                 units = units,
@@ -78,7 +80,7 @@ internal fun WeatherBentoGrid(
                 modifier = Modifier.weight(1f).opens(DetailMetric.WIND)
             )
         }
-        BentoRow {
+        if (rows > 2) BentoRow {
             MoonPhaseBentoCard(
                 astronomy = astronomy,
                 isSouthernHemisphere = isSouthernHemisphere,
@@ -91,7 +93,7 @@ internal fun WeatherBentoGrid(
                 modifier = Modifier.weight(1f).opens(DetailMetric.SUN)
             )
         }
-        BentoRow {
+        if (rows > 3) BentoRow {
             UvIndexBentoCard(metrics = metrics, modifier = Modifier.weight(1f).opens(DetailMetric.UV))
             AveragesBentoCard(
                 normals = normals,
@@ -103,7 +105,7 @@ internal fun WeatherBentoGrid(
                 modifier = Modifier.weight(1f).opens(DetailMetric.AVERAGES)
             )
         }
-        BentoRow {
+        if (rows > 4) BentoRow {
             PrecipitationBentoCard(
                 todayMm = daily.getOrNull(0)?.amountMm,
                 tomorrowMm = daily.getOrNull(1)?.amountMm,
@@ -112,7 +114,7 @@ internal fun WeatherBentoGrid(
             )
             VisibilityBentoCard(metrics = metrics, units = units, modifier = Modifier.weight(1f).opens(DetailMetric.VISIBILITY))
         }
-        BentoRow {
+        if (rows > 5) BentoRow {
             HumidityBentoCard(
                 metrics = metrics,
                 units = units,
