@@ -69,7 +69,9 @@ import com.sparkweather.core.shaders.LightLevel
 import com.sparkweather.core.shaders.LocalAccessibilityStyle
 import com.sparkweather.core.shaders.LocalHdrLight
 import com.sparkweather.core.shaders.MAP_ANCHOR_WRAP
+import com.sparkweather.core.shaders.MapCells
 import com.sparkweather.core.shaders.MapEffects
+import com.sparkweather.core.shaders.MapEnlarger
 import com.sparkweather.core.shaders.MapFlash
 import com.sparkweather.core.shaders.MapSnow
 import com.sparkweather.core.shaders.WeatherMapShader
@@ -97,6 +99,7 @@ internal fun WeatherMapSurface(
 ) {
     val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val shader = remember { WeatherMapShader() }
+    val enlarger = remember { MapEnlarger() }
     val streaks = remember { WindStreaks() }
     var streakFrame by remember { mutableLongStateOf(0L) }
     val isWindShown by remember { derivedStateOf {
@@ -138,18 +141,18 @@ internal fun WeatherMapSurface(
                 drawLayer(recording)
             }
     ) {
-        Spacer(
+        // Painted at one pixel per cell and enlarged. It stays as a texture, so nothing that moves over a
+        // still map, the window it opens in included, paints it again
+        val isWindowMoving by remember(morph) { derivedStateOf { morph.box.value < 1f } }
+        key(hdr.layerEpoch) { Spacer(
             Modifier
                 .fillMaxSize()
-                // Kept as a texture while wind streaks move over a still map; drawn directly while
-                // panning or zooming so a pinch does not pay for a full-screen offscreen copy.
+                // The renderer repeats an effect whenever what it is drawn into is cut off elsewhere, as it
+                // is in every frame of a moving window. A texture around it is only drawn again
                 .graphicsLayer {
-                    compositingStrategy = if (isWindShown && !state.isMoving) {
-                        CompositingStrategy.Offscreen
-                    } else {
-                        CompositingStrategy.Auto
-                    }
+                    compositingStrategy = if (isWindowMoving) CompositingStrategy.Offscreen else CompositingStrategy.Auto
                 }
+                .graphicsLayer { renderEffect = state.frame().cells(size).effect(enlarger) }
                 .drawBehind {
                     @Suppress("UNUSED_EXPRESSION")
                     liveFrame
@@ -162,10 +165,11 @@ internal fun WeatherMapSurface(
                         )
                     }
                     drawGround(
-                        frame, state.plate, state.field, state.layer, state.timeSec, shader, state.weatherStrength, effects
+                        frame, state.plate, state.field, state.layer, state.timeSec, shader, state.weatherStrength, effects,
+                        frame.cells(size)
                     )
                 }
-        )
+        ) }
         if (isWindShown) {
             Spacer(
                 Modifier
@@ -270,7 +274,12 @@ private suspend fun animateWeather(state: WeatherMapState, live: MapLiveEffects,
 /** Between flashes the map is looked at this often: the first light of one comes within two frames. */
 private const val LIVE_IDLE_MS = 24L
 
-/** Without [effects] snowflakes are still and nothing flashes. */
+private fun MapFrame?.cells(window: Size) = MapCells(Offset(this?.originX ?: 0f, this?.originY ?: 0f), this?.cellPx ?: 1f, window)
+
+/**
+ * Without [effects] snowflakes are still and nothing flashes. With [cells] it is painted at one pixel
+ * per cell, for [MapEnlarger].
+ */
 internal fun DrawScope.drawGround(
     frame: MapFrame?,
     plate: MapPlate?,
@@ -279,19 +288,21 @@ internal fun DrawScope.drawGround(
     timeSec: Double,
     shader: WeatherMapShader,
     strength: Float,
-    effects: MapEffects? = null
+    effects: MapEffects? = null,
+    cells: MapCells? = null
 ) {
     val slice = if (frame != null) field.sliceToDraw(layer, timeSec, frame.plate, strength) else null
     with(shader) {
         drawMap(
-            plate = plate?.bitmap,
-            origin = Offset(frame?.originX ?: 0f, frame?.originY ?: 0f),
-            cellPx = frame?.cellPx ?: 1f,
+            plate = plate?.texture,
+            origin = cells?.plateOrigin ?: Offset(frame?.originX ?: 0f, frame?.originY ?: 0f),
+            cellPx = if (cells != null) 1f else frame?.cellPx ?: 1f,
             field = slice,
             palette = paletteOf(layer, strength),
             anchorX = frame?.plate?.let { Math.floorMod(it.firstCellX, MAP_ANCHOR_WRAP.toLong()).toFloat() } ?: 0f,
             anchorY = frame?.plate?.let { Math.floorMod(it.firstCellY, MAP_ANCHOR_WRAP.toLong()).toFloat() } ?: 0f,
-            effects = effects
+            effects = effects,
+            area = cells?.count ?: size
         )
     }
 }

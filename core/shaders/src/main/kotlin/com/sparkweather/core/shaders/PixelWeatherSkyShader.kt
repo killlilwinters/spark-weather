@@ -624,10 +624,19 @@ class WeatherSkyShaderHolder internal constructor(
     private fun starField(width: Int, height: Int): StarField =
         stars?.takeIf { it.width == width && it.height == height } ?: StarField(width, height, starSeed).also {
             stars = it
-            val bitmap = Bitmap.createBitmap(it.map, width, height, Bitmap.Config.ARGB_8888)
+            val bitmap = Bitmap.createBitmap(it.map, width, height, Bitmap.Config.ARGB_8888).let { map ->
+                // The renderer lets go of the pictures it uploaded when it runs short of room, and a
+                // whole screen of stars uploaded again is a late frame. This one stays with the GPU
+                if (width * height < KEPT_WITH_GPU_FROM) map else map.copy(Bitmap.Config.HARDWARE, false) ?: map
+            }
             // A buffer, not a picture: raw values, one per cell
             starMap = BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
         }
+
+    private companion object {
+        /** Cells of a star map from which on it is worth a buffer of its own. A card in the city list is not. */
+        const val KEPT_WITH_GPU_FROM = 100_000
+    }
 
     private var prepared: SkyProgram? = null
 

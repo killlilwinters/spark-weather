@@ -91,7 +91,6 @@ import com.sparkweather.app.detail.WeatherDetailHost
 import com.sparkweather.app.detail.AppSettingsSheet
 import com.sparkweather.app.detail.UnitsSheet
 import com.sparkweather.app.detail.drawnAboveSheet
-import com.sparkweather.app.detail.visibleWhen
 import com.sparkweather.app.map.MapOrigin
 import com.sparkweather.app.map.WeatherMapHost
 import com.sparkweather.app.map.rememberMapMorph
@@ -448,7 +447,8 @@ internal fun Phase1ShowcaseScreen(
                 // Not drawn at all behind an open map and only above an open sheet, where it stands
                 // still, so the sky and rain cost no GPU time
                 modifier = Modifier
-                    .visibleWhen { !mapCovering }
+                    // Not taken away: the layers of a whole page made anew are a late frame as the map closes
+                    .graphicsLayer { alpha = if (mapCovering) 0f else 1f }
                     .drawnAboveSheet(statusBarPad) { detailCovering }
                     // A screen reader stays in the sheet
                     .then(if (detailCovering) Modifier.clearAndSetSemantics {} else Modifier)
@@ -529,7 +529,8 @@ internal fun Phase1ShowcaseScreen(
                     isDark = true,
                     modifier = Modifier.fillMaxSize(),
                     isPaused = detailCovering || mapCovering || !transitionState.showDetailLayer,
-                    isMoving = { pagerState.isScrollInProgress },
+                    isMoving = { pagerState.isScrollInProgress || mapMorph.isOnItsWay },
+                    isFading = { mapMorph.isPageFaded },
                     skyAim = pagerSky,
                     gravity = gravity,
                     gravityEffects = prefs.gravityEffects,

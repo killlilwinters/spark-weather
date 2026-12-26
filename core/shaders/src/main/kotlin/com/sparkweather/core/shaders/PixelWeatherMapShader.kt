@@ -2,10 +2,16 @@ package com.sparkweather.core.shaders
 
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
+import android.graphics.RuntimeShader
 import android.graphics.Shader
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import kotlin.math.ceil
+import kotlin.math.floor
 
 /**
  * Composes the basemap and one weather layer in a single pass.
@@ -155,6 +161,45 @@ half4 main(float2 fragCoord) {
 }
 """
 
+/**
+ * Enlarges a map painted at one pixel per cell. The cell of a screen pixel is worked out exactly as in
+ * [WEATHER_MAP_AGSL], so the picture is the same as if that had run for every pixel of the screen, at
+ * any zoom, for a small part of the cost.
+ */
+private const val MAP_ENLARGE_AGSL = """
+uniform shader uCells;        // One pixel per cell, uFirst at the top left
+uniform float2 uPlateOrigin;
+uniform float uCell;
+uniform float2 uFirst;
+uniform float2 uCount;
+half4 main(float2 fragCoord) {
+    float2 cell = floor((fragCoord - uPlateOrigin) / uCell) - uFirst;
+    return uCells.eval(clamp(cell, float2(0.0), uCount - 1.0) + 0.5);
+}
+"""
+
+/** The cells of a plate that a window shows, painted at one pixel each and enlarged by [effect]. */
+class MapCells(private val origin: Offset, private val cellPx: Float, window: Size) {
+    private val firstX = floor(-origin.x / cellPx)
+    private val firstY = floor(-origin.y / cellPx)
+    /** One more than fits, for the parts of cells at both edges. */
+    val count = Size(ceil(window.width / cellPx) + 1f, ceil(window.height / cellPx) + 1f)
+    /** Where the plate's corner lies in the small picture. */
+    val plateOrigin = Offset(-firstX, -firstY)
+
+    fun effect(enlarger: MapEnlarger): RenderEffect = enlarger.shader.run {
+        setFloatUniform("uPlateOrigin", origin.x, origin.y)
+        setFloatUniform("uCell", cellPx)
+        setFloatUniform("uFirst", firstX, firstY)
+        setFloatUniform("uCount", count.width, count.height)
+        android.graphics.RenderEffect.createRuntimeShaderEffect(this, "uCells").asComposeRenderEffect()
+    }
+}
+
+class MapEnlarger {
+    internal val shader = RuntimeShader(MAP_ENLARGE_AGSL)
+}
+
 /** Cells after which the snow pattern repeats, so an anchor wrapped to it loses nothing. */
 const val MAP_ANCHOR_WRAP = MapSnow.BLOCK * MapSnow.WRAP
 
@@ -230,7 +275,8 @@ class WeatherMapShader {
         palette: MapPalette,
         anchorX: Float = 0f,
         anchorY: Float = 0f,
-        effects: MapEffects? = null
+        effects: MapEffects? = null,
+        area: Size = size
     ) {
         bind("uPlate", plate ?: empty, linear = false)
         bind("uRamp", palette.bitmap, linear = false)
@@ -260,7 +306,7 @@ class WeatherMapShader {
             shader.setFloatUniform("uFlash", effects.flashes)
             shader.setFloatUniform("uFlashPeak", effects.flashPeak)
         }
-        drawRect(brush)
+        drawRect(brush, size = area)
     }
 
     /** Input buffers are read as raw values, without colour management. */
