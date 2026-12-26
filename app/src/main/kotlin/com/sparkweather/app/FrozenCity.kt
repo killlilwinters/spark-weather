@@ -64,6 +64,7 @@ internal data class CityCold(val cityId: String, val tempC: Float?)
 internal class CityFrost(
     private val pager: PagerState,
     private val thawed: ThawedGlass,
+    private val target: () -> Int,
     private val coldOf: (page: Int) -> CityCold
 ) {
     private val buttons = FreezingButton.entries
@@ -87,7 +88,7 @@ internal class CityFrost(
         page = pager.currentPage,
         offset = pager.currentPageOffsetFraction,
         settled = pager.settledPage,
-        target = pager.targetPage,
+        target = target(),
         isScrolling = pager.isScrollInProgress,
         last = pager.pageCount - 1
     )
@@ -199,12 +200,14 @@ internal fun rememberCityFrost(
     pager: PagerState,
     fades: Boolean,
     isHidden: () -> Boolean,
+    /** Where the pages are going. */
+    target: () -> Int,
     coldOf: (page: Int) -> CityCold
 ): CityFrost? {
     if (!isEnabled) return null
     val currentCold = rememberUpdatedState(coldOf)
     val currentHidden = rememberUpdatedState(isHidden)
-    val frost = remember(pager) { CityFrost(pager, ThawedGlass.ofThisRun) { currentCold.value(it) } }
+    val frost = remember(pager) { CityFrost(pager, ThawedGlass.ofThisRun, target) { currentCold.value(it) } }
     LaunchedEffect(frost, fades) { frost.run(fades) { currentHidden.value() } }
     return frost
 }

@@ -341,10 +341,13 @@ internal fun Phase1ShowcaseScreen(
             ?: activeSnapshot.toSceneState()
     }
 
+    val accessibility = accessibilityStyle(prefs, rememberAnimatorDurationScale())
+
     // The weather of every page, for the sky between two cities. Asked on the sky's ticks, not here:
     // the pager's position in composition would compose the whole screen on every frame of a swipe.
     val pageScenes = remember { PageScenes() }
-    val pagerSky = remember(pagerState) {
+    val scrub = rememberPageScrub(pagerState, isCalm = accessibility.reduceMotion)
+    val pagerSky = remember(pagerState, scrub) {
         PagerSky(
             pager = pagerState,
             sceneOf = { page ->
@@ -358,7 +361,8 @@ internal fun Phase1ShowcaseScreen(
                     }
                 )
             },
-            cityOf = { page -> savedLocations.getOrNull(page)?.id }
+            cityOf = { page -> savedLocations.getOrNull(page)?.id },
+            target = { scrub.target }
         )
     }
 
@@ -374,14 +378,13 @@ internal fun Phase1ShowcaseScreen(
     val statusBarPad = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBarPad = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-    val accessibility = accessibilityStyle(prefs, rememberAnimatorDurationScale())
-
     SideEffect { transitionState.reduceMotion = accessibility.reduceMotion }
     val frost = rememberCityFrost(
         isEnabled = prefs.frozenGlass,
         pager = pagerState,
         fades = accessibility.reduceMotion,
-        isHidden = { !transitionState.showDetailLayer || detailCovering || mapCovering }
+        isHidden = { !transitionState.showDetailLayer || detailCovering || mapCovering },
+        target = { scrub.target }
     ) { page ->
         val city = savedLocations.getOrNull(page)
         val cityId = city?.id.orEmpty()
@@ -648,7 +651,8 @@ internal fun Phase1ShowcaseScreen(
                                     ice = frost?.of(FreezingButton.PAGES),
                                     size = Dock.Height,
                                     width = Dock.pagesWidth(savedLocations, safePage),
-                                    onClick = {
+                                    onClick = click@{
+                                        if (scrub.hasMoved) return@click
                                         demoOverride = null
                                         scope.launch {
                                             if (accessibility.reduceMotion) {
@@ -669,9 +673,11 @@ internal fun Phase1ShowcaseScreen(
                                     },
                                     modifier = Modifier
                                         .align(Alignment.Center)
+                                        .scrubsPages(scrub)
                                         .semantics { contentDescription = pagesCd }
                                 ) {
-                                    Dock.Pages(savedLocations, safePage)
+                                    // Under the finger the dots are ahead of the pages
+                                    Dock.Pages(savedLocations, (scrub.goal ?: safePage).coerceIn(0, savedLocations.lastIndex.coerceAtLeast(0)))
                                 }
 
                                 FreezableGlassCircleButton(
