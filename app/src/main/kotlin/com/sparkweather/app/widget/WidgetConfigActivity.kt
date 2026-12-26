@@ -7,49 +7,39 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.remember
 import androidx.lifecycle.lifecycleScope
+import com.sparkweather.app.ContextStrings
+import com.sparkweather.app.ObeyVibrations
+import com.sparkweather.app.accessibilityStyle
+import com.sparkweather.app.detail.LocalGlassTint
+import com.sparkweather.app.detail.LocalPixelCell
+import com.sparkweather.app.rememberAnimatorDurationScale
 import com.sparkweather.app.tellShownLanguage
-import com.sparkweather.app.CityCardHeight
-import com.sparkweather.app.CityCardSummaryContent
-import com.sparkweather.app.R
-import com.sparkweather.app.rememberEpochMinute
 import com.sparkweather.core.data.PreferencesRepository
 import com.sparkweather.core.data.WeatherCacheDatabase
-import com.sparkweather.core.data.WeatherRepository
-import com.sparkweather.core.data.readAt
-import com.sparkweather.core.designsystem.PixelTheme
 import com.sparkweather.core.designsystem.PixelWeatherTheme
 import com.sparkweather.core.model.AppPreferences
 import com.sparkweather.core.model.SavedLocation
-import com.sparkweather.core.model.WeatherSnapshot
+import com.sparkweather.core.shaders.LocalAccessibilityStyle
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-/** Picks the city of one widget, both when it is added and on a later reconfigure. */
+/**
+ * Sets one widget up, both when it is added and whenever its owner asks for it again. Its name is stored
+ * with every placed widget and must stay.
+ */
 class WidgetConfigActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        val none = android.graphics.Color.TRANSPARENT
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+            // The wallpaper is behind it
+            statusBarStyle = if (WidgetStudio.isWallpaperBright(this)) SystemBarStyle.light(none, none) else SystemBarStyle.dark(none),
+            navigationBarStyle = SystemBarStyle.dark(none)
         )
         super.onCreate(savedInstanceState)
         tellShownLanguage()
@@ -57,68 +47,69 @@ class WidgetConfigActivity : ComponentActivity() {
             AppWidgetManager.EXTRA_APPWIDGET_ID,
             AppWidgetManager.INVALID_APPWIDGET_ID
         )
-        val result = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
-        setResult(RESULT_CANCELED, result)
+        setResult(RESULT_CANCELED, resultFor(widgetId))
         // Exported for the launcher, so only act on a widget that is ours.
         if (widgetId !in Widgets.placedIds(this)) {
             finish()
             return
         }
+        val kind = Widgets.kindOf(this, widgetId)
         setContent {
-            val rows by produceState(emptyList<Pair<SavedLocation, WeatherSnapshot?>>()) {
-                val cache = WeatherCacheDatabase.get(this@WidgetConfigActivity)
-                val repository = WeatherRepository(this@WidgetConfigActivity)
-                val now = System.currentTimeMillis()
-                value = cache.getSavedLocations().map { it to repository.loadCachedOrClearSky(it).readAt(now) }
+            val stored by produceState<Stored?>(null) {
+                val locations = WeatherCacheDatabase.get(applicationContext).getSavedLocations()
+                val store = WidgetStore(applicationContext)
+                val city = locations.firstOrNull { it.id == store.locationId(widgetId) }
+                    ?: Widgets.cityFor(applicationContext, kind, locations, ContextStrings(applicationContext))
+                    ?: locations.firstOrNull() ?: return@produceState
+                value = Stored(locations, city, store.settings(widgetId), PreferencesRepository(applicationContext).preferences.first())
             }
-            val prefs by produceState(AppPreferences()) {
-                value = PreferencesRepository(applicationContext).preferences.first()
-            }
-            val minute = rememberEpochMinute()
-            PixelWeatherTheme(typographyMode = prefs.typographyMode) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color(0xFF070C13))
-                        .safeDrawingPadding()
-                ) {
-                    LazyColumn(
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        item {
-                            Text(text = stringResource(R.string.widget_config_title), style = PixelTheme.typography.metricValueLarge)
-                        }
-                        items(rows, key = { it.first.id }) { (location, snapshot) ->
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(CityCardHeight)
-                                    .clickable(role = Role.Button) { choose(widgetId, location.id, result) }
-                            ) {
-                                CityCardSummaryContent(
-                                    location = location,
-                                    snapshot = snapshot,
-                                    useFahrenheit = prefs.useFahrenheit,
-                                    epochMinute = minute,
-                                    pixelSizePx = prefs.pixelSizePx
-                                )
-                            }
-                        }
-                    }
+            stored?.let { (locations, city, settings, prefs) ->
+                val draft = remember { WidgetDraft(kind, city, settings) }
+                Styled(prefs) {
+                    WidgetSetupScreen(
+                        widgetId, draft, locations, prefs, remember { Widgets.uprightSize(this, widgetId) },
+                        onClose = ::finish,
+                        onDone = { keep(widgetId, draft) }
+                    )
                 }
             }
         }
     }
 
-    private fun choose(widgetId: Int, locationId: String, result: Intent) {
-        WidgetStore(this).setLocationId(widgetId, locationId)
+    @Composable
+    private fun Styled(prefs: AppPreferences, content: @Composable () -> Unit) {
+        val accessibility = accessibilityStyle(prefs, rememberAnimatorDurationScale())
+        ObeyVibrations(prefs.vibrations)
+        PixelWeatherTheme(typographyMode = prefs.typographyMode, increaseContrast = accessibility.increaseContrast) {
+            CompositionLocalProvider(
+                LocalAccessibilityStyle provides accessibility,
+                LocalPixelCell provides prefs.pixelSizePx,
+                LocalGlassTint provides prefs.tintAmount,
+                content = content
+            )
+        }
+    }
+
+    private fun keep(widgetId: Int, draft: WidgetDraft) {
+        val app = applicationContext
+        WidgetStore(app).apply {
+            setLocationId(widgetId, draft.location.id)
+            setSettings(widgetId, draft.settings)
+            // Whatever moves on it is not what was chosen now
+            setFilmStamp(widgetId, null)
+        }
         lifecycleScope.launch {
-            WidgetWork.ensurePeriodic(applicationContext)
-            Widgets.update(applicationContext, intArrayOf(widgetId))
-            WidgetWork.refreshNow(applicationContext)
-            setResult(RESULT_OK, result)
+            Widgets.update(app, intArrayOf(widgetId))
+            if (draft.kind != WidgetKind.MOON) {
+                WidgetWork.ensurePeriodic(app)
+                WidgetWork.refreshNow(app)
+            }
+            setResult(RESULT_OK, resultFor(widgetId))
             finish()
         }
     }
+
+    private fun resultFor(widgetId: Int) = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+
+    private data class Stored(val locations: List<SavedLocation>, val city: SavedLocation, val settings: WidgetSettings, val prefs: AppPreferences)
 }

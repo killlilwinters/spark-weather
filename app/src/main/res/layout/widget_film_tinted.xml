@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A widget with a part that moves by itself while it is on screen, in the colors Android takes from the wallpaper:
+     what is behind it, the film, and what stands on it -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/widget_ground"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:tint="@android:color/system_accent1_800" />
+
+    <AdapterViewFlipper
+        android:id="@+id/widget_film"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:animateFirstView="false"
+        android:autoStart="true"
+        android:flipInterval="@integer/widget_film_frame_ms"
+        android:importantForAccessibility="noHideDescendants"
+        android:inAnimation="@animator/widget_cut"
+        android:outAnimation="@animator/widget_cut" />
+
+    <ImageView
+        android:id="@+id/widget_image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:tint="@android:color/system_accent1_100" />
+</FrameLayout>

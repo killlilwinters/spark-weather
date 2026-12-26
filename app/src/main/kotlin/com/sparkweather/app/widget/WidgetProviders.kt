@@ -10,12 +10,13 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
- * The three picker entries differ only in their default size; all lay out by the size they are
- * given. The half-hourly system update redraws from the cache even when offline.
+ * Android knows a placed widget by the name of its provider: renaming or removing one takes the widgets
+ * off people's home screens. The first three differ only in their default size, and every widget lays
+ * itself out by the size it is given. The half-hourly system update redraws from the cache even when offline.
  */
 abstract class PixelWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
-        WidgetWork.ensurePeriodic(context)
+        if (Widgets.idsWithForecast(context).isNotEmpty()) WidgetWork.ensurePeriodic(context)
         inBackground {
             Widgets.update(context, appWidgetIds)
             if (Widgets.needsFetch(context)) WidgetWork.refreshNow(context)
@@ -31,7 +32,7 @@ abstract class PixelWidgetProvider : AppWidgetProvider() {
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
         WidgetStore(context).remove(appWidgetIds)
-        if (Widgets.placedIds(context).isEmpty()) WidgetWork.cancel(context)
+        if (Widgets.idsWithForecast(context).isEmpty()) WidgetWork.cancel(context)
     }
 
     override fun onRestored(context: Context, oldWidgetIds: IntArray, newWidgetIds: IntArray) {
@@ -55,3 +56,13 @@ class SmallWidgetProvider : PixelWidgetProvider()
 class MediumWidgetProvider : PixelWidgetProvider()
 
 class LargeWidgetProvider : PixelWidgetProvider()
+
+class DailyWidgetProvider : PixelWidgetProvider()
+
+class DetailsWidgetProvider : PixelWidgetProvider()
+
+class TileWidgetProvider : PixelWidgetProvider()
+
+class MoonWidgetProvider : PixelWidgetProvider()
+
+class WavesWidgetProvider : PixelWidgetProvider()

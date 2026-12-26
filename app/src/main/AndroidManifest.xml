@@ -31,12 +31,14 @@
             android:exported="true"
             android:screenOrientation="portrait"
             android:excludeFromRecents="true"
+            android:theme="@style/Theme.Spark.WidgetSetup"
             android:taskAffinity="">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
             </intent-filter>
         </activity>
 
+        <!-- Widgets on home screens belong to these three by name: never rename, move or remove them -->
         <receiver
             android:name=".widget.SmallWidgetProvider"
             android:exported="false"
@@ -71,6 +73,66 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_large_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.DailyWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_daily_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_daily_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.DetailsWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_details_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_details_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.TileWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_tile_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_tile_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.MoonWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_moon_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_moon_info" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.WavesWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_waves_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_waves_info" />
         </receiver>
     </application>
 

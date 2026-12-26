@@ -17,6 +17,7 @@ import java.util.concurrent.TimeUnit
 
 private const val PeriodicName = "widget-refresh"
 private const val NowName = "widget-refresh-now"
+private const val FilmName = "widget-film"
 
 /** The app and the worker share the cache, so anything younger than this is not fetched again. */
 private const val FreshForMs = 25 * 60_000L
@@ -25,7 +26,7 @@ private const val FreshForMs = 25 * 60_000L
 class WidgetRefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val context = applicationContext
-        val ids = Widgets.placedIds(context)
+        val ids = Widgets.idsWithForecast(context)
         if (ids.isEmpty()) {
             WidgetWork.cancel(context)
             return Result.success()
@@ -55,6 +56,17 @@ class WidgetRefreshWorker(context: Context, params: WorkerParameters) : Coroutin
     }
 }
 
+/**
+ * Makes the films of widgets that move, from what is stored. Nothing plans it: it follows an update that
+ * found a widget whose film is no longer right, while the phone is awake for that anyway.
+ */
+class WidgetFilmWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        Widgets.update(applicationContext, Widgets.idsThatMove(applicationContext), withFilms = true)
+        return Result.success()
+    }
+}
+
 /** Scheduled only while a widget is placed. WorkManager restores it after a reboot. */
 internal object WidgetWork {
     private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
@@ -73,6 +85,15 @@ internal object WidgetWork {
             .addTag(NowName)
             .build()
         WorkManager.getInstance(context).enqueueUniqueWork(NowName, ExistingWorkPolicy.REPLACE, request)
+    }
+
+    fun film(context: Context) {
+        val request = OneTimeWorkRequestBuilder<WidgetFilmWorker>()
+            // The setup screen that asks for it is gone by then, and need not be spared
+            .setInitialDelay(1, TimeUnit.SECONDS)
+            .build()
+        // One that is under way may have begun with older weather, so this one comes after it
+        WorkManager.getInstance(context).enqueueUniqueWork(FilmName, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
     }
 
     fun cancel(context: Context) {

@@ -14,9 +14,15 @@ fun WidgetSync(prefs: AppPreferences, locations: List<SavedLocation>, snapshots:
     val context = LocalContext.current.applicationContext
     // Waves arrive after the weather, from a server of their own
     val fetched = locations.map { city -> snapshots[city.id]?.let { it.fetchedAtEpochMs to it.waves?.checkedAtMs } }
-    LaunchedEffect(prefs.useFahrenheit, prefs.distanceUnit, locations, fetched) {
+    // Whatever the user can see change on a widget
+    val shown = listOf(
+        prefs.useFahrenheit, prefs.windUnit, prefs.precipUnit, prefs.pressureUnit, prefs.distanceUnit,
+        prefs.pixelSizePx, prefs.typographyMode, prefs.increaseContrast, prefs.reduceTransparency, prefs.reduceMotion
+    )
+    LaunchedEffect(shown, locations, fetched) {
         // Cities refresh one after another, and a deletion reaches the database just after the list.
         delay(700)
         Widgets.updateAll(context)
+        WidgetPickerPreviews.renew(context)
     }
 }

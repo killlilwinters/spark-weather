@@ -220,7 +220,7 @@ internal class SliderDraft(private val snap: (Float) -> Float = { it }) {
 
 /** The whole row is the switch as far as touch and accessibility go. */
 @Composable
-private fun SwitchRow(
+internal fun SwitchRow(
     title: String,
     caption: String,
     checked: Boolean,
@@ -471,7 +471,7 @@ private fun ImmersiveEffects(
 
 /** A name, the value on the right, the slider and what its two ends mean. [onCommit] comes once per scrub. */
 @Composable
-private fun LabelledSlider(
+internal fun LabelledSlider(
     title: String,
     value: Float,
     shown: String,
