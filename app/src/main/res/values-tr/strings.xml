@@ -410,6 +410,8 @@
     <string name="locations_search_offline">Şehir araması kullanılamıyor. Bağlantınızı kontrol edin.</string>
     <string name="locations_search_airports_only">Şehir araması kullanılamıyor. Yalnızca havalimanları gösteriliyor.</string>
     <string name="locations_search_empty">Eşleşen şehir veya havalimanı yok</string>
+    <string name="locations_in_list">Zaten listenizde</string>
+    <string name="locations_you_are_here">Zaten listenizde: “Konumum”</string>
     <string name="locations_airport_cd">Havalimanı</string>
     <string name="locations_reorder_cd">%1$s konumunu taşı</string>
     <string name="locations_move_up">Yukarı taşı</string>

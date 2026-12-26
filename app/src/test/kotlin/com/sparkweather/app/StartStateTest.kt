@@ -22,4 +22,13 @@ class StartStateTest {
     fun aWidgetOfARemovedCityOpensTheFirstPage() {
         assertEquals(0, start.pageOf("removed"))
     }
+
+    @Test
+    fun aWidgetOfTheCityThePhoneIsInOpensMyLocation() {
+        val here = DefaultLocations.losAngeles.copy(name = "Kyiv", latitude = 50.44, longitude = 30.51)
+        val start = StartState(listOf(here) + DefaultLocations.initialList().drop(1), emptyMap(), AppPreferences())
+        assertEquals(0, start.pageOf(DefaultLocations.kyiv.id))
+        // The pages behind it have moved up
+        assertEquals(1, start.pageOf(DefaultLocations.tokyo.id))
+    }
 }

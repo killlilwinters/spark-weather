@@ -412,6 +412,8 @@
     <string name="locations_search_offline">Пошук гарадоў недаступны. Праверце злучэнне.</string>
     <string name="locations_search_airports_only">Пошук гарадоў недаступны. Паказаны толькі аэрапорты.</string>
     <string name="locations_search_empty">Такіх гарадоў і аэрапортаў няма</string>
+    <string name="locations_in_list">Ужо ёсць у вашым спісе</string>
+    <string name="locations_you_are_here">Ужо ёсць у вашым спісе як «Маё месца»</string>
     <string name="locations_airport_cd">Аэрапорт</string>
     <string name="locations_reorder_cd">Перамясціць: %1$s</string>
     <string name="locations_move_up">Вышэй</string>

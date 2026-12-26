@@ -3,6 +3,7 @@ package com.sparkweather.core.data
 import android.content.Context
 import android.util.Log
 import com.sparkweather.core.model.DefaultLocations
+import com.sparkweather.core.model.LocationList
 import com.sparkweather.core.model.SavedLocation
 import com.sparkweather.core.model.WaveForecast
 import com.sparkweather.core.model.WeatherCondition
@@ -124,8 +125,10 @@ class WeatherRepository(
         Log.w(TAG, "Refresh failed for ${location.name}: ${err.message}", err)
     }
 
-    suspend fun refreshCurrentGpsLocation(): SavedLocation? {
-        val gps = locationProvider.fetchCurrentLocation() ?: return null
+    /** Where the phone is; [known] is where it was, and [cities] the stored list. */
+    suspend fun refreshCurrentGpsLocation(known: SavedLocation, cities: List<SavedLocation>): SavedLocation? {
+        val found = locationProvider.fetchCurrentLocation() ?: return null
+        val gps = LocationList.named(found.orNamedAs(known), cities)
         cache.upsertLocation(gps)
         return gps
     }

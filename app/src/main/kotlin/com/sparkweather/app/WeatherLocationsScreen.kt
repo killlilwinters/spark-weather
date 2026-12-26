@@ -356,6 +356,7 @@ internal fun WeatherLocationsScreen(
                 tintAmount = tintAmount,
                 isActive = isActive,
                 morphProvider = searchBarMorphProvider,
+                locations = locations,
                 onSearch = onSearch,
                 onAddCity = onAddCity
             )
@@ -555,6 +556,7 @@ private fun LocationsSearchLayer(
     tintAmount: Float,
     isActive: () -> Boolean,
     morphProvider: () -> Float,
+    locations: List<SavedLocation>,
     onSearch: (String) -> Flow<SearchResults>,
     onAddCity: (GeocodingResult) -> Unit
 ) {
@@ -657,6 +659,7 @@ private fun LocationsSearchLayer(
                     ) {
                         SearchResultRows(
                             results = results,
+                            locations = locations,
                             addGlass = { touch ->
                                 AddGlass(touch, sceneLayer, sceneOriginInRoot, pixelSizePx, tintAmount)
                             }
@@ -809,10 +812,14 @@ private fun AddGlass(
     }
 }
 
-/** [addGlass] draws the "+" of a row; it lights up wherever on the row the finger is. */
+/**
+ * [addGlass] draws the "+" of a row; it lights up wherever on the row the finger is. A place that is among
+ * the [locations] already has a check mark instead, says so, and only opens.
+ */
 @Composable
 private fun SearchResultRows(
     results: SearchResults?,
+    locations: List<SavedLocation>,
     addGlass: @Composable (GlassTouchState) -> Unit,
     onPick: (GeocodingResult) -> Unit
 ) {
@@ -840,6 +847,7 @@ private fun SearchResultRows(
     results.items.forEachIndexed { index, result ->
         if (index > 0) HorizontalDivider(color = PixelWeatherPalette.Divider, thickness = 1.dp)
         val touch = remember { GlassTouchState() }
+        val existing = remember(result, locations) { LocationList.find(locations, result.toLocation()) }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -878,9 +886,27 @@ private fun SearchResultRows(
                         Text(text = subtitle, style = typo.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
+                if (existing != null) {
+                    Text(
+                        text = stringResource(
+                            if (existing.isCurrentLocation) R.string.locations_you_are_here else R.string.locations_in_list
+                        ),
+                        style = typo.caption.copy(color = PixelWeatherPalette.TextSecondary)
+                    )
+                }
             }
             Spacer(modifier = Modifier.width(8.dp))
-            addGlass(touch)
+            if (existing == null) {
+                addGlass(touch)
+            } else {
+                Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) {
+                    PixelTinyIcon(
+                        type = "check",
+                        tint = PixelWeatherPalette.TextSecondary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
         }
     }
     if (results.citiesUnavailable) Note(stringResource(R.string.locations_search_airports_only))

@@ -409,6 +409,8 @@
     <string name="locations_search_offline">도시를 검색할 수 없습니다. 연결 상태를 확인하세요.</string>
     <string name="locations_search_airports_only">도시를 검색할 수 없습니다. 공항만 표시합니다.</string>
     <string name="locations_search_empty">일치하는 도시나 공항 없음</string>
+    <string name="locations_in_list">이미 목록에 있습니다</string>
+    <string name="locations_you_are_here">이미 목록에 ‘나의 위치’로 있습니다</string>
     <string name="locations_airport_cd">공항</string>
     <string name="locations_reorder_cd">%1$s 순서 변경</string>
     <string name="locations_move_up">위로 이동</string>

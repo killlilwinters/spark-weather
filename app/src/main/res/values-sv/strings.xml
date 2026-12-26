@@ -410,6 +410,8 @@
     <string name="locations_search_offline">Det går inte att söka efter städer. Kontrollera anslutningen.</string>
     <string name="locations_search_airports_only">Det går inte att söka efter städer. Visar bara flygplatser.</string>
     <string name="locations_search_empty">Inga städer eller flygplatser hittades</string>
+    <string name="locations_in_list">Finns redan i din lista</string>
+    <string name="locations_you_are_here">Finns redan i din lista som ”Min plats”</string>
     <string name="locations_airport_cd">Flygplats</string>
     <string name="locations_reorder_cd">Flytta %1$s</string>
     <string name="locations_move_up">Flytta upp</string>

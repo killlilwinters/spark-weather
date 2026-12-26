@@ -58,6 +58,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.structuralEqualityPolicy
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -124,6 +125,7 @@ import com.sparkweather.core.model.WeatherSnapshot
 import com.sparkweather.core.data.shortAirportName
 import com.sparkweather.core.model.LocationList
 import com.sparkweather.core.model.PixelScale
+import com.sparkweather.core.model.SamePlace
 import com.sparkweather.core.model.WindUnit
 import com.sparkweather.core.model.formatTemp
 import com.sparkweather.core.shaders.HoistedBackdropHost
@@ -172,7 +174,11 @@ internal fun Phase1ShowcaseScreen(
     val prefs by prefsRepo.preferences.collectAsState(initial = start.prefs)
     ObeyVibrations(prefs.vibrations)
 
-    var savedLocations by remember { mutableStateOf(start.locations) }
+    // As stored. What has a card and a page is [savedLocations]: "My Location" stands for the city it is in
+    var allLocations by remember { mutableStateOf(start.locations) }
+    val savedLocations by remember {
+        derivedStateOf(structuralEqualityPolicy()) { LocationList.shown(allLocations) }
+    }
     // Fetched forecasts go in; what comes out reads them for the present, see [PresentSnapshots]
     val forecasts = remember { PresentSnapshots(start.snapshots) }
     val snapshotsById = forecasts.shown
@@ -216,10 +222,18 @@ internal fun Phase1ShowcaseScreen(
     val assemblies = rememberPageAssemblies(pagerState)
     ReadForecastsForNow(forecasts, pagerState, repository::withSkyOfNow)
 
+    /** Cities may come and go by this, but not the one that is open. */
+    fun replaceLocations(next: List<SavedLocation>) {
+        val open = savedLocations.getOrNull(pagerState.currentPage)?.id
+        allLocations = next
+        val page = LocationList.pageOf(next, open)
+        if (page >= 0 && page != pagerState.currentPage) pagerState.requestScrollToPage(page)
+    }
+
     /** Where "My Location" is now. Asks Android only, never Open-Meteo. */
     suspend fun locate(location: SavedLocation): SavedLocation {
         if (!repository.locationProvider.hasLocationPermission()) return location
-        val found = repository.refreshCurrentGpsLocation() ?: return location
+        val found = repository.refreshCurrentGpsLocation(known = location, cities = allLocations) ?: return location
         if (found.id != location.id) return found
         val isMoved = found.isAwayFrom(location)
         if (isMoved) {
@@ -229,16 +243,16 @@ internal fun Phase1ShowcaseScreen(
         // Waves reach less far than the weather
         val isOtherCoast = forecasts.fetched(found.id)?.waves?.isFor(found) == false
         // A step within the same place is not worth composing the screen again for
-        if (isMoved || isOtherCoast || found.name != location.name) {
+        if (isMoved || isOtherCoast || found.name != location.name || !location.isLocated) {
             pagerState.awaitRest()
-            savedLocations = savedLocations.map { if (it.id == found.id) found else it }
+            replaceLocations(allLocations.map { if (it.id == found.id) found else it })
             forecasts.moveTo(found)
         }
         return found
     }
 
     /** Where a city is by now: "My Location" may have moved while a request was out. */
-    fun placeOf(id: String, asked: SavedLocation) = savedLocations.firstOrNull { it.id == id } ?: asked
+    fun placeOf(id: String, asked: SavedLocation) = allLocations.firstOrNull { it.id == id } ?: asked
 
     /** The waves at [place], once its weather is on screen, which never waits for them. */
     suspend fun fetchWaves(place: SavedLocation, isAsked: Boolean) {
@@ -260,8 +274,8 @@ internal fun Phase1ShowcaseScreen(
                 scope.launch { fetchWaves(place, isAsked) }
                 // An airport arrives without a time zone; the forecast is what knows it
                 val zone = liveSnap.location.timezoneId
-                if (savedLocations.any { it.id == place.id && it.timezoneId != zone }) {
-                    savedLocations = savedLocations.map { if (it.id == place.id) it.copy(timezoneId = zone) else it }
+                if (allLocations.any { it.id == place.id && it.timezoneId != zone }) {
+                    allLocations = allLocations.map { if (it.id == place.id) it.copy(timezoneId = zone) else it }
                 }
                 forecasts[liveSnap.location.id] = liveSnap.withWavesOf(placeOf(liveSnap.location.id, liveSnap.location))
                 statusNotes[liveSnap.location.id] = context.getString(
@@ -289,11 +303,14 @@ internal fun Phase1ShowcaseScreen(
     /** The visible city first, then the others side by side. */
     suspend fun visibleFirst(refresh: suspend (SavedLocation) -> Unit) {
         val cities = savedLocations
+        val others = allLocations - cities.toSet()
         val visible = cities.getOrNull(pagerState.currentPage.coerceIn(0, cities.lastIndex.coerceAtLeast(0)))
         if (visible != null) refresh(visible)
         coroutineScope {
             cities.filter { it.id != visible?.id }.forEach { launch { refresh(it) } }
         }
+        // The phone has left them meanwhile, so they have their own cards again
+        others.filter { it in savedLocations }.forEach { refresh(it) }
     }
 
     /** What the user asks for always goes out, however young the forecasts and whatever failed. */
@@ -341,7 +358,7 @@ internal fun Phase1ShowcaseScreen(
 
     LaunchedEffect(launchCityId) {
         val id = launchCityId ?: return@LaunchedEffect
-        val index = savedLocations.indexOfFirst { it.id == id }
+        val index = LocationList.pageOf(allLocations, id)
         if (index >= 0) {
             openDetail = null
             showMap = false
@@ -349,12 +366,12 @@ internal fun Phase1ShowcaseScreen(
             showUnits = false
             showSettings = false
             pagerState.scrollToPage(index)
-            if (transitionState.isShowingLocations) transitionState.openFromCard(id)
+            if (transitionState.isShowingLocations) transitionState.openFromCard(savedLocations[index].id)
         }
         onLaunchCityShown()
     }
 
-    WidgetSync(prefs = prefs, locations = savedLocations, snapshots = snapshotsById)
+    WidgetSync(prefs = prefs, locations = allLocations, snapshots = snapshotsById)
 
     val safePage = pagerState.currentPage.coerceIn(0, savedLocations.lastIndex.coerceAtLeast(0))
     val activeLocation = savedLocations.getOrNull(safePage) ?: DefaultLocations.losAngeles
@@ -497,49 +514,36 @@ internal fun Phase1ShowcaseScreen(
                 onEditLocations = { updated ->
                     val old = savedLocations
                     val page = LocationList.pageAfterChange(old, updated, pagerState.currentPage)
-                    savedLocations = updated
+                    allLocations = LocationList.afterEdit(allLocations, updated)
                     (old.map { it.id } - updated.mapTo(HashSet()) { it.id }).forEach { id ->
                         forecasts.remove(id)
                         statusNotes.remove(id)
                     }
                     pagerState.requestScrollToPage(page)
-                    scope.launch { repository.saveLocationList(updated) }
+                    scope.launch { repository.saveLocationList(allLocations) }
                 },
                 onSearch = repository::search,
                 onSelectFahrenheit = { scope.launch { prefsRepo.setUseFahrenheit(it) } },
                 onOpenUnits = { showUnits = true },
                 onOpenSettings = { showSettings = true },
                 onAddCity = { geo ->
-                    val newId = geo.locationId
-                    val existingIdx = savedLocations.indexOfFirst { it.id == newId }
-                    if (existingIdx >= 0) {
+                    val place = geo.toLocation().let { if (geo.isAirport) it.copy(name = shortAirportName(it.name)) else it }
+                    val existing = LocationList.find(savedLocations, place)
+                    if (existing != null) {
                         scope.launch {
-                            pagerState.scrollToPage(existingIdx)
-                            transitionState.openFromCard(newId)
+                            pagerState.scrollToPage(LocationList.pageOf(allLocations, existing.id).coerceAtLeast(0))
+                            transitionState.openFromCard(existing.id)
                         }
                     } else {
-                        val nextOrder = (savedLocations.maxOfOrNull { it.sortOrder } ?: 0) + 1
-                        val newLoc = SavedLocation(
-                            id = newId,
-                            name = if (geo.isAirport) shortAirportName(geo.name) else geo.name,
-                            airportCode = geo.iata,
-                            admin1 = geo.admin1,
-                            country = geo.country,
-                            latitude = geo.latitude,
-                            longitude = geo.longitude,
-                            timezoneId = geo.timezoneId,
-                            isCurrentLocation = false,
-                            sortOrder = nextOrder
-                        )
-                        val updated = savedLocations + newLoc
-                        savedLocations = updated
-                        forecasts[newId] = repository.clearSky(newLoc)
-                        val newIndex = updated.lastIndex
+                        val updated = LocationList.add(allLocations, place)
+                        val added = updated.first { SamePlace.isSameCity(it, place) }
+                        allLocations = updated
+                        if (added.id !in snapshotsById) forecasts[added.id] = repository.clearSky(added)
                         scope.launch {
-                            repository.upsertLocation(newLoc)
-                            pagerState.scrollToPage(newIndex)
-                            transitionState.openFromCard(newId)
-                            refreshLocation(newLoc, checkGpsIfPermitted = false)
+                            repository.upsertLocation(added)
+                            pagerState.scrollToPage(LocationList.pageOf(updated, added.id).coerceAtLeast(0))
+                            transitionState.openFromCard(added.id)
+                            refreshLocation(added, checkGpsIfPermitted = false)
                         }
                     }
                 },

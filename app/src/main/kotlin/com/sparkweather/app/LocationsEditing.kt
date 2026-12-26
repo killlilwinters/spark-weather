@@ -167,8 +167,9 @@ internal fun DragHandle(
             .pointerInput(location.id) {
                 detectDragGestures(
                     onDragStart = { reorder.start(location.id, latest) },
-                    onDragEnd = { reorder.finish()?.let { commit(it) } },
-                    onDragCancel = { reorder.finish()?.let { commit(it) } }
+                    // Applied to the list of now: a city may have come or gone during the drag
+                    onDragEnd = { reorder.finish()?.let { commit(LocationList.inOrder(latest, it)) } },
+                    onDragCancel = { reorder.finish()?.let { commit(LocationList.inOrder(latest, it)) } }
                 ) { change, amount ->
                     change.consume()
                     reorder.dragBy(amount.y)

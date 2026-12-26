@@ -412,6 +412,8 @@
     <string name="locations_search_offline">Miestų paieška neveikia. Patikrinkite ryšį.</string>
     <string name="locations_search_airports_only">Miestų paieška neveikia. Rodomi tik oro uostai.</string>
     <string name="locations_search_empty">Tokių miestų ar oro uostų nerasta</string>
+    <string name="locations_in_list">Jau yra jūsų sąraše</string>
+    <string name="locations_you_are_here">Jau yra jūsų sąraše kaip „Mano vieta“</string>
     <string name="locations_airport_cd">Oro uostas</string>
     <string name="locations_reorder_cd">Perkelti: %1$s</string>
     <string name="locations_move_up">Aukštyn</string>

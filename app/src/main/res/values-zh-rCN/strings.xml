@@ -409,6 +409,8 @@
     <string name="locations_search_offline">无法搜索城市，请检查网络连接。</string>
     <string name="locations_search_airports_only">无法搜索城市，仅显示机场。</string>
     <string name="locations_search_empty">没有匹配的城市或机场</string>
+    <string name="locations_in_list">已在列表中</string>
+    <string name="locations_you_are_here">已在列表中，显示为“我的位置”</string>
     <string name="locations_airport_cd">机场</string>
     <string name="locations_reorder_cd">调整%1$s的顺序</string>
     <string name="locations_move_up">上移</string>

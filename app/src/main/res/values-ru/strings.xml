@@ -412,6 +412,8 @@
     <string name="locations_search_offline">Поиск городов недоступен. Проверьте подключение.</string>
     <string name="locations_search_airports_only">Поиск городов недоступен. Показаны только аэропорты.</string>
     <string name="locations_search_empty">Города и аэропорты не найдены</string>
+    <string name="locations_in_list">Уже есть в вашем списке</string>
+    <string name="locations_you_are_here">Уже есть в вашем списке как «Моё место»</string>
     <string name="locations_airport_cd">Аэропорт</string>
     <string name="locations_reorder_cd">Переместить: %1$s</string>
     <string name="locations_move_up">Вверх</string>

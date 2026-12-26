@@ -410,6 +410,8 @@
     <string name="locations_search_offline">Linnaotsing pole saadaval. Kontrolli ühendust.</string>
     <string name="locations_search_airports_only">Linnaotsing pole saadaval. Kuvatakse ainult lennujaamad.</string>
     <string name="locations_search_empty">Sobivat linna ega lennujaama ei leitud</string>
+    <string name="locations_in_list">Juba sinu loendis</string>
+    <string name="locations_you_are_here">Juba sinu loendis kui „Minu asukoht“</string>
     <string name="locations_airport_cd">Lennujaam</string>
     <string name="locations_reorder_cd">Muuda järjekorda: %1$s</string>
     <string name="locations_move_up">Üles</string>
