@@ -336,9 +336,7 @@ internal fun Phase1ShowcaseScreen(
 
     WidgetSync(prefs = prefs, locations = savedLocations, snapshots = snapshotsById)
 
-    // PagerSky and frost follow the gesture independently. Don't invalidate the whole screen
-    // (including the map and location layers) every time the finger crosses the midpoint.
-    val safePage = pagerState.settledPage.coerceIn(0, savedLocations.lastIndex.coerceAtLeast(0))
+    val safePage = pagerState.currentPage.coerceIn(0, savedLocations.lastIndex.coerceAtLeast(0))
     val activeLocation = savedLocations.getOrNull(safePage) ?: DefaultLocations.losAngeles
     val activeSnapshot = snapshotsById[activeLocation.id] ?: remember(activeLocation) { repository.clearSky(activeLocation) }
 
