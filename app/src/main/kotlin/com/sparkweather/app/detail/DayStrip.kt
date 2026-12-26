@@ -109,7 +109,7 @@ private fun DayCell(day: DetailDay, selected: Boolean, modifier: Modifier, onCli
     }
 }
 
-/** "26 Dec", or "26 Dec 2026". */
+/** "Dec 26", or "Dec 26, 2026". */
 internal fun shortDate(isoDate: String, strings: AppStrings, withYear: Boolean = false): String = runCatching {
     strings.shortDate(LocalDate.parse(isoDate), withYear)
 }.getOrDefault(isoDate)

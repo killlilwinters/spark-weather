@@ -19,21 +19,21 @@ internal fun String.titleFirst(locale: Locale): String =
 private fun AppStrings.written(date: TemporalAccessor, @StringRes pattern: Int): String =
     DateTimeFormatter.ofPattern(get(pattern), locale).format(date)
 
-/** "Saturday, 26 December 2026" / "Субота, 26 грудня 2026" / "2026年12月26日土曜日". */
+/** "Saturday, December 26, 2026" / "Субота, 26 грудня 2026" / "2026年12月26日土曜日". */
 internal fun AppStrings.fullDate(date: LocalDate): String = written(date, R.string.date_full).titleFirst(locale)
 
-/** "Saturday, 26 December". */
+/** "Saturday, December 26". */
 internal fun AppStrings.weekdayAndDate(date: LocalDate): String =
     written(date, R.string.date_weekday_month).titleFirst(locale)
 
-/** "26 Dec" or "26 Dec 2026" / "26 груд." or "26 груд. 2026". */
+/** "Dec 26" or "Dec 26, 2026" / "26 груд." or "26 груд. 2026". */
 internal fun AppStrings.shortDate(date: LocalDate, withYear: Boolean = false): String =
     written(date, if (withYear) R.string.date_short_year else R.string.date_short)
 
-/** "26 December" / "26 грудня" (genitive month form where the language uses one). */
+/** "December 26" / "26 грудня" (genitive month form where the language uses one). */
 internal fun AppStrings.dayAndMonth(date: LocalDate): String = written(date, R.string.date_day_month)
 
-/** "Sat, 26 Dec" / "Сб, 26 груд.". */
+/** "Sat, Dec 26" / "Сб, 26 груд.". */
 internal fun AppStrings.eventDate(date: LocalDate): String =
     written(date, R.string.date_weekday_month_short).titleFirst(locale)
 

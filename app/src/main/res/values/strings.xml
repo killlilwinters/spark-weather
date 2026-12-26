@@ -8,12 +8,12 @@
     <string name="language_tag" translatable="true">en</string>
     <!-- How dates are written: java.time patterns, not texts. Change the order and add words as the
          language needs them, with letters that are not a pattern in single quotes, written \' here -->
-    <string name="date_full">EEEE, d MMMM yyyy</string>
-    <string name="date_weekday_month">EEEE, d MMMM</string>
-    <string name="date_weekday_month_short">EEE, d MMM</string>
-    <string name="date_day_month">d MMMM</string>
-    <string name="date_short">d MMM</string>
-    <string name="date_short_year">d MMM yyyy</string>
+    <string name="date_full">EEEE, MMMM d, yyyy</string>
+    <string name="date_weekday_month">EEEE, MMMM d</string>
+    <string name="date_weekday_month_short">EEE, MMM d</string>
+    <string name="date_day_month">MMMM d</string>
+    <string name="date_short">MMM d</string>
+    <string name="date_short_year">MMM d, yyyy</string>
     <string name="date_month_year">LLLL yyyy</string>
     <string name="today">Today</string>
     <!-- The same where there is room for about 8 letters -->

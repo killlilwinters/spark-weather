@@ -297,11 +297,11 @@ class LocalizationResourcesTest {
         assertEquals("Н", formatNarrowWeekday(DayOfWeek.SUNDAY, ukLocale))
 
         // English stays identical
-        assertEquals("26 December", en.dayAndMonth(dec26))
+        assertEquals("December 26", en.dayAndMonth(dec26))
         assertEquals("December 2026", en.monthAndYear(dec2026))
         assertEquals("Dec", formatShortMonth(Month.DECEMBER, enLocale))
-        assertEquals("Saturday, 26 December 2026", en.fullDate(dec26))
-        assertEquals("Sat, 26 Dec", en.eventDate(dec26))
+        assertEquals("Saturday, December 26, 2026", en.fullDate(dec26))
+        assertEquals("Sat, Dec 26", en.eventDate(dec26))
         assertEquals("Mon", formatShortWeekday(DayOfWeek.MONDAY, enLocale))
     }
 

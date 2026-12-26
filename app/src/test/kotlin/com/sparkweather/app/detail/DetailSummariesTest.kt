@@ -205,7 +205,7 @@ class DetailSummariesTest {
             last30DaysMm = emptyList(), average30DaysMm = emptyList(), months = emptyList()
         )
         val temperature = summaries.averageTemperature(normals, null)
-        assertTrue(temperature, temperature.startsWith("For 25 December, the normal temperature range is -14° to 3°, and the average high is -1°."))
+        assertTrue(temperature, temperature.startsWith("For December 25, the normal temperature range is -14° to 3°, and the average high is -1°."))
         assertFalse(temperature.contains("Today's high"))
         assertEquals("Precipitation history isn't available.", summaries.averagePrecipitation(normals))
     }
@@ -218,7 +218,7 @@ class DetailSummariesTest {
             last30DaysMm = List(31) { it * 33f / 30 }, average30DaysMm = List(31) { it * 42f / 30 }, months = emptyList()
         )
         assertEquals(
-            "Historically, the average total precipitation for 25 November through 25 December is 42 mm. " +
+            "Historically, the average total precipitation for November 25 through December 25 is 42 mm. " +
                 "Today, the total for the last 30 days is 33 mm.",
             summaries.averagePrecipitation(normals)
         )
