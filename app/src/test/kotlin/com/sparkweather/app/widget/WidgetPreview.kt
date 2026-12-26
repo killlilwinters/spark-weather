@@ -85,6 +85,30 @@ class WidgetPreview {
         }
     }
 
+    /** The longest words of the translations, and those without spaces. */
+    @Test
+    fun languages() {
+        val rows = com.sparkweather.app.TestAppStrings.resDir().listFiles { f -> f.name.startsWith("values-") && File(f, "strings.xml").isFile }!!.sorted().map { folder ->
+            val tag = folder.name.removePrefix("values-").removePrefix("b+").replace("+", "-").replace("-r", "-")
+            val strings = com.sparkweather.app.TestAppStrings.forFolder(folder.name, java.util.Locale.forLanguageTag(tag))
+            fun shown(kind: WidgetKind, snapshot: com.sparkweather.core.model.WeatherSnapshot, w: Float, h: Float, vararg items: TileMetric) =
+                Shown("$tag|${folder.name}", kind, content(snapshot, strings, is24Hour = true), w, h, items = items.toList().ifEmpty { TileMetric.Usual })
+            listOf(
+                shown(WidgetKind.FORECAST, InventedWeather.rain, 330f, 160f), shown(WidgetKind.WAVES, InventedWeather.snow, 160f, 160f),
+                shown(WidgetKind.MOON, InventedWeather.night, 160f, 160f), shown(WidgetKind.DETAILS, InventedWeather.clear, 160f, 160f),
+                shown(WidgetKind.TILE, InventedWeather.clear, 160f, 160f, TileMetric.PRESSURE), shown(WidgetKind.TILE, InventedWeather.clear, 160f, 74f, TileMetric.VISIBILITY),
+                shown(WidgetKind.TILE, InventedWeather.clear, 160f, 74f, TileMetric.FEELS_LIKE), shown(WidgetKind.DAILY, InventedWeather.clear, 160f, 160f)
+            )
+        }
+        rows.chunked(6).forEachIndexed { i, some ->
+            WidgetSheets.sheet(File(out, "languages-$i.png"), some, 2f) {
+                val (tag, folder) = it.label.split('|')
+                val strings = com.sparkweather.app.TestAppStrings.forFolder(folder, java.util.Locale.forLanguageTag(tag))
+                WidgetSheets.draw(it, 2f, 5f, com.sparkweather.app.detail.UnitFormat(strings), false)
+            }
+        }
+    }
+
     @Test
     fun details() {
         val w = weathers.map { (name, snapshot) -> name to content(snapshot) }

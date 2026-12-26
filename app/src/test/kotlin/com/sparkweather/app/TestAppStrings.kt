@@ -105,7 +105,7 @@ internal class TestAppStrings private constructor(
         private fun unescapeAndroidString(raw: String): String =
             // Android drops the bare spaces around a text; only \\u0020 stays
             raw.trim()
-                .replace("\\u0020", " ")
+                .replace(Regex("""\\u([0-9A-Fa-f]{4})""")) { it.groupValues[1].toInt(16).toChar().toString() }
                 .replace("\\'", "'")
                 .replace("\\\"", "\"")
                 .replace("\\n", "\n")

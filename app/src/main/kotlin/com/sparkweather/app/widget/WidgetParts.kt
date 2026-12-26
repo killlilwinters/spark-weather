@@ -231,6 +231,11 @@ internal class WidgetParts(
         return lines.map { it.trimEnd() }
     }
 
+    /** In two rows, broken at a space: Korean and Chinese may break anywhere, and then "high" is torn apart. */
+    private fun atSpace(value: String, room: Int, type: WidgetType): List<String>? =
+        value.indices.reversed().filter { value[it] == ' ' }.map { listOf(value.substring(0, it), value.substring(it + 1)) }
+            .firstOrNull { rows -> rows.all { canvas.line(it, type).width <= room } }
+
     /** A name and lines about it, one under another and centred in the height, with as many rows as there is room for. */
     fun words(name: String, others: List<String>, left: Int, room: Int) = with(canvas) {
         val small = WidgetText.Small
@@ -246,11 +251,16 @@ internal class WidgetParts(
             else -> WidgetText.Tight
         }
         // Whole texts only: half a sentence says nothing
-        val texts = ArrayList<String>()
-        others.map { wrap(it, room, small) }.forEach { if (names.size + texts.size + it.size <= rows) texts += it }
+        val texts = ArrayList<Pair<String, WidgetType>>()
+        others.forEach { other ->
+            // Set tighter where one word alone is too long
+            val fitting = listOf(small, WidgetText.Close, WidgetText.Tight).firstOrNull { t -> wrap(other, room, t).all { line(it, t).width <= room } } ?: WidgetText.Tight
+            val wrapped = wrap(other, room, fitting)
+            if (names.size + texts.size + wrapped.size <= rows) wrapped.mapTo(texts) { it to fitting }
+        }
         var base = (height - step * (names.size + texts.size - 1) + capHeight(type)) / 2
-        (names + texts).forEachIndexed { i, text ->
-            text(text, left, base, room, if (i < names.size) ink.primary else ink.secondary, if (i < names.size) type else small)
+        (names.map { it to type } + texts).forEachIndexed { i, (text, type) ->
+            text(text, left, base, room, if (i < names.size) ink.primary else ink.secondary, type)
             base += step
         }
     }
@@ -258,7 +268,7 @@ internal class WidgetParts(
     /** [value] against the right edge, above [baseline] in a second row where one is too short for it. */
     fun rightRows(value: String, right: Int, baseline: Int, room: Int, argb: Int) = with(canvas) {
         val small = WidgetText.Small
-        val rows = if (line(value, small).width <= room) listOf(value) else wrap(value, room, small)
+        val rows = if (line(value, small).width <= room) listOf(value) else atSpace(value, room, small) ?: wrap(value, room, small)
         val shown = if (rows.size <= 2) rows else listOf(rows[0], rows.drop(1).joinToString(" "))
         shown.asReversed().forEachIndexed { i, text -> textRight(text, right, baseline - px(16f) * i, room, argb, small) }
     }
