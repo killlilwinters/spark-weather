@@ -1,6 +1,9 @@
 package com.sparkweather.app
 
 import com.sparkweather.core.model.DefaultLocations
+import com.sparkweather.core.model.MarineSite
+import com.sparkweather.core.model.SavedLocation
+import com.sparkweather.core.model.WaveForecast
 import com.sparkweather.core.model.WeatherCondition
 import com.sparkweather.core.model.WeatherSnapshot
 import kotlinx.coroutines.runBlocking
@@ -55,6 +58,55 @@ class PresentForecastTest {
         val newer = snapshot.copy(fetchedAtEpochMs = now, current = snapshot.current.copy(tempC = 30))
         moveOn { holder[id] = newer }
         assertEquals(30, holder.shown.getValue(id).current.tempC)
+    }
+
+    /** Whole hours from the one it was fetched in, for Santa Monica's stretch of coast. */
+    private fun waves(ageMs: Long = 0L, height: Float = 0.8f, at: SavedLocation = snapshot.location) = WaveForecast(
+        now - ageMs, fetched.withMinute(0).toEpochSecond(), List(120) { height },
+        MarineSite(at.latitude, at.longitude, at.latitude, at.longitude)
+    )
+
+    @Test
+    fun wavesArriveAfterTheWeatherAndNeitherIsLost() {
+        val old = waves(ageMs = 4 * 3_600_000L)
+        val new = waves(height = 1.2f)
+        holder.addWaves(id, old)
+        assertEquals(old, holder.shown.getValue(id).waves)
+        assertEquals(snapshot.current, holder.shown.getValue(id).current)
+        holder.addWaves(id, new)
+        // Weather that was asked for before them comes in with the old ones, or with none
+        holder[id] = snapshot.copy(current = snapshot.current.copy(tempC = 30), waves = old)
+        assertEquals(new, holder.shown.getValue(id).waves)
+        holder[id] = snapshot
+        assertEquals(new, holder.shown.getValue(id).waves)
+        assertEquals(new, holder.fetched(id)?.waves)
+    }
+
+    @Test
+    fun wavesDuringTheWaitDoNotHoldTheHourBack() {
+        now += 3 * 3_600_000L
+        val new = waves()
+        moveOn { holder.addWaves(id, new) }
+        assertEquals(snapshot.hourly[3].tempC, holder.shown.getValue(id).current.tempC)
+        assertEquals(new, holder.shown.getValue(id).waves)
+    }
+
+    @Test
+    fun wavesOfACityThatIsGoneAreDropped() {
+        holder.remove(id)
+        holder.addWaves(id, waves())
+        assertNull(holder.shown[id])
+        assertNull(holder.fetched(id))
+    }
+
+    @Test
+    fun aPlaceThatHasMovedShowsNothingOfItsOldCoast() {
+        holder.addWaves(id, waves())
+        holder.moveTo(snapshot.location.copy(latitude = snapshot.location.latitude + 0.001))
+        assertEquals(waves(), holder.shown.getValue(id).waves)
+        holder.moveTo(DefaultLocations.tokyo.copy(id = id))
+        assertNull(holder.shown.getValue(id).waves)
+        assertNull(holder.fetched(id)?.waves)
     }
 
     @Test
