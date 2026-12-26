@@ -1,8 +1,12 @@
 package com.sparkweather.app.detail
 
+import com.sparkweather.app.TestAppStrings
+import com.sparkweather.core.model.DistanceUnit
 import com.sparkweather.core.model.WaveForecast
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 import java.time.ZoneId
@@ -30,7 +34,7 @@ class WaveScreenTest {
             val zone = ZoneId.of(name)
             val start = date.atStartOfDay(zone).toEpochSecond()
             val day = waves.detailDays("coast", zone, date).days.first()
-            val axis = WaveAxis(day, zone)
+            val axis = WaveTimeline(day, zone)
             assertEquals(25, day.hours.size)
             assertEquals(start, day.hours.first().epochSec)
             assertEquals(waves.heightAt(start), day.hours.first().waveHeightM)
@@ -49,6 +53,43 @@ class WaveScreenTest {
             assertEquals(waves.heightAt(start + 4 * 3600 - 1), periods[0].high)
             assertEquals(periods[0].high, periods[1].low)
         }
+    }
+
+    @Test fun everyBarOfAFractionalDayKeepsAColumn() {
+        val date = LocalDate.of(2026, 6, 1)
+        val waves = forecast(date)
+        val day = waves.detailDays("adelaide", ZoneId.of("Australia/Adelaide"), date).days.first()
+        val bars = WaveTimeline(day, ZoneId.of("Australia/Adelaide")).bars
+        val count = bars.values.size
+        // The plot beside its axis, on phones 320 to 480 dp wide, from the finest to the coarsest cells
+        for (plotDp in 220..400 step 5) for (cellPx in listOf(2f, 5f, 8f)) for (density in listOf(2f, 2.75f, 3.5f)) {
+            val width = (plotDp * density / cellPx).toInt()
+            var last = -1
+            for (i in 0 until count) {
+                val columns = barColumns(bars.edge(i) * width / count, bars.edge(i + 1) * width / count, width)
+                assertFalse("$i of $width", columns.isEmpty())
+                assertTrue("$i of $width", columns.first > last && columns.last < width)
+                last = columns.last
+            }
+        }
+    }
+
+    @Test fun wholeHoursKeepTheBarsTheyHad() {
+        assertEquals(1..3, barColumns(0f, 4f, 96))
+        assertEquals(26..31, barColumns(24f, 32f, 192))
+        assertEquals(1..1, barColumns(0f, 2f, 48))
+        assertEquals(47..47, barColumns(47.6f, 48f, 48))
+        assertEquals(47..47, barColumns(48f, 48f, 48))
+    }
+
+    @Test fun theAxisIsRoundInTheUnitItIsShownIn() {
+        fun ticks(distance: DistanceUnit, highM: Float): List<String> {
+            val units = UnitFormat(TestAppStrings.english(), distance = distance)
+            return waveAxis(units, highM).ticks(units::shownWave).map { it.label }
+        }
+        assertEquals(listOf("0 m", "0.5 m", "1 m", "1.5 m", "2 m"), ticks(DistanceUnit.KM, 1.6f))
+        assertEquals(listOf("0 ft", "2 ft", "4 ft", "6 ft"), ticks(DistanceUnit.MI, 1.6f))
+        assertEquals("0.2 m", ticks(DistanceUnit.KM, 0f).last())
     }
 
     @Test fun repeatedAndSkippedHoursStayOnTheirLocalDay() {

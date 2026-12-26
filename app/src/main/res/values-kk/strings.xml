@@ -95,6 +95,10 @@
     <string name="unit_inhg">дюйм с.б.</string>
     <string name="unit_km">км</string>
     <string name="unit_mi">миль</string>
+    <string name="unit_m">м</string>
+    <string name="unit_ft">фут</string>
+    <string name="wave_height_value">%1$s %2$s</string>
+    <string name="wave_height_range">%1$s–%2$s %3$s</string>
     <string name="unit_ug_m3">мкг/м³</string>
     <string name="unit_celsius_full">Цельсий (°C)</string>
     <string name="unit_fahrenheit_full">Фаренгейт (°F)</string>
@@ -307,6 +311,7 @@
     <string name="hourly_header_cd">Сағаттық болжам, %1$s. %2$s</string>
     <string name="hourly_open_details_action">толығырақ ашу</string>
     <string name="hourly_empty">Сақталған сағаттық болжамның мерзімі өтті.</string>
+    <string name="waves_empty">Толқын деректері қазір қолжетімсіз.</string>
     <!-- Keep short: sits inside a 56 dp strip column -->
     <string name="hourly_strip_sunrise">Шығуы</string>
     <string name="hourly_strip_sunset">Батуы</string>
@@ -481,6 +486,7 @@
     <string name="detail_metric_sunrise">Күннің шығуы</string>
     <string name="detail_metric_sunset">Күннің батуы</string>
     <string name="detail_metric_moon">Ай</string>
+    <string name="detail_metric_waves">Толқын биіктігі</string>
     <string name="detail_switcher_conditions_subtitle">Нақты · Сезілуі</string>
     <string name="detail_switcher_cd">Көрсетілген: %1$s, басқасын таңдау</string>
 
@@ -899,9 +905,13 @@
     <string name="map_unavailable">Карта қолжетімсіз</string>
     <string name="map_no_forecast">Болжам жоқ</string>
     <string name="map_card_cd">Карта (%1$s), %2$s: %3$s. Толық картаны ашады</string>
+    <string name="map_card_waves_cd">Карта (%1$s), %2$s: %3$s. Толқын биіктігі: %4$s. Толық картаны ашады</string>
     <string name="map_precip_card_cd">Жауын-шашын картасы, %1$s. Толық картаны ашады</string>
+    <string name="map_precip_card_waves_cd">Жауын-шашын картасы, %1$s. Толқын биіктігі: %2$s. Толық картаны ашады</string>
     <string name="map_precip_card_storms_cd">Жауын-шашын картасы, %1$s. Келесі 12 сағатта картада найзағай бар. Толық картаны ашады</string>
+    <string name="map_precip_card_storms_waves_cd">Жауын-шашын картасы, %1$s. Келесі 12 сағатта картада найзағай бар. Толқын биіктігі: %2$s. Толық картаны ашады</string>
     <string name="map_pin_cd">%1$s, %2$s: %3$s</string>
+    <string name="map_pin_waves_cd">%1$s, %2$s: %3$s. Толқын биіктігі: %4$s</string>
     <string name="map_close_cd">Картаны жабу</string>
     <string name="map_choose_layer_cd">Қабатты таңдау, қазір: %1$s</string>
     <string name="map_centre_on_cd">Ортаға қою: %1$s</string>
@@ -961,6 +971,7 @@
     <string name="widget_updated_today">Жаңартылды %1$s</string>
     <string name="widget_updated_day">Жаңартылды %1$s %2$s</string>
     <string name="widget_cd_summary">%1$s, %2$s, %3$s. Ең жоғарысы %4$s, ең төмені %5$s.</string>
+    <string name="widget_cd_waves">Толқын биіктігі: %1$s.</string>
     <string name="widget_cd_next_hours">Келесі сағаттар: %1$s.</string>
     <string name="widget_cd_next_days">Келесі күндер: %1$s.</string>
     <string name="widget_cd_day_range">%1$s %2$s және %3$s аралығында</string>

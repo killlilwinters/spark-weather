@@ -18,7 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.sparkweather.app.detail.WaveFormat
+import com.sparkweather.app.detail.UnitFormat
 import com.sparkweather.core.designsystem.PixelTheme
 import com.sparkweather.core.model.WaveForecast
 import com.sparkweather.core.shaders.LocalGlassBackdrop
@@ -26,13 +26,11 @@ import com.sparkweather.core.shaders.PinnedCardColumn
 import com.sparkweather.core.shaders.PixelLiquidGlassCard
 
 @Composable
-internal fun WaveHeightCard(waves: WaveForecast, onOpen: () -> Unit) {
+internal fun WaveHeightCard(waves: WaveForecast, units: UnitFormat, onOpen: () -> Unit) {
     val minute by rememberEpochMinute()
-    val height = waves.heightAt(minute * 60) ?: return
-    val locale = rememberAppStrings().locale
-    val value = remember(locale, height) {
-        WaveFormat(locale).height(height)
-    }
+    // The page leaves the card out in an hour without a reading. "--" is only for the moment until it does
+    val height = waves.heightAt(minute * 60)
+    val value = remember(units, height) { units.waveHeight(height) }
     val typo = PixelTheme.typography
     val cell = LocalGlassBackdrop.current?.pixelSizePx ?: 2f
     Spacer(Modifier.height(CardGap))
@@ -44,6 +42,7 @@ internal fun WaveHeightCard(waves: WaveForecast, onOpen: () -> Unit) {
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(value, style = typo.metricValueLarge.copy(fontSize = 26.sp))
                 Spacer(Modifier.weight(1f).padding(horizontal = 16.dp).height(28.dp).drawBehind {
+                    if (height == null) return@drawBehind
                     // A repeating pixel crest, not a time series. Only its amplitude changes.
                     val amplitude = (height / 3f).coerceIn(0f, 1f) * size.height * 0.35f
                     val columns = (size.width / cell).toInt()

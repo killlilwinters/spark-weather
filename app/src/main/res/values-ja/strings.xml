@@ -94,6 +94,10 @@
     <string name="unit_inhg">inHg</string>
     <string name="unit_km">km</string>
     <string name="unit_mi">mi</string>
+    <string name="unit_m">m</string>
+    <string name="unit_ft">ft</string>
+    <string name="wave_height_value">%1$s %2$s</string>
+    <string name="wave_height_range">%1$s〜%2$s %3$s</string>
     <string name="unit_ug_m3">µg/m³</string>
     <string name="unit_celsius_full">摂氏 (°C)</string>
     <string name="unit_fahrenheit_full">華氏 (°F)</string>
@@ -306,6 +310,7 @@
     <string name="hourly_header_cd">1時間ごとの予報、%1$s。%2$s</string>
     <string name="hourly_open_details_action">詳細を開く</string>
     <string name="hourly_empty">保存した1時間ごとの予報は終了しました。</string>
+    <string name="waves_empty">現在、波のデータはありません。</string>
     <!-- Keep short: sits inside a 56 dp strip column -->
     <string name="hourly_strip_sunrise">日の出</string>
     <string name="hourly_strip_sunset">日没</string>
@@ -480,6 +485,7 @@
     <string name="detail_metric_sunrise">日の出</string>
     <string name="detail_metric_sunset">日の入り</string>
     <string name="detail_metric_moon">月</string>
+    <string name="detail_metric_waves">波の高さ</string>
     <string name="detail_switcher_conditions_subtitle">実際 · 体感</string>
     <string name="detail_switcher_cd">%1$sを表示中、ほかの項目を選択</string>
 
@@ -894,9 +900,13 @@
     <string name="map_unavailable">マップ利用不可</string>
     <string name="map_no_forecast">予報なし</string>
     <string name="map_card_cd">%1$sマップ、%2$s: %3$s。全画面のマップを開きます</string>
+    <string name="map_card_waves_cd">%1$sマップ、%2$s: %3$s。波の高さ: %4$s。全画面のマップを開きます</string>
     <string name="map_precip_card_cd">降水量マップ、%1$s。全画面のマップを開きます</string>
+    <string name="map_precip_card_waves_cd">降水量マップ、%1$s。波の高さ: %2$s。全画面のマップを開きます</string>
     <string name="map_precip_card_storms_cd">降水量マップ、%1$s。今後12時間以内に、マップ上で雷雨が見込まれます。全画面のマップを開きます</string>
+    <string name="map_precip_card_storms_waves_cd">降水量マップ、%1$s。今後12時間以内に、マップ上で雷雨が見込まれます。波の高さ: %2$s。全画面のマップを開きます</string>
     <string name="map_pin_cd">%1$s、%2$s: %3$s</string>
+    <string name="map_pin_waves_cd">%1$s、%2$s: %3$s。波の高さ: %4$s</string>
     <string name="map_close_cd">マップを閉じる</string>
     <string name="map_choose_layer_cd">レイヤーを選択、現在は%1$s</string>
     <string name="map_centre_on_cd">%1$sを中央に表示</string>
@@ -954,6 +964,7 @@
     <string name="widget_updated_today">更新 %1$s</string>
     <string name="widget_updated_day">更新 %1$s %2$s</string>
     <string name="widget_cd_summary">%1$s、%2$s、%3$s。最高%4$s、最低%5$s。</string>
+    <string name="widget_cd_waves">波の高さ: %1$s。</string>
     <string name="widget_cd_next_hours">今後数時間: %1$s。</string>
     <string name="widget_cd_next_days">今後数日間: %1$s。</string>
     <string name="widget_cd_day_range">%1$s %2$sから%3$s</string>

@@ -10,6 +10,10 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.sparkweather.core.data.millisUntilReadingChanges
 import com.sparkweather.core.data.readAt
+import com.sparkweather.core.data.withNewestWaves
+import com.sparkweather.core.data.withWavesOf
+import com.sparkweather.core.model.SavedLocation
+import com.sparkweather.core.model.WaveForecast
 import com.sparkweather.core.model.WeatherSnapshot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -44,8 +48,24 @@ internal class PresentSnapshots(
 
     /** A new forecast, or the empty sky of a city that has none yet, its sun and moon those of now. */
     operator fun set(id: String, snapshot: WeatherSnapshot) {
-        stored[id] = snapshot
-        present[id] = snapshot.readAt(now())
+        // Its waves may have arrived while the weather was on its way
+        val whole = snapshot.withNewestWaves(stored[id]?.waves)
+        stored[id] = whole
+        present[id] = whole.readAt(now())
+    }
+
+    /** Waves come after the weather, from a server of their own. Nothing for a city that is gone. */
+    fun addWaves(id: String, waves: WaveForecast) = change(id) { it.withNewestWaves(waves) }
+
+    /** A city is at [place] now: the waves of a coast it has left are not shown until new ones arrive. */
+    fun moveTo(place: SavedLocation) = change(place.id) { it.withWavesOf(place) }
+
+    private fun change(id: String, change: (WeatherSnapshot) -> WeatherSnapshot) {
+        val old = stored[id] ?: return
+        val new = change(old)
+        if (new === old) return
+        stored[id] = new
+        present[id]?.let { present[id] = it.copy(waves = new.waves) }
     }
 
     fun remove(id: String) {
@@ -71,8 +91,13 @@ internal class PresentSnapshots(
         }
         if (changed.isEmpty()) return
         awaitRest()
-        // A download or a removal in the meantime is newer than what was worked out
-        changed.forEach { (id, reading) -> if (stored[id] === asked[id]) present[id] = reading }
+        changed.forEach { (id, reading) ->
+            val old = asked[id] ?: return@forEach
+            val latest = stored[id] ?: return@forEach
+            // A download or a removal in the meantime is newer than what was worked out. Waves that came
+            // alone are not: they go with the reading.
+            if (latest === old || latest.copy(waves = old.waves) == old) present[id] = reading.copy(waves = latest.waves)
+        }
     }
 
     /** How long until one of them reads differently. */

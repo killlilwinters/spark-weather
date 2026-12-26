@@ -256,8 +256,11 @@ internal class CardWindow(val x: Double, val y: Double, val widthPx: Float, val 
 
 /** Screen space that labels must leave free around a pin. */
 internal data class PinSpace(val x: Double, val y: Double, val name: String, val hasWaves: Boolean = false) {
-    /** In dp from the marked spot. The card badge is centred 45 dp below the dot; a pin's
-     * badge sits below its name. Leave room for both the icon and the localised reading. */
+    /**
+     * In dp from the marked spot. The card badge is centered 45 dp below the dot; a pin's badge sits
+     * below its name, on the wind card a little lower than on the full map. Leave room for both the
+     * icon and the localized reading.
+     */
     fun bounds(onCard: Boolean): FloatArray = when {
         onCard && hasWaves -> CARD_WITH_WAVES
         onCard -> CARD_DOT
@@ -267,7 +270,7 @@ internal data class PinSpace(val x: Double, val y: Double, val name: String, val
 
     private companion object {
         val MAP_PIN = floatArrayOf(-34f, -66f, 34f, 24f)
-        val PIN_WITH_WAVES = floatArrayOf(-49f, -80f, 49f, 51f)
+        val PIN_WITH_WAVES = floatArrayOf(-49f, -80f, 49f, 57f)
         val CARD_DOT = floatArrayOf(-26f, -15f, 26f, 30f)
         val CARD_WITH_WAVES = floatArrayOf(-49f, -15f, 49f, 59f)
     }

@@ -3,6 +3,7 @@ package com.sparkweather.core.data
 import com.sparkweather.core.model.MarineSite
 import com.sparkweather.core.model.SavedLocation
 import com.sparkweather.core.model.WaveForecast
+import com.sparkweather.core.model.WeatherSnapshot
 import kotlinx.serialization.Serializable
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -38,10 +39,29 @@ private fun distanceKm(lat: Double, lon: Double, otherLat: Double, otherLon: Dou
 
 private fun MarineSite.inRange(lat: Double, lon: Double) = distanceKm(lat, lon, seaLatitude, seaLongitude) <= 30.0
 
-/** Roughly the same 5 km as the weather cache, but never cross the marine cut-off in either direction. */
-internal fun WaveForecast.reusableAt(place: SavedLocation, nowMs: Long): Boolean {
+/**
+ * Whether these are the waves of [place]: roughly the same 5 km as the weather cache, but never across
+ * the marine cut-off in either direction.
+ */
+fun WaveForecast.isFor(place: SavedLocation): Boolean {
     val origin = site ?: return false // Older caches lack the coordinates needed to verify the sea cell.
-    if (!isFreshAt(nowMs) || metres.size in 1..72) return false
     if (distanceKm(place.latitude, place.longitude, origin.latitude, origin.longitude) > 5.0) return false
     return origin.inRange(place.latitude, place.longitude) == origin.inRange(origin.latitude, origin.longitude)
+}
+
+/** Whether asking again would bring nothing new. */
+internal fun WaveForecast.reusableAt(place: SavedLocation, nowMs: Long): Boolean =
+    isRecentAt(nowMs) && metres.size !in 1..72 && isFor(place)
+
+/** Without the waves of another coast, for a city that is at [place] now. */
+fun WeatherSnapshot.withWavesOf(place: SavedLocation): WeatherSnapshot =
+    if (waves?.isFor(place) == false) copy(waves = null) else this
+
+/**
+ * With the newer waves of the two. Weather and waves come from two servers and are stored one after the
+ * other, by the app and by the widgets: whoever writes one of them must not lose the other.
+ */
+fun WeatherSnapshot.withNewestWaves(other: WaveForecast?): WeatherSnapshot {
+    val newest = listOfNotNull(waves, other).filter { it.isFor(location) }.maxByOrNull { it.checkedAtMs }
+    return if (newest == waves) this else copy(waves = newest)
 }

@@ -102,6 +102,8 @@ import com.sparkweather.core.data.REFRESH_AGE_MS
 import com.sparkweather.core.data.RefreshGate
 import com.sparkweather.core.data.WeatherRepository
 import com.sparkweather.core.data.isAwayFrom
+import com.sparkweather.core.data.isFor
+import com.sparkweather.core.data.withWavesOf
 import com.sparkweather.core.designsystem.PixelTheme
 import com.sparkweather.core.designsystem.PixelTinyIcon
 import com.sparkweather.core.designsystem.PixelWeatherIcon
@@ -220,16 +222,33 @@ internal fun Phase1ShowcaseScreen(
         val found = repository.refreshCurrentGpsLocation() ?: return location
         if (found.id != location.id) return found
         val isMoved = found.isAwayFrom(location)
-        if (isMoved) gate.moved(found.id)
+        if (isMoved) {
+            gate.moved(found.id)
+            repository.wavesMoved(found.id)
+        }
+        // Waves reach less far than the weather
+        val isOtherCoast = forecasts.fetched(found.id)?.waves?.isFor(found) == false
         // A step within the same place is not worth composing the screen again for
-        if (isMoved || found.name != location.name) {
+        if (isMoved || isOtherCoast || found.name != location.name) {
             pagerState.awaitRest()
             savedLocations = savedLocations.map { if (it.id == found.id) found else it }
+            forecasts.moveTo(found)
         }
         return found
     }
 
-    suspend fun fetch(place: SavedLocation) {
+    /** Where a city is by now: "My Location" may have moved while a request was out. */
+    fun placeOf(id: String, asked: SavedLocation) = savedLocations.firstOrNull { it.id == id } ?: asked
+
+    /** The waves at [place], once its weather is on screen, which never waits for them. */
+    suspend fun fetchWaves(place: SavedLocation, isAsked: Boolean) {
+        val waves = repository.refreshWaves(place, isAsked) ?: return
+        pagerState.awaitRest()
+        if (waves.isFor(placeOf(place.id, place))) forecasts.addWaves(place.id, waves)
+    }
+
+    /** [isAsked] when it is the user's own wish, see [RefreshGate]. */
+    suspend fun fetch(place: SavedLocation, isAsked: Boolean) {
         gate.started(place.id)
         refreshing++
         try {
@@ -238,12 +257,13 @@ internal fun Phase1ShowcaseScreen(
                 .onFailure { gate.failed(place.id, it, System.currentTimeMillis()) }
             pagerState.awaitRest()
             result.onSuccess { liveSnap ->
+                scope.launch { fetchWaves(place, isAsked) }
                 // An airport arrives without a time zone; the forecast is what knows it
                 val zone = liveSnap.location.timezoneId
                 if (savedLocations.any { it.id == place.id && it.timezoneId != zone }) {
                     savedLocations = savedLocations.map { if (it.id == place.id) it.copy(timezoneId = zone) else it }
                 }
-                forecasts[liveSnap.location.id] = liveSnap
+                forecasts[liveSnap.location.id] = liveSnap.withWavesOf(placeOf(liveSnap.location.id, liveSnap.location))
                 statusNotes[liveSnap.location.id] = context.getString(
                     R.string.status_live_at,
                     formatEpochTime(liveSnap.fetchedAtEpochMs)
@@ -263,7 +283,7 @@ internal fun Phase1ShowcaseScreen(
     }
 
     suspend fun refreshLocation(location: SavedLocation, checkGpsIfPermitted: Boolean = false) {
-        fetch(if (checkGpsIfPermitted && location.isCurrentLocation) locate(location) else location)
+        fetch(if (checkGpsIfPermitted && location.isCurrentLocation) locate(location) else location, isAsked = true)
     }
 
     /** The visible city first, then the others side by side. */
@@ -299,7 +319,7 @@ internal fun Phase1ShowcaseScreen(
                 city
             }
             if (millisUntilRefresh(place) <= 0L) {
-                fetch(place)
+                fetch(place, isAsked = false)
             } else if (!gate.isAsking(place.id) && forecasts.fetched(place.id)?.isLive != true) {
                 // Held back after a failure: nothing is on its way
                 statusNotes[place.id] = context.getString(R.string.no_weather_data)
@@ -336,9 +356,7 @@ internal fun Phase1ShowcaseScreen(
 
     WidgetSync(prefs = prefs, locations = savedLocations, snapshots = snapshotsById)
 
-    // PagerSky and frost follow the gesture independently. Don't invalidate the whole screen
-    // (including the map and location layers) every time the finger crosses the midpoint.
-    val safePage = pagerState.settledPage.coerceIn(0, savedLocations.lastIndex.coerceAtLeast(0))
+    val safePage = pagerState.currentPage.coerceIn(0, savedLocations.lastIndex.coerceAtLeast(0))
     val activeLocation = savedLocations.getOrNull(safePage) ?: DefaultLocations.losAngeles
     val activeSnapshot = snapshotsById[activeLocation.id] ?: remember(activeLocation) { repository.clearSky(activeLocation) }
 

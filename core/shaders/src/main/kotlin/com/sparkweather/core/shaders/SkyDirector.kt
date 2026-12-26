@@ -86,7 +86,11 @@ internal class SkyDirector {
     /** True while the sky is not simply that of one scene. */
     val isChanging: Boolean get() = from != to || !settleStart.isNaN()
 
-    /** A fast-moving disc needs a fresh picture on every display frame, including after release. */
+    /** Whether the last [advance] moved on between two skies. */
+    var hasMoved = false
+        private set
+
+    /** Whether the sun gives way to the moon or the moon to the sun, see [SkyPace]. */
     val crossesHorizon: Boolean get() {
         val a = from ?: return false
         val b = to ?: return false
@@ -101,6 +105,7 @@ internal class SkyDirector {
         from = scene
         to = scene
         progress = 1f
+        hasMoved = false
         this.place = place
         clockGoal = Float.NaN
         settleStart = Float.NaN
@@ -129,6 +134,8 @@ internal class SkyDirector {
         val b = aim.to ?: return
         val from = this.from
         val to = this.to
+        val before = progress
+        hasMoved = false
         if (from == null || to == null) return snapTo(aim)
 
         if (aim.isBetween) {
@@ -181,6 +188,7 @@ internal class SkyDirector {
 
         val left = this.from ?: return
         val right = this.to ?: return
+        hasMoved = !settleStart.isNaN() || (from != left || to != right || progress != before) && (from != to || left != right)
         if (settleStart.isNaN()) {
             transition.blend(left, right, progress, frame)
         } else {

@@ -164,8 +164,15 @@ internal fun CityPage(
                     }
                 }
                 if (parts > CityPagePart.WAVES && demoOverride == null) {
-                    snapshot.waves?.takeIf { it.metres.isNotEmpty() }?.let { waves ->
-                        WaveHeightCard(waves) { onOpenDetail(DetailRequest(DetailMetric.WAVES)) }
+                    // Asked of a reading and not of the minute: the card comes and goes with the data only,
+                    // which waits for the end of a swipe
+                    val waves = remember(snapshot) {
+                        snapshot.waves?.takeIf {
+                            it.coversHour(snapshot.hourly.firstOrNull()?.epochSec ?: (System.currentTimeMillis() / 1000))
+                        }
+                    }
+                    if (waves != null) {
+                        WaveHeightCard(waves, units) { onOpenDetail(DetailRequest(DetailMetric.WAVES)) }
                     }
                 }
                 if (parts > CityPagePart.METRICS) {

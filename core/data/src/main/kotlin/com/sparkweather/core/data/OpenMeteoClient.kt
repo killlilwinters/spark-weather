@@ -87,7 +87,7 @@ class OpenMeteoClient(
                 .addQueryParameter("past_days", "1")
                 .addQueryParameter("forecast_days", "6")
                 .build()
-            json.decodeFromString(MarineForecast.serializer(), executeGet(url.toString(), timeoutSeconds = 3))
+            json.decodeFromString(MarineForecast.serializer(), executeGet(url.toString()))
         }
 
     suspend fun fetchAirQuality(latitude: Double, longitude: Double): AirQualityInfo? =
@@ -145,14 +145,12 @@ class OpenMeteoClient(
             }
         }
 
-    private fun executeGet(url: String, timeoutSeconds: Long? = null): String {
+    private fun executeGet(url: String): String {
         val req = Request.Builder()
             .url(url)
             .header("User-Agent", USER_AGENT)
             .build()
-        val call = httpClient.newCall(req)
-        if (timeoutSeconds != null) call.timeout().timeout(timeoutSeconds, TimeUnit.SECONDS)
-        call.execute().use { resp ->
+        httpClient.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) {
                 val body = runCatching { resp.body?.string() }.getOrNull().orEmpty()
                 throw openMeteoError(resp.code, req.url.host, body, resp.header("Retry-After"))

@@ -108,6 +108,7 @@ Tap the map card to morph into a full-screen interactive map rendered from OpenF
 
 - **Moon:** An analytic ray-sphere Moon with real near-side maria, craters, Tycho and Copernicus ejecta rays, and Earthshine, tilted for your location. Spin the haptic dial or pick any date in the calendar to inspect phases, illumination, and rise/set times across the year.
 - **Detail sheets:** Tap any metric card—Air Quality, Feels Like / Conditions, Wind, Sun Path, UV Index, Averages (compared against 1970–present ERA5 climate normals), Precipitation, Visibility, Humidity, or Pressure—for hourly charts, day strips, and comparisons.
+- **Waves:** Cities by the sea, or by a big lake, get a Wave Height card with a five-day forecast behind it, and small wave badges on the maps and widgets. It appears only where and when there is a real wave forecast.
 
 <p align="center">
   <img src="docs/screenshots/hero-moon.png" width="265" alt="3D pixelated Moon detail sheet with phase dial and lunar data" />
@@ -177,7 +178,7 @@ adb shell cmd package compile -m speed -f com.sparkweather.app
 Spark Weather has **no accounts, no analytics, no ads, and no API keys**.
 
 - **Location:** Optional coarse location (`ACCESS_COARSE_LOCATION`) is used only if you enable **My Location**. City names are resolved using Android's on-device Geocoder.
-- **Open-Meteo:** Requests send only the coordinates of your saved cities (and map lattice points when you open the map) to `api.open-meteo.com`, `air-quality-api.open-meteo.com`, `marine-api.open-meteo.com` (to check for nearby wave forecasts), and `archive-api.open-meteo.com` (when viewing climate Averages), plus search text to `geocoding-api.open-meteo.com` when searching for a city. Forecasts, detail data, climate history, and map grids are cached locally to keep traffic low. Wave forecasts are reused for three hours; an empty marine lookup is cached for a day.
+- **Open-Meteo:** Requests send only the coordinates of your saved cities (and map lattice points when you open the map) to `api.open-meteo.com`, `air-quality-api.open-meteo.com`, `marine-api.open-meteo.com` (to check for nearby wave forecasts), and `archive-api.open-meteo.com` (when viewing climate Averages), plus search text to `geocoding-api.open-meteo.com` when searching for a city. Forecasts, detail data, climate history, and map grids are cached locally to keep traffic low. Wave forecasts are asked for again after three hours at the earliest, and after a day where there is no sea nearby.
 - **OpenFreeMap:** Viewing the map fetches vector tiles by tile coordinates from `tiles.openfreemap.org`, cached locally on disk.
 - **On-device:** Sun and moon astronomy is calculated locally; airport search uses a bundled offline table. **Open in Maps** hands coordinates to your maps app only when you tap it.
 

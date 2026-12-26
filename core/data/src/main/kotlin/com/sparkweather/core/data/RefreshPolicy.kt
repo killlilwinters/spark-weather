@@ -22,9 +22,6 @@ private const val DAY_MS = 24 * HOUR_MS
 /** Open-Meteo starts counting anew up to a minute after the full hour or day, each client at its own second. */
 private const val RESET_MARGIN_MS = 61_000L
 
-/** A stored deadline further away than a daily reset means the clock was moved back. */
-internal fun isRequestHeld(untilMs: Long, nowMs: Long) = untilMs - nowMs in 1..DAY_MS + RESET_MARGIN_MS
-
 /** About 5 km: nearer than that it is the same forecast. */
 private const val SAME_PLACE_DEG = 0.05
 
@@ -54,8 +51,10 @@ internal fun millisUntilRefresh(place: SavedLocation, stored: WeatherSnapshot?, 
 /**
  * Which forecasts may be asked for without the user: it remembers what is being asked for and what
  * failed. A refresh the user asks for does not consult it. Call from the main thread.
+ *
+ * [isConnectionForAll] says whether a request without any answer holds back the other cities too.
  */
-class RefreshGate {
+class RefreshGate(private val isConnectionForAll: Boolean = true) {
     private class Hold(val strikes: Int, val untilMs: Long)
 
     private val asking = HashMap<String, Int>()
@@ -74,7 +73,7 @@ class RefreshGate {
     fun resume(savedUntilMs: Long, nowMs: Long, save: (untilMs: Long) -> Unit) {
         if (onHold != null) return
         // Further away than any wait: the clock was set back
-        if (ofAll == null && isRequestHeld(savedUntilMs, nowMs)) ofAll = Hold(1, savedUntilMs)
+        if (ofAll == null && savedUntilMs - nowMs in 1..DAY_MS + RESET_MARGIN_MS) ofAll = Hold(1, savedUntilMs)
         onHold = save
     }
 
@@ -98,7 +97,7 @@ class RefreshGate {
         ofCity[id] = next(ofCity[id], error, nowMs)
         val isForAll = when (error) {
             is OpenMeteoHttpException -> error.code == 429 || error.code >= 500
-            else -> error is IOException
+            else -> isConnectionForAll && error is IOException
         }
         // Requests that were out side by side and fail together count once
         val running = ofAll?.takeIf { nowMs < it.untilMs }
@@ -114,11 +113,14 @@ class RefreshGate {
         ofCity.remove(id)
     }
 
+    private fun heldUntilMs(id: String): Long = max(ofCity[id]?.untilMs ?: 0L, ofAll?.untilMs ?: 0L)
+
+    fun isHeld(id: String, nowMs: Long): Boolean = heldUntilMs(id) > nowMs
+
     /** As the plain [millisUntilRefresh]; a request already out counts as just made. */
     fun millisUntilRefresh(place: SavedLocation, stored: WeatherSnapshot?, nowMs: Long): Long {
         if (isAsking(place.id)) return REFRESH_AGE_MS
-        val held = max(ofCity[place.id]?.untilMs ?: 0L, ofAll?.untilMs ?: 0L)
-        return millisUntilRefresh(place, stored, held, nowMs)
+        return millisUntilRefresh(place, stored, heldUntilMs(place.id), nowMs)
     }
 
     private fun next(old: Hold?, error: Throwable, nowMs: Long): Hold {

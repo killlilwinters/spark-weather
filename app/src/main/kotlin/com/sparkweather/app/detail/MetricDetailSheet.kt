@@ -149,7 +149,7 @@ internal fun MetricDetailSheet(
             val retry: () -> Unit = { attempt++ }
             when (metric) {
                 DetailMetric.WAVES -> if (sheetContext == null) {
-                    Footnote(stringResource(R.string.hourly_empty))
+                    NothingToShow(stringResource(R.string.waves_empty))
                 } else {
                     HourlyScreen(sheetContext, metric, request.dayOffset, windMap = {}, onMetric = {})
                 }

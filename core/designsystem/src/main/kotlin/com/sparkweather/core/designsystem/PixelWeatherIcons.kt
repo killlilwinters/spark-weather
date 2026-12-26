@@ -418,7 +418,7 @@ fun PixelTinyIcon(
             "....................",
             "...................."
         )
-        "wave" -> WaveIconGrid
+        "wave", "wave_blue" -> WaveIconGrid
         "drop", "drop_blue" -> listOf(
             "....................",
             ".........WW.........",
@@ -1259,8 +1259,15 @@ fun PixelTinyIcon(
         )
     }
 
-    val palette = if (type == "wave") {
+    val palette = if (type == "wave_blue") {
         WaveIconPalette
+    } else if (type == "wave") {
+        mapOf(
+            // The body has the color of every other icon, and nothing is brighter than it
+            'W' to tint,
+            'C' to tint.copy(alpha = tint.alpha * 0.72f),
+            'B' to tint.copy(alpha = tint.alpha * 0.55f)
+        )
     } else if (type == "drop_blue") {
         mapOf(
             'W' to Color(0xFF5DC4FF),

@@ -88,6 +88,17 @@ internal fun LoadFailed(message: String, reason: String, onRetry: () -> Unit) {
     }
 }
 
+/** There is nothing to show, and asking again from here would not help. */
+@Composable
+internal fun NothingToShow(message: String) {
+    Text(
+        text = message,
+        style = PixelTheme.typography.metricValueLarge,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 72.dp)
+    )
+}
+
 /** The data on screen is old; says from when, and offers to fetch again. */
 @Composable
 internal fun StaleBanner(message: String, busy: Boolean, onRetry: () -> Unit) {

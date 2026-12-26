@@ -116,6 +116,9 @@ internal data class StageKey(
     /** Saved cities: names give way to their pins. */
     val pins: List<PinSpace>
 ) {
+    /** The same but for the pins. */
+    val view: StageKey get() = copy(pins = emptyList())
+
     val camera = MapCamera(WebMercator.x(longitude), WebMercator.y(latitude), REGIONAL_MAP_ZOOM)
 
     fun matches(view: MapCamera, size: Size, places: List<PinSpace>): Boolean =
@@ -130,10 +133,16 @@ internal fun stageKey(location: SavedLocation, pins: List<PinSpace>, viewport: I
     location.latitude, location.longitude, viewport, cellPx, pins
 )
 
+/**
+ * Whether a wave badge may ever stand here: never whether there is a reading right now, nor how old it
+ * is. The map's pictures go by it, and would be made anew on the hour otherwise.
+ */
+internal val WeatherSnapshot?.isCoastal: Boolean get() = this?.waves?.isCoastal == true
+
 /** Reserve the badge for the whole playback, even when one forecast hour has a gap. */
 internal fun pinSpaces(locations: List<SavedLocation>, snapshots: Map<String, WeatherSnapshot>): List<PinSpace> =
     locations.map {
-        PinSpace(WebMercator.x(it.longitude), WebMercator.y(it.latitude), it.name, !snapshots[it.id]?.waves?.metres.isNullOrEmpty())
+        PinSpace(WebMercator.x(it.longitude), WebMercator.y(it.latitude), it.name, snapshots[it.id].isCoastal)
     }
 
 /** Spare ground on every side, as a share of the screen. */

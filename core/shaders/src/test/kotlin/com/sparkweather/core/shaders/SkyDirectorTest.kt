@@ -143,4 +143,34 @@ class SkyDirectorTest {
         director.advance(aim, 1.4f, SkyDirector.PLAIN_S)
         assertTrue(director.isAt(storm))
     }
+
+    @Test
+    fun itKnowsWhenItMoves() {
+        val director = director()
+        fun movesTo(p: Float, now: Float): Boolean {
+            aim.between(sunset, storm, p)
+            director.advance(aim, now)
+            return director.hasMoved
+        }
+        aim.rest(sunset, "a")
+        director.advance(aim, 1f)
+        assertFalse(director.hasMoved)
+        assertTrue(movesTo(0.2f, 1.1f))
+        assertTrue(movesTo(0.4f, 1.2f))
+        // Held, and then back
+        assertFalse(movesTo(0.4f, 1.3f))
+        assertTrue(movesTo(0.3f, 1.4f))
+        // On its own from here on, until it is there
+        aim.rest(storm, "b", arrivesByMoving = true)
+        director.advance(aim, 1.5f)
+        director.advance(aim, 1.6f)
+        assertTrue(director.hasMoved)
+        director.advance(aim, 60f)
+        director.advance(aim, 61f)
+        assertFalse(director.hasMoved)
+        // A jump is no movement, also right after one
+        assertTrue(movesTo(0.5f, 62f))
+        director.snapTo(day)
+        assertFalse(director.hasMoved)
+    }
 }

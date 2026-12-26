@@ -12,8 +12,9 @@ import kotlinx.coroutines.delay
 @Composable
 fun WidgetSync(prefs: AppPreferences, locations: List<SavedLocation>, snapshots: Map<String, WeatherSnapshot>) {
     val context = LocalContext.current.applicationContext
-    val fetched = locations.map { snapshots[it.id]?.fetchedAtEpochMs }
-    LaunchedEffect(prefs.useFahrenheit, locations, fetched) {
+    // Waves arrive after the weather, from a server of their own
+    val fetched = locations.map { city -> snapshots[city.id]?.let { it.fetchedAtEpochMs to it.waves?.checkedAtMs } }
+    LaunchedEffect(prefs.useFahrenheit, prefs.distanceUnit, locations, fetched) {
         // Cities refresh one after another, and a deletion reaches the database just after the list.
         delay(700)
         Widgets.updateAll(context)

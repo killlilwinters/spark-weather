@@ -96,6 +96,10 @@
     <string name="unit_inhg">inHg</string>
     <string name="unit_km">km</string>
     <string name="unit_mi">mi</string>
+    <string name="unit_m">m</string>
+    <string name="unit_ft">ft</string>
+    <string name="wave_height_value">%1$s %2$s</string>
+    <string name="wave_height_range">%1$s–%2$s %3$s</string>
     <string name="unit_ug_m3">µg/m³</string>
     <string name="unit_celsius_full">Celsius (°C)</string>
     <string name="unit_fahrenheit_full">Fahrenheit (°F)</string>
@@ -308,6 +312,7 @@
     <string name="hourly_header_cd">Previsioni orarie, %1$s. %2$s</string>
     <string name="hourly_open_details_action">apri i dettagli</string>
     <string name="hourly_empty">Le previsioni orarie salvate sono terminate.</string>
+    <string name="waves_empty">I dati sulle onde non sono disponibili al momento.</string>
     <!-- Keep short: sits inside a 56 dp strip column -->
     <string name="hourly_strip_sunrise">Alba</string>
     <string name="hourly_strip_sunset">Tramonto</string>
@@ -482,6 +487,7 @@
     <string name="detail_metric_sunrise">Alba</string>
     <string name="detail_metric_sunset">Tramonto</string>
     <string name="detail_metric_moon">Luna</string>
+    <string name="detail_metric_waves">Altezza delle onde</string>
     <string name="detail_switcher_conditions_subtitle">Reale · Percepita</string>
     <string name="detail_switcher_cd">Dato mostrato: %1$s, scegline un altro</string>
 
@@ -904,9 +910,13 @@
     <string name="map_unavailable">Mappa non disponibile</string>
     <string name="map_no_forecast">Nessuna previsione</string>
     <string name="map_card_cd">Mappa: %1$s, %2$s: %3$s. Apre la mappa completa</string>
+    <string name="map_card_waves_cd">Mappa: %1$s, %2$s: %3$s. Altezza delle onde: %4$s. Apre la mappa completa</string>
     <string name="map_precip_card_cd">Mappa delle precipitazioni, %1$s. Apre la mappa completa</string>
+    <string name="map_precip_card_waves_cd">Mappa delle precipitazioni, %1$s. Altezza delle onde: %2$s. Apre la mappa completa</string>
     <string name="map_precip_card_storms_cd">Mappa delle precipitazioni, %1$s. Mostra temporali nelle prossime 12 ore. Apre la mappa completa</string>
+    <string name="map_precip_card_storms_waves_cd">Mappa delle precipitazioni, %1$s. Mostra temporali nelle prossime 12 ore. Altezza delle onde: %2$s. Apre la mappa completa</string>
     <string name="map_pin_cd">%1$s, %2$s: %3$s</string>
+    <string name="map_pin_waves_cd">%1$s, %2$s: %3$s. Altezza delle onde: %4$s</string>
     <string name="map_close_cd">Chiudi mappa</string>
     <string name="map_choose_layer_cd">Scegli il livello, ora: %1$s</string>
     <string name="map_centre_on_cd">Centra su %1$s</string>
@@ -968,6 +978,7 @@
     <string name="widget_updated_today">Aggiornato %1$s</string>
     <string name="widget_updated_day">Aggiornato %1$s %2$s</string>
     <string name="widget_cd_summary">%1$s, %2$s, %3$s. Massima %4$s, minima %5$s.</string>
+    <string name="widget_cd_waves">Altezza delle onde: %1$s.</string>
     <string name="widget_cd_next_hours">Prossime ore: %1$s.</string>
     <string name="widget_cd_next_days">Prossimi giorni: %1$s.</string>
     <string name="widget_cd_day_range">%1$s da %2$s a %3$s</string>

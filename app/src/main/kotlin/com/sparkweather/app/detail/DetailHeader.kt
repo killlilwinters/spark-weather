@@ -2,6 +2,7 @@ package com.sparkweather.app.detail
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,6 +29,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.sparkweather.app.R
+import com.sparkweather.app.fittedTo
 import com.sparkweather.core.designsystem.PixelTheme
 import com.sparkweather.core.designsystem.PixelTinyIcon
 import com.sparkweather.core.shaders.PixelLiquidGlassCircleButton
@@ -99,17 +101,18 @@ internal fun DetailHeader(
                     )
                 }
         )
-        Row(
+        BoxWithConstraints(
             modifier = Modifier
                 .align(Alignment.Center)
                 .offset(y = HeaderCentre - DetailHeaderHeight / 2)
-                .padding(horizontal = 62.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
+                .padding(horizontal = 62.dp)
         ) {
-            PixelTinyIcon(type = icon, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(text = title, style = PixelTheme.typography.heading, maxLines = 1)
+            val room = maxWidth - 28.dp
+            Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                PixelTinyIcon(type = icon, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(text = title, style = PixelTheme.typography.heading.fittedTo(title, room), maxLines = 1, softWrap = false)
+            }
         }
         PixelLiquidGlassCircleButton(
             onClick = onClose,

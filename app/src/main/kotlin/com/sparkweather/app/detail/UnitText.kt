@@ -106,7 +106,9 @@ internal class UnitTextRules(
                 strings.get(R.string.unit_cm),
                 strings.get(R.string.unit_km),
                 strings.get(R.string.unit_mi),
-                strings.get(R.string.unit_in)
+                strings.get(R.string.unit_in),
+                strings.get(R.string.unit_m),
+                strings.get(R.string.unit_ft)
             )
             val durationUnits = listOf(
                 strings.get(R.string.unit_hr_short),
