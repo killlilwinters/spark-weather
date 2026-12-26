@@ -568,7 +568,7 @@ internal fun Phase1ShowcaseScreen(
                                 statusBar = statusBarPad,
                                 navigationBar = navBarPad,
                                 note = content.note,
-                                overscroll = stretch?.ofPages,
+                                overscroll = remember(stretch) { stretch?.ofPage() },
                                 onSelectTab = { forecastTab = it },
                                 onOpenDetail = { openDetail = it },
                                 onOpenMap = { origin, layer ->

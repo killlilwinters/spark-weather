@@ -1,6 +1,7 @@
 package com.sparkweather.core.shaders
 
 import androidx.compose.foundation.OverscrollEffect
+import androidx.compose.foundation.OverscrollFactory
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.unit.Velocity
@@ -87,5 +88,20 @@ class TwinStretchTest {
         assertEquals(200f, page.absorbed, 0f)
         assertEquals(200f, overlay.absorbed, 0f)
         assertTrue(!page.isInProgress && !overlay.isInProgress)
+    }
+
+    @Test
+    fun `every page has an effect with a node of its own that pulls the shared stretch`() {
+        val made = mutableListOf<Rubber>()
+        val stretch = SceneStretch(object : OverscrollFactory {
+            override fun createOverscrollEffect() = Rubber().also { made += it }
+            override fun equals(other: Any?) = this === other
+            override fun hashCode() = 0
+        })
+        val pages = List(3) { stretch.ofPage() }
+        // Two scrolls with one node crash as soon as a page comes back and leaves again
+        assertEquals(3, pages.map { it.node }.distinct().size)
+        pages.forEach { it.applyToScroll(Offset(0f, 10f), NestedScrollSource.UserInput) { Offset.Zero } }
+        assertEquals(30f, made.maxOf { it.pulled }, 0f)
     }
 }

@@ -39,8 +39,12 @@ class SceneStretch internal constructor(factory: OverscrollFactory) {
     /** For the pager. Draws nothing itself. */
     val ofPager: OverscrollEffect = sides.withoutVisualEffect()
 
-    /** For the vertical scroll of every page: only one is pulled at a time. Draws nothing itself. */
-    val ofPages: OverscrollEffect = ends.withoutVisualEffect()
+    /**
+     * For the vertical scroll of one page. Draws nothing itself. Only one page is pulled at a time,
+     * and all pull the same stretch, but each page needs an effect of its own: an effect has one node,
+     * and Compose crashes when a page that comes back lets go of a node another page has taken over.
+     */
+    fun ofPage(): OverscrollEffect = ends.withoutVisualEffect()
 }
 
 /** Null where nothing may stretch, as under Reduce Motion. */
