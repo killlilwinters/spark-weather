@@ -63,8 +63,15 @@ internal class SkyTransition {
         out.hasLightning = false
         val canBeClear = mix(flag(SkyDisc.isCalledNight(x)), flag(SkyDisc.isCalledNight(y)), clouds)
         out.clarity = nightClarity(canBeClear, out.solarElevationDeg, out.cloudCover)
-        out.discShown = mix(flag(SkyDisc.isShown(x)), flag(SkyDisc.isShown(y)), clouds)
         placeDisc(x, y, light, out)
+        // Clouds can fade a shared disc. At sunset the bodies trade while dark, so the
+        // incoming moon must never inherit visibility from a sunny afternoon (or vice versa).
+        out.discShown = if (SkyDisc.isMoon(x) == SkyDisc.isMoon(y)) {
+            mix(flag(SkyDisc.isShown(x)), flag(SkyDisc.isShown(y)), clouds)
+        } else {
+            val source = if (out.discIsSun == SkyDisc.isMoon(x)) y else x
+            flag(SkyDisc.isShown(source))
+        }
 
         // Between the two: the clearer sky's weather in the other sky's light
         val xGlow = glowOf(x, x.solarElevationDeg)
@@ -136,7 +143,7 @@ internal class SkyTransition {
         val u = if (xIsMoon) 1f - light else light
         val setAt = sunsetAt(day, night)
         if (u < setAt) {
-            val sinking = mix(day.solarElevationDeg, SkyDisc.HORIZON, u / setAt)
+            val sinking = sunElevation(day.solarElevationDeg, u / setAt)
             placeSun(sinking, open, 1f - smoothstep(setAt - DARK_SPAN, setAt, u), out)
         } else {
             val risen = SkyDisc.moonLight(night.solarElevationDeg, open, SkyDisc.isCalledNight(night))
@@ -158,9 +165,25 @@ internal class SkyTransition {
         val u = if (xIsMoon) 1f - light else light
         val setAt = sunsetAt(day, night)
         return if (u < setAt) {
-            mix(day.solarElevationDeg, SkyDisc.HORIZON, u / setAt)
+            sunElevation(day.solarElevationDeg, u / setAt)
         } else {
             mix(SkyDisc.HORIZON, night.solarElevationDeg, (u - setAt) / (1f - setAt))
+        }
+    }
+
+    /** SkyDisc.sunY travels most of the screen between 6 and 26 degrees. Give that arc
+     * most of the daylight time instead of spending it nearly stationary above 26 degrees.
+     * Keep the sky and disc on the same reversible path, including the last dip at sunset. */
+    private fun sunElevation(high: Float, sinking: Float): Float {
+        if (high <= 6f || sinking <= 0f) return mix(high, SkyDisc.HORIZON, sinking)
+        val lowArc = 6f - SkyDisc.HORIZON
+        val climb = (min(high, 26f) - 6f) * 2f
+        val overhead = max(high - 26f, 0f) * 0.2f
+        val travel = (1f - sinking) * (lowArc + climb + overhead)
+        return when {
+            travel <= lowArc -> SkyDisc.HORIZON + travel
+            travel <= lowArc + climb -> 6f + (travel - lowArc) * 0.5f
+            else -> 26f + (travel - lowArc - climb) * 5f
         }
     }
 

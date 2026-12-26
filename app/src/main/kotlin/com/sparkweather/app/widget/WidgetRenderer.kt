@@ -14,6 +14,9 @@ import com.sparkweather.app.PixelSkyPainter
 import com.sparkweather.app.R
 import com.sparkweather.core.designsystem.PixelWeatherIconPalette
 import com.sparkweather.core.designsystem.PixelWeatherPalette
+import com.sparkweather.app.detail.WaveFormat
+import com.sparkweather.core.designsystem.WaveIconGrid
+import com.sparkweather.core.designsystem.WaveIconPalette
 import com.sparkweather.core.designsystem.pixelWeatherIconGrid
 import com.sparkweather.core.model.HourlyIconKind
 import com.sparkweather.core.model.WeatherCondition
@@ -43,6 +46,7 @@ private const val IconW = 20
  */
 internal class WidgetRenderer(context: Context) {
     private val strings = ContextStrings(context)
+    private val waves by lazy { WaveFormat(strings.locale) }
     private val noHourlyText = strings.get(R.string.widget_no_hourly)
     private val todayLabel = strings.get(R.string.today_short)
     private val font = context.resources.getFont(DesignR.font.dotgothic16_regular)
@@ -135,7 +139,10 @@ internal class WidgetRenderer(context: Context) {
                 room >= IconW -> icon(canvas, icon, width - Pad - IconW, tempTop + (bigSize - 18) / 2, 1)
             }
         }
-        text(canvas, highLow(forecast, useF), Pad, bottom, inner)
+        val waveWidth = waveBadge(canvas, forecast, width - Pad, bottom, inner)
+        val room = inner - waveWidth
+        val range = highLow(forecast, useF)
+        if (waveWidth == 0 || measure(range, Small) <= room) text(canvas, range, Pad, bottom, room)
         text(canvas, content.note ?: forecast.updatedLabel ?: forecast.conditionLabel, Pad, bottom - Small - 2, inner, MutedColor)
     }
 
@@ -158,7 +165,13 @@ internal class WidgetRenderer(context: Context) {
             }
         }
         val note = content.note ?: forecast.updatedLabel
-        textRight(canvas, note ?: forecast.conditionLabel, right, rightTop, inner * 3 / 5, if (note != null) MutedColor else TextColor)
+        val waveWidth = waveBadge(canvas, forecast, right - if (tight) 0 else IconW + 4, Pad - if (tight) 0 else 2,
+            inner * 3 / 5 - if (tight) 0 else IconW + 4)
+        val noteRoom = inner * 3 / 5 - if (tight) waveWidth else 0
+        val condition = note ?: forecast.conditionLabel
+        if (!tight || waveWidth == 0 || measure(condition, Small) <= noteRoom) {
+            textRight(canvas, condition, right - if (tight) waveWidth else 0, rightTop, noteRoom, if (note != null) MutedColor else TextColor)
+        }
         if (rightLines == 2) textRight(canvas, highLow(forecast, useF), right, rightTop + Small + 1, inner * 3 / 5)
         if (tight) {
             text(canvas, "${content.city}  $temp", Pad, Pad, inner * 2 / 5)
@@ -321,6 +334,22 @@ internal class WidgetRenderer(context: Context) {
     private fun textCentered(canvas: Canvas, value: String, center: Int, top: Int, maxWidth: Int, color: Int = TextColor) {
         val shown = fit(value, maxWidth, Small)
         text(canvas, shown, center - measure(shown, Small) / 2, top, maxWidth, color)
+    }
+
+    /** Reserve only what fits; never truncate a measurement or its unit. */
+    private fun waveBadge(canvas: Canvas, forecast: WidgetForecast, right: Int, top: Int, room: Int): Int {
+        val height = forecast.waveHeightM ?: return 0
+        val value = waves.height(height)
+        val width = measure(value, Small) + 20
+        if (width > room) return 0
+        val left = right - width
+        WaveIconGrid.forEachIndexed { y, row ->
+            row.forEachIndexed { x, cell ->
+                WaveIconPalette[cell]?.let { rect(canvas, left + x, top + y, 1, 1, it.toArgb()) }
+            }
+        }
+        text(canvas, value, left + 20, top, width - 20)
+        return width + 4
     }
 
     private fun icon(canvas: Canvas, kind: HourlyIconKind, left: Int, top: Int, scale: Int) {

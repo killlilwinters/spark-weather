@@ -161,6 +161,11 @@ internal fun CityPage(
                         )
                     }
                 }
+                if (parts > CityPagePart.WAVES && demoOverride == null) {
+                    snapshot.waves?.takeIf { it.metres.isNotEmpty() }?.let { waves ->
+                        WaveHeightCard(waves) { onOpenDetail(DetailRequest(DetailMetric.WAVES)) }
+                    }
+                }
                 if (parts > CityPagePart.METRICS) {
                     Spacer(modifier = Modifier.height(CardGap))
                     WeatherBentoGrid(

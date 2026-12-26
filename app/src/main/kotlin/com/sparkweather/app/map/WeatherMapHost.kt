@@ -176,8 +176,8 @@ private fun WeatherMapScreen(
     val currentLocations by rememberUpdatedState(locations)
     var panel by remember { mutableStateOf(MapPanel.NONE) }
     val playback = remember(state) { MapPlayback() }
-    // Like the iPhone, only rain starts by itself
-    var isPlaying by remember { mutableStateOf(startLayer == WeatherMapLayer.PRECIPITATION && !reduceMotion) }
+    // Only the Play button starts the timeline, including on the precipitation layer.
+    var isPlaying by remember(state, isOpen) { mutableStateOf(false) }
 
     // A second press while it closes is one press too many, not a wish to leave the app
     BackHandler { if (panel != MapPanel.NONE) panel = MapPanel.NONE else if (isOpen) onDismiss() }
@@ -320,7 +320,7 @@ private fun WeatherMapScreen(
                         val layer = WeatherMapLayer.entries[it]
                         if (layer != state.layer) {
                             state.layer = layer
-                            isPlaying = layer == WeatherMapLayer.PRECIPITATION && !reduceMotion
+                            isPlaying = false
                             seek(0f)
                         }
                         onLayerChange(layer)

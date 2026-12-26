@@ -61,7 +61,7 @@ Glass refracts what is really behind it, on the pixel grid. Don't imitate it wit
 | Card on the main screen | `PixelLiquidGlassCard`; a square metric card is `MetricCard` (`app/MetricCards.kt`) |
 | Round or pill button | `PixelLiquidGlassCircleButton`; on a city's screen `FreezableGlassCircleButton` |
 | Search field or capsule | `PixelLiquidGlassCapsule` |
-| Icon selector (cloud, drop, wind) | `PixelLiquidGlassSegmentedPill` |
+| Icon selector (cloud, drop, wind) | `PixelLiquidGlassSegmentedPill`; the hourly card uses `selectOnArrival` so a tap moves the lens before both forecasts rebuild. Drags still select on release. |
 | Text selector in a sheet | `PixelLiquidGlassToggle`, or `SegmentedToggle` (`app/detail`) |
 | On/off switch | `PixelLiquidGlassSwitch`, or `PixelSwitchRow` (`app/Accessibility.kt`). Its track changes colour when the thumb arrives at an end, never on the way; the setting changes once, on release. On is the iPhone's green for every switch (`GlassSwitchStyle.On`), not our blue accent |
 | Slider | `PixelLiquidGlassSlider` |
@@ -72,7 +72,7 @@ Glass refracts what is really behind it, on the pixel grid. Don't imitate it wit
 How it works:
 
 - `HoistedBackdropHost` draws the sky and provides `LocalGlassBackdrop`: the sky at virtual resolution, a small blurred copy shared by all cards, and the whole scene.
-- While pages move, the next picture of the sky is painted in bands, one per frame, and shown when it is complete (`SkyBands`). At rest it is painted in one go.
+- While pages move, the next picture of the sky is painted in bands, one per frame, and shown when it is complete (`SkyBands`). A sun–moon transition instead paints the whole grid each display frame so the disc does not skip up the sky. At rest it is painted in one go at the usual sky cadence.
 - Between two cities, the weather itself changes in stages with the finger (`SkyTransition`, `SkyDirector`, `PagerSky`)—stopping precipitation, moving the sun or moon and light, gathering or clearing clouds, then starting the new precipitation—and follows the same stages on a clock when a city's weather changes in place. Jumps (app start, opening from the city list) show the new sky at once.
 - Rain and snow fall down the picture and to the side the phone is tilted to (`FallLean`), at both depths alike. With the phone upright rain falls straight down, whatever the wind; only snow drifts a little with it. Only the sideways tilt counts, so a phone tipped back or lying on a table changes nothing. A level phone gives exactly the upright picture, and so does Settings > Immersive Effects > Gravity Effects when off: that one switch rules the lean and the water on the glass, through `ScreenGravity.isEnabled`, and no motion sensor listens. What moves is added up over time (`SkyFlow`): never multiply the time by a speed or a slope that can change, or everything in the air leaps.
 - Snow sways slowly at both depths: a flake makes less than one wide arc on its way down. Faster looked like dancing.
@@ -172,7 +172,8 @@ The stretch, highlight, haptics, cancelling and Reduce Motion then come for free
 - Clock times follow the phone's 12/24-hour setting and the city's time zone.
 - Lightning on the map is shown only where and when the hourly forecast's `weather_code` is a thunderstorm (95 to 99) and there is precipitation to light up. A place without a code has no storm.
 - Open-Meteo counts a map point as one call only up to ten variables, where a variable counts once per model asked for. The hourly map request has six; the 15-minute one has two for four models and no room for a third.
-- Sources are Open-Meteo (weather, air quality, archive, geocoding), SunCalc and OpenFreeMap. Keep their credits visible, and go through the repositories in `core/data`, which cache and respect Open-Meteo's free quota. Don't add requests per frame, per card or per recomposition.
+- **Wave height** (`MarineForecast.kt`, `WaveHeightCard.kt`): Open-Meteo Marine supplies hourly significant wave height in metres. Only show a valid current hour from a sea cell within 30 km. Cache with the forecast for three hours, or a day for empty results. The card opens `WaveScreen.kt` through `HourlyScreen` with five local dates of marine samples, not the general hourly weather feed. Both headers use the `wave` pixel icon. Map pins use the playback hour, while previews and widgets use the current hour from the same cache. The widget and app share `WaveIconGrid` and `WaveIconPalette`.
+- Sources are Open-Meteo (weather, marine, air quality, archive, geocoding), SunCalc and OpenFreeMap. Keep their credits visible, and go through the repositories in `core/data`, which cache and respect Open-Meteo's free quota. Don't add requests per frame, per card or per recomposition.
 - Explanations are short, plain and our own.
 
 ## Languages

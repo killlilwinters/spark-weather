@@ -141,7 +141,8 @@ data class WeatherSnapshot(
      * The fetched current conditions were too old to show, so [current] comes from the stored
      * forecast. Set only on a snapshot read for a later moment, which is never stored.
      */
-    val isOutdated: Boolean = false
+    val isOutdated: Boolean = false,
+    val waves: WaveForecast? = null
 ) {
     fun toSceneState(lightningFlash: Float = 0f): WeatherSceneState = WeatherSceneState(
         condition = current.condition,
@@ -152,6 +153,19 @@ data class WeatherSnapshot(
         lightningFlash = lightningFlash,
         moonPhase = astronomy.moonPhase
     )
+}
+
+/** Hourly significant wave height in metres. An empty series caches a negative coastal lookup. */
+@Serializable
+data class WaveForecast(
+    val checkedAtMs: Long,
+    val startEpochSec: Long,
+    val metres: List<Float?>
+) {
+    fun heightAt(epochSec: Long): Float? {
+        if (epochSec < startEpochSec) return null
+        return metres.getOrNull(((epochSec - startEpochSec) / 3600L).toInt())
+    }
 }
 
 @Serializable

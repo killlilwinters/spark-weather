@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import com.sparkweather.core.model.DefaultLocations
 import com.sparkweather.core.model.SavedLocation
+import com.sparkweather.core.model.WaveForecast
 import com.sparkweather.core.model.WeatherCondition
 import com.sparkweather.core.model.WeatherSnapshot
 import kotlinx.coroutines.CancellationException
@@ -62,6 +63,30 @@ class WeatherRepository(
 
     fun clearSky(location: SavedLocation): WeatherSnapshot = clearSky(location, sunCalc)
 
+    private suspend fun wavesFor(location: SavedLocation): WaveForecast? {
+        var previous: WaveForecast? = null
+        try {
+            val now = System.currentTimeMillis()
+            previous = cache.getSnapshot(location.id)?.takeIf {
+                it.location.latitude == location.latitude && it.location.longitude == location.longitude
+            }?.waves
+            // No marine grid here: check at most once a day. Reuse coastal forecasts for three hours.
+            if (previous != null) {
+                val hours = if (previous.metres.isEmpty()) 24 else 3
+                val shortLegacySeries = previous.metres.size in 1..72
+                if (!shortLegacySeries && now - previous.checkedAtMs in 0 until hours * 3_600_000L) return previous
+            }
+            return client.fetchMarine(location.latitude, location.longitude)
+                .near(location.latitude, location.longitude, now)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Optional marine data must not prevent a weather update. Expired hours are never shown.
+            Log.w(TAG, "Marine forecast unavailable", e)
+            return previous
+        }
+    }
+
     suspend fun refresh(location: SavedLocation): Result<WeatherSnapshot> = runCatching {
         coroutineScope {
             val forecastDeferred = async {
@@ -70,6 +95,7 @@ class WeatherRepository(
             val aqiDeferred = async {
                 client.fetchAirQuality(location.latitude, location.longitude)
             }
+            val waves = async { wavesFor(location) }
             val forecast = forecastDeferred.await()
             val aqi = aqiDeferred.await()
             val tz = forecast.timezone?.ifBlank { location.timezoneId } ?: location.timezoneId
@@ -80,7 +106,7 @@ class WeatherRepository(
                 astronomy = astronomy,
                 airQuality = aqi,
                 fetchedAtEpochMs = System.currentTimeMillis()
-            ).copy(sunEvents = sunCalc.sunEvents(location.latitude, location.longitude, tz))
+            ).copy(sunEvents = sunCalc.sunEvents(location.latitude, location.longitude, tz), waves = waves.await())
             cache.saveSnapshot(snapshot)
             // The list may have been reordered, or this place removed, while the request ran
             cache.updateLocation(snapshot.location)

@@ -133,7 +133,9 @@ internal fun WeatherMapCard(
     val now = System.currentTimeMillis() / 1000.0
     val reading = readingFor(layer, picture?.series, snapshot, 0f, now, prefs, strings)
     val mapName = location.mapName(strings)
+    val wave = currentWaveLabel(snapshot)
     val cardCd = stringResource(R.string.map_card_cd, stringResource(layer.titleRes()), mapName, reading.description)
+        .withWaveReading(wave)
     val weatherRegistry = LocalWeatherCardRegistry.current
     val cornerRadiusPx = with(density) { 16.dp.toPx() }
     val occlusionKey = remember { Any() }
@@ -183,6 +185,7 @@ internal fun WeatherMapCard(
                     mapName,
                     style = PixelTheme.typography.caption.copy(color = PixelWeatherPalette.TextPrimary)
                 )
+                if (wave != null) MapWaveBadge(wave)
             }
         }
     }

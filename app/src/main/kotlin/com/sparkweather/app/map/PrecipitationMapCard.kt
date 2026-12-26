@@ -96,13 +96,16 @@ internal fun PrecipitationMapCard(
     val strings = rememberAppStrings()
     val mapName = location.mapName(strings)
     val value = placeTemperature(snapshot, prefs)
-    val badge by rememberUpdatedState<@Composable () -> Unit> { PlaceDot(value, mapName, mapCellPx(prefs.pixelSizePx)) }
+    val wave = currentWaveLabel(snapshot)
+    val badge by rememberUpdatedState<@Composable () -> Unit> {
+        PlaceDot(value, mapName, mapCellPx(prefs.pixelSizePx), wave)
+    }
     val origin = remember { MapOrigin(CORNER, badge = { badge() }, matchesMap = true) }
     var hasStorms by remember(location.id) { mutableStateOf(false) }
     val cardCd = stringResource(
         if (hasStorms) R.string.map_precip_card_storms_cd else R.string.map_precip_card_cd,
         mapName
-    )
+    ).withWaveReading(wave)
 
     PixelLiquidGlassCard(cornerRadius = 30.dp, modifier = Modifier.fillMaxWidth()) {
         PinnedCardColumn(
@@ -408,7 +411,7 @@ internal fun placeTemperature(snapshot: WeatherSnapshot?, prefs: AppPreferences)
 
 /** Marks the place on a card: a small disc with the temperature, its middle on the spot. */
 @Composable
-internal fun PlaceDot(value: String, name: String, cellPx: Int) {
+internal fun PlaceDot(value: String, name: String, cellPx: Int, wave: String?) {
     Box(contentAlignment = Alignment.Center) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.size(DOT).drawBehind { drawPlaceDisc(cellPx.toFloat()) }) {
             Text(
@@ -424,6 +427,7 @@ internal fun PlaceDot(value: String, name: String, cellPx: Int) {
             maxLines = 1,
             modifier = Modifier.offset(y = DOT / 2 + 10.dp)
         )
+        if (wave != null) MapWaveBadge(wave, Modifier.offset(y = DOT / 2 + 31.dp))
     }
 }
 

@@ -337,7 +337,12 @@ private fun BoxScope.MapPin(
             pinReadingFor(state.layer, state.places[location.id], snapshot, state.hourOffset, state.timeSec, prefs, strings)
         }
     }
+    val waveHeight by remember(state, snapshot?.waves) {
+        derivedStateOf { snapshot?.waves?.heightAt(state.timeSec.toLong()) }
+    }
+    val wave = waveLabel(waveHeight)
     val pinCd = stringResource(R.string.map_pin_cd, mapName, stringResource(state.layer.titleRes()), reading.description)
+        .withWaveReading(wave)
     val worldX = remember(location.longitude) { WebMercator.x(location.longitude) }
     val worldY = remember(location.latitude) { WebMercator.y(location.latitude) }
     val bubble = if (isSelected) 60.dp else 42.dp
@@ -381,6 +386,7 @@ private fun BoxScope.MapPin(
         PinBubble(state.layer, reading, isSelected, bubble, state.cellPx)
         Spacer(Modifier.height(2.dp))
         Text(text = mapName, style = PixelTheme.typography.caption.copy(color = LabelInk, shadow = PinShadow))
+        if (wave != null) MapWaveBadge(wave)
     }
 }
 
