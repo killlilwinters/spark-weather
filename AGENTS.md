@@ -62,7 +62,7 @@ Glass refracts what is really behind it, on the pixel grid. Don't imitate it wit
 | Card on the main screen | `PixelLiquidGlassCard`; a square metric card is `MetricCard` (`app/MetricCards.kt`) |
 | Round or pill button | `PixelLiquidGlassCircleButton`; on a city's screen `FreezableGlassCircleButton` |
 | Search field or capsule | `PixelLiquidGlassCapsule` |
-| Icon selector (cloud, drop, wind) | `PixelLiquidGlassSegmentedPill`; the hourly card uses `selectOnArrival` so a tap moves the lens before both forecasts rebuild. Drags still select on release. |
+| Icon selector (cloud, drop, wind) | `PixelLiquidGlassSegmentedPill` |
 | Text selector in a sheet | `PixelLiquidGlassToggle`, or `SegmentedToggle` (`app/detail`) |
 | On/off switch | `PixelLiquidGlassSwitch`, or `PixelSwitchRow` (`app/Accessibility.kt`). Its track changes colour when the thumb arrives at an end, never on the way; the setting changes once, on release. On is the iPhone's green for every switch (`GlassSwitchStyle.On`), not our blue accent |
 | Slider | `PixelLiquidGlassSlider` |

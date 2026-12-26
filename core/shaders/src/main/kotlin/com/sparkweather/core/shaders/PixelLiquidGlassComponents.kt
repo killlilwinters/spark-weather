@@ -98,7 +98,6 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.first
 
 /**
  * Shared triple-layer hoisted rendering state (zero CPU readback, zero glass recursion):
@@ -354,9 +353,7 @@ fun HoistedBackdropHost(
                     // Whatever was asked for while nothing ticked is simply there
                     if (isFirst) director.snapTo(aim) else director.advance(aim, now)
                     isFirst = false
-                    // A banded picture arrives several frames late. During sunrise/sunset draw
-                    // the whole virtual grid together so the sun tracks the current gesture.
-                    if (grid.width > 0 && currentlyMoving() && !director.crossesHorizon) {
+                    if (grid.width > 0 && currentlyMoving()) {
                         parts = SkyBands.countFor(view.display?.refreshRate ?: 60f)
                     }
                     if (parts > 1) {
@@ -374,7 +371,7 @@ fun HoistedBackdropHost(
                     if (!goesOn) break
                 }
                 val spent = if (parts > 1) (System.nanoTime() - tick) / 1_000_000L else 0L
-                if (!director.crossesHorizon) delay((SKY_TICK_MS - spent).coerceAtLeast(0L))
+                delay((SKY_TICK_MS - spent).coerceAtLeast(0L))
             }
         } finally {
             grid.isTicking = false
@@ -1456,8 +1453,6 @@ fun PixelLiquidGlassSegmentedPill(
     height: Dp = 38.dp,
     /** Refract the sky behind the track. For a pill on a card inside [HoistedBackdropHost]. */
     refractsSky: Boolean = false,
-    /** Let the lens reach a tapped segment before rebuilding expensive content. */
-    selectOnArrival: Boolean = false,
     itemLabel: (index: Int) -> String = { "Option ${it + 1}" },
     content: @Composable (index: Int, isSelected: Boolean) -> Unit
 ) {
@@ -1481,10 +1476,8 @@ fun PixelLiquidGlassSegmentedPill(
     var originInRoot by remember { mutableStateOf(Offset.Zero) }
     val sky = backdrop.takeIf { refractsSky }
 
-    var pendingTap by remember { mutableStateOf<Int?>(null) }
-    val lensTarget by rememberUpdatedState(pendingTap ?: selectedIndex)
     val lensFraction = animateFloatAsState(
-        targetValue = if (isDragging) dragFraction else lensTarget.toFloat(),
+        targetValue = if (isDragging) dragFraction else selectedIndex.toFloat(),
         animationSpec = if (isStill) {
             snap()
         } else if (isDragging) {
@@ -1494,18 +1487,10 @@ fun PixelLiquidGlassSegmentedPill(
         },
         label = "lensFraction"
     )
-    LaunchedEffect(pendingTap, selectedIndex, isStill) {
-        val target = pendingTap ?: return@LaunchedEffect
-        if (!isStill) snapshotFlow { abs(lensFraction.value - target) }.first { it <= 0.14f }
-        if (pendingTap == target) {
-            pendingTap = null
-            if (target != currentSelected) currentOnSelect(target)
-        }
-    }
     // Stays lifted while it travels to another tab, so a tap refracts the icons it passes over
     val isLifted by remember {
         derivedStateOf {
-            isPressed || isDragging || abs(lensFraction.value - lensTarget) > 0.14f
+            isPressed || isDragging || abs(lensFraction.value - currentSelected) > 0.14f
         }
     }
     val lensLift = animateFloatAsState(
@@ -1562,7 +1547,7 @@ fun PixelLiquidGlassSegmentedPill(
                     var hasDragged = false
 
                     val startRaw = rawFractionFromX(downPos.x).coerceIn(0f, maxIdx.toFloat())
-                    val anchorFrac = lensTarget.toFloat()
+                    val anchorFrac = currentSelected.toFloat()
                     val touchedActiveThumb = abs(startRaw - anchorFrac) < 0.65f
                     if (touchedActiveThumb) {
                         dragFraction = anchorFrac
@@ -1590,7 +1575,6 @@ fun PixelLiquidGlassSegmentedPill(
                             val dx = lastPos.x - downPos.x
                             if (!hasDragged && abs(dx) > dragSlopPx) {
                                 hasDragged = true
-                                pendingTap = null
                                 isDragging = true
                             }
                             if (isDragging) {
@@ -1612,12 +1596,7 @@ fun PixelLiquidGlassSegmentedPill(
                                     .toInt()
                                     .coerceIn(0, maxIdx)
                             }
-                            if (selectOnArrival && !hasDragged && finalIdx != currentSelected) {
-                                pendingTap = finalIdx
-                            } else {
-                                pendingTap = null
-                                currentOnSelect(finalIdx)
-                            }
+                            currentOnSelect(finalIdx)
                         }
                     } finally {
                         isPressed = false
@@ -1711,7 +1690,6 @@ fun PixelLiquidGlassSegmentedPill(
                             selected = i == currentSelected
                             contentDescription = itemLabel(i)
                             onClick {
-                                pendingTap = null
                                 currentOnSelect(i)
                                 true
                             }

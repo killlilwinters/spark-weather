@@ -172,18 +172,14 @@ internal fun HourlyForecastCard(
     timezoneId: String,
     useFahrenheit: Boolean,
     windUnit: WindUnit,
-    /** Once assembled, keep a few extra hours ready ahead of a horizontal scroll. */
+    /** False leaves out the hours beyond the card's edge, see [CityPagePart.HOURS]. Their room is there. */
     isWhole: Boolean = true
 ) {
     val scroll = rememberScrollState()
+    val isScrolled by remember(scroll) { derivedStateOf { scroll.value > 0 } }
     val windowWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+    val shownHours = if (isWhole || isScrolled) Int.MAX_VALUE else FirstPicture.hours(windowWidth.value)
     val fade = rememberForecastFade(selectedTab)
-    val firstHours = FirstPicture.hours(windowWidth.value)
-    // HourStrip reserves the full width. Only extend its columns when this strip moves, not
-    // on successive frames in every neighbouring city while the user is paging between them.
-    val columnPx = with(LocalDensity.current) { ForecastChartStyle.COLUMN.dp.roundToPx().coerceAtLeast(1) }
-    val passedHours by remember(scroll, columnPx) { derivedStateOf { scroll.value / columnPx } }
-    val shownHours = firstHours + passedHours + if (isWhole) 3 else 1
     val zone = remember(timezoneId) { zoneOf(timezoneId) }
     val is24Hour = rememberIs24Hour()
     val items = remember(hours, zone, is24Hour) { if (is24Hour) hours.on24HourClock(zone) else hours }
@@ -305,7 +301,6 @@ private fun HourlyHeader(
             onSelect = { onSelectTab(ForecastTab.entries[it]) },
             height = 34.dp,
             refractsSky = true,
-            selectOnArrival = true,
             modifier = Modifier.width(127.dp),
             itemLabel = { tabSpoken[it] }
         ) { index, isSelected ->
@@ -524,8 +519,8 @@ private fun BoxScope.HourDividers(count: Int) {
 private val DividerColour = Color(0x4DDDE7F2)
 
 /**
- * What the hours and days must show on the first frame. The daily rows are completed later;
- * the hourly strip reserves its full width and builds more columns as the user scrolls.
+ * How much of the hours and days a page shows before anything is scrolled. The rest is most of the
+ * two cards and is built a frame later each, so that the first frame does not wait for it.
  */
 internal object FirstPicture {
     /** The strip runs from one side of the window to the other at the most. */
