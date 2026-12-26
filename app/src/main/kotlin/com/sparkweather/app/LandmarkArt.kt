@@ -18,11 +18,14 @@ internal enum class Landmark(private val latitude: Double, private val longitude
     HALLGRIMSKIRKJA(64.15, -21.94, 8);
 
     companion object {
-        fun near(lat: Double, lon: Double): Landmark? = entries.firstOrNull {
+        // A saved city's coordinates mark its centre, not an arbitrary GPS fix in its suburbs.
+        private const val CENTRE_KM = 4
+
+        fun near(lat: Double, lon: Double, current: Boolean): Landmark? = entries.firstOrNull {
             // Local tangent plane; even the widest scene covers less than 20 km from its centre.
             val north = lat - it.latitude
             val east = (lon - it.longitude) * cos(Math.toRadians(it.latitude))
-            hypot(north, east) * 111.2 <= it.radiusKm
+            hypot(north, east) * 111.2 <= if (current) it.radiusKm else CENTRE_KM
         }
     }
 }
@@ -138,25 +141,27 @@ internal enum class LandmarkWeather {
     }
 }
 
-/** A small stage with the focal point off centre, leaving the low sun on the other side. */
+/** Leave both ends free for the low sun; the main building stands one third of the way in. */
 internal object LandmarkArt {
     const val WIDTH = 144
     const val HEIGHT = 40
 
-    private fun centre(morning: Boolean) = if (morning) WIDTH - 40 else 40
-
     /** Sample relative to the spire, not the left edge: even a one-cell mast must survive at 4×. */
     fun raster(
-        skyline: CitySkyline, light: LandmarkLight, morning: Boolean, width: Int, height: Int,
+        skyline: CitySkyline, light: LandmarkLight, width: Int, height: Int,
         weather: LandmarkWeather = LandmarkWeather.CLEAR
     ): IntArray {
-        val art = paint(skyline, light, morning, weather)
-        val pivot = centre(morning)
+        val pivot = if (skyline.onRight) WIDTH * 2 / 3 else WIDTH / 3
+        val art = paint(skyline, light, pivot, weather)
         // Fit each side to its own edge so rounding the spire never clips the last tree.
         val column = (pivot.toFloat() * (width - 1) / (WIDTH - 1)).roundToInt()
         val sourceX = IntArray(width) { x ->
-            if (x <= column) (x.toFloat() * pivot / column).roundToInt()
-            else pivot + ((x - column).toFloat() * (WIDTH - 1 - pivot) / (width - 1 - column)).roundToInt()
+            when {
+                // The Eiffel Tower's upper lattice is two thin rails with sky between them.
+                width < WIDTH && abs(x - column) <= 1 -> pivot + (x - column)
+                x <= column -> (x.toFloat() * pivot / column).roundToInt()
+                else -> pivot + ((x - column).toFloat() * (WIDTH - 1 - pivot) / (width - 1 - column)).roundToInt()
+            }
         }
         return IntArray(width * height) { i ->
             val y = ((i / width + 0.5f) * HEIGHT / height).toInt()
@@ -164,9 +169,8 @@ internal object LandmarkArt {
         }
     }
 
-    private fun paint(skyline: CitySkyline, light: LandmarkLight, morning: Boolean, weather: LandmarkWeather): IntArray = with(light) {
+    private fun paint(skyline: CitySkyline, light: LandmarkLight, centre: Int, weather: LandmarkWeather): IntArray = with(light) {
         val pixels = IntArray(WIDTH * HEIGHT)
-        val centre = centre(morning)
         val place = skyline.landmark
         val tall = skyline.highRise
         val backdrop = java.util.Random(skyline.seed.toLong())

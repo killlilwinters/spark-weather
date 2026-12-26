@@ -1,5 +1,6 @@
 package com.sparkweather.app
 
+import com.sparkweather.core.data.isAwayFrom
 import com.sparkweather.core.model.SavedLocation
 import java.util.Random
 import kotlin.math.abs
@@ -7,6 +8,12 @@ import kotlin.math.roundToInt
 
 /** An illustration, not a reconstruction of actual buildings from map data. */
 internal data class CitySkyline(val landmark: Landmark?, val seed: Int = 0) {
+    // A landmark belongs to the city. Crossing solar noon must not move it across the screen.
+    val onRight = when (landmark) {
+        Landmark.TOKYO_TOWER, Landmark.GRIFFITH_OBSERVATORY -> true
+        null -> seed and 2 != 0
+        else -> false
+    }
     val highRise = when (landmark) {
         Landmark.TOKYO_TOWER, Landmark.EMPIRE_STATE -> true
         null -> seed and 1 == 0
@@ -14,9 +21,18 @@ internal data class CitySkyline(val landmark: Landmark?, val seed: Int = 0) {
     }
 }
 
+private val SavedLocation.canShowSkyline: Boolean
+    get() = airportCode.isEmpty() && latitude in -90.0..90.0 && longitude in -180.0..180.0
+
+/** Keep the first fix across small corrections, including those straddling a grid boundary. */
+internal fun SavedLocation.skylineAnchor(previous: SavedLocation): SavedLocation =
+    if (isCurrentLocation && previous.isCurrentLocation && id == previous.id && canShowSkyline &&
+        previous.canShowSkyline && !isAwayFrom(previous)
+    ) previous else this
+
 internal fun SavedLocation.skyline(): CitySkyline? {
-    if (airportCode.isNotEmpty() || latitude !in -90.0..90.0 || longitude !in -180.0..180.0) return null
-    Landmark.near(latitude, longitude)?.let { return CitySkyline(it) }
+    if (!canShowSkyline) return null
+    Landmark.near(latitude, longitude, isCurrentLocation)?.let { return CitySkyline(it) }
     // Saved place IDs survive translation. My Location keeps the same ID everywhere, so use
     // broad coordinate cells there rather than changing the roofs on every small GPS correction.
     val seed = if (isCurrentLocation) {

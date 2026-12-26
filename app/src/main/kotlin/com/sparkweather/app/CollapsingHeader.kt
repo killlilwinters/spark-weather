@@ -169,6 +169,7 @@ internal fun CollapsingWeatherHeader(
     demoOverride: WeatherCondition?,
     missing: String?,
     showLandmark: Boolean,
+    pageAlpha: () -> Float,
     useFahrenheit: Boolean,
     scrollState: ScrollState,
     pinLine: CardPinLine,
@@ -284,7 +285,7 @@ internal fun CollapsingWeatherHeader(
 
     // Takes all the room down to the first card, and sets the hero in it
     val scenery = if (showLandmark) {
-        cityLandmark(snapshot, demoOverride, cell, { heights.roomBelow }, { scrollState.value - shift() })
+        cityLandmark(snapshot, demoOverride, cell, pageAlpha, { heights.roomBelow }, { scrollState.value - shift() })
     } else Modifier
     val placing = Modifier.fillMaxWidth().then(scenery).layout { measurable, constraints ->
         val hero = measurable.measure(constraints.copy(minHeight = 0))
