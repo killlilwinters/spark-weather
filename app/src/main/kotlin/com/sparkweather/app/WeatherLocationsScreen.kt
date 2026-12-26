@@ -943,10 +943,10 @@ internal fun CityCardSummaryContent(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .padding(top = 14.dp, bottom = 13.dp),
+                    .padding(top = 9.dp, bottom = 13.dp),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                     Text(
                         text = strings.displayLocationName(location),
                         style = typo.metricValueLarge.copy(fontSize = 23.sp, lineHeight = 26.sp),
@@ -968,7 +968,7 @@ internal fun CityCardSummaryContent(
             }
 
             Column(
-                modifier = Modifier.fillMaxHeight().padding(top = 9.dp, bottom = 13.dp),
+                modifier = Modifier.fillMaxHeight().padding(top = 5.dp, bottom = 13.dp),
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
