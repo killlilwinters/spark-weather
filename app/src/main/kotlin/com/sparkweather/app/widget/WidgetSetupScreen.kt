@@ -133,7 +133,8 @@ private fun WidgetPreviewBox(widgetId: Int, draft: WidgetDraft, prefs: AppPrefer
     val context = LocalContext.current
     val screen = LocalConfiguration.current
     val scale = minOf(1f, (screen.screenWidthDp - 32f) / size.width, screen.screenHeightDp * MOST_OF_SCREEN / size.height)
-    val previewer = remember(prefs, size) { WidgetPreviewer(context.applicationContext, prefs, draft.kind, size) }
+    // Not the app's context, which is a moment late when its language was just changed
+    val previewer = remember(prefs, size) { WidgetPreviewer(context, prefs, draft.kind, size) }
     var views by remember { mutableStateOf<RemoteViews?>(null) }
     LaunchedEffect(previewer) {
         var film: Job? = null
