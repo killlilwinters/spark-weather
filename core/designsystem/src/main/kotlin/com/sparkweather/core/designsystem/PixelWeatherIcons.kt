@@ -1263,9 +1263,9 @@ fun PixelTinyIcon(
         WaveIconPalette
     } else if (type == "wave") {
         mapOf(
+            // The body has the color of every other icon, and nothing is brighter than it
             'W' to tint,
-            'C' to tint.copy(alpha = 0.72f),
-            // The shaded side, fainter than whatever the tint is
+            'C' to tint.copy(alpha = tint.alpha * 0.72f),
             'B' to tint.copy(alpha = tint.alpha * 0.55f)
         )
     } else if (type == "drop_blue") {
