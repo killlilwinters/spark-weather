@@ -106,6 +106,7 @@ Tap the map card to morph into a full-screen interactive map rendered from OpenF
 
 - **Moon:** An analytic ray-sphere Moon with real near-side maria, craters, Tycho and Copernicus ejecta rays, and Earthshine, tilted for your location. Spin the haptic dial or pick any date in the calendar to inspect phases, illumination, and rise/set times across the year.
 - **Detail sheets:** Tap any metric card—Air Quality, Feels Like / Conditions, Wind, Sun Path, UV Index, Averages (compared against 1970–present ERA5 climate normals), Precipitation, Visibility, Humidity, or Pressure—for hourly charts, day strips, and comparisons.
+- **Waves:** Cities by the sea, or by a big lake, get a Wave Height card with a five-day forecast behind it, and small wave badges on the maps and widgets. It appears only where and when there is a real wave forecast.
 
 <p align="center">
   <img src="docs/screenshots/hero-moon.png" width="265" alt="3D pixelated Moon detail sheet with phase dial and lunar data" />
