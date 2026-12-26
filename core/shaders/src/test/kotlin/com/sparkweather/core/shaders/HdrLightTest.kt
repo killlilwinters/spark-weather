@@ -99,6 +99,46 @@ class HdrLightTest {
         assertEquals(1, tracker.layerEpoch)
     }
 
+    /** A tracker whose layers hold [room], and the time it took. */
+    private fun settledAt(room: Float): Pair<HeadroomTracker, Long> {
+        val tracker = HeadroomTracker()
+        tracker.target(room, room, 0L)
+        assertEquals(room, tracker.target(room, room, 260L), 0f)
+        assertEquals(1, tracker.layerEpoch)
+        return tracker to 260L
+    }
+
+    @Test
+    fun lightThatReturnsWhileTheWindowLingersRemakesTheLayers() {
+        val (tracker, start) = settledAt(2.25f)
+        // The city list is open and the room given back, but the window has not left HDR yet
+        tracker.reset()
+        // Nothing may shine above white in layers made in between
+        assertEquals(1f, tracker.target(2.25f, 2.5f, start + 2000), 0f)
+        assertTrue(tracker.isSettling)
+        assertEquals(2.25f, tracker.target(2.25f, 2.5f, start + 2260), 0f)
+        assertEquals(2, tracker.layerEpoch)
+    }
+
+    @Test
+    fun layersMadeWithLessRoomAreRemadeForMore() {
+        val (tracker, start) = settledAt(2.25f)
+        // The sky comes back while only a finger's room is there
+        tracker.onLayersMade(1.8f)
+        assertEquals(1.8f, tracker.target(2.25f, 2.5f, start + 100), 0f)
+        assertEquals(2.25f, tracker.target(2.25f, 2.5f, start + 360), 0f)
+        assertEquals(2, tracker.layerEpoch)
+        // With all the room there, coming back costs nothing
+        tracker.onLayersMade(2.25f)
+        assertEquals(2.25f, tracker.target(2.25f, 2.5f, start + 700), 0f)
+        assertEquals(2, tracker.layerEpoch)
+        // Nonsense from the display is no room, and never more than the layers had
+        tracker.onLayersMade(8f)
+        assertEquals(2.25f, tracker.layerHeadroom, 0f)
+        tracker.onLayersMade(Float.NaN)
+        assertEquals(1f, tracker.layerHeadroom, 0f)
+    }
+
     @Test
     fun headroomIsLimitedAndSane() {
         val tracker = HeadroomTracker()

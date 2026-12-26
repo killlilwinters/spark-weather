@@ -140,7 +140,19 @@ class HeadroomTracker {
         return minOf(usable, layerHeadroom)
     }
 
-    /** The window has left HDR, and layers made from now on hold nothing above white. */
+    /**
+     * Layers may have been made anew while the display [reported] this. They hold no more than that,
+     * so a rise beyond it has to remake them, however much the ones before them held.
+     */
+    fun onLayersMade(reported: Float) {
+        val room = if (reported.isFinite()) reported.coerceAtLeast(1f) else 1f
+        if (room >= layerHeadroom) return
+        layerHeadroom = room
+        // The next rise settles anew
+        candidate = 1f
+    }
+
+    /** The room has been given back, and layers made from now on hold nothing above white. */
     fun reset() {
         layerHeadroom = 1f
         candidate = 1f
