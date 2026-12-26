@@ -431,6 +431,7 @@
     <string name="settings_hdr_title">HDR (eksperimentinis)</string>
     <string name="settings_hdr_summary">Saulė, Mėnulis, žvaigždės ir liečiamas stiklas šviečia ryškiau už baltą spalvą.</string>
     <string name="settings_hdr_unavailable">Nepasiekiama: šis telefonas nesuteikia programoms HDR ryškumo.</string>
+    <string name="settings_hdr_intensity">HDR intensyvumas</string>
     <string name="settings_vibrations_title">Vibracija</string>
     <string name="settings_vibrations_summary">Viskas, ką programoje galite pajusti ranka.</string>
     <string name="settings_section_immersive">Įtraukiantys efektai</string>

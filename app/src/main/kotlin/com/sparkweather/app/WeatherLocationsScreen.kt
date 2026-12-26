@@ -8,26 +8,6 @@ import android.speech.RecognizerIntent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.zIndex
-import com.sparkweather.app.detail.GlassMenus
-import com.sparkweather.app.detail.MenuHost
-import com.sparkweather.app.detail.MenuSpec
-import com.sparkweather.app.detail.SheetGlass
-import com.sparkweather.app.detail.TriggerGlass
-import com.sparkweather.app.detail.opensMenu
-import com.sparkweather.app.detail.rememberMenuTrigger
-import com.sparkweather.app.detail.turnsIntoMenu
-import com.sparkweather.app.detail.withSmallPeriod
-import com.sparkweather.core.data.SearchResults
-import com.sparkweather.core.model.LocationList
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.delay
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -45,6 +25,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -57,6 +38,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -74,8 +56,10 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -106,10 +90,20 @@ import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -118,14 +112,29 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
+import androidx.compose.ui.zIndex
+import com.sparkweather.app.detail.GlassMenus
+import com.sparkweather.app.detail.MenuHost
+import com.sparkweather.app.detail.MenuSpec
+import com.sparkweather.app.detail.SheetGlass
+import com.sparkweather.app.detail.TriggerGlass
+import com.sparkweather.app.detail.opensMenu
+import com.sparkweather.app.detail.rememberMenuTrigger
+import com.sparkweather.app.detail.turnsIntoMenu
+import com.sparkweather.app.detail.withSmallPeriod
+import com.sparkweather.core.data.SearchResults
 import com.sparkweather.core.designsystem.PixelTheme
 import com.sparkweather.core.designsystem.PixelTinyIcon
 import com.sparkweather.core.designsystem.PixelWeatherPalette
 import com.sparkweather.core.model.GeocodingResult
+import com.sparkweather.core.model.LocationList
 import com.sparkweather.core.model.SavedLocation
 import com.sparkweather.core.model.WeatherCondition
+import com.sparkweather.core.model.WeatherSceneState
 import com.sparkweather.core.model.WeatherSnapshot
 import com.sparkweather.core.model.formatTemp
+import com.sparkweather.core.shaders.CitySkies
+import com.sparkweather.core.shaders.CitySkyPicture
 import com.sparkweather.core.shaders.GlassTouchState
 import com.sparkweather.core.shaders.PixelLiquidGlassCapsule
 import com.sparkweather.core.shaders.PixelLiquidGlassCircleButton
@@ -134,13 +143,15 @@ import com.sparkweather.core.shaders.PixelLiquidGlassPanel
 import com.sparkweather.core.shaders.PixelQuantizedBox
 import com.sparkweather.core.shaders.recordBackdropOnce
 import com.sparkweather.core.shaders.trackGlassTouch
-import kotlinx.coroutines.flow.drop
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.drop
 
 /** Shared by the list and the flying card so both are pixel-identical at the hand-over frame. */
 internal val CityCardHeight = 121.dp
@@ -179,6 +190,7 @@ internal fun WeatherLocationsScreen(
     isActive: () -> Boolean,
     hiddenLocationId: () -> String?,
     searchBarMorphProvider: () -> Float,
+    skies: ListSkies,
     onCardBoundsChanged: (String, Rect?) -> Unit,
     onSelectLocation: (Int, String) -> Unit,
     onEditLocations: (List<SavedLocation>) -> Unit,
@@ -193,6 +205,10 @@ internal fun WeatherLocationsScreen(
     parts: () -> Int = { Int.MAX_VALUE }
 ) {
     var isEditing by remember { mutableStateOf(false) }
+    val editMotion = rememberEditMotion(isEditing, isSeen = isActive)
+    /** The city whose red bin is open, see [SwipeToDelete]. */
+    var binOf by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(isEditing, listState.isScrollInProgress) { binOf = null }
     val menus = remember { MenuHost() }
     val reorder = rememberReorderState(listState)
     // Leaving the list, for instance from a widget, leaves edit mode and closes the menu
@@ -200,11 +216,13 @@ internal fun WeatherLocationsScreen(
         snapshotFlow { isActive() }.collect { active ->
             if (!active) {
                 isEditing = false
+                binOf = null
                 menus.clear()
             }
         }
     }
     BackHandler(enabled = isEditing) { isEditing = false }
+    BackHandler(enabled = binOf != null) { binOf = null }
 
     val sceneLayer = rememberGraphicsLayer()
     var sceneOriginInRoot by remember { mutableStateOf(Offset.Zero) }
@@ -220,7 +238,7 @@ internal fun WeatherLocationsScreen(
             key = key * 31L + (hiddenLocationId()?.hashCode() ?: 0)
             key = key * 31L + epochMinute.value
             key = key * 31L + if (currentFahrenheit) 1L else 0L
-            key = key * 31L + if (isEditing) 1L else 0L
+            key = key * 31L + (editMotion.shown * 1000f).toInt()
             currentLocations.fold(key) { acc, loc ->
                 // By instance: a stored forecast reads anew as time passes, without a new fetch
                 (acc * 31L + loc.id.hashCode()) * 31L + System.identityHashCode(snapshots[loc.id])
@@ -228,7 +246,7 @@ internal fun WeatherLocationsScreen(
         }
     }
 
-    Box(modifier = modifier.fillMaxSize()) {
+    Box(modifier = modifier.fillMaxSize().tellsOfTouch(skies.skies)) {
         LocationsScene(
             locations = locations,
             snapshots = snapshots,
@@ -236,9 +254,13 @@ internal fun WeatherLocationsScreen(
             epochMinute = epochMinute,
             listState = listState,
             hiddenLocationId = hiddenLocationId,
+            skies = skies,
             onCardBoundsChanged = onCardBoundsChanged,
             onSelectLocation = onSelectLocation,
             isEditing = isEditing,
+            editMotion = editMotion,
+            binOf = binOf,
+            onOpenBin = { binOf = it },
             reorder = reorder,
             onEditLocations = onEditLocations,
             pixelSizePx = pixelSizePx,
@@ -258,12 +280,18 @@ internal fun WeatherLocationsScreen(
         if (!hasMenu) return@Box
         val context = LocalContext.current
         val strings = rememberAppStrings()
-        val moreTint = if (isEditing) DoneBlue else Color(0x1C263442)
+        val moreTint = Color(0x1C263442)
         val moreGlyph: @Composable BoxScope.() -> Unit = {
+            // One after the other, so that they are never seen through each other
             PixelTinyIcon(
-                type = if (isEditing) "check" else "more",
+                type = "more",
                 tint = PixelWeatherPalette.TextPrimary,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(20.dp).graphicsLayer { alpha = 1f - smoothStep(0f, 0.5f, editMotion.shown) }
+            )
+            PixelTinyIcon(
+                type = "check",
+                tint = PixelWeatherPalette.TextPrimary,
+                modifier = Modifier.size(20.dp).graphicsLayer { alpha = smoothStep(0.5f, 1f, editMotion.shown) }
             )
         }
         val more = rememberMenuTrigger(menus, TriggerGlass(24.dp, moreTint, tintAmount), moreGlyph) {
@@ -319,7 +347,7 @@ internal fun WeatherLocationsScreen(
             content = moreGlyph
         )
 
-        if (!isEditing && hasSearch) {
+        if (hasSearch) {
             LocationsSearchLayer(
                 sceneLayer = sceneLayer,
                 sceneOriginInRoot = sceneOriginInRoot,
@@ -346,9 +374,13 @@ private fun LocationsScene(
     epochMinute: State<Long>,
     listState: LazyListState,
     hiddenLocationId: () -> String?,
+    skies: ListSkies,
     onCardBoundsChanged: (String, Rect?) -> Unit,
     onSelectLocation: (Int, String) -> Unit,
     isEditing: Boolean,
+    editMotion: EditMotion,
+    binOf: String?,
+    onOpenBin: (String?) -> Unit,
     reorder: ReorderState,
     onEditLocations: (List<SavedLocation>) -> Unit,
     pixelSizePx: Float,
@@ -365,8 +397,13 @@ private fun LocationsScene(
         ListBackdrop(sheenLayer, pixelSizePx, tintAmount)
     }
     val shown = reorder.order ?: locations
-    reorder.slotPx = with(LocalDensity.current) { (CityCardHeight + CardSpacing).toPx() }
-    var confirmingId by remember(isEditing) { mutableStateOf<String?>(null) }
+    val strings = rememberAppStrings()
+    reorder.slotPx = with(LocalDensity.current) { (EditMotion.CardHeight + CardSpacing).toPx() }
+    val hasControls by remember(editMotion) { derivedStateOf { editMotion.hasControls } }
+    // While the rows change their height they are placed by it, and not each on a spring of its own
+    val isChanging by remember(editMotion, isEditing) {
+        derivedStateOf { editMotion.room != (if (isEditing) 1f else 0f) }
+    }
 
     LazyColumn(
         state = listState,
@@ -404,66 +441,83 @@ private fun LocationsScene(
                 onDispose { onCardBoundsChanged(location.id, null) }
             }
             val isDragged = reorder.draggingId == location.id
-            Row(
+            val name = strings.displayLocationName(location)
+            val isMine = location.isCurrentLocation
+            val deleteCd = stringResource(R.string.locations_delete_cd, name)
+            fun delete() = onEditLocations(LocationList.remove(locations, location.id))
+            SwipeToDelete(
+                cityId = location.id,
+                name = name,
+                // In edit mode the minus opens the bin; a swipe can only close it again
+                isEnabled = !isMine && (!isEditing || binOf == location.id),
+                openId = binOf,
+                onOpen = onOpenBin,
+                onDelete = ::delete,
+                pixelSizePx = pixelSizePx,
                 modifier = Modifier
                     .then(
-                        if (isDragged) {
-                            Modifier.zIndex(1f).graphicsLayer { translationY = reorder.offsetPx }
-                        } else {
-                            Modifier.animateItem()
+                        when {
+                            isDragged -> Modifier.zIndex(1f).graphicsLayer { translationY = reorder.offsetPx }
+                            isChanging -> Modifier.animateItem(placementSpec = null)
+                            else -> Modifier.animateItem()
                         }
                     )
                     .fillMaxWidth()
-                    .height(CityCardHeight)
-            ) {
-                if (isEditing) {
-                    if (location.isCurrentLocation) {
-                        Spacer(Modifier.width(EditControlWidth))
-                    } else {
-                        RemoveButton(location.name, editBackdrop) {
-                            confirmingId = location.id.takeIf { it != confirmingId }
+                    .cityRowHeight(editMotion)
+            ) { aside ->
+                Row(aside.fillMaxSize()) {
+                    if (hasControls && !isMine) {
+                        Box(Modifier.editSlot(editMotion, isAtStart = true)) {
+                            RemoveButton(name, editBackdrop) {
+                                onOpenBin(location.id.takeIf { it != binOf })
+                            }
                         }
                     }
-                }
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .onGloballyPositioned { coords ->
-                            // Unclipped slot: a half scrolled-off card is still a full-size target
-                            onCardBoundsChanged(
-                                location.id,
-                                Rect(coords.positionInRoot(), coords.size.toSize())
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .onGloballyPositioned { coords ->
+                                // Unclipped slot: a half scrolled-off card is still a full-size target
+                                onCardBoundsChanged(
+                                    location.id,
+                                    Rect(coords.positionInRoot(), coords.size.toSize())
+                                )
+                            }
+                            .graphicsLayer {
+                                alpha = if (hiddenLocationId() == location.id) 0f else 1f
+                                shape = CityCardShape
+                                clip = true
+                            }
+                            .clickable {
+                                when {
+                                    binOf != null -> onOpenBin(null)
+                                    !isEditing -> onSelectLocation(index, location.id)
+                                }
+                            }
+                            .semantics {
+                                if (!isMine) {
+                                    customActions = listOf(CustomAccessibilityAction(deleteCd) { delete(); true })
+                                }
+                            }
+                    ) {
+                        val hasContent by remember(parts, index) { derivedStateOf { parts() > CityListPart.CARDS + index } }
+                        if (hasContent) {
+                            CityCardSummaryContent(
+                                location = location,
+                                snapshot = snapshots[location.id],
+                                useFahrenheit = useFahrenheit,
+                                epochMinute = epochMinute,
+                                pixelSizePx = pixelSizePx,
+                                isCutShort = true,
+                                skies = skies
                             )
                         }
-                        .graphicsLayer {
-                            alpha = if (hiddenLocationId() == location.id) 0f else 1f
-                            shape = CityCardShape
-                            clip = true
-                        }
-                        .clickable {
-                            if (isEditing) confirmingId = null else onSelectLocation(index, location.id)
-                        }
-                ) {
-                    val hasContent by remember(parts, index) { derivedStateOf { parts() > CityListPart.CARDS + index } }
-                    if (hasContent) {
-                        CityCardSummaryContent(
-                            location = location,
-                            snapshot = snapshots[location.id],
-                            useFahrenheit = useFahrenheit,
-                            epochMinute = epochMinute,
-                            pixelSizePx = pixelSizePx
-                        )
                     }
-                }
-                if (isEditing) {
-                    when {
-                        location.isCurrentLocation -> Spacer(Modifier.width(EditControlWidth))
-                        confirmingId == location.id -> ConfirmDeleteButton(location.name, editBackdrop) {
-                            confirmingId = null
-                            onEditLocations(LocationList.remove(locations, location.id))
+                    if (hasControls && !isMine) {
+                        Box(Modifier.editSlot(editMotion, isAtStart = false)) {
+                            DragHandle(location, locations, reorder, onEditLocations)
                         }
-                        else -> DragHandle(location, locations, reorder, onEditLocations)
                     }
                 }
             }
@@ -475,7 +529,7 @@ private fun LocationsScene(
                     .graphicsLayer {
                         val info = listState.layoutInfo
                         val me = info.visibleItemsInfo.lastOrNull { it.key == "footer" }
-                        alpha = if (isEditing || me == null) {
+                        alpha = if (me == null) {
                             1f
                         } else {
                             Credits.alpha(
@@ -832,7 +886,37 @@ private fun SearchResultRows(
     if (results.citiesUnavailable) Note(stringResource(R.string.locations_search_airports_only))
 }
 
+/** The moving skies of the cards, and the weather each city's is made of. */
+@Immutable
+internal class ListSkies(
+    val skies: CitySkies,
+    val sceneOf: (SavedLocation, WeatherSnapshot?) -> WeatherSceneState
+)
+
+/** Skies leave time for whatever a touch on the list sets in motion. */
+private fun Modifier.tellsOfTouch(skies: CitySkies): Modifier = pointerInput(skies) {
+    awaitPointerEventScope {
+        while (true) {
+            skies.onTouch(awaitPointerEvent(PointerEventPass.Initial).changes.any { it.pressed })
+        }
+    }
+}
+
 private fun searchBarScale(morphT: Float): Float = 0.52f + 0.48f * morphT.coerceIn(0f, 1f)
+
+/**
+ * In edit mode a card gives up room at both sides. Its sky keeps the full card's width and is only cut
+ * off, so it stays still behind the edges that move in, and is not painted anew for every width between.
+ */
+@Composable
+private fun Modifier.asWideAsAFullCard(): Modifier {
+    val window = LocalWindowInfo.current.containerSize.width
+    return layout { measurable, constraints ->
+        val width = maxOf(window - 2 * CityCardSidePadding.roundToPx(), constraints.maxWidth)
+        val sky = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+        layout(constraints.maxWidth, sky.height) { sky.place((constraints.maxWidth - width) / 2, 0) }
+    }
+}
 
 @Composable
 internal fun CityCardSummaryContent(
@@ -841,7 +925,11 @@ internal fun CityCardSummaryContent(
     useFahrenheit: Boolean,
     epochMinute: State<Long>,
     pixelSizePx: Float,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** In a lower space the card is cut at the bottom and nothing in it moves, as in edit mode. */
+    isCutShort: Boolean = false,
+    /** Without them the card has a still picture of its weather, as the widget it stands for does. */
+    skies: ListSkies? = null
 ) {
     val typo = PixelTheme.typography
     val strings = rememberAppStrings()
@@ -871,24 +959,35 @@ internal fun CityCardSummaryContent(
             .clip(CityCardShape)
             .border(1.dp, Color(0x38FFFFFF), CityCardShape)
     ) {
-        MiniPixelSky(
-            condition = condition,
-            isDaylight = isDaylight,
-            citySeed = citySeed,
-            modifier = Modifier.fillMaxSize()
-        )
+        val whole = if (isCutShort) {
+            Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true).height(CityCardHeight)
+        } else {
+            Modifier.fillMaxSize()
+        }
+        if (skies != null) {
+            val scene = remember(skies, location, snapshot) { skies.sceneOf(location, snapshot) }
+            CitySkyPicture(skies.skies, location.id, scene, pixelSizePx, whole.asWideAsAFullCard())
+        } else {
+            MiniPixelSky(
+                condition = condition,
+                isDaylight = isDaylight,
+                citySeed = citySeed,
+                modifier = whole
+            )
+        }
 
-        // Subtle readability veil (lighter in daylight so daytime cities pop)
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(if (isDaylight) Color(0x1C08131E) else Color(0x28060B12))
-        )
+        // Subtle readability veil (lighter in daylight so daytime cities pop). The living skies are
+        // dark enough by themselves, and their sun must stay white
+        if (skies == null) {
+            Box(
+                modifier = whole
+                    .background(if (isDaylight) Color(0x1C08131E) else Color(0x28060B12))
+            )
+        }
 
         // The iPhone's lines: name and place at the left, the temperature large and thin at the right
         Row(
-            modifier = Modifier
-                .fillMaxSize()
+            modifier = whole
                 .padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -896,10 +995,10 @@ internal fun CityCardSummaryContent(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .padding(top = 14.dp, bottom = 13.dp),
+                    .padding(top = 9.dp, bottom = 13.dp),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                     Text(
                         text = strings.displayLocationName(location),
                         style = typo.metricValueLarge.copy(fontSize = 23.sp, lineHeight = 26.sp),
@@ -921,7 +1020,7 @@ internal fun CityCardSummaryContent(
             }
 
             Column(
-                modifier = Modifier.fillMaxHeight().padding(top = 9.dp, bottom = 13.dp),
+                modifier = Modifier.fillMaxHeight().padding(top = 5.dp, bottom = 13.dp),
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
@@ -1157,7 +1256,6 @@ private fun miniSkyRamp(condition: WeatherCondition, isDaylight: Boolean): List<
     )
 }
 
-private val DoneBlue = Color(0xD92F86C4)
 private val AddBlue = Color(0x8C3F93CC)
 private val CityCardShape = RoundedCornerShape(CityCardCorner)
 

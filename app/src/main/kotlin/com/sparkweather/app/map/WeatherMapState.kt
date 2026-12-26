@@ -177,6 +177,8 @@ internal class WeatherMapState(
     var viewport by mutableStateOf(opening.viewport.toSize())
     /** While true the plate is only stretched, not redrawn for every zoom step. */
     var isMoving by mutableStateOf(false)
+    /** While a finger is on the map, the forecast on it stays as it is, see [maintainForecast]. */
+    var isTouched by mutableStateOf(false)
 
     var layer by mutableStateOf(WeatherMapLayer.PRECIPITATION)
     var selectedId by mutableStateOf(start.id)
@@ -199,6 +201,8 @@ internal class WeatherMapState(
         private set
     var status by mutableStateOf<MapDataStatus>(MapDataStatus.Loading)
         private set
+    /** The forecast that took the place of one already on screen, gaps or not: it must not vanish. */
+    private var successor by mutableStateOf<MapField?>(null)
     private var tileRevision by mutableIntStateOf(0)
     /** Cities whose forecast is really computed every 15 minutes, as far as is known. */
     var quarterHourPlaces by mutableStateOf<Set<String>>(emptySet())
@@ -213,7 +217,8 @@ internal class WeatherMapState(
 
     /** False only until the first forecast is in: half of it would show as gaps in the data. */
     val isWeatherReady: Boolean
-        get() = this.field?.let { it.layer == layer && it.isComplete } == true || status != MapDataStatus.Loading
+        get() = this.field?.let { it.layer == layer && (it.isComplete || it === successor) } == true ||
+            status != MapDataStatus.Loading
 
     val labelBlend by derivedStateOf {
         plate?.let { LabelBlend(it.labels, stage?.cardLabels.orEmpty()) }
@@ -332,7 +337,10 @@ internal class WeatherMapState(
             (camera.y - halfY < plate.top && plate.top > 0) || (camera.y + halfY > plate.bottom && plate.bottom < 1)
     }
 
-    /** Loads the forecast for what is on screen: cache first, then the network once the map rests. */
+    /**
+     * Loads the forecast for what is on screen: cache first, then the network once the map rests.
+     * While a finger or its fling moves the map, the forecast on it stays and moves along.
+     */
     suspend fun maintainForecast(locations: () -> List<SavedLocation>) {
         data class Need(
             val layer: WeatherMapLayer,
@@ -350,14 +358,14 @@ internal class WeatherMapState(
             // The short span is a second download on top of the first, so it goes without spare points
             val spare = if (source == GridSource.PRECIPITATION_15MIN) 0 else 1
             val exact = gridWindow(camera, viewport.width, viewport.height, density, spare)
-            val window = held?.takeIf { it.stillServes(exact, spare) } ?: exact
+            val window = held?.takeIf { isTouched || isMoving || it.stillServes(exact, spare) } ?: exact
             Need(layer, source, window, locations(), floor(nowSec / source.stepSec).toLong())
         }.distinctUntilChanged().collectLatest { need ->
             if (need == null) return@collectLatest
             held = need.window
             val source = need.source
             places = assets.grids.cachedPlaces(source, need.places)
-            showCached(need.layer, source, need.window)
+            showCached(need.layer, source, need.window, isFinal = false)
             if (field?.let { it.layer == need.layer && it.isComplete && it.grid.matches(need.window) } != true) {
                 status = MapDataStatus.Loading
             }
@@ -366,7 +374,7 @@ internal class WeatherMapState(
             while (true) {
                 val result = assets.grids.refresh(source, need.window, need.places)
                 places = assets.grids.cachedPlaces(source, need.places)
-                showCached(need.layer, source, need.window)
+                showCached(need.layer, source, need.window, isFinal = true)
                 val shown = field?.takeIf { it.layer == need.layer }
                 status = when (result) {
                     GridStatus.Complete -> if (shown?.isComplete == false) MapDataStatus.Partial else MapDataStatus.Ready
@@ -386,8 +394,11 @@ internal class WeatherMapState(
         }
     }
 
-    private suspend fun showCached(layer: WeatherMapLayer, source: GridSource, window: GridWindow) {
+    /** [isFinal] says that no more of it is on its way right now. */
+    private suspend fun showCached(layer: WeatherMapLayer, source: GridSource, window: GridWindow, isFinal: Boolean) {
         val grid = assets.grids.cached(source, window)
+        val old = field?.takeIf { it.layer == layer && it.grid.stepSec == source.stepSec }
+        if (old != null && !(grid.covers && grid.mayReplace(old.grid, layer.mainVariable, isFinal))) return
         // Thunder is only in the hourly forecast; the short span reads it from what is saved of that
         val hourly = when {
             layer != WeatherMapLayer.PRECIPITATION -> null
@@ -395,11 +406,14 @@ internal class WeatherMapState(
             else -> assets.grids.cached(GridSource.WEATHER, window)
         }
         storms = hourly?.let(::Thunderstorms)?.takeIf { it.isForecast }
-        when {
-            grid.covers -> field = MapField.build(layer, grid)
+        if (grid.covers) {
+            val next = MapField.build(layer, grid)
+            if (old != null && isWeatherReady) successor = next
+            field = next
+        } else {
             // Another layer's colours would be read with the wrong legend, and another span's times
             // with the wrong clock
-            field?.layer != layer || field?.grid?.stepSec != source.stepSec -> field = null
+            field = null
         }
     }
 

@@ -32,12 +32,14 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -50,6 +52,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.geometry.isUnspecified
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy as UiStrategy
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -137,12 +140,19 @@ private class SkyGrid {
     var height = 0
     var revision = -1L
 
+    /** The frost's layer and the sky in it, which can be an older one, see isFading. */
+    var frost: GraphicsLayer? = null
+    var frostRevision = -1L
+
     /** True while the sky ticks. Behind a sheet or the city list it does not. */
     var isTicking = false
 
     /** Counts the skies taken at once while nothing ticked, each of which is to be drawn. */
     var snaps = 0
 }
+
+/** The frost may stay behind the sky for so long, longer than anything takes to fade. */
+private const val FROST_HELD_NS = 1_000_000_000L
 
 val LocalGlassBackdrop = staticCompositionLocalOf<LiquidGlassBackdropState?> { null }
 
@@ -155,8 +165,8 @@ class CardWeatherBounds(
 
 /**
  * Cards that rain and snow can land on. Deliberately plain, main-thread-only state: scrolling
- * rewrites bounds every frame, and [PixelPrecipitationOverlay] polls them while drawing, so no
- * snapshot invalidation is ever triggered.
+ * rewrites bounds every frame, and [PixelPrecipitationOverlay] polls them while drawing. Only
+ * [moves] is observed, and only by the water on the glass while there is some.
  */
 class WeatherCardBoundsRegistry {
     private val boundsByKey: MutableMap<Any, CardWeatherBounds> = LinkedHashMap()
@@ -166,14 +176,26 @@ class WeatherCardBoundsRegistry {
     var structureVersion = 0
         private set
 
+    /** Changes whenever a card moves, comes or goes, for what is not drawn anew in every frame anyway. */
+    var moves by mutableIntStateOf(0)
+        private set
+
     fun register(cardKey: Any, bounds: CardWeatherBounds) {
-        if (boundsByKey.put(cardKey, bounds) !== bounds) structureVersion++
+        if (boundsByKey.put(cardKey, bounds) !== bounds) {
+            structureVersion++
+            hasMoved()
+        }
+    }
+
+    fun hasMoved() {
+        moves = (moves + 1) and Int.MAX_VALUE
     }
 
     fun unregister(cardKey: Any, bounds: CardWeatherBounds) {
         if (boundsByKey[cardKey] === bounds) {
             boundsByKey.remove(cardKey)
             structureVersion++
+            hasMoved()
         }
     }
 }
@@ -195,6 +217,11 @@ fun HoistedBackdropHost(
     isPaused: Boolean = false,
     /** True while something moves over the sky, which must then not hold up a frame, see [SkyBands]. */
     isMoving: () -> Boolean = { false },
+    /**
+     * True while the cards are a picture that fades. The sky behind their frost then stands still, though
+     * the sky itself does not, or that picture would be painted anew with every tick.
+     */
+    isFading: () -> Boolean = { false },
     /**
      * Says on every tick which sky to show, so that the weather can change with the pages as they
      * move, see [SkyAim]. Without it the sky is [scene]'s, and changes to a new one in its own time.
@@ -258,6 +285,7 @@ fun HoistedBackdropHost(
     val currentState by rememberUpdatedState(state)
     val currentScene by rememberUpdatedState(scene)
     val currentlyMoving by rememberUpdatedState(isMoving)
+    val currentlyFading by rememberUpdatedState(isFading)
     val currentAim by rememberUpdatedState(skyAim)
     val graphics = LocalGraphicsContext.current
     val bands = remember(graphics, layerEpoch) { SkyBands(graphics) }
@@ -332,6 +360,7 @@ fun HoistedBackdropHost(
                         parts = SkyBands.countFor(view.display?.refreshRate ?: 60f)
                     }
                     if (parts > 1) {
+                        skyHolder.intensity = hdr.intensity
                         skyHolder.prepare(grid.width.toFloat(), grid.height.toFloat(), director.frame, now, currentState.pixelSizePx, headroom = hdr.headroom, lean = lean, towards = currentDrops?.towards ?: 0f)
                         bands.begin(grid.width, grid.height, parts, tick)
                         paintBand()
@@ -371,6 +400,11 @@ fun HoistedBackdropHost(
                 modifier = Modifier
                     .fillMaxSize()
                     .drawWithContent {
+                        // While the cards are a picture that fades, the scene is another one in every
+                        // frame, and a screen's texture painted anew each time makes frames late. It is
+                        // two pictures then, the sky and the cards, which cost no more drawn as they are
+                        state.sceneLayer.compositingStrategy =
+                            if (currentlyFading()) CompositingStrategy.Auto else CompositingStrategy.Offscreen
                         state.sceneLayer.record {
                             this@drawWithContent.drawContent()
                         }
@@ -381,6 +415,11 @@ fun HoistedBackdropHost(
                 key(layerEpoch) { Spacer(
                     modifier = Modifier
                         .fillMaxSize()
+                        // The sky's picture for that time: without it, the sky would be enlarged again for
+                        // every button that refracts it
+                        .graphicsLayer {
+                            compositingStrategy = if (currentlyFading()) UiStrategy.Offscreen else UiStrategy.Auto
+                        }
                         .graphicsLayer {
                             renderEffect = upscaleCache.getOrCreate(
                                 shader = skyHolder.upscaleShader,
@@ -398,7 +437,7 @@ fun HoistedBackdropHost(
                                 director.snapTo(scene)
                                 grid.snaps++
                             }
-                            val key = "$skyRev|${grid.snaps}|$safePx|${size.width}|${size.height}|$isStill|$layerEpoch|${hdr.headroom}"
+                            val key = "$skyRev|${grid.snaps}|$safePx|${size.width}|${size.height}|$isStill|$layerEpoch|${hdr.headroom}|${hdr.intensity}"
                             if (key != lastRecordedKey[0]) {
                                 lastRecordedKey[0] = key
                                 // Time zero has no lightning, so a still sky never freezes mid-flash
@@ -407,6 +446,7 @@ fun HoistedBackdropHost(
                                 val gridH = ceil(size.height / safePx).toInt().coerceAtLeast(1)
                                 val blurW = SKY_BLUR_W
                                 val blurH = SKY_BLUR_H
+                                val wholeSize = size
                                 state.blurScaleX = size.width / blurW.toFloat()
                                 state.blurScaleY = size.height / blurH.toFloat()
 
@@ -416,6 +456,7 @@ fun HoistedBackdropHost(
                                     grid.width == gridW && grid.height == gridH && grid.revision != skyRev
                                 if (!isInBands) {
                                     bands.giveUp()
+                                    skyHolder.intensity = hdr.intensity
                                     skyHolder.prepare(
                                         gridW = gridW.toFloat(),
                                         gridH = gridH.toFloat(),
@@ -441,28 +482,41 @@ fun HoistedBackdropHost(
                                     if (isInBands) bands.draw(this) else skyHolder.drawPrepared(this)
                                 }
 
-                                // The same sky again, small, for the blur that all cards share: it
-                                // changes in the same frame as the sky itself
-                                skyBlurSource.record(
-                                    density = this,
-                                    layoutDirection = layoutDirection,
-                                    size = IntSize(blurW, blurH)
-                                ) {
-                                    scale(
-                                        scaleX = blurW.toFloat() / gridW.toFloat(),
-                                        scaleY = blurH.toFloat() / gridH.toFloat(),
-                                        pivot = Offset.Zero
+                                // Never for long, so it is never an old sky, and not in a storm: a
+                                // flash shows through the frost at once
+                                val holdsFrost = grid.frost === skyBlurLayer && skyHolder.lights.lightning.level == 0f &&
+                                    skyRev - grid.frostRevision in 0 until FROST_HELD_NS &&
+                                    Snapshot.withoutReadObservation { currentlyFading() }
+                                if (!holdsFrost) {
+                                    grid.frost = skyBlurLayer
+                                    grid.frostRevision = skyRev
+                                    // The same sky again, small, for the blur that all cards share: it
+                                    // changes in the same frame as the sky itself
+                                    skyBlurSource.record(
+                                        density = this,
+                                        layoutDirection = layoutDirection,
+                                        size = IntSize(blurW, blurH)
                                     ) {
-                                        // Not from the bands: scaling a texture would smooth its cells
-                                        skyHolder.drawPrepared(this, size = Size(gridW.toFloat(), gridH.toFloat()))
+                                        scale(
+                                            scaleX = blurW.toFloat() / gridW.toFloat(),
+                                            scaleY = blurH.toFloat() / gridH.toFloat(),
+                                            pivot = Offset.Zero
+                                        ) {
+                                            // Not from the bands: scaling a texture would smooth its cells
+                                            skyHolder.drawPrepared(this, size = Size(gridW.toFloat(), gridH.toFloat()))
+                                        }
+                                        // Water that runs on behind the cards shows through their frost
+                                        if (drops != null) {
+                                            drawWaterBehindFrost(drops.simulation, wholeSize.width / density, wholeSize.height / density)
+                                        }
                                     }
-                                }
-                                skyBlurLayer.record(
-                                    density = this,
-                                    layoutDirection = layoutDirection,
-                                    size = IntSize(blurW, blurH)
-                                ) {
-                                    drawLayer(skyBlurSource)
+                                    skyBlurLayer.record(
+                                        density = this,
+                                        layoutDirection = layoutDirection,
+                                        size = IntSize(blurW, blurH)
+                                    ) {
+                                        drawLayer(skyBlurSource)
+                                    }
                                 }
                             }
 
@@ -490,13 +544,15 @@ fun HoistedBackdropHost(
             }
 
             // Water on the inside of the screen. It refracts the sceneLayer, as the chrome does,
-            // and lies under the chrome, which stays as clear to read and to touch as ever. It is
-            // on the glass and not on the pages: it does not stretch with them.
+            // and lies under the chrome, which stays as clear to read and to touch as ever, and
+            // under the cards, which shelter what is on them. It is on the glass and not on the
+            // pages: it does not stretch with them.
             if (drops != null) {
                 GlassDropOverlay(
                     drops = drops,
                     sky = director,
                     backdrop = state,
+                    cards = weatherCardRegistry,
                     gravity = gravity,
                     isPaused = isPaused,
                     modifier = Modifier.matchParentSize()
@@ -555,7 +611,7 @@ fun PixelQuantizedBox(
     )
 }
 
-private class UpscaleEffectCache {
+internal class UpscaleEffectCache {
     private var lastPx = -1f
     private var lastGridW = -1f
     private var lastGridH = -1f
@@ -918,7 +974,11 @@ fun PixelLiquidGlassCard(
                 // Rain lands on what is left of the card below a pinned header
                 val cut = if (pinLine == null) 0f else CardPinMath.cut(newPos.y, newSize.height, pinLine.linePx)
                 originInRoot = if (coords.isOnScreen(newPos)) newPos else Offset.Unspecified
-                weatherBounds.rectInRoot = Rect(newPos.x, newPos.y + cut, newPos.x + newSize.width, newPos.y + newSize.height)
+                val rect = Rect(newPos.x, newPos.y + cut, newPos.x + newSize.width, newPos.y + newSize.height)
+                if (rect != weatherBounds.rectInRoot) {
+                    weatherBounds.rectInRoot = rect
+                    weatherRegistry?.hasMoved()
+                }
             }
             .cutAtPinLine(pin, cornerRadius)
     ) {

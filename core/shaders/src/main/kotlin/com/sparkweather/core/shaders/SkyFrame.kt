@@ -72,8 +72,8 @@ internal class SkyFrame {
         discShown = if (SkyDisc.isShown(scene)) 1f else 0f
         if (discIsSun) {
             val asDay = SkyDisc.asDay(solarElevationDeg, SkyDisc.storminess(storm, precip, cloudCover, snow), fog)
-            discX = SkyDisc.sunX(solarElevationDeg, open, asDay)
-            discY = SkyDisc.sunY(solarElevationDeg, open, asDay)
+            discX = SkyDisc.sunX(solarElevationDeg, open, asDay, scene.dayProgress)
+            discY = SkyDisc.sunY(solarElevationDeg, open, asDay, scene.dayProgress)
             discLight = SkyDisc.sunLight(solarElevationDeg, open)
         } else {
             discX = SkyDisc.MOON_X

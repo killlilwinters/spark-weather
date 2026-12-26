@@ -39,6 +39,7 @@ class MapMorphTest {
         assertTrue(morph.isShown)
         run(190)
         assertTrue("box ${morph.box.value}", morph.box.value in 0.86f..0.96f)
+        assertEquals("no controls are set up while the box moves", 0, morph.controlParts)
         assertEquals(0f, morph.page.value, 0f)
         assertEquals(0f, morph.pin.value, 0f)
         assertFalse(morph.isWeatherDue)
@@ -47,29 +48,38 @@ class MapMorphTest {
         assertEquals(1f, morph.labels.value, 0.05f)
         assertEquals(0f, morph.panels.value, 0f)
         assertTrue(morph.isCovering)
-        run(600)
+        run(100)
+        assertEquals("all controls are there before the panels fade in", MapControlPart.COUNT, morph.controlParts)
+        assertEquals(0f, morph.panels.value, 0f)
+        run(500)
         assertEquals(1f, morph.panels.value, 0f)
         assertTrue(morph.isWeatherDue)
     }
 
     @Test
     fun buildsHiddenPartsOnSeparateFramesBeforeTheyFadeIn() {
-        fun built() = listOf(morph.hasControls, morph.hasPins, morph.hasLegend, morph.hasTimeline).count { it }
         morph.open(false)
-        run(190)
-        assertEquals(0, built())
         var previous = 0
-        run(300) {
-            assertTrue(built() in previous..previous + 1)
-            previous = built()
+        run(700) {
+            val parts = morph.controlParts
+            assertTrue(parts in previous..previous + 1)
+            assertEquals(parts > MapControlPart.PINS, morph.hasPins)
+            if (parts > previous) {
+                assertEquals(1f, morph.box.value, 0f)
+                assertEquals(0f, morph.pin.value, 0f)
+                assertEquals(0f, morph.panels.value, 0f)
+            }
+            previous = parts
         }
-        assertEquals(4, built())
-        assertEquals(0f, morph.buttons.value, 0f)
+        assertEquals(MapControlPart.COUNT, previous)
         morph.close(false)
-        run(100)
-        assertEquals(4, built())
-        run(1000)
-        assertEquals(0, built())
+        run(1200) {
+            val parts = morph.controlParts
+            assertTrue(parts in previous - 1..previous)
+            if (parts < previous) assertEquals(0f, morph.box.value, 0f)
+            previous = parts
+        }
+        assertEquals(0, previous)
     }
 
     @Test
@@ -114,7 +124,7 @@ class MapMorphTest {
         assertFalse(morph.isWeatherDue)
         assertFalse(morph.isCovering)
         run(200)
-        assertTrue("controls are kept while the box moves", morph.hasControls)
+        assertEquals("controls are kept while the box moves", MapControlPart.COUNT, morph.controlParts)
         assertEquals("the box waits for the controls", 1f, morph.box.value, 0f)
         run(1000)
         assertFalse(morph.isShown)
@@ -151,7 +161,8 @@ class MapMorphTest {
         run(32)
         assertEquals(1f, morph.box.value, 0f)
         assertTrue(morph.fade.value < 0.5f)
-        assertTrue(morph.hasPins && morph.hasLegend && morph.hasTimeline)
+        assertEquals(MapControlPart.COUNT, morph.controlParts)
+        assertTrue(morph.hasPins)
         run(300)
         assertTrue(morph.isCovering && morph.isWeatherDue)
         morph.close(true)

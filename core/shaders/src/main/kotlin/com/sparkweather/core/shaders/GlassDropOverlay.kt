@@ -20,6 +20,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
@@ -55,6 +56,8 @@ uniform float uPixelSize;
 uniform float uShiftPx;   // Screen pixels to one step of the stored shift
 uniform float uBends;     // 0.0 = nothing is bent (Reduce Transparency)
 uniform float uGlint;     // Brightness of the glint: 1.0 is white, more only in HDR
+uniform float4 uCards[${GlassDropShelter.MOST_CARDS}];     // The cards over the water, see GlassDropShelter
+uniform float uCardRadii[${GlassDropShelter.MOST_CARDS}];
 
 float bayer2(float2 a) {
     a = floor(a);
@@ -65,11 +68,25 @@ float bayer8(float2 p) {
     return bayer2(p) + 0.25 * bayer2(0.5 * p) + 0.0625 * bayer2(0.25 * p);
 }
 
+// By the pixel and not by the cell: a card moves by pixels, and its edge is what cuts the drop
+bool isUnderCard(float2 p) {
+    for (int i = 0; i < ${GlassDropShelter.MOST_CARDS}; i++) {
+        float4 card = uCards[i];
+        if (p.x >= card.x && p.x < card.z && p.y >= card.y && p.y < card.w) {
+            float r = uCardRadii[i];
+            float2 e = max(r - min(p - card.xy, card.zw - p), float2(0.0));
+            if (dot(e, e) <= r * r) return true;
+        }
+    }
+    return false;
+}
+
 half4 main(float2 fragCoord) {
     float px = max(uPixelSize, 1.0);
     float2 cell = floor(fragCoord / px);
     half4 m = uMap.eval(cell + 0.5);
     if (m.a <= 0.0 && m.b <= 0.0) return half4(0.0);
+    if (isUnderCard(fragCoord)) return half4(0.0);
 
     float dither = bayer8(cell);
     if (m.a <= 0.0) {
@@ -160,12 +177,11 @@ internal class GlassDrops(private val haptics: GlassDropHaptics?) : GlassHits {
     var isShown by mutableStateOf(false)
         private set
 
-    /** Counts the pictures. Read where [effect] is used, so that a new one is shown. */
+    /** Counts the pictures. Read by [effectUnder], so that a new one is shown. */
     var picture by mutableIntStateOf(0)
         private set
 
-    var effect: androidx.compose.ui.graphics.RenderEffect? = null
-        private set
+    private val shelter = GlassDropShelter()
 
     private val shader by lazy(LazyThreadSafetyMode.NONE) { hdrAwareShader(GLASS_DROPS_AGSL, rawInputs = setOf("uMap")) }
     private var bitmap: Bitmap? = null
@@ -309,8 +325,8 @@ internal class GlassDrops(private val haptics: GlassDropHaptics?) : GlassHits {
         bytes.rewind()
         map.copyPixelsFromBuffer(bytes)
 
-        // A shader keeps the texture it first saw, and an effect the uniforms it was made with:
-        // each picture needs its own two small objects. Only while something on the glass moves.
+        // A shader keeps the texture it first saw, so each picture needs its own small object.
+        // Only while something on the glass moves.
         shader.setInputBuffer(
             "uMap",
             BitmapShader(map, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { filterMode = BitmapShader.FILTER_MODE_NEAREST }
@@ -320,8 +336,20 @@ internal class GlassDrops(private val haptics: GlassDropHaptics?) : GlassHits {
         shader.setFloatUniform("uShiftPx", GlassDropRaster.SHIFT_STEP_DP * density)
         shader.setFloatUniform("uBends", if (bends) 1f else 0f)
         shader.setFloatUniform("uGlint", glint)
-        effect = RenderEffect.createRuntimeShaderEffect(shader, "uScene").asComposeRenderEffect()
         picture++
+    }
+
+    /**
+     * The latest picture, without what [cards] cover. For a layer block: it runs again when there
+     * is a new picture, and when a card has moved, in the same frame as the card itself. An effect
+     * keeps the uniforms it was made with, so each time takes a new one, a small object.
+     */
+    fun effectUnder(cards: WeatherCardBoundsRegistry, origin: Offset, size: Size): androidx.compose.ui.graphics.RenderEffect? {
+        if (picture == 0 || cards.moves < 0) return null
+        shelter.take(cards.cards.values, origin, size.width, size.height)
+        shader.setFloatUniform("uCards", shelter.rects)
+        shader.setFloatUniform("uCardRadii", shelter.radii)
+        return RenderEffect.createRuntimeShaderEffect(shader, "uScene").asComposeRenderEffect()
     }
 
     companion object {
@@ -371,7 +399,7 @@ internal fun rememberGlassDrops(): GlassDrops {
 }
 
 /**
- * Draws [drops] over everything else on the city screen, and keeps them going.
+ * Draws [drops] over the city screen, but not over its [cards], and keeps them going.
  *
  * It refracts [LiquidGlassBackdropState.sceneLayer], the sky with the cards and text on it, and so
  * must lie outside that layer: above it, beside the dock. It takes no touches and does not move
@@ -386,6 +414,7 @@ internal fun GlassDropOverlay(
     drops: GlassDrops,
     sky: SkyDirector,
     backdrop: LiquidGlassBackdropState,
+    cards: WeatherCardBoundsRegistry,
     gravity: ScreenGravity?,
     isPaused: Boolean,
     modifier: Modifier = Modifier
@@ -400,7 +429,7 @@ internal fun GlassDropOverlay(
     current.pixelSizePx = backdrop.pixelSizePx
     current.lights = backdrop.lights
     // A glint is small enough to stand a little more than white where the display has it to give
-    current.glint = min(hdr.headroom, GLINT_HEADROOM)
+    current.glint = min(hdr.headroom, LightLevel.atIntensity(GLINT_HEADROOM, hdr.intensity))
     current.bends = bends
 
     LaunchedEffect(drops, sky, gravity, isPaused) {
@@ -434,10 +463,7 @@ internal fun GlassDropOverlay(
                     Modifier
                         .matchParentSize()
                         .graphicsLayer {
-                            // Read so that each new picture is shown
-                            @Suppress("UNUSED_EXPRESSION")
-                            drops.picture
-                            renderEffect = drops.effect
+                            renderEffect = drops.effectUnder(cards, backdrop.rootOrigin, this.size)
                             clip = true
                         }
                         .drawBehind {

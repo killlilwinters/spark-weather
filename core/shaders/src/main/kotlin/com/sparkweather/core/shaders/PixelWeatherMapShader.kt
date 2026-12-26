@@ -2,10 +2,16 @@ package com.sparkweather.core.shaders
 
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
+import android.graphics.RuntimeShader
 import android.graphics.Shader
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import kotlin.math.ceil
+import kotlin.math.floor
 
 /**
  * Composes the basemap and one weather layer in a single pass.
@@ -38,7 +44,8 @@ uniform float4 uSnowAge;      // How far they are into the present one, 0..1
 uniform float uSnowStill;     // 1: every block shows one flake and keeps it
 uniform float uFlashOn;       // 0: no lightning to work out
 uniform float4 uFlash[${MapFlash.MAX}];     // Centre and radius in cells from the plate's corner, light 0..1
-uniform float uFlashPeak;     // Gain of the brightest tone: 1 unless the display has room above white
+uniform float uFlashPeak;     // Gain of a flash's spark: 1 unless the display has room above white
+uniform float uSnowPeak;      // The same of a flake at its brightest
 
 float bayer2(float2 a) {
     a = floor(a);
@@ -69,7 +76,16 @@ float flake(float seed, float slot, float2 at, float presence) {
     float brightness = min(clamp(age / ${MapSnow.FADE}, 0.0, 1.0), clamp((${MapSnow.GONE} - age) / ${MapSnow.FADE}, 0.0, 1.0));
     brightness = mix(brightness, 1.0 - slot, uSnowStill);
     float2 d = abs(at - spot);
-    return step(d.x + d.y, 0.5) * floor(brightness * presence * ${MapSnow.TONES}.0 + 0.5) / ${MapSnow.TONES}.0;
+    float away = d.x + d.y;
+    // The flake, and its glow on the four cells beside it
+    float share = step(away, 0.5) + ${MapSnow.GLOW} * step(0.5, away) * step(away, 1.5);
+    return share * floor(brightness * presence * ${MapSnow.TONES}.0 + 0.5) / ${MapSnow.TONES}.0;
+}
+
+// The brightest light on a cell from the flakes of one block
+float flakes(float2 block, float2 at, float presence) {
+    float seed = shuffle(shuffle(wrap(block.x, ${MapSnow.WRAP}.0)) + wrap(block.y, ${MapSnow.WRAP}.0));
+    return max(flake(seed, 0.0, at, presence), flake(seed, 1.0, at, presence));
 }
 
 half4 main(float2 fragCoord) {
@@ -107,12 +123,17 @@ half4 main(float2 fragCoord) {
         float2 here = cell + uAnchor;
         float2 block = floor((here + 0.5) / ${MapSnow.BLOCK}.0);
         float2 at = here - block * ${MapSnow.BLOCK}.0;
-        float seed = shuffle(shuffle(wrap(block.x, ${MapSnow.WRAP}.0)) + wrap(block.y, ${MapSnow.WRAP}.0));
-        fleck = max(flake(seed, 0.0, at, presence), flake(seed, 1.0, at, presence));
+        fleck = flakes(block, at, presence);
+        // The last cells of a block have no flakes, but catch the glow of the next block's
+        float2 edge = step(${MapSnow.SPOTS}.0 - 0.5, at);
+        edge.y *= 1.0 - edge.x;
+        if (edge.x + edge.y > 0.5) fleck = max(fleck, flakes(block + edge, at - edge * ${MapSnow.BLOCK}.0, presence));
     }
 
     half3 over = w.rgb * shade.r + half3(0.72, 0.86, 1.0) * (lift + ${MapSnow.LIFT} * half(fleck) * w.a) * w.a;
     half3 color = clamp(over + base * (1.0 - w.a), half3(0.0), half3(1.0));
+    // A flake in its brighter tones shines, where the display has room above white; its glow a little
+    color *= half(1.0 + (uSnowPeak - 1.0) * float(w.a) * max(fleck * 1.5 - 0.5, fleck * step(fleck, ${MapSnow.GLOW} + 0.01)));
 
     // Lightning is only ever its light in the precipitation around it: more where that is thick,
     // none on bare ground, in a few dithered tones
@@ -127,11 +148,59 @@ half4 main(float2 fragCoord) {
         float tone = min(floor(min(glow, 1.0) * float(w.a) * scatter * ${MapFlash.TONES}.0 + threshold), ${MapFlash.TONES}.0) / ${MapFlash.TONES}.0;
         color = mix(color, half3(${MapFlash.RED}, ${MapFlash.GREEN}, ${MapFlash.BLUE}), half(tone * ${MapFlash.MIX}));
         // Only the two brightest tones go above white, and only where there is room for it
-        color *= half(1.0 + (uFlashPeak - 1.0) * max(2.0 * tone - 1.0, 0.0));
+        color *= half(1.0 + (uFlashPeak - 1.0) * ${MapFlash.CLOUD} * max(2.0 * tone - 1.0, 0.0));
+        // And in the middle a small star with four thin rays, as bright as the display can
+        if (float(w.a) * scatter > ${MapFlash.SPARK_CLOUD}) {
+            for (int i = 0; i < ${MapFlash.MAX}; i++) {
+                float light = (uFlash[i].w - ${MapFlash.SPARK_FROM}) / ${1f - MapFlash.SPARK_FROM};
+                float2 off = abs(cell - floor(uFlash[i].xy));
+                float arm = max(uFlash[i].z * ${MapFlash.SPARK} * light, 1.0);
+                if (light >= 0.0 && sqrt(off.x) + sqrt(off.y) <= sqrt(arm) + 0.001) color = half3(half(uFlashPeak));
+            }
+        }
     }
     return half4(color, 1.0);
 }
 """
+
+/**
+ * Enlarges a map painted at one pixel per cell. The cell of a screen pixel is worked out exactly as in
+ * [WEATHER_MAP_AGSL], so the picture is the same as if that had run for every pixel of the screen, at
+ * any zoom, for a small part of the cost.
+ */
+private const val MAP_ENLARGE_AGSL = """
+uniform shader uCells;        // One pixel per cell, uFirst at the top left
+uniform float2 uPlateOrigin;
+uniform float uCell;
+uniform float2 uFirst;
+uniform float2 uCount;
+half4 main(float2 fragCoord) {
+    float2 cell = floor((fragCoord - uPlateOrigin) / uCell) - uFirst;
+    return uCells.eval(clamp(cell, float2(0.0), uCount - 1.0) + 0.5);
+}
+"""
+
+/** The cells of a plate that a window shows, painted at one pixel each and enlarged by [effect]. */
+class MapCells(private val origin: Offset, private val cellPx: Float, window: Size) {
+    private val firstX = floor(-origin.x / cellPx)
+    private val firstY = floor(-origin.y / cellPx)
+    /** One more than fits, for the parts of cells at both edges. */
+    val count = Size(ceil(window.width / cellPx) + 1f, ceil(window.height / cellPx) + 1f)
+    /** Where the plate's corner lies in the small picture. */
+    val plateOrigin = Offset(-firstX, -firstY)
+
+    fun effect(enlarger: MapEnlarger): RenderEffect = enlarger.shader.run {
+        setFloatUniform("uPlateOrigin", origin.x, origin.y)
+        setFloatUniform("uCell", cellPx)
+        setFloatUniform("uFirst", firstX, firstY)
+        setFloatUniform("uCount", count.width, count.height)
+        android.graphics.RenderEffect.createRuntimeShaderEffect(this, "uCells").asComposeRenderEffect()
+    }
+}
+
+class MapEnlarger {
+    internal val shader = RuntimeShader(MAP_ENLARGE_AGSL)
+}
 
 /** Cells after which the snow pattern repeats, so an anchor wrapped to it loses nothing. */
 const val MAP_ANCHOR_WRAP = MapSnow.BLOCK * MapSnow.WRAP
@@ -209,6 +278,7 @@ class WeatherMapShader {
         anchorX: Float = 0f,
         anchorY: Float = 0f,
         effects: MapEffects? = null,
+        area: Size = size,
         bare: Boolean = false
     ) {
         bind("uPlate", plate ?: empty, linear = false)
@@ -232,6 +302,7 @@ class WeatherMapShader {
         shader.setFloatUniform("uSnowLife", snow.life)
         shader.setFloatUniform("uSnowAge", snow.age)
         shader.setFloatUniform("uSnowStill", if (snow.isStill) 1f else 0f)
+        shader.setFloatUniform("uSnowPeak", effects?.snowPeak ?: 1f)
         val isFlashing = effects != null && effects.flashCount > 0
         shader.setFloatUniform("uFlashOn", if (isFlashing) 1f else 0f)
         // Left as they were while nothing flashes: the shader does not read them then
@@ -239,7 +310,7 @@ class WeatherMapShader {
             shader.setFloatUniform("uFlash", effects.flashes)
             shader.setFloatUniform("uFlashPeak", effects.flashPeak)
         }
-        drawRect(brush)
+        drawRect(brush, size = area)
     }
 
     /** Input buffers are read as raw values, without colour management. */

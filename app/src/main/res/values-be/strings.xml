@@ -431,6 +431,7 @@
     <string name="settings_hdr_title">HDR (эксперымент)</string>
     <string name="settings_hdr_summary">Сонца, месяц, зоркі і шкло пад пальцам ззяюць ярчэй за белае.</string>
     <string name="settings_hdr_unavailable">Недаступна: гэты тэлефон не дае праграмам яркасці HDR.</string>
+    <string name="settings_hdr_intensity">Інтэнсіўнасць HDR</string>
     <string name="settings_vibrations_title">Вібрацыя</string>
     <string name="settings_vibrations_summary">Усё ў праграме, што можна адчуць на дотык.</string>
     <string name="settings_section_immersive">Жывыя эфекты</string>

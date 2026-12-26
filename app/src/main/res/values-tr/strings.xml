@@ -429,6 +429,7 @@
     <string name="settings_hdr_title">HDR (deneysel)</string>
     <string name="settings_hdr_summary">Güneş, Ay, yıldızlar ve dokunulan cam beyazdan daha parlak ışıldar.</string>
     <string name="settings_hdr_unavailable">Kullanılamıyor: Bu telefon uygulamalara HDR parlaklığı sunmuyor.</string>
+    <string name="settings_hdr_intensity">HDR yoğunluğu</string>
     <string name="settings_vibrations_title">Titreşimler</string>
     <string name="settings_vibrations_summary">Uygulamada hissedebildiğiniz her şey.</string>
     <string name="settings_section_immersive">Sürükleyici efektler</string>

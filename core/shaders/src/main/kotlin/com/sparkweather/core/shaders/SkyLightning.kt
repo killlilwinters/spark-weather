@@ -5,7 +5,6 @@ import android.graphics.BitmapShader
 import android.graphics.RuntimeShader
 import android.graphics.Shader
 import android.os.SystemClock
-import java.util.IdentityHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
 
@@ -48,12 +47,18 @@ class LightningControl {
     fun flashCloud() { asked = StrikeKind.CLOUD_FLASH }
 }
 
+/** The light and the channel a sky program has bound. */
+internal class StrikeInputs {
+    var light: Shader? = null
+    var bolt: Shader? = null
+}
+
 /**
  * Lightning in one sky: plans the next strike, has it made on another thread well before it is due,
  * and gives the sky shader its light for each picture. Between strikes it does nothing at all.
  */
-internal class SkyLightning {
-    private val schedule = StormSchedule()
+internal class SkyLightning(hasBolts: Boolean = true) {
+    private val schedule = StormSchedule(hasBolts = hasBolts)
     private val moment = StrikeMoment()
     val glint = StrikeGlint()
 
@@ -75,9 +80,6 @@ internal class SkyLightning {
     private var lastUptimeMs = 0L
     private var lastClouds = 0f
     private var cloudSpeed = 0f
-
-    // What each sky program has bound, so that nothing is set twice
-    private val bound = IdentityHashMap<RuntimeShader, Array<Shader?>>()
 
     /**
      * The lightning of the sky [frame] at [time] on its clock, for a picture of [gridW] by [gridH]
@@ -156,7 +158,7 @@ internal class SkyLightning {
     }
 
     /** Sets the light of the moment on a sky made [withStrikes]. */
-    fun applyTo(shader: RuntimeShader) {
+    fun applyTo(shader: RuntimeShader, has: StrikeInputs) {
         val strike = current
         shader.setFloatUniform("uStrike", moment.light, moment.first, moment.again, moment.leader)
         shader.setFloatUniform(
@@ -176,14 +178,13 @@ internal class SkyLightning {
         )
         val light = strike?.lights?.get(moment.pulse.coerceAtMost(strike.lights.lastIndex)) ?: nothing
         val bolt = strike?.bolt ?: nothing
-        val has = bound.getOrPut(shader) { arrayOfNulls(2) }
-        if (has[0] !== light) {
-            has[0] = light
+        if (has.light !== light) {
+            has.light = light
             // Buffers, not pictures: raw values
             shader.setInputBuffer("uStrikeLight", light as BitmapShader)
         }
-        if (has[1] !== bolt) {
-            has[1] = bolt
+        if (has.bolt !== bolt) {
+            has.bolt = bolt
             shader.setInputBuffer("uBoltCells", bolt as BitmapShader)
         }
     }

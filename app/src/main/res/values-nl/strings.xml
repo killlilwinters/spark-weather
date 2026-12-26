@@ -429,6 +429,7 @@
     <string name="settings_hdr_title">HDR (experimenteel)</string>
     <string name="settings_hdr_summary">De zon, de maan, sterren en aangeraakt glas stralen helderder dan wit.</string>
     <string name="settings_hdr_unavailable">Niet beschikbaar: deze telefoon biedt apps geen HDR-helderheid.</string>
+    <string name="settings_hdr_intensity">HDR-intensiteit</string>
     <string name="settings_vibrations_title">Trillingen</string>
     <string name="settings_vibrations_summary">Alles wat je in de app kunt voelen.</string>
     <string name="settings_section_immersive">Sfeereffecten</string>

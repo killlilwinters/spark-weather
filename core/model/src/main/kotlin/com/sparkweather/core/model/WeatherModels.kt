@@ -167,8 +167,19 @@ data class WeatherSceneState(
     val precipIntensity: Float,
     val windSpeed: Float,
     val lightningFlash: Float = 0f,
-    val moonPhase: Float = 0.72f
-)
+    val moonPhase: Float = 0.72f,
+    /** How much of the time from sunrise to sunset has passed: 0.5 at midday, 0 before it and 1 after. */
+    val dayProgress: Float = afternoonAt(solarElevationDeg)
+) {
+    companion object {
+        /** For a scene that knows only how high its sun is: an afternoon of a day like in spring. */
+        fun afternoonAt(elevationDeg: Float): Float = 1f - 0.5f * (elevationDeg / 60f).coerceIn(0f, 1f)
+
+        /** Without a sunrise or a sunset, as near the poles, it is midday. */
+        fun dayProgress(sunrise: Long, sunset: Long, now: Long): Float =
+            if (sunset <= sunrise) 0.5f else ((now - sunrise).toFloat() / (sunset - sunrise)).coerceIn(0f, 1f)
+    }
+}
 
 @Serializable
 enum class HourlyIconKind {

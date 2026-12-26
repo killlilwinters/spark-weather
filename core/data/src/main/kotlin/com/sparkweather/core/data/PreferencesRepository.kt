@@ -11,6 +11,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.sparkweather.core.model.AppPreferences
 import com.sparkweather.core.model.DefaultLocations
 import com.sparkweather.core.model.DistanceUnit
+import com.sparkweather.core.model.HdrIntensity
 import com.sparkweather.core.model.PixelScale
 import com.sparkweather.core.model.PrecipUnit
 import com.sparkweather.core.model.PressureUnit
@@ -38,6 +39,7 @@ class PreferencesRepository(private val context: Context) {
     private val keyReduceMotion = booleanPreferencesKey("reduce_motion")
     private val keyIncreaseContrast = booleanPreferencesKey("increase_contrast")
     private val keyHdrEnabled = booleanPreferencesKey("hdr_enabled")
+    private val keyHdrIntensity = floatPreferencesKey("hdr_intensity")
     private val keyVibrations = booleanPreferencesKey("vibrations")
     private val keyFrozenGlass = booleanPreferencesKey("frozen_glass")
     private val keyGravityEffects = booleanPreferencesKey("gravity_effects")
@@ -67,6 +69,7 @@ class PreferencesRepository(private val context: Context) {
             reduceMotion = p[keyReduceMotion] ?: false,
             increaseContrast = p[keyIncreaseContrast] ?: false,
             hdrEnabled = p[keyHdrEnabled] ?: false,
+            hdrIntensity = HdrIntensity.clean(p[keyHdrIntensity] ?: HdrIntensity.DEFAULT),
             vibrations = p[keyVibrations] ?: true,
             frozenGlass = p[keyFrozenGlass] ?: true,
             gravityEffects = p[keyGravityEffects] ?: true
@@ -138,6 +141,10 @@ class PreferencesRepository(private val context: Context) {
 
     suspend fun setHdrEnabled(enabled: Boolean) {
         context.applicationContext.weatherPrefsStore.edit { it[keyHdrEnabled] = enabled }
+    }
+
+    suspend fun setHdrIntensity(value: Float) {
+        context.applicationContext.weatherPrefsStore.edit { it[keyHdrIntensity] = HdrIntensity.clean(value) }
     }
 
     suspend fun setVibrations(enabled: Boolean) {

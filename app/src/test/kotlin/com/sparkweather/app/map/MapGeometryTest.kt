@@ -3,6 +3,7 @@ package com.sparkweather.app.map
 import com.sparkweather.app.TestAppStrings
 import com.sparkweather.app.compassShortRes
 import com.sparkweather.core.data.GridWindow
+import com.sparkweather.core.model.GridVariable
 import com.sparkweather.core.model.WeatherGrid
 import com.sparkweather.core.model.WebMercator
 import org.junit.Assert.assertEquals
@@ -68,6 +69,26 @@ class MapGeometryTest {
         assertFalse(held.stillServes(held.copy(firstColumn = 102)))
         assertFalse(held.stillServes(held.copy(level = 6)))
         assertFalse(held.stillServes(held.copy(firstRow = 47)))
+    }
+
+    @Test
+    fun aForecastWithGapsNeverWipesOutOneWithout() {
+        val rain = GridVariable.PRECIPITATION_MM
+        fun grid(level: Int, column: Int, columns: Int, known: (Int) -> Boolean) = WeatherGrid(
+            level, column, 100, columns, 10, startStep = 0, steps = 1, fetchedAtMs = 0,
+            data = mapOf(rain to FloatArray(columns * 10) { if (known(it % columns)) 1f else Float.NaN })
+        )
+        val shown = grid(5, 200, 10) { true }
+        // Moved aside at the same level, it still has all that was known
+        assertTrue(grid(5, 205, 10) { it < 5 }.mayReplace(shown, rain, isFinal = false))
+        // Closer in, its points are others: it waits until all are there, or no more will come
+        fun closer(known: (Int) -> Boolean) =
+            WeatherGrid(6, 404, 202, 10, 10, 0, 1, 0, mapOf(rain to FloatArray(100) { if (known(it % 10)) 1f else Float.NaN }))
+        assertFalse(closer { it < 9 }.mayReplace(shown, rain, isFinal = false))
+        assertTrue(closer { true }.mayReplace(shown, rain, isFinal = false))
+        assertFalse(closer { it < 9 }.mayReplace(shown, rain, isFinal = true))
+        // Unless what is shown lies elsewhere
+        assertTrue(closer { it < 2 }.mayReplace(grid(5, 20, 10) { true }, rain, isFinal = false))
     }
 
     @Test

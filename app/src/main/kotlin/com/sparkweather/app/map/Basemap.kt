@@ -238,7 +238,13 @@ internal class LabelPainter(context: Context, density: Float) {
 /** The ground around the camera, rasterised without smoothing at one texel per map cell. */
 internal class MapPlate(
     val geometry: PlateGeometry,
+    /** To be read. */
     val bitmap: Bitmap,
+    /**
+     * The same to be drawn, in a buffer that stays with the GPU: short of room, the renderer lets go of
+     * the pictures it uploaded and had to upload this one again in every frame of a playing map.
+     */
+    val texture: Bitmap,
     val labels: List<PlacedLabel>,
     val missing: List<TileKey>,
     /** The names the card shows, placed so that none is cut by its edge. Empty without a card. */
@@ -316,6 +322,7 @@ internal class BasemapRenderer(private val tiles: BasemapTiles, private val labe
             MapPlate(
                 geometry = geometry,
                 bitmap = bitmap,
+                texture = bitmap.copy(Bitmap.Config.HARDWARE, false) ?: bitmap,
                 labels = place(geometry, placed, cellPx, density, pins, pins.map { it.name }),
                 missing = missing.distinct(),
                 cardLabels = card?.let {

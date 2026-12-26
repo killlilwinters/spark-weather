@@ -54,7 +54,11 @@ Every sky uses an 8×8 ordered Bayer matrix over curated colour ramps. In **Sett
 
 ### Weather That Moves Between Cities
 
-Swipe across your saved cities and the sky transforms in stages with your finger: precipitation clears, the sun or moon and ambient light shift, clouds gather or thin out, and the next city's rain or snow begins. When a city's weather changes in place, it transitions through the same stages.
+Swipe across your saved cities and the sky transforms in stages with your finger: precipitation clears, the sun or moon and ambient light shift, clouds gather or thin out, and the next city's rain or snow begins. You can also move a finger along the dots in the dock to run through your cities, with a light tick for each. When a city's weather changes in place, it transitions through the same stages.
+
+The city list is just as alive: every card shows that city's own sky, with drifting clouds, twinkling stars, falling rain and snow, and flashes of lightning.
+
+In the city list, swipe a card to the left to delete that city, or choose **Edit List** from the `•••` menu to reorder your cities. The cards and their controls move as one.
 
 <p align="center">
   <img src="docs/screenshots/pixel-2_5x.png" width="265" alt="Clear daytime sky with sunlit clouds" />
@@ -76,7 +80,7 @@ Thunderstorms mostly flash inside the clouds, with roughly one in five strikes b
 
 ### Tilt, Water on the Glass & Frozen Buttons
 
-- **Gravity Effects:** Rain and snow fall along the sideways tilt of your phone. Hold the phone above you with the screen facing down and drops land on the inside of the glass—splashing, pinning until they grow heavy enough to slide, refracting the scene behind them, and tapping lightly through haptics. Snowflakes melt from their tips into small droplets.
+- **Gravity Effects:** Rain and snow fall along the sideways tilt of your phone. Hold the phone above you with the screen facing down and drops land on the inside of the glass—splashing, pinning until they grow heavy enough to slide, refracting the scene behind them, and tapping lightly through haptics. Snowflakes melt from their tips into small droplets. The cards are glass too: they keep their content dry, and the water runs on behind their frost as a soft blur.
 - **Frozen Glass:** When a city is below 0 °C, the glass buttons in its dock ice over. Pull a button firmly past a normal tap to crack the frost for the rest of the session.
 
 <p align="center">
@@ -135,7 +139,7 @@ Spark Weather follows Android's **Remove animations** setting (replacing morphs,
 - **Cloud light scattering:** Sunlight, moonlight, and lightning scatter through clouds using Beer-Lambert optical depth attenuation, Henyey-Greenstein forward scattering, and multi-scattering octaves. For lightning, the scattered light field is computed once per strike on a background thread into a coarse map that the sky shader multiplies by cloud density.
 - **Stepped-leader lightning:** Bolts grow procedurally from a seed as branching stepped leaders; each raster cell records leader and return-stroke arrival times so animation only compares against the clock.
 - **Drop physics & optics:** Water on the glass runs a fixed-timestep (1/120 s) simulation with contact-line pinning and mass conservation. Refraction, total internal reflection, and Fresnel highlights are solved per virtual cell on the CPU and looked up by a lightweight AGSL pass.
-- **HDR (Experimental):** Off by default and available only on phones running Android 15 or newer that offer HDR headroom and wide colour gamut to apps. When enabled, only light sources (sun, moon, stars, lightning), their light in glass and clouds, touched glass, and map storm flashes rise above SDR white; SDR output remains identical.
+- **HDR (Experimental):** Off by default and available only on phones running Android 15 or newer that offer HDR headroom and wide colour gamut to apps. When enabled, only light sources (sun, moon, stars, lightning), their light in glass and clouds, touched glass, and storm flashes and the brightest snowflakes on the map rise above SDR white; SDR output remains identical. While it is on, **HDR Intensity** sets how far above white that light goes. 100% is the default look, and the slider ends where the phone's display reaches its limit, at 300% at most.
 
 ---
 

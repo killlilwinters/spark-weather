@@ -92,7 +92,6 @@ import com.sparkweather.app.detail.WeatherDetailHost
 import com.sparkweather.app.detail.AppSettingsSheet
 import com.sparkweather.app.detail.UnitsSheet
 import com.sparkweather.app.detail.drawnAboveSheet
-import com.sparkweather.app.detail.visibleWhen
 import com.sparkweather.app.map.MapOrigin
 import com.sparkweather.app.map.WeatherMapHost
 import com.sparkweather.app.map.pinSpaces
@@ -348,10 +347,13 @@ internal fun Phase1ShowcaseScreen(
             ?: activeSnapshot.toSceneState()
     }
 
+    val accessibility = accessibilityStyle(prefs, rememberAnimatorDurationScale())
+
     // The weather of every page, for the sky between two cities. Asked on the sky's ticks, not here:
     // the pager's position in composition would compose the whole screen on every frame of a swipe.
     val pageScenes = remember { PageScenes() }
-    val pagerSky = remember(pagerState) {
+    val scrub = rememberPageScrub(pagerState, isCalm = accessibility.reduceMotion)
+    val pagerSky = remember(pagerState, scrub) {
         PagerSky(
             pager = pagerState,
             sceneOf = { page ->
@@ -365,7 +367,8 @@ internal fun Phase1ShowcaseScreen(
                     }
                 )
             },
-            cityOf = { page -> savedLocations.getOrNull(page)?.id }
+            cityOf = { page -> savedLocations.getOrNull(page)?.id },
+            target = { scrub.target }
         )
     }
 
@@ -381,14 +384,13 @@ internal fun Phase1ShowcaseScreen(
     val statusBarPad = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBarPad = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-    val accessibility = accessibilityStyle(prefs, rememberAnimatorDurationScale())
-
     SideEffect { transitionState.reduceMotion = accessibility.reduceMotion }
     val frost = rememberCityFrost(
         isEnabled = prefs.frozenGlass,
         pager = pagerState,
         fades = accessibility.reduceMotion,
-        isHidden = { !transitionState.showDetailLayer || detailCovering || mapCovering }
+        isHidden = { !transitionState.showDetailLayer || detailCovering || mapCovering },
+        target = { scrub.target }
     ) { page ->
         val city = savedLocations.getOrNull(page)
         val cityId = city?.id.orEmpty()
@@ -409,10 +411,30 @@ internal fun Phase1ShowcaseScreen(
             onStroke = thunder::play
         }
     }
+    val listScene = remember(demoOverride) {
+        { city: SavedLocation, forecast: WeatherSnapshot? ->
+            (forecast ?: repository.clearSky(city)).let {
+                demoOverride?.toSceneState(moonPhase = it.astronomy.moonPhase) ?: it.toSceneState()
+            }
+        }
+    }
+    val isListShown = transitionState.isShowingLocations
     val hdrLight = rememberHdrLight(
         isEnabled = prefs.hdrEnabled,
-        scene = scene,
-        isCovered = detailCovering || mapCovering || !transitionState.showDetailLayer
+        intensity = prefs.hdrIntensity,
+        skyRoom = if (isListShown) {
+            // The brightest city of the list; its card may be further down
+            remember(savedLocations, snapshotsById.toMap(), listScene) {
+                savedLocations.maxOfOrNull { desiredHeadroom(listScene(it, snapshotsById[it.id])) } ?: 1f
+            }
+        } else {
+            desiredHeadroom(scene)
+        },
+        shownSky = when {
+            detailCovering || mapCovering -> ShownSky.NONE
+            isListShown -> ShownSky.LIST
+            else -> ShownSky.CITY
+        }
     )
 
     val appLayer = key(hdrLight.layerEpoch) { rememberGraphicsLayer() }
@@ -432,7 +454,8 @@ internal fun Phase1ShowcaseScreen(
                 // Not drawn at all behind an open map and only above an open sheet, where it stands
                 // still, so the sky and rain cost no GPU time
                 modifier = Modifier
-                    .visibleWhen { !mapCovering }
+                    // Not taken away: the layers of a whole page made anew are a late frame as the map closes
+                    .graphicsLayer { alpha = if (mapCovering) 0f else 1f }
                     .drawnAboveSheet(statusBarPad) { detailCovering }
                     // A screen reader stays in the sheet
                     .then(if (detailCovering) Modifier.clearAndSetSemantics {} else Modifier)
@@ -445,6 +468,8 @@ internal fun Phase1ShowcaseScreen(
                 useFahrenheit = prefs.useFahrenheit,
                 pixelSizePx = prefs.pixelSizePx,
                 tintAmount = prefs.tintAmount,
+                sceneOf = listScene,
+                isListCovered = { detailCovering || mapCovering },
                 onSelectLocation = { idx, locId ->
                     scope.launch {
                         pagerState.scrollToPage(idx.coerceIn(0, savedLocations.lastIndex.coerceAtLeast(0)))
@@ -511,7 +536,8 @@ internal fun Phase1ShowcaseScreen(
                     isDark = true,
                     modifier = Modifier.fillMaxSize(),
                     isPaused = detailCovering || mapCovering || !transitionState.showDetailLayer,
-                    isMoving = { pagerState.isScrollInProgress },
+                    isMoving = { pagerState.isScrollInProgress || mapMorph.isOnItsWay },
+                    isFading = { mapMorph.isPageFaded },
                     skyAim = pagerSky,
                     gravity = gravity,
                     gravityEffects = prefs.gravityEffects,
@@ -574,7 +600,7 @@ internal fun Phase1ShowcaseScreen(
                                 statusBar = statusBarPad,
                                 navigationBar = navBarPad,
                                 note = content.note,
-                                overscroll = stretch?.ofPages,
+                                overscroll = remember(stretch) { stretch?.ofPage() },
                                 onSelectTab = { forecastTab = it },
                                 onOpenDetail = { openDetail = it },
                                 onOpenMap = { origin, layer ->
@@ -654,7 +680,8 @@ internal fun Phase1ShowcaseScreen(
                                     ice = frost?.of(FreezingButton.PAGES),
                                     size = Dock.Height,
                                     width = Dock.pagesWidth(savedLocations, safePage),
-                                    onClick = {
+                                    onClick = click@{
+                                        if (scrub.hasMoved) return@click
                                         demoOverride = null
                                         scope.launch {
                                             if (accessibility.reduceMotion) {
@@ -675,9 +702,11 @@ internal fun Phase1ShowcaseScreen(
                                     },
                                     modifier = Modifier
                                         .align(Alignment.Center)
+                                        .scrubsPages(scrub)
                                         .semantics { contentDescription = pagesCd }
                                 ) {
-                                    Dock.Pages(savedLocations, safePage)
+                                    // Under the finger the dots are ahead of the pages
+                                    Dock.Pages(savedLocations, (scrub.goal ?: safePage).coerceIn(0, savedLocations.lastIndex.coerceAtLeast(0)))
                                 }
 
                                 FreezableGlassCircleButton(

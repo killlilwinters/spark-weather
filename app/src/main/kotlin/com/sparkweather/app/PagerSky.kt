@@ -16,14 +16,16 @@ import kotlin.math.floor
 internal class PagerSky(
     private val pager: PagerState,
     private val sceneOf: (page: Int) -> WeatherSceneState,
-    private val cityOf: (page: Int) -> Any?
+    private val cityOf: (page: Int) -> Any?,
+    /** Where the pages are going. */
+    private val target: () -> Int = { pager.targetPage }
 ) : (SkyAim) -> Unit {
     override fun invoke(aim: SkyAim) {
         val position = PagerSkyPosition.of(
             page = pager.currentPage,
             offset = pager.currentPageOffsetFraction,
             settled = pager.settledPage,
-            target = pager.targetPage,
+            target = target(),
             isScrolling = pager.isScrollInProgress,
             last = pager.pageCount - 1
         )
@@ -48,7 +50,7 @@ internal object PagerSkyPosition {
     private const val FRACTION_STEPS = 1_000_000
 
     fun of(page: Int, offset: Float, settled: Int, target: Int, isScrolling: Boolean, last: Int): Long {
-        // The dock's button crosses several cities. The cities between are not weather to show on
+        // The dock's button and a quick finger on its dots cross several cities. The cities between are not weather to show on
         // the way: the sky changes once, to where the pages are going.
         if (isScrolling && abs(target - settled) > 1) return pack(target.coerceIn(0, last.coerceAtLeast(0)), 0f, isMoving = true)
         val at = (page + offset).coerceIn(0f, last.coerceAtLeast(0).toFloat())

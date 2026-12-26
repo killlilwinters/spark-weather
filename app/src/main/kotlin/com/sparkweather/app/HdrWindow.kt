@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import com.sparkweather.core.model.HdrIntensity
 import com.sparkweather.core.model.WeatherSceneState
 import com.sparkweather.core.shaders.HDR_MIN_SDK
 import com.sparkweather.core.shaders.HdrLight
@@ -66,6 +67,16 @@ private fun hasHdrHeadroom(context: Context, display: Display): Boolean {
     return Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA || display.highestHdrSdrRatio > 1.05f
 }
 
+/**
+ * How far HDR Intensity goes on this display, from the highest ratio Android reports for it, and not
+ * from the one it has right now, which moves with the screen's brightness. Android 15 cannot tell.
+ */
+internal fun hdrIntensityEnd(context: Context): Float {
+    val display = runCatching { context.display }.getOrNull()
+    val highest = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) display?.highestHdrSdrRatio else null
+    return HdrIntensity.end(highest, LightLevel.FAINTEST_HEADROOM)
+}
+
 /** The headroom that suits [scene], or 1 when nothing in it gives off light. */
 internal fun desiredHeadroom(scene: WeatherSceneState): Float {
     val disc = SkyDisc.of(scene)
@@ -78,6 +89,9 @@ internal fun desiredHeadroom(scene: WeatherSceneState): Float {
         else -> 1f
     }
 }
+
+/** Whose sky is in sight. Each has layers of its own, and Android drops the textures of the other. */
+internal enum class ShownSky { NONE, CITY, LIST }
 
 /** Remembers for [TOUCH_HOLD_MS] that a finger lit up glass. */
 internal class TouchHold {
@@ -95,26 +109,31 @@ internal class TouchHold {
 }
 
 /**
- * Puts the window in HDR while [scene] has light to show or a finger lights up glass, and tells both
+ * Puts the window in HDR while a sky has light to show, which wants [skyRoom], see [desiredHeadroom],
+ * or a finger lights up glass, and tells both
  * how bright they may be.
  *
- * The sky's light counts only while nothing opaque [isCovered] it. The light of a finger counts
+ * The sky's light counts only while it is in sight, see [shownSky]. The light of a finger counts
  * everywhere, and so does lightning on the weather map, which asks through [HdrLight.mapRequest]. Under a sky with light the room for it is there already; elsewhere the first touch asks
  * for it, so the glow of that touch grows into HDR only if it is held, and the ones after it have it
  * at once. Off when [isEnabled] is false, in the background, in power saver, and wherever
- * [isHdrLightSupported] is false; everything is then drawn in SDR.
+ * [isHdrLightSupported] is false; everything is then drawn in SDR. The stored [intensity] scales
+ * the room asked for and the light in it alike, see [LightLevel.atIntensity].
  */
 @Composable
-internal fun rememberHdrLight(isEnabled: Boolean, scene: WeatherSceneState, isCovered: Boolean): HdrLight {
+internal fun rememberHdrLight(isEnabled: Boolean, intensity: Float, skyRoom: Float, shownSky: ShownSky): HdrLight {
     val light = remember { HdrLight() }
     val context = LocalContext.current
+    val intensityEnd = remember(context) { hdrIntensityEnd(context) }
+    LaunchedEffect(intensity, intensityEnd) { light.intensity = minOf(intensity, intensityEnd) }
     val activity = LocalActivity.current
     val isSupported = remember(context) { isHdrLightSupported(context) }
     if (activity == null || !isSupported || Build.VERSION.SDK_INT < HDR_MIN_SDK) return light
 
     val isSaving = rememberPowerSaver(context)
     val isAllowed by rememberUpdatedState(isEnabled && !isSaving)
-    val forSky by rememberUpdatedState(if (isEnabled && !isSaving && !isCovered) desiredHeadroom(scene) else 1f)
+    val forSky by rememberUpdatedState(if (isEnabled && !isSaving && shownSky != ShownSky.NONE) skyRoom else 1f)
+    val currentSky by rememberUpdatedState(shownSky)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(activity, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -123,6 +142,7 @@ internal fun rememberHdrLight(isEnabled: Boolean, scene: WeatherSceneState, isCo
                 forSky = { forSky },
                 forMap = { if (isAllowed) light.mapRequest else 1f },
                 isTouched = { isAllowed && light.isGlassLit },
+                shownSky = { currentSky },
                 isAllowed = { isAllowed }
             )
         }
@@ -155,6 +175,7 @@ private suspend fun runHdrWindow(
     forSky: () -> Float,
     forMap: () -> Float,
     isTouched: () -> Boolean,
+    shownSky: () -> ShownSky,
     isAllowed: () -> Boolean
 ) {
     val window = activity.window
@@ -186,13 +207,21 @@ private suspend fun runHdrWindow(
     display.registerHdrSdrRatioChangedListener(activity.mainExecutor, listener)
     try {
         coroutineScope {
-            launch { snapshotFlow { listOf(forSky(), forMap(), isTouched(), isAllowed()) }.collect { wake.trySend(Unit) } }
+            launch { snapshotFlow { listOf(forSky(), forMap(), isTouched(), shownSky(), isAllowed(), light.intensity) }.collect { wake.trySend(Unit) } }
             var last = SystemClock.uptimeMillis()
+            var lastSky = shownSky()
             while (true) {
                 val now = SystemClock.uptimeMillis()
-                val sky = forSky()
-                val map = forMap()
-                val touch = if (hold.update(isTouched(), now) && isAllowed()) LightLevel.TOUCH_HEADROOM else 1f
+                // Android drops the textures of what is not drawn. The sky's are made anew as it comes
+                // back, with the room of that moment, which may be a finger's or none
+                val skyNow = shownSky()
+                if (skyNow != lastSky && skyNow != ShownSky.NONE) tracker.onLayersMade(display.hdrSdrRatio)
+                lastSky = skyNow
+                val intensity = light.intensity
+                val sky = LightLevel.atIntensity(forSky(), intensity)
+                val map = LightLevel.atIntensity(forMap(), intensity)
+                val touchRoom = LightLevel.atIntensity(LightLevel.TOUCH_HEADROOM, intensity)
+                val touch = if (hold.update(isTouched(), now) && isAllowed()) touchRoom else 1f
                 val desired = maxOf(sky, map, touch)
                 val target = if (desired > 1f) {
                     if (!isHdr) window.colorMode = ActivityInfo.COLOR_MODE_HDR
@@ -207,7 +236,7 @@ private suspend fun runHdrWindow(
                 last = now
                 val skyTarget = minOf(target, sky)
                 // Whatever the room is there for, a finger may use it
-                val touchTarget = minOf(target, LightLevel.TOUCH_HEADROOM)
+                val touchTarget = minOf(target, touchRoom)
                 light.headroom = HeadroomTracker.ease(light.headroom, skyTarget, elapsed)
                 light.touchHeadroom = HeadroomTracker.ease(light.touchHeadroom, touchTarget, elapsed)
                 val mapTarget = minOf(target, map)
@@ -223,6 +252,9 @@ private suspend fun runHdrWindow(
                 if (!isLit && isHdr) {
                     // The light has faded: give the room back, and the mode too if it stays dark
                     ask(1f)
+                    // Whatever is made while it lingers holds nothing above white, so light that
+                    // returns before the end must not trust the layers
+                    tracker.reset()
                     if (withTimeoutOrNull(LINGER_MS) { wake.receive() } == null) leave()
                 } else {
                     val left = hold.leftMs(now)

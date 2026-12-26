@@ -55,6 +55,10 @@ class SkyLights {
         private set
     private var changes = 0
 
+    /** See [HdrLight.intensity]. */
+    internal var intensity = 1f
+        private set
+
     /**
      * The channel of a bolt where it is in the open, x and y as fractions of the window from top
      * to bottom, while it is lit; null for a flash inside the cloud.
@@ -89,8 +93,9 @@ class SkyLights {
         return into
     }
 
-    internal fun update(sky: SkyFrame, fall: FallingStar, gridW: Float, gridH: Float, headroom: Float, strike: StrikeGlint?) {
-        var changed = false
+    internal fun update(sky: SkyFrame, fall: FallingStar, gridW: Float, gridH: Float, headroom: Float, strike: StrikeGlint?, intensity: Float = 1f) {
+        var changed = intensity != this.intensity
+        this.intensity = intensity
         fun Light.set(x: Float, y: Float, radius: Float, level: Float) {
             // Out is out, wherever it was
             if (level <= 0f && this.level <= 0f) return
@@ -104,14 +109,14 @@ class SkyLights {
         val body = if (sky.discIsSun) LightLevel.SUN else LightLevel.MOON * moonShare(sky.moonPhase)
         disc.set(
             sky.discX, sky.discY, SkyDisc.RADIUS,
-            sky.discShown * sky.discLight * (1f - 0.6f * sky.cloudCover) * LightLevel.shown(body, headroom)
+            sky.discShown * sky.discLight * (1f - 0.6f * sky.cloudCover) * LightLevel.shown(body, headroom, intensity)
         )
         fallingStar.set(
             fall.x / gridW, fall.y / gridH, 0.004f,
-            0.55f * fall.light * sky.clarity * LightLevel.shown(LightLevel.FALLING_STAR, headroom)
+            0.55f * fall.light * sky.clarity * LightLevel.shown(LightLevel.FALLING_STAR, headroom, intensity)
         )
         val bolt = strike?.level ?: 0f
-        lightning.set(strike?.x ?: 0.5f, strike?.y ?: 0.3f, strike?.radius ?: 0f, bolt * LightLevel.shown(LightLevel.LIGHTNING, headroom))
+        lightning.set(strike?.x ?: 0.5f, strike?.y ?: 0.3f, strike?.radius ?: 0f, bolt * LightLevel.shown(LightLevel.LIGHTNING, headroom, intensity))
         val path = if (bolt > 0f) strike?.path else null
         if (path !== boltPath) {
             boltPath = path
@@ -260,7 +265,7 @@ class LightThroughGlass {
         shader.setFloatUniform("uPixelSize", cell)
         shader.setFloatUniform("uRadiusPx", radius)
         shader.setFloatUniform("uWarmth", lights.warmth)
-        shader.setFloatUniform("uRimPeak", rimPeak(most))
+        shader.setFloatUniform("uRimPeak", rimPeak(most, lights.intensity))
 
         // The rim, corners whole, then what the veil covers of the middle
         val band = ceil(max(2.6f * cell, 1.8f * density) / cell) * cell + cell
@@ -287,8 +292,8 @@ class LightThroughGlass {
         private const val RIM_MOST = 1.65f
 
         /** The sRGB code value of the brightest glint that light of [level] leaves on a rim. */
-        fun rimPeak(level: Float): Float =
-            1.055f * minOf(level, RIM_MOST).coerceAtLeast(1f).pow(1f / 2.4f) - 0.055f
+        fun rimPeak(level: Float, intensity: Float = 1f): Float =
+            1.055f * minOf(level, LightLevel.atIntensity(RIM_MOST, intensity)).coerceAtLeast(1f).pow(1f / 2.4f) - 0.055f
     }
 }
 

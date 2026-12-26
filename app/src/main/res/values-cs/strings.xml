@@ -431,6 +431,7 @@
     <string name="settings_hdr_title">HDR (experimentální)</string>
     <string name="settings_hdr_summary">Slunce, Měsíc, hvězdy a sklo při dotyku září jasněji než bílá.</string>
     <string name="settings_hdr_unavailable">Nedostupné: tento telefon aplikacím jas HDR nenabízí.</string>
+    <string name="settings_hdr_intensity">Intenzita HDR</string>
     <string name="settings_vibrations_title">Vibrace</string>
     <string name="settings_vibrations_summary">Vše, co v aplikaci ucítíte pod prsty.</string>
     <string name="settings_section_immersive">Pohlcující efekty</string>

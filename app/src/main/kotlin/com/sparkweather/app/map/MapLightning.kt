@@ -119,7 +119,7 @@ internal object LightningSchedule {
     fun chance(zoom: Double): Float = (CHANCE * worldDp(zoom) / tilesPerWorld(zoom) / TILE_DP).toFloat()
 
     /**
-     * Light of a flash [seconds] after it began, 0..1: up at once, a dip, one weaker stroke after
+     * Light of a flash [seconds] after it began, 0..1: up at once and long enough to be seen, a dip, one weaker stroke after
      * it, with [strokes] of 3 a faint third, and then a soft way out.
      */
     fun envelope(seconds: Float, strokes: Int): Float {
@@ -136,10 +136,10 @@ internal object LightningSchedule {
         return lights.last() * left * left
     }
 
-    private val SHORT_TIMES = floatArrayOf(0f, 0.035f, 0.11f, 0.16f, 0.27f)
-    private val SHORT_LIGHTS = floatArrayOf(0f, 1f, 0.38f, 0.68f, 0.28f)
-    private val LONG_TIMES = floatArrayOf(0f, 0.035f, 0.11f, 0.16f, 0.27f, 0.32f)
-    private val LONG_LIGHTS = floatArrayOf(0f, 1f, 0.38f, 0.68f, 0.28f, 0.36f)
+    private val SHORT_TIMES = floatArrayOf(0f, 0.035f, 0.075f, 0.13f, 0.18f, 0.28f)
+    private val SHORT_LIGHTS = floatArrayOf(0f, 1f, 1f, 0.38f, 0.72f, 0.28f)
+    private val LONG_TIMES = floatArrayOf(0f, 0.035f, 0.075f, 0.13f, 0.18f, 0.28f, 0.325f)
+    private val LONG_LIGHTS = floatArrayOf(0f, 1f, 1f, 0.38f, 0.72f, 0.28f, 0.36f)
 
     /** A number in 0..1 that depends on nothing but what it is given. */
     fun roll(a: Long, b: Long, c: Long, salt: Int): Float {
@@ -332,9 +332,10 @@ internal class MapLiveEffects {
     }
 
     /** What to draw [plate] with, at the time last given to [advance]. */
-    fun on(plate: PlateGeometry, forecastSec: Double, storms: Thunderstorms?, flashPeak: Float = 1f): MapEffects {
+    fun on(plate: PlateGeometry, forecastSec: Double, storms: Thunderstorms?, flashPeak: Float = 1f, snowPeak: Float = 1f): MapEffects {
         lightning.write(effects, plate, nowSec, forecastSec, storms)
         effects.flashPeak = flashPeak
+        effects.snowPeak = snowPeak
         return effects
     }
 

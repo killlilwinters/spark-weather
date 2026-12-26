@@ -284,8 +284,9 @@ private fun WeatherMapScreen(
                 }) { badge() }
             }
         }
-        if (!morph.hasControls) {
-            TurnRound(isOpen, onReopen)
+        val parts = morph.controlParts
+        if (parts == 0) {
+            if (!morph.isSettled) TurnRound(isOpen, onReopen)
             return@Box
         }
         val buttonsFade = Modifier.graphicsLayer { alpha = morph.buttons.value }
@@ -301,14 +302,14 @@ private fun WeatherMapScreen(
         val strings = rememberAppStrings()
         Column(Modifier.padding(start = 14.dp, top = statusBar + 8.dp)) {
             Box(buttonsFade) { GlassButton(glass, "close", stringResource(R.string.map_close_cd), onDismiss) }
-            if (morph.hasLegend) {
+            if (parts > MapControlPart.LEGEND) {
                 Spacer(Modifier.height(12.dp))
                 MapLegend(state.layer, prefs, cellPx, showsSnow = state.field?.hasSnow == true, modifier = panelsFade)
                 MapDataLink(cellPx, onClick = { panel = MapPanel.SOURCES }, modifier = panelsFade)
             }
         }
 
-        Column(buttonsFade.align(Alignment.TopEnd).padding(end = 14.dp, top = statusBar + 8.dp)) {
+        if (parts > MapControlPart.LAYERS) Column(buttonsFade.align(Alignment.TopEnd).padding(end = 14.dp, top = statusBar + 8.dp)) {
             // The whole capsule turns into the menu, as on the iPhone, though only one half opens it
             val layers = rememberMenuTrigger(menus, glass.iconPillAtRest, { CapsuleIcons() }) {
                 MenuSpec(
@@ -346,8 +347,8 @@ private fun WeatherMapScreen(
                     )
                 }
             }
-            Spacer(Modifier.height(12.dp))
-            GlassButton(
+            if (parts > MapControlPart.LIST) Spacer(Modifier.height(12.dp))
+            if (parts > MapControlPart.LIST) GlassButton(
                 glass, "list", stringResource(R.string.map_your_locations_cd), { panel = MapPanel.LOCATIONS },
                 Modifier.onGloballyPositioned { listOrigin = it.positionInRoot() }.drawWithContent {
                     listPicture.record { this@drawWithContent.drawContent() }
@@ -356,7 +357,7 @@ private fun WeatherMapScreen(
             )
         }
 
-        if (morph.hasTimeline) Column(
+        if (parts > MapControlPart.TIMELINE) Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = panelsFade
                 .align(Alignment.BottomCenter)
@@ -411,6 +412,10 @@ private fun WeatherMapScreen(
             GlassMenus(menus, SheetGlass(behindMenu, { Offset.Zero }, prefs.pixelSizePx, prefs.tintAmount))
         }
 
+        if (parts <= MapControlPart.REST) {
+            if (!morph.isSettled) TurnRound(isOpen, onReopen)
+            return@Box
+        }
         // The iPhone's sheets come up from below the screen over a dimmed map, and their button stays
         AnimatedVisibility(
             visible = panel != MapPanel.NONE,

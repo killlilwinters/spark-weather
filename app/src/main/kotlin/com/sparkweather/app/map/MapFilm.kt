@@ -7,6 +7,7 @@ import com.sparkweather.core.shaders.MapFlash
 import com.sparkweather.core.shaders.MapGround
 import com.sparkweather.core.shaders.MapSnow
 import com.sparkweather.core.shaders.SnowClock
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 
@@ -16,7 +17,7 @@ internal fun mapBayer(x: Int, y: Int): Float {
     return bayer2(x, y) + 0.25f * bayer2(x shr 1, y shr 1) + 0.0625f * bayer2(x shr 2, y shr 2)
 }
 
-/** Every colour a cell can have: by ground class, checker, scale row, scale step and how bright a snowflake on it is. */
+/** Every colour a cell can have: by ground class, checker, scale row, scale step and how much light of a snowflake is on it. */
 internal class MapColorTable(private val ramp: IntArray, private val rampRows: Int, strength: Float) {
     val steps = ramp.size / rampRows
     private val colors = IntArray(MapGround.entries.size * 2 * rampRows * steps * FLECKS)
@@ -25,18 +26,18 @@ internal class MapColorTable(private val ramp: IntArray, private val rampRows: I
         for (ground in MapGround.entries) for (checker in 0..1) for (row in 0 until rampRows) for (step in 0 until steps) {
             for (fleck in 0 until FLECKS) {
                 colors[index(ground.ordinal * 2 + checker, row, step) + fleck] =
-                    mix(ground, checker, ramp[row * steps + step], fleck.toFloat() / MapSnow.TONES, strength)
+                    mix(ground, checker, ramp[row * steps + step], MapSnow.lightOf(fleck), strength)
             }
         }
     }
 
     private fun index(ground: Int, row: Int, step: Int): Int = ((ground * rampRows + row) * steps + step) * FLECKS
 
-    /** [fleck] is a snowflake's tone, 0 for none up to [MapSnow.TONES]. */
+    /** [fleck] is a step of [MapSnow.lightOf]: none, a flake's glow, or the flake itself. */
     fun color(ground: Int, row: Int, step: Int, fleck: Int): Int = colors[index(ground, row, step) + fleck]
 
     companion object {
-        private const val FLECKS = MapSnow.TONES + 1
+        private const val FLECKS = 2 * MapSnow.TONES + 1
         private val DITHER = floatArrayOf(0.55f, 0.72f, 0.9f)
         private val LIGHT = floatArrayOf(0.72f, 0.86f, 1f)
 
@@ -93,8 +94,9 @@ internal class MapFilm(
     /** The cell of the ground in the film's corner: snowflakes are placed by it, as on the full map. */
     private val groundX = geometry.firstCellX + firstColumn
     private val groundY = geometry.firstCellY + firstRow
-    private val blockColumns = (Math.floorDiv(groundX + columns - 1, BLOCK) - Math.floorDiv(groundX, BLOCK)).toInt() + 1
-    private val blockRows = (Math.floorDiv(groundY + rows - 1, BLOCK) - Math.floorDiv(groundY, BLOCK)).toInt() + 1
+    // One block more than the film holds: the glow of its flakes may still reach in
+    private val blockColumns = (Math.floorDiv(groundX + columns - 1, BLOCK) - Math.floorDiv(groundX, BLOCK)).toInt() + 2
+    private val blockRows = (Math.floorDiv(groundY + rows - 1, BLOCK) - Math.floorDiv(groundY, BLOCK)).toInt() + 2
     /** Per block and slot: the flake's cell in the block as x + 6 y, and its brightness. */
     private val flakeSpot = IntArray(blockColumns * blockRows * MapSnow.SLOTS)
     private val flakeLight = FloatArray(blockColumns * blockRows * MapSnow.SLOTS)
@@ -215,8 +217,8 @@ internal class MapFilm(
         val steps = palette.width
         for (r in 0 until rows) {
             val y = firstRow + r
-            val blockRow = (Math.floorDiv(groundY + r, BLOCK) - Math.floorDiv(groundY, BLOCK)).toInt() * blockColumns
-            val inBlockY = Math.floorMod(groundY + r, BLOCK).toInt() * BLOCK.toInt()
+            val blockRow = (Math.floorDiv(groundY + r, BLOCK) - Math.floorDiv(groundY, BLOCK)).toInt()
+            val inBlockY = Math.floorMod(groundY + r, BLOCK).toInt()
             for (c in 0 until columns) {
                 val i = r * columns + c
                 val from = a.main[i]
@@ -238,11 +240,15 @@ internal class MapFilm(
                 val row = if (snowScale && share >= order + 0.004f) 1 else 0
                 var fleck = 0
                 if (hasFlakes) {
-                    val block = (blockRow + (Math.floorDiv(groundX + c, BLOCK) - Math.floorDiv(groundX, BLOCK)).toInt()) * MapSnow.SLOTS
-                    val spot = inBlockY + Math.floorMod(groundX + c, BLOCK).toInt()
-                    for (slot in 0 until MapSnow.SLOTS) {
-                        if (flakeSpot[block + slot] != spot) continue
-                        fleck = maxOf(fleck, MapSnow.tone(flakeLight[block + slot], MapSnow.presence(position * COVER_SCALE, share)))
+                    val blockColumn = (Math.floorDiv(groundX + c, BLOCK) - Math.floorDiv(groundX, BLOCK)).toInt()
+                    val inBlockX = Math.floorMod(groundX + c, BLOCK).toInt()
+                    val presence = MapSnow.presence(position * COVER_SCALE, share)
+                    fleck = fleckAt(blockColumn, blockRow, inBlockX, inBlockY, presence)
+                    // The last cells of a block have no flakes, but catch the glow of the next block's
+                    if (inBlockX == MapSnow.SPOTS) {
+                        fleck = maxOf(fleck, fleckAt(blockColumn + 1, blockRow, -1, inBlockY, presence))
+                    } else if (inBlockY == MapSnow.SPOTS) {
+                        fleck = maxOf(fleck, fleckAt(blockColumn, blockRow + 1, inBlockX, -1, presence))
                     }
                 }
                 pixels[i] = table.color(ground[i].toInt(), row, step, fleck)
@@ -251,6 +257,18 @@ internal class MapFilm(
         }
         if (effects != null && isFlashing) flash(effects)
         out.setPixels(pixels, 0, columns, 0, 0, columns, rows)
+    }
+
+    /** The most light, as a step of [MapSnow.lightOf], that flakes of one block throw on a cell. */
+    private fun fleckAt(blockColumn: Int, blockRow: Int, x: Int, y: Int, presence: Float): Int {
+        val block = (blockRow * blockColumns + blockColumn) * MapSnow.SLOTS
+        var most = 0
+        for (slot in 0 until MapSnow.SLOTS) {
+            val spot = flakeSpot[block + slot]
+            val away = abs(spot % MapSnow.BLOCK - x) + abs(spot / MapSnow.BLOCK - y)
+            if (away <= 1) most = maxOf(most, MapSnow.fleck(MapSnow.tone(flakeLight[block + slot], presence), away))
+        }
+        return most
     }
 
     /** Where each block's flakes are at the time of [clock]. */
@@ -291,6 +309,19 @@ internal class MapFilm(
                 val tone = MapFlash.tone(light, scatter[i], threshold[(y and 7) * 8 + (x and 7)])
                 if (tone > 0) pixels[i] = MapFlash.lit(pixels[i], tone)
             }
+        }
+        for (k in 0 until effects.flashCount) spark(effects, k)
+    }
+
+    /** The hot point in the middle of a flash, over its light. */
+    private fun spark(effects: MapEffects, k: Int) {
+        val x = floor(effects.flashes[k * 4]).toInt() - firstColumn
+        val y = floor(effects.flashes[k * 4 + 1]).toInt() - firstRow
+        val arm = MapFlash.sparkArm(effects.flashes[k * 4 + 2], effects.flashes[k * 4 + 3])
+        val reach = arm.toInt()
+        for (r in maxOf(y - reach, 0)..minOf(y + reach, rows - 1)) for (c in maxOf(x - reach, 0)..minOf(x + reach, columns - 1)) {
+            val i = r * columns + c
+            if (MapFlash.isSpark(abs(c - x), abs(r - y), arm, scatter[i])) pixels[i] = -1
         }
     }
 

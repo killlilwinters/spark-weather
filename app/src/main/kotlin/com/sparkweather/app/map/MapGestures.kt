@@ -102,50 +102,56 @@ internal suspend fun PointerInputScope.mapGestures(state: WeatherMapState, motio
     var lastTapPosition = Offset.Zero
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
-        motion.stop()
-        val tracker = VelocityTracker()
-        tracker.addPosition(down.uptimeMillis, down.position)
-        var travelled = Offset.Zero
-        var isDragging = false
-        var released = down.uptimeMillis
-        while (true) {
-            val event = awaitPointerEvent()
-            val pressed = event.changes.filter { it.pressed }
-            event.changes.firstOrNull()?.let { released = it.uptimeMillis }
-            if (pressed.isEmpty()) break
-            val pan = event.calculatePan()
-            travelled += pan
-            if (pressed.size > 1 || travelled.getDistance() > viewConfiguration.touchSlop) isDragging = true
-            if (isDragging) {
-                state.panBy(pan)
-                event.changes.forEach { it.consume() }
-            }
-            if (pressed.size > 1) {
-                // After the pan, so the ground between the fingers stays between them
-                val factor = event.calculateZoom()
-                val focus = event.calculateCentroid(useCurrent = true)
-                if (factor > 0f && factor != 1f && focus != Offset.Unspecified) {
-                    state.isMoving = true
-                    state.zoomBy(log2(factor.toDouble()), focus)
+        state.isTouched = true
+        try {
+            motion.stop()
+            val tracker = VelocityTracker()
+            tracker.addPosition(down.uptimeMillis, down.position)
+            var travelled = Offset.Zero
+            var isDragging = false
+            var released = down.uptimeMillis
+            while (true) {
+                val event = awaitPointerEvent()
+                val pressed = event.changes.filter { it.pressed }
+                event.changes.firstOrNull()?.let { released = it.uptimeMillis }
+                if (pressed.isEmpty()) break
+                val pan = event.calculatePan()
+                travelled += pan
+                if (pressed.size > 1 || travelled.getDistance() > viewConfiguration.touchSlop) isDragging = true
+                if (isDragging) {
+                    state.panBy(pan)
+                    event.changes.forEach { it.consume() }
                 }
-                tracker.resetTracking()
-            } else {
-                tracker.addPosition(pressed[0].uptimeMillis, pressed[0].position)
+                if (pressed.size > 1) {
+                    // After the pan, so the ground between the fingers stays between them
+                    val factor = event.calculateZoom()
+                    val focus = event.calculateCentroid(useCurrent = true)
+                    if (factor > 0f && factor != 1f && focus != Offset.Unspecified) {
+                        state.isMoving = true
+                        state.zoomBy(log2(factor.toDouble()), focus)
+                    }
+                    tracker.resetTracking()
+                } else {
+                    tracker.addPosition(pressed[0].uptimeMillis, pressed[0].position)
+                }
             }
-        }
-        if (isDragging) {
-            state.isMoving = false
-            val velocity = tracker.calculateVelocity()
-            val speed = Offset(velocity.x, velocity.y)
-            if (speed.getDistance() > 60 * density) motion.fling(speed, density)
-            lastTapTime = 0L
-        } else {
-            state.isMoving = false
-            val isDouble = released - lastTapTime < viewConfiguration.doubleTapTimeoutMillis &&
-                (down.position - lastTapPosition).getDistance() < 48 * density
-            if (isDouble) motion.zoomTo(1.0, down.position)
-            lastTapTime = if (isDouble) 0L else released
-            lastTapPosition = down.position
+            if (isDragging) {
+                state.isMoving = false
+                val velocity = tracker.calculateVelocity()
+                val speed = Offset(velocity.x, velocity.y)
+                if (speed.getDistance() > 60 * density) motion.fling(speed, density)
+                lastTapTime = 0L
+            } else {
+                state.isMoving = false
+                val isDouble = released - lastTapTime < viewConfiguration.doubleTapTimeoutMillis &&
+                    (down.position - lastTapPosition).getDistance() < 48 * density
+                if (isDouble) motion.zoomTo(1.0, down.position)
+                lastTapTime = if (isDouble) 0L else released
+                lastTapPosition = down.position
+            }
+        } finally {
+            // Only now: a fling has begun, so there is no moment of rest in between
+            state.isTouched = false
         }
     }
 }
