@@ -56,6 +56,8 @@ Every sky uses an 8×8 ordered Bayer matrix over curated colour ramps. In **Sett
 
 Swipe across your saved cities and the sky transforms in stages with your finger: precipitation clears, the sun or moon and ambient light shift, clouds gather or thin out, and the next city's rain or snow begins. You can also move a finger along the dots in the dock to run through your cities, with a light tick for each. When a city's weather changes in place, it transitions through the same stages.
 
+In the city list, swipe a card to the left to delete that city, or choose **Edit List** from the `•••` menu to reorder your cities. The cards and their controls move as one.
+
 <p align="center">
   <img src="docs/screenshots/pixel-2_5x.png" width="265" alt="Clear daytime sky with sunlit clouds" />
   <img src="docs/screenshots/city-sunset.png" width="265" alt="Warm sunset sky with low sun and dithered cloud bands" />
