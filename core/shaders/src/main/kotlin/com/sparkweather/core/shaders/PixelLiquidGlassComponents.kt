@@ -32,6 +32,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -154,8 +155,8 @@ class CardWeatherBounds(
 
 /**
  * Cards that rain and snow can land on. Deliberately plain, main-thread-only state: scrolling
- * rewrites bounds every frame, and [PixelPrecipitationOverlay] polls them while drawing, so no
- * snapshot invalidation is ever triggered.
+ * rewrites bounds every frame, and [PixelPrecipitationOverlay] polls them while drawing. Only
+ * [moves] is observed, and only by the water on the glass while there is some.
  */
 class WeatherCardBoundsRegistry {
     private val boundsByKey: MutableMap<Any, CardWeatherBounds> = LinkedHashMap()
@@ -165,14 +166,26 @@ class WeatherCardBoundsRegistry {
     var structureVersion = 0
         private set
 
+    /** Changes whenever a card moves, comes or goes, for what is not drawn anew in every frame anyway. */
+    var moves by mutableIntStateOf(0)
+        private set
+
     fun register(cardKey: Any, bounds: CardWeatherBounds) {
-        if (boundsByKey.put(cardKey, bounds) !== bounds) structureVersion++
+        if (boundsByKey.put(cardKey, bounds) !== bounds) {
+            structureVersion++
+            hasMoved()
+        }
+    }
+
+    fun hasMoved() {
+        moves = (moves + 1) and Int.MAX_VALUE
     }
 
     fun unregister(cardKey: Any, bounds: CardWeatherBounds) {
         if (boundsByKey[cardKey] === bounds) {
             boundsByKey.remove(cardKey)
             structureVersion++
+            hasMoved()
         }
     }
 }
@@ -489,13 +502,15 @@ fun HoistedBackdropHost(
             }
 
             // Water on the inside of the screen. It refracts the sceneLayer, as the chrome does,
-            // and lies under the chrome, which stays as clear to read and to touch as ever. It is
-            // on the glass and not on the pages: it does not stretch with them.
+            // and lies under the chrome, which stays as clear to read and to touch as ever, and
+            // under the cards, which shelter what is on them. It is on the glass and not on the
+            // pages: it does not stretch with them.
             if (drops != null) {
                 GlassDropOverlay(
                     drops = drops,
                     sky = director,
                     backdrop = state,
+                    cards = weatherCardRegistry,
                     gravity = gravity,
                     isPaused = isPaused,
                     modifier = Modifier.matchParentSize()
@@ -917,7 +932,11 @@ fun PixelLiquidGlassCard(
                 // Rain lands on what is left of the card below a pinned header
                 val cut = if (pinLine == null) 0f else CardPinMath.cut(newPos.y, newSize.height, pinLine.linePx)
                 originInRoot = if (coords.isOnScreen(newPos)) newPos else Offset.Unspecified
-                weatherBounds.rectInRoot = Rect(newPos.x, newPos.y + cut, newPos.x + newSize.width, newPos.y + newSize.height)
+                val rect = Rect(newPos.x, newPos.y + cut, newPos.x + newSize.width, newPos.y + newSize.height)
+                if (rect != weatherBounds.rectInRoot) {
+                    weatherBounds.rectInRoot = rect
+                    weatherRegistry?.hasMoved()
+                }
             }
             .cutAtPinLine(pin, cornerRadius)
     ) {

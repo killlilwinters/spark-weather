@@ -76,7 +76,7 @@ Thunderstorms mostly flash inside the clouds, with roughly one in five strikes b
 
 ### Tilt, Water on the Glass & Frozen Buttons
 
-- **Gravity Effects:** Rain and snow fall along the sideways tilt of your phone. Hold the phone above you with the screen facing down and drops land on the inside of the glass—splashing, pinning until they grow heavy enough to slide, refracting the scene behind them, and tapping lightly through haptics. Snowflakes melt from their tips into small droplets.
+- **Gravity Effects:** Rain and snow fall along the sideways tilt of your phone. Hold the phone above you with the screen facing down and drops land on the inside of the glass—splashing, pinning until they grow heavy enough to slide, refracting the scene behind them, and tapping lightly through haptics. Snowflakes melt from their tips into small droplets. The cards are glass too and keep their content dry.
 - **Frozen Glass:** When a city is below 0 °C, the glass buttons in its dock ice over. Pull a button firmly past a normal tap to crack the frost for the rest of the session.
 
 <p align="center">
