@@ -302,7 +302,7 @@ fun HoistedBackdropHost(
     val view = LocalView.current
     LaunchedEffect(isPaused, isStill, bands, gravity) {
         if (isPaused) return@LaunchedEffect
-        val gpu = GpuTimes(view.context.window()) { vsync, ms -> budget.note(vsync, ms, 1000f / (view.display?.refreshRate ?: 60f)) }
+        val gpu = GpuTimes(view.context.window(), budget)
         grid.isTicking = true
         try {
             if (isStill) {
@@ -357,9 +357,12 @@ fun HoistedBackdropHost(
                     if (isFirst) director.snapTo(aim) else director.advance(aim, now)
                     isFirst = false
                     pace.follow(director.crossesHorizon, director.frame, director.hasMoved, now)
-                    if (grid.width > 0) parts = pace.bands(currentlyMoving(), view.display?.refreshRate ?: 60f)
-                    gpu.listen(pace.isTravelling)
-                    if (pace.isTravelling && currentlyMoving()) budget.begin(parts, frameNanos) else budget.rest()
+                    val refreshRate = view.display?.refreshRate ?: 60f
+                    val pagesMove = currentlyMoving()
+                    if (grid.width > 0) parts = pace.bands(pagesMove, refreshRate)
+                    val isMeasured = pagesMove && pace.isTravelling && grid.width > 0
+                    gpu.listen(isMeasured)
+                    if (isMeasured) budget.begin(parts, frameNanos, grid.width * grid.height, 1000f / refreshRate) else budget.rest()
                     if (parts > 1) {
                         skyHolder.intensity = hdr.intensity
                         skyHolder.prepare(grid.width.toFloat(), grid.height.toFloat(), director.frame, now, currentState.pixelSizePx, headroom = hdr.headroom, lean = lean, towards = currentDrops?.towards ?: 0f)

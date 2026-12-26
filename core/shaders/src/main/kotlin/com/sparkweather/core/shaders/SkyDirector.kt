@@ -105,6 +105,7 @@ internal class SkyDirector {
         from = scene
         to = scene
         progress = 1f
+        hasMoved = false
         this.place = place
         clockGoal = Float.NaN
         settleStart = Float.NaN

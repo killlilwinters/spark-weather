@@ -55,7 +55,7 @@ internal class SkyPace(private val budget: SkyBudget = SkyBudget()) {
             isMoving -> SkyBands.countFor(refreshRate)
             else -> 1
         }
-        isAhead = isTravelling && budget.fits < if (isMoving) SkyBands.countFor(refreshRate) else 2
+        isAhead = isMoving && isTravelling && budget.fits < SkyBands.countFor(refreshRate)
         return if (isAhead) minOf(usual, budget.fits) else usual
     }
 

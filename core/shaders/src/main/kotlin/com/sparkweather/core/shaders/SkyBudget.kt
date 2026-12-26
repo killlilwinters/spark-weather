@@ -7,6 +7,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.FrameMetrics
 import android.view.Window
+import kotlin.math.abs
 import kotlin.math.ceil
 
 /**
@@ -23,19 +24,39 @@ internal class SkyBudget {
     /** The bands of the pictures that are measured now, 0 while none are. */
     private var painted = 0
     private var since = 0L
+    private var cells = 0
+    private var periodMs = 0f
+
+    // The frames of this pace since it was last judged, and all of them
     private var measured = 0
     private var worst = 0f
-    private var late = 0
+    private var frames = 0
+    private var lastLate = NEVER
 
     // What was too much lately, so that it does not go back and forth between two paces
     private var tooFew = 0
     private var tooFewUntil = 0L
+    private var tooFewFor = FIRST_PENALTY_NS
 
-    /** A picture in [bands] bands begins with the frame of [frameNanos]. Frames before it say nothing about it. */
-    fun begin(bands: Int, frameNanos: Long) {
+    /**
+     * A sky of [cells] pixels in [bands] bands begins with the frame of [frameNanos], on a display with
+     * [periodMs] for each. Another size of the pixels or another refresh rate is another task.
+     */
+    fun begin(bands: Int, frameNanos: Long, cells: Int, periodMs: Float) {
+        if (cells != this.cells || abs(periodMs - this.periodMs) > SAME_PERIOD_MS) {
+            this.cells = cells
+            this.periodMs = periodMs
+            fits = SkyBands.MAX_BANDS
+            tooFew = 0
+            tooFewUntil = 0L
+            tooFewFor = FIRST_PENALTY_NS
+            painted = 0
+        }
         if (bands == painted) return
         painted = bands
         since = frameNanos
+        frames = 0
+        lastLate = NEVER
         startOver()
     }
 
@@ -44,22 +65,33 @@ internal class SkyBudget {
         painted = 0
     }
 
-    /** What the frame of [vsyncNanos] cost the GPU, on a display with [periodMs] for each. */
-    fun note(vsyncNanos: Long, gpuMs: Float, periodMs: Float) {
-        if (painted == 0 || vsyncNanos < since || gpuMs <= 0f) return
+    /** What the frame of [vsyncNanos] cost the GPU. */
+    fun note(vsyncNanos: Long, gpuMs: Float) {
+        // The first frame of a pace can have the time of the one before it, when the renderer catches up
+        if (painted == 0 || vsyncNanos <= since || gpuMs <= 0f) return
+        frames++
         measured++
         worst = maxOf(worst, gpuMs)
-        if (gpuMs > periodMs) late++
-        if (late >= LATE_FRAMES) {
-            tooFew = painted
-            tooFewUntil = vsyncNanos + REMEMBERED_NS
-            return settleOn(painted + 1)
+        if (gpuMs > periodMs) {
+            // One late frame can have any reason, two of them close to each other have the same one
+            if (frames - lastLate <= maxOf(2 * painted, CLOSE_FRAMES)) return giveWay(vsyncNanos)
+            lastLate = frames
         }
         if (vsyncNanos >= tooFewUntil) tooFew = 0
         if (measured < maxOf(painted, FRAMES_TO_JUDGE)) return
         // As if the sky were all there is in a frame, so it never promises too much
-        val enough = ceil(worst * painted / (periodMs * SHARE)).toInt().coerceAtLeast(tooFew + 1)
-        if (enough < painted) settleOn(enough) else startOver()
+        val sure = ceil(worst * painted / (periodMs * SHARE)).toInt()
+        // Much of a frame is not the sky, though. With time to spare one band less is worth a try
+        val tried = if (worst <= periodMs * SPARE_SHARE) painted - 1 else painted
+        val next = minOf(sure, tried).coerceAtLeast(tooFew + 1)
+        if (next < painted) settleOn(next) else startOver()
+    }
+
+    private fun giveWay(now: Long) {
+        tooFew = painted
+        tooFewUntil = now + tooFewFor
+        tooFewFor = (tooFewFor * 2).coerceAtMost(LONGEST_PENALTY_NS)
+        settleOn(painted + 1)
     }
 
     private fun settleOn(bands: Int) {
@@ -71,31 +103,31 @@ internal class SkyBudget {
     private fun startOver() {
         measured = 0
         worst = 0f
-        late = 0
     }
 
     private companion object {
         /** How much of a frame the GPU may take. The rest is for what one swipe has and another has not. */
         const val SHARE = 0.9f
+
+        /** Up to this it has so much time left that it may try for more. */
+        const val SPARE_SHARE = 0.8f
         const val FRAMES_TO_JUDGE = 3
+        const val CLOSE_FRAMES = 8
+        const val NEVER = -1000
 
-        /** One late frame can have any reason. */
-        const val LATE_FRAMES = 2
-
-        /** A phone that was only busy, or just waking up, gets another chance after this. */
-        const val REMEMBERED_NS = 20_000_000_000L
+        /** A phone that was only busy, or just waking up, gets another chance after this, and later each time. */
+        const val FIRST_PENALTY_NS = 20_000_000_000L
+        const val LONGEST_PENALTY_NS = 320_000_000_000L
+        const val SAME_PERIOD_MS = 0.5f
     }
 }
 
-/** Hands the GPU's time for each frame of [window] to [onFrame], on the main thread, while it is asked to. */
-internal class GpuTimes(
-    private val window: Window?,
-    private val onFrame: (vsyncNanos: Long, gpuMs: Float) -> Unit
-) {
+/** Tells [budget] the GPU's time for each frame of [window], on the main thread, while it is asked to. */
+internal class GpuTimes(private val window: Window?, private val budget: SkyBudget) {
     private val handler = Handler(Looper.getMainLooper())
     private var isListening = false
     private val listener = Window.OnFrameMetricsAvailableListener { _, metrics, _ ->
-        onFrame(metrics.getMetric(FrameMetrics.VSYNC_TIMESTAMP), metrics.getMetric(FrameMetrics.GPU_DURATION) / 1e6f)
+        budget.note(metrics.getMetric(FrameMetrics.VSYNC_TIMESTAMP), metrics.getMetric(FrameMetrics.GPU_DURATION) / 1e6f)
     }
 
     fun listen(on: Boolean) {
