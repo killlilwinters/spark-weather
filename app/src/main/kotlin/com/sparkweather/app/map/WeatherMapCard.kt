@@ -79,7 +79,8 @@ private data class CardKey(
     val size: IntSize,
     val cellPx: Int,
     val hour: Long,
-    val language: String
+    val language: String,
+    val hasWaves: Boolean
 )
 
 private class CardPicture(val image: ImageBitmap, val series: PointSeries?, val isFinal: Boolean)
@@ -111,7 +112,8 @@ internal fun WeatherMapCard(
     val cellPx = mapCellPx(prefs.pixelSizePx)
     val hour = System.currentTimeMillis() / 3_600_000L
     var size by remember { mutableStateOf(IntSize.Zero) }
-    val key = CardKey(location.id, location.latitude, location.longitude, layer, size, cellPx, hour, strings.locale.language)
+    val wave = currentWaveLabel(snapshot)
+    val key = CardKey(location.id, location.latitude, location.longitude, layer, size, cellPx, hour, strings.locale.language, wave != null)
     var picture by remember(key) { mutableStateOf(pictures.get(key)) }
     var noticeRes by remember(key) { mutableStateOf(R.string.map_loading) }
 
@@ -133,7 +135,6 @@ internal fun WeatherMapCard(
     val now = System.currentTimeMillis() / 1000.0
     val reading = readingFor(layer, picture?.series, snapshot, 0f, now, prefs, strings)
     val mapName = location.mapName(strings)
-    val wave = currentWaveLabel(snapshot)
     val cardCd = stringResource(R.string.map_card_cd, stringResource(layer.titleRes()), mapName, reading.description)
         .withWaveReading(wave)
     val weatherRegistry = LocalWeatherCardRegistry.current
@@ -209,7 +210,7 @@ private suspend fun renderCard(
     val status = async { assets.grids.refresh(source, window, listOf(location)) }
 
     val geometry = PlateGeometry.around(camera, width, height, density.density, key.cellPx, 0.02f)
-    val pin = listOf(PinSpace(camera.x, camera.y, location.name))
+    val pin = listOf(PinSpace(camera.x, camera.y, location.name, key.hasWaves))
     var plate = assets.renderer.render(geometry, key.cellPx, density.density, pin)
     if (plate.missing.isNotEmpty()) {
         plate.missing.map { async { assets.tiles.load(it) } }.awaitAll()

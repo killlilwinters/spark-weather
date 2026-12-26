@@ -26,7 +26,8 @@ class WeatherRepository(
     private val sunCalc: SunCalcService = SunCalcService(),
     val locationProvider: DeviceLocationProvider = DeviceLocationProvider(context)
 ) {
-    private val assets = context.applicationContext.assets
+    private val app = context.applicationContext
+    private val assets = app.assets
     private val listWrites = Mutex()
     private val airportIndex by lazy {
         assets.open("airports.tsv").bufferedReader().useLines { AirportIndex(it) }
@@ -64,26 +65,19 @@ class WeatherRepository(
     fun clearSky(location: SavedLocation): WeatherSnapshot = clearSky(location, sunCalc)
 
     private suspend fun wavesFor(location: SavedLocation): WaveForecast? {
-        var previous: WaveForecast? = null
         try {
-            val now = System.currentTimeMillis()
-            previous = cache.getSnapshot(location.id)?.takeIf {
-                it.location.latitude == location.latitude && it.location.longitude == location.longitude
-            }?.waves
-            // No marine grid here: check at most once a day. Reuse coastal forecasts for three hours.
-            if (previous != null) {
-                val hours = if (previous.metres.isEmpty()) 24 else 3
-                val shortLegacySeries = previous.metres.size in 1..72
-                if (!shortLegacySeries && now - previous.checkedAtMs in 0 until hours * 3_600_000L) return previous
+            val previous = cache.getSnapshot(location.id)?.waves
+            if (previous?.reusableAt(location, System.currentTimeMillis()) == true) return previous
+            return MarineRequests.get(app).fetch {
+                client.fetchMarine(location.latitude, location.longitude)
+                    .near(location.latitude, location.longitude, System.currentTimeMillis())
             }
-            return client.fetchMarine(location.latitude, location.longitude)
-                .near(location.latitude, location.longitude, now)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             // Optional marine data must not prevent a weather update. Expired hours are never shown.
             Log.w(TAG, "Marine forecast unavailable", e)
-            return previous
+            return null
         }
     }
 
@@ -95,7 +89,7 @@ class WeatherRepository(
             val aqiDeferred = async {
                 client.fetchAirQuality(location.latitude, location.longitude)
             }
-            val waves = async { wavesFor(location) }
+            val waves = async(Dispatchers.IO) { wavesFor(location) }
             val forecast = forecastDeferred.await()
             val aqi = aqiDeferred.await()
             val tz = forecast.timezone?.ifBlank { location.timezoneId } ?: location.timezoneId

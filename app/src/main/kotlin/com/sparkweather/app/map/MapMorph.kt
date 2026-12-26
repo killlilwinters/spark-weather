@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -123,12 +124,14 @@ internal class MapMorph(private val scope: CoroutineScope) {
     val isCovering by derivedStateOf { isShown && !isClosing && box.value >= 1f && fade.value >= 1f }
     /** The full map fills the screen but for a hair, and takes touches. */
     val isSettled by derivedStateOf { isShown && !isClosing && box.value > 0.97f }
-    /**
-     * Whether the controls exist, seen or not. Set up as the box comes to rest, and kept until the
-     * map is gone: taking them down costs a frame, which would show in the moving box.
-     */
-    var hasControls by mutableStateOf(false)
-        private set
+    // The buttons, city pins and panels all fade in well after the spring has almost settled.
+    // Build one per frame in that gap, and keep them through a reversal until the map is gone.
+    private enum class Part { GROUND, BUTTONS, PINS, LEGEND, TIMELINE }
+    private var built by mutableStateOf(Part.GROUND)
+    val hasControls by derivedStateOf { built >= Part.BUTTONS }
+    val hasPins by derivedStateOf { built >= Part.PINS }
+    val hasLegend by derivedStateOf { built >= Part.LEGEND }
+    val hasTimeline by derivedStateOf { built >= Part.TIMELINE }
 
     /** Called with every value of the box, in the frame that shows it. */
     var onBox: (Float) -> Unit = {}
@@ -147,7 +150,7 @@ internal class MapMorph(private val scope: CoroutineScope) {
             if (reduceMotion) {
                 if (box.value < 1f) fade.snapTo(0f)
                 listOf(box, labels, pin, buttons, panels).forEach { it.snapTo(1f) }
-                hasControls = true
+                built = Part.TIMELINE
                 fade.animateTo(1f, tween(REDUCED_MS))
                 isWeatherDue = true
                 return@run
@@ -160,7 +163,9 @@ internal class MapMorph(private val scope: CoroutineScope) {
             launch { labels.animateTo(1f, tween(350, after(150), LinearEasing)) }
             launch {
                 snapshotFlow { isSettled }.first { it }
-                hasControls = true
+                while (built < Part.TIMELINE) {
+                    withFrameNanos { built = Part.entries[built.ordinal + 1] }
+                }
             }
             launch { buttons.animateTo(1f, tween(200, after(530))) }
             launch { panels.animateTo(1f, tween(200, after(830))) }
@@ -196,7 +201,7 @@ internal class MapMorph(private val scope: CoroutineScope) {
             }
             isShown = false
             isClosing = false
-            hasControls = false
+            built = Part.GROUND
         }
     }
 

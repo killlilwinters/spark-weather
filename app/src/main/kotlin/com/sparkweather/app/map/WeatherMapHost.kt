@@ -67,7 +67,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.toSize
 import com.sparkweather.app.R
 import com.sparkweather.app.detail.GlassMenus
 import com.sparkweather.app.detail.MenuHost
@@ -84,7 +83,6 @@ import com.sparkweather.core.model.AppPreferences
 import com.sparkweather.core.model.SavedLocation
 import com.sparkweather.core.model.WeatherMapLayer
 import com.sparkweather.core.model.WeatherSnapshot
-import com.sparkweather.core.model.WebMercator
 import com.sparkweather.core.shaders.LocalAccessibilityStyle
 import com.sparkweather.core.shaders.LocalHdrLight
 import com.sparkweather.core.shaders.PixelLiquidGlassCircleButton
@@ -160,9 +158,10 @@ private fun WeatherMapScreen(
     val assets = remember { WeatherMapAssets.get(context) }
     val cellPx = mapCellPx(prefs.pixelSizePx)
     val screen = LocalWindowInfo.current.containerSize
+    val pins by remember(locations, snapshots) { derivedStateOf { pinSpaces(locations, snapshots) } }
     val state = remember(cellPx) {
-        val stage = assets.stage(stageKey(activeLocation, locations, screen, cellPx))
-        WeatherMapState(assets, density, cellPx, activeLocation, screen.toSize(), stage).apply { layer = startLayer }
+        val opening = stageKey(activeLocation, pins, screen, cellPx)
+        WeatherMapState(assets, density, cellPx, activeLocation, opening).apply { layer = startLayer }
     }
     val motion = remember(state) { MapMotion(state, scope) }
     val reduceMotion = LocalAccessibilityStyle.current.reduceMotion
@@ -208,11 +207,8 @@ private fun WeatherMapScreen(
     }
     val fadesIntoOrigin = { morph.origin?.matchesMap != true || (state.camera != home && !glides) }
     DisposableEffect(assets) { onDispose { assets.trim() } }
-    LaunchedEffect(state) {
-        state.maintainBasemap {
-            currentLocations.map { PinSpace(WebMercator.x(it.longitude), WebMercator.y(it.latitude), it.name) }
-        }
-    }
+    val currentPins by rememberUpdatedState(pins)
+    LaunchedEffect(state) { state.maintainBasemap { currentPins } }
     LaunchedEffect(state) { state.maintainForecast { currentLocations } }
     LaunchedEffect(state) {
         while (true) {
@@ -305,9 +301,11 @@ private fun WeatherMapScreen(
         val strings = rememberAppStrings()
         Column(Modifier.padding(start = 14.dp, top = statusBar + 8.dp)) {
             Box(buttonsFade) { GlassButton(glass, "close", stringResource(R.string.map_close_cd), onDismiss) }
-            Spacer(Modifier.height(12.dp))
-            MapLegend(state.layer, prefs, cellPx, showsSnow = state.field?.hasSnow == true, modifier = panelsFade)
-            MapDataLink(cellPx, onClick = { panel = MapPanel.SOURCES }, modifier = panelsFade)
+            if (morph.hasLegend) {
+                Spacer(Modifier.height(12.dp))
+                MapLegend(state.layer, prefs, cellPx, showsSnow = state.field?.hasSnow == true, modifier = panelsFade)
+                MapDataLink(cellPx, onClick = { panel = MapPanel.SOURCES }, modifier = panelsFade)
+            }
         }
 
         Column(buttonsFade.align(Alignment.TopEnd).padding(end = 14.dp, top = statusBar + 8.dp)) {
@@ -358,7 +356,7 @@ private fun WeatherMapScreen(
             )
         }
 
-        Column(
+        if (morph.hasTimeline) Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = panelsFade
                 .align(Alignment.BottomCenter)

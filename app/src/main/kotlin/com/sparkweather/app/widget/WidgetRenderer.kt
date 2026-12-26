@@ -40,6 +40,9 @@ private const val Pad = 12
 private const val CornerRadius = 20
 private const val IconW = 20
 
+/** Includes the gap between the badge and neighbouring text. */
+internal fun waveBadgeSpace(width: Int, room: Int): Int = if (width + 4 <= room) width + 4 else 0
+
 /**
  * Draws a widget at art resolution, then enlarges it by a whole factor with no filtering. The result
  * is sent as lossless WebP, which keeps the hard edges and is far smaller than the pixels.
@@ -165,13 +168,16 @@ internal class WidgetRenderer(context: Context) {
             }
         }
         val note = content.note ?: forecast.updatedLabel
-        val waveWidth = waveBadge(canvas, forecast, right - if (tight) 0 else IconW + 4, Pad - if (tight) 0 else 2,
-            inner * 3 / 5 - if (tight) 0 else IconW + 4)
-        val noteRoom = inner * 3 / 5 - if (tight) waveWidth else 0
         val condition = note ?: forecast.conditionLabel
-        if (!tight || waveWidth == 0 || measure(condition, Small) <= noteRoom) {
-            textRight(canvas, condition, right - if (tight) waveWidth else 0, rightTop, noteRoom, if (note != null) MutedColor else TextColor)
-        }
+        val rightWidth = inner * 3 / 5
+        // The badge can use the icon row, or spare space after the complete status. It never
+        // displaces a location warning, the time of a saved forecast, or the condition itself.
+        val sharedRow = rightTop == Pad
+        val reserved = if (sharedRow) measure(condition, Small) else IconW + 4
+        val waveWidth = waveBadge(canvas, forecast, if (sharedRow) right else right - reserved,
+            if (sharedRow) Pad else Pad - 2, rightWidth - reserved)
+        val offset = if (sharedRow) waveWidth else 0
+        textRight(canvas, condition, right - offset, rightTop, rightWidth - offset, if (note != null) MutedColor else TextColor)
         if (rightLines == 2) textRight(canvas, highLow(forecast, useF), right, rightTop + Small + 1, inner * 3 / 5)
         if (tight) {
             text(canvas, "${content.city}  $temp", Pad, Pad, inner * 2 / 5)
@@ -341,7 +347,8 @@ internal class WidgetRenderer(context: Context) {
         val height = forecast.waveHeightM ?: return 0
         val value = waves.height(height)
         val width = measure(value, Small) + 20
-        if (width > room) return 0
+        val reserved = waveBadgeSpace(width, room)
+        if (reserved == 0) return 0
         val left = right - width
         WaveIconGrid.forEachIndexed { y, row ->
             row.forEachIndexed { x, cell ->
@@ -349,7 +356,7 @@ internal class WidgetRenderer(context: Context) {
             }
         }
         text(canvas, value, left + 20, top, width - 20)
-        return width + 4
+        return reserved
     }
 
     private fun icon(canvas: Canvas, kind: HourlyIconKind, left: Int, top: Int, scale: Int) {

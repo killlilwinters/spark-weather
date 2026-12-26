@@ -23,6 +23,34 @@ class WaveScreenTest {
         assertEquals(134f, data.days.last().hours.last().waveHeightM)
     }
 
+    @Test fun fractionalZonesClipTheMidnightBarAndAlignTicksScrubbingAndNow() {
+        val date = LocalDate.of(2026, 6, 1)
+        val waves = forecast(date)
+        for (name in listOf("Asia/Kolkata", "Asia/Kathmandu", "Australia/Adelaide")) {
+            val zone = ZoneId.of(name)
+            val start = date.atStartOfDay(zone).toEpochSecond()
+            val day = waves.detailDays("coast", zone, date).days.first()
+            val axis = WaveAxis(day, zone)
+            assertEquals(25, day.hours.size)
+            assertEquals(start, day.hours.first().epochSec)
+            assertEquals(waves.heightAt(start), day.hours.first().waveHeightM)
+            assertEquals(0f, axis.now(start)!!, 0f)
+            assertNull(axis.now(start + 86400))
+            val ticks = axis.ticks(zone) { it.toString() }
+            for (i in 0..3) assertEquals(axis.now(start + i * 21600L), ticks[i].at)
+            for (minute in 0 until 1440) {
+                val instant = start + minute * 60L
+                val position = axis.now(instant)!!
+                val bar = axis.bars.indexAt(position)
+                assertEquals(waves.heightAt(instant), day.hours[bar].waveHeightM)
+                assertEquals(bar, axis.bars.indexAt(axis.bars.centreAt(position)))
+            }
+            val periods = day.wavePeriods(zone)
+            assertEquals(waves.heightAt(start + 4 * 3600 - 1), periods[0].high)
+            assertEquals(periods[0].high, periods[1].low)
+        }
+    }
+
     @Test fun repeatedAndSkippedHoursStayOnTheirLocalDay() {
         val zone = ZoneId.of("Europe/Sofia")
         for ((date, size) in listOf(LocalDate.of(2026, 3, 29) to 23, LocalDate.of(2026, 10, 25) to 25)) {

@@ -524,8 +524,8 @@ private fun BoxScope.HourDividers(count: Int) {
 private val DividerColour = Color(0x4DDDE7F2)
 
 /**
- * How much of the hours and days a page shows before anything is scrolled. The rest is most of the
- * two cards and is built a frame later each, so that the first frame does not wait for it.
+ * What the hours and days must show on the first frame. The daily rows are completed later;
+ * the hourly strip reserves its full width and builds more columns as the user scrolls.
  */
 internal object FirstPicture {
     /** The strip runs from one side of the window to the other at the most. */

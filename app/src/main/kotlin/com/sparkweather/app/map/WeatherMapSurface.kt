@@ -154,12 +154,13 @@ internal fun WeatherMapSurface(
                     @Suppress("UNUSED_EXPRESSION")
                     liveFrame
                     val frame = state.frame()
-                    val effects = frame?.let {
-                        live.on(it.plate, state.timeSec, state.storms, MapFlash.peakGain(hdr.mapHeadroom))
-                    }
-                    drawGround(
-                        frame, state.plate, state.field, state.layer, state.timeSec, shader, state.weatherStrength, effects
-                    )
+                    val strength = state.weatherStrength
+                    // While the window grows, arrivals from the forecast cache cannot change the ground.
+                    val field = if (strength > 0f) state.field else null
+                    val effects = if (frame != null && field != null) {
+                        live.on(frame.plate, state.timeSec, state.storms, MapFlash.peakGain(hdr.mapHeadroom))
+                    } else null
+                    drawGround(frame, state.plate, field, state.layer, state.timeSec, shader, strength, effects)
                 }
         )
         if (isWindShown) {
@@ -189,6 +190,7 @@ internal fun WeatherMapSurface(
                 drawLabels(frame, blend.onlyMap, reserved, 2f * t - 1f)
             }
         )
+        if (!morph.hasPins) return@Box
         for (location in locations) {
             key(location.id) {
                 val isSelected = state.selectedId == location.id
@@ -277,14 +279,16 @@ internal fun DrawScope.drawGround(
     strength: Float,
     effects: MapEffects? = null
 ) {
-    val slice = if (frame != null) field.sliceToDraw(layer, timeSec, frame.plate, strength) else null
+    val bare = frame != null && strength <= 0f
+    val slice = if (frame != null && !bare && field?.layer == layer) field.slice(timeSec, frame.plate) else null
     with(shader) {
         drawMap(
             plate = plate?.bitmap,
             origin = Offset(frame?.originX ?: 0f, frame?.originY ?: 0f),
             cellPx = frame?.cellPx ?: 1f,
             field = slice,
-            palette = paletteOf(layer, strength),
+            palette = if (bare) paletteOf(layer) else paletteOf(layer, strength),
+            bare = bare,
             anchorX = frame?.plate?.let { Math.floorMod(it.firstCellX, MAP_ANCHOR_WRAP.toLong()).toFloat() } ?: 0f,
             anchorY = frame?.plate?.let { Math.floorMod(it.firstCellY, MAP_ANCHOR_WRAP.toLong()).toFloat() } ?: 0f,
             effects = effects
@@ -330,6 +334,15 @@ private fun BoxScope.MapPin(
     morph: MapMorph,
     onClick: () -> Unit
 ) {
+    val worldX = remember(location.longitude) { WebMercator.x(location.longitude) }
+    val worldY = remember(location.latitude) { WebMercator.y(location.latitude) }
+    val near by remember(state, worldX, worldY) {
+        derivedStateOf {
+            nearMap(worldX, worldY, state.centerX, state.centerY, state.pixelsPerWorld,
+                state.viewport.width, state.viewport.height, state.pixelsPerDp)
+        }
+    }
+    if (!near) return
     val strings = rememberAppStrings()
     val mapName = location.mapName(strings)
     val reading by remember(state, location, snapshot, prefs, strings) {
@@ -343,8 +356,6 @@ private fun BoxScope.MapPin(
     val wave = waveLabel(waveHeight)
     val pinCd = stringResource(R.string.map_pin_cd, mapName, stringResource(state.layer.titleRes()), reading.description)
         .withWaveReading(wave)
-    val worldX = remember(location.longitude) { WebMercator.x(location.longitude) }
-    val worldY = remember(location.latitude) { WebMercator.y(location.latitude) }
     val bubble = if (isSelected) 60.dp else 42.dp
 
     Column(

@@ -13,19 +13,24 @@ import com.sparkweather.core.model.DetailDay
 import com.sparkweather.core.model.HourPoint
 import com.sparkweather.core.model.WaveForecast
 import com.sparkweather.core.model.WeatherDetailData
-import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
 
 /** Group UTC samples by the coast's date, not the device's. Keep gaps and repeated DST hours. */
 internal fun WaveForecast.detailDays(id: String, zone: ZoneId, today: LocalDate): WeatherDetailData {
-    val byDate = metres.mapIndexed { i, height ->
-        HourPoint(startEpochSec + i * 3600L, waveHeightM = height)
-    }.groupBy { Instant.ofEpochSecond(it.epochSec).atZone(zone).toLocalDate() }
     val days = (0..4).mapNotNull { offset ->
         val date = today.plusDays(offset.toLong())
-        val hours = byDate[date] ?: return@mapNotNull null
+        val start = date.atStartOfDay(zone).toEpochSecond()
+        val end = date.plusDays(1).atStartOfDay(zone).toEpochSecond()
+        // A sample lasts an hour. In a fractional zone both days share the one spanning midnight.
+        val hours = buildList {
+            var at = start
+            while (at < end) {
+                add(HourPoint(at, waveHeightM = heightAt(at)))
+                at += SECONDS_PER_HOUR - Math.floorMod(at - startEpochSec, SECONDS_PER_HOUR)
+            }
+        }
         if (hours.none { it.waveHeightM != null }) return@mapNotNull null
         DetailDay(date.toString(), offset, hours)
     }
@@ -43,6 +48,27 @@ internal class WaveFormat(locale: Locale) {
         else range.formatRange(low.toDouble(), high.toDouble()).toString()
 }
 
+/** Plot elapsed time, not sample index: a clipped first/last bar can be shorter than an hour. */
+internal class WaveAxis(day: DetailDay, zone: ZoneId) {
+    private val date = LocalDate.parse(day.date)
+    private val start = date.atStartOfDay(zone).toEpochSecond()
+    private val end = date.plusDays(1).atStartOfDay(zone).toEpochSecond()
+    private val count = day.hours.size
+    private fun position(at: Long) = (at - start).toFloat() * count / (end - start)
+
+    val bars = ChartBars(
+        FloatArray(count) { day.hours[it].waveHeightM ?: Float.NaN },
+        FloatArray(count + 1) { position(day.hours.getOrNull(it)?.epochSec ?: end) }
+    ) { 0xFF5DCFFF.toInt() }
+
+    fun now(at: Long): Float? = if (at in start until end) position(at) else null
+
+    fun ticks(zone: ZoneId, label: (Int) -> String) = (0..18 step 6).map { hour ->
+        val time = date.atTime(hour, 0).atZone(zone)
+        ChartTick(position(time.toEpochSecond()), label(time.hour))
+    }
+}
+
 internal fun SheetContext.wavePage(day: DetailDay): HourlyPage {
     val format = WaveFormat(strings.locale)
     val values = day.hours.mapNotNull { it.waveHeightM }
@@ -50,20 +76,20 @@ internal fun SheetContext.wavePage(day: DetailDay): HourlyPage {
     val high = values.max()
     val axis = niceAxis(0f, high.coerceAtLeast(0.2f), minStep = 0.1f)
     val title = strings.get(R.string.card_wave_height)
-    val bars = FloatArray(day.hours.size) { day.hours[it].waveHeightM ?: Float.NaN }
+    val timeline = WaveAxis(day, zone)
     return HourlyPage(
         headline = Headline(format.span(low, high), title),
         scrubbed = { position ->
-            val hour = day.hours[position.toInt().coerceIn(day.hours.indices)]
+            val hour = day.hours[timeline.bars.indexAt(position)]
             Headline(format.height(hour.waveHeightM), title, time = summaries.time(hour.epochSec))
         },
         chart = ChartSpec(
-            slots = bars.size,
+            slots = day.hours.size,
             min = axis.min,
             max = axis.max,
-            bars = ChartBars(bars) { 0xFF5DCFFF.toInt() },
-            now = day.nowPosition(nowSec),
-            xTicks = xTicks(day),
+            bars = timeline.bars,
+            now = timeline.now(nowSec),
+            xTicks = timeline.ticks(zone, ::hourTick),
             yTicks = axis.ticks { format.height(it) },
             axisWidth = 56.dp
         )
@@ -75,14 +101,15 @@ internal data class WavePeriod(val startSec: Long, val endSec: Long, val low: Fl
 /** Anchor periods to the local clock, not batches of four samples: DST changes the sample count. */
 internal fun DetailDay.wavePeriods(zone: ZoneId): List<WavePeriod> {
     val midnight = LocalDate.parse(date).atStartOfDay()
-    val groups = hours.groupBy { it.localHour(zone) / 4 }
     return List(6) { index ->
-        val start = midnight.plusHours(index * 4L)
-        val heights = groups[index].orEmpty().mapNotNull { it.waveHeightM }
-        WavePeriod(
-            start.atZone(zone).toEpochSecond(), start.plusHours(4).atZone(zone).toEpochSecond(),
-            heights.minOrNull(), heights.maxOrNull()
-        )
+        val boundary = midnight.plusHours(index * 4L)
+        val start = boundary.atZone(zone).toEpochSecond()
+        val end = boundary.plusHours(4).atZone(zone).toEpochSecond()
+        val heights = hours.mapIndexedNotNull { i, hour ->
+            val until = hours.getOrNull(i + 1)?.epochSec ?: (hour.epochSec + SECONDS_PER_HOUR)
+            if (hour.epochSec < end && until > start) hour.waveHeightM else null
+        }
+        WavePeriod(start, end, heights.minOrNull(), heights.maxOrNull())
     }
 }
 
