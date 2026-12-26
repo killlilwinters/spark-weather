@@ -57,8 +57,10 @@ import com.sparkweather.core.data.SearchResults
 import com.sparkweather.core.model.DefaultLocations
 import com.sparkweather.core.model.GeocodingResult
 import com.sparkweather.core.model.SavedLocation
+import com.sparkweather.core.model.WeatherSceneState
 import com.sparkweather.core.model.WeatherSnapshot
 import com.sparkweather.core.shaders.LocalHdrLight
+import com.sparkweather.core.shaders.rememberCitySkies
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
@@ -343,6 +345,10 @@ internal fun WeatherMorphHost(
     onOpenLab: () -> Unit,
     /** Returns when the detail view has nothing left to build, and the list can take its turn. */
     awaitDetailBuilt: suspend () -> Unit,
+    /** The weather that the sky of a city's card shows. */
+    sceneOf: (SavedLocation, WeatherSnapshot?) -> WeatherSceneState,
+    /** True while a sheet lies over the list: its skies then stand still. */
+    isListCovered: () -> Boolean,
     detailContent: @Composable (morphTProvider: () -> Float) -> Unit
 ) {
     val scope = rememberCoroutineScope()
@@ -351,8 +357,13 @@ internal fun WeatherMorphHost(
     val epochMinute = rememberEpochMinute()
     // Carries the sky's light while it flies
     val detailLayer = key(LocalHdrLight.current.layerEpoch) { rememberGraphicsLayer() }
-    val cardLayer = rememberGraphicsLayer()
+    val cardLayer = key(LocalHdrLight.current.layerEpoch) { rememberGraphicsLayer() }
     val geometry = remember { FlightGeometry() }
+    val citySkies = rememberCitySkies(
+        isRunning = { transitionState.isShowingLocations && !isListCovered() },
+        isMoving = { transitionState.inMotion || listState.isScrollInProgress }
+    )
+    val listSkies = remember(citySkies, sceneOf) { ListSkies(citySkies, sceneOf) }
     val currentActiveId = rememberUpdatedState(activeLocation.id)
     val onCardBoundsChanged = remember(transitionState) {
         { id: String, rect: Rect? -> transitionState.setCardBounds(id, rect) }
@@ -417,7 +428,8 @@ internal fun WeatherMorphHost(
                 snapshot = snapshots[activeLocation.id],
                 useFahrenheit = useFahrenheit,
                 epochMinute = epochMinute,
-                pixelSizePx = pixelSizePx
+                pixelSizePx = pixelSizePx,
+                skies = listSkies
             )
         }
 
@@ -444,6 +456,7 @@ internal fun WeatherMorphHost(
                         if (transitionState.inMotion && !transitionState.isFading) transitionState.activeCityId else null
                     },
                     searchBarMorphProvider = { if (transitionState.isFading) 1f else transitionState.morphT },
+                    skies = listSkies,
                     onCardBoundsChanged = onCardBoundsChanged,
                     onSelectLocation = onSelectLocation,
                     onEditLocations = onEditLocations,

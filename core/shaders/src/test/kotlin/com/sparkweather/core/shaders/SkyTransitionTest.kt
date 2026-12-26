@@ -141,8 +141,8 @@ class SkyTransitionTest {
                 continue
             }
             // Where the sun is, is where it would be at rest at some height
-            val same = (-10..520).any {
-                val rest = SkyDisc.of(day.copy(solarElevationDeg = it / 10f, cloudCover = frame.cloudCover))
+            val same = (-40..2080).any {
+                val rest = SkyDisc.of(day.copy(solarElevationDeg = it / 40f, cloudCover = frame.cloudCover))
                 hypot(rest.x - frame.discX, rest.y - frame.discY) < 0.004f
             }
             assertTrue("at $p: ${frame.discX} ${frame.discY}", same)

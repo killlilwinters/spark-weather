@@ -574,7 +574,7 @@ fun PixelQuantizedBox(
     )
 }
 
-private class UpscaleEffectCache {
+internal class UpscaleEffectCache {
     private var lastPx = -1f
     private var lastGridW = -1f
     private var lastGridH = -1f

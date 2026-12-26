@@ -125,7 +125,10 @@ internal class SkyTransition {
         val open = SkyDisc.openness(out.cloudCover)
         val xIsMoon = SkyDisc.isMoon(x)
         val yIsMoon = SkyDisc.isMoon(y)
-        if (!xIsMoon && !yIsMoon) return placeSun(elevation, open, 1f, out)
+        if (!xIsMoon && !yIsMoon) {
+            val height = mix(SkyDisc.visibleHeight(x.solarElevationDeg), SkyDisc.visibleHeight(y.solarElevationDeg), light)
+            return placeSun(height, open, mix(x.dayProgress, y.dayProgress, light), 1f, out)
+        }
         if (xIsMoon && yIsMoon) {
             val asX = SkyDisc.moonLight(elevation, open, SkyDisc.isCalledNight(x))
             val asY = SkyDisc.moonLight(elevation, open, SkyDisc.isCalledNight(y))
@@ -136,8 +139,8 @@ internal class SkyTransition {
         val u = if (xIsMoon) 1f - light else light
         val setAt = sunsetAt(day, night)
         if (u < setAt) {
-            val sinking = mix(day.solarElevationDeg, SkyDisc.HORIZON, u / setAt)
-            placeSun(sinking, open, 1f - smoothstep(setAt - DARK_SPAN, setAt, u), out)
+            val sinking = mix(SkyDisc.visibleHeight(day.solarElevationDeg), SkyDisc.HORIZON, u / setAt)
+            placeSun(sinking, open, day.dayProgress, 1f - smoothstep(setAt - DARK_SPAN, setAt, u), out)
         } else {
             val risen = SkyDisc.moonLight(night.solarElevationDeg, open, SkyDisc.isCalledNight(night))
             placeMoon(risen * smoothstep(setAt, setAt + MOONRISE_SPAN, u), out)
@@ -170,11 +173,11 @@ internal class SkyTransition {
         return (if (fall > 0.001f) (day.solarElevationDeg - SkyDisc.HORIZON) / fall else 0.5f).coerceIn(SET_EARLIEST, SET_LATEST)
     }
 
-    private fun placeSun(elevation: Float, open: Float, lit: Float, out: SkyFrame) {
+    private fun placeSun(elevation: Float, open: Float, dayProgress: Float, lit: Float, out: SkyFrame) {
         val asDay = SkyDisc.asDay(elevation, SkyDisc.storminess(out.storm, out.precip, out.cloudCover, out.snow), out.fog)
         out.discIsSun = true
-        out.discX = SkyDisc.sunX(elevation, open, asDay)
-        out.discY = SkyDisc.sunY(elevation, open, asDay)
+        out.discX = SkyDisc.sunX(elevation, open, asDay, dayProgress)
+        out.discY = SkyDisc.sunY(elevation, open, asDay, dayProgress)
         out.discLight = SkyDisc.sunLight(elevation, open) * lit
     }
 
@@ -214,6 +217,9 @@ internal class SkyTransition {
         /** Degrees of sun height that count as a whole change of light. */
         private const val FULL_LIGHT_CHANGE_DEG = 30f
 
+        /** This much of the day between two suns is a whole change of light too. */
+        private const val FULL_SUN_WAY = 0.5f
+
         /** Below the first and above the second, the sun's height changes nothing that can be seen. */
         private const val DARKEST_DEG = -14f
         private const val HIGHEST_DEG = 60f
@@ -235,7 +241,8 @@ internal class SkyTransition {
                 x.solarElevationDeg.coerceIn(DARKEST_DEG, HIGHEST_DEG) - y.solarElevationDeg.coerceIn(DARKEST_DEG, HIGHEST_DEG)
             ) / FULL_LIGHT_CHANGE_DEG
             val trade = if (SkyDisc.isMoon(x) != SkyDisc.isMoon(y)) 0.6f else 0f
-            return max(height, trade).coerceAtMost(1f)
+            val way = if (SkyDisc.isMoon(x) || SkyDisc.isMoon(y)) 0f else abs(x.dayProgress - y.dayProgress) / FULL_SUN_WAY
+            return max(max(height, way), trade).coerceAtMost(1f)
         }
 
         private fun cloudChange(x: WeatherSceneState, y: WeatherSceneState): Float {
@@ -274,6 +281,7 @@ internal class SkyTransition {
             if (a.condition != b.condition) return a.condition.ordinal < b.condition.ordinal
             if (a.windSpeed != b.windSpeed) return a.windSpeed < b.windSpeed
             if (a.moonPhase != b.moonPhase) return a.moonPhase < b.moonPhase
+            if (a.dayProgress != b.dayProgress) return a.dayProgress < b.dayProgress
             return a.lightningFlash <= b.lightningFlash
         }
 

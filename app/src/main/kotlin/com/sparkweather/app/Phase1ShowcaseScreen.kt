@@ -405,11 +405,30 @@ internal fun Phase1ShowcaseScreen(
             onStroke = thunder::play
         }
     }
+    val listScene = remember(demoOverride) {
+        { city: SavedLocation, forecast: WeatherSnapshot? ->
+            (forecast ?: repository.clearSky(city)).let {
+                demoOverride?.toSceneState(moonPhase = it.astronomy.moonPhase) ?: it.toSceneState()
+            }
+        }
+    }
+    val isListShown = transitionState.isShowingLocations
     val hdrLight = rememberHdrLight(
         isEnabled = prefs.hdrEnabled,
         intensity = prefs.hdrIntensity,
-        scene = scene,
-        isCovered = detailCovering || mapCovering || !transitionState.showDetailLayer
+        skyRoom = if (isListShown) {
+            // The brightest city of the list; its card may be further down
+            remember(savedLocations, snapshotsById.toMap(), listScene) {
+                savedLocations.maxOfOrNull { desiredHeadroom(listScene(it, snapshotsById[it.id])) } ?: 1f
+            }
+        } else {
+            desiredHeadroom(scene)
+        },
+        shownSky = when {
+            detailCovering || mapCovering -> ShownSky.NONE
+            isListShown -> ShownSky.LIST
+            else -> ShownSky.CITY
+        }
     )
 
     val appLayer = key(hdrLight.layerEpoch) { rememberGraphicsLayer() }
@@ -442,6 +461,8 @@ internal fun Phase1ShowcaseScreen(
                 useFahrenheit = prefs.useFahrenheit,
                 pixelSizePx = prefs.pixelSizePx,
                 tintAmount = prefs.tintAmount,
+                sceneOf = listScene,
+                isListCovered = { detailCovering || mapCovering },
                 onSelectLocation = { idx, locId ->
                     scope.launch {
                         pagerState.scrollToPage(idx.coerceIn(0, savedLocations.lastIndex.coerceAtLeast(0)))

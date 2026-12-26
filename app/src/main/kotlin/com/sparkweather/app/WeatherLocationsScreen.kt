@@ -56,6 +56,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -89,11 +90,15 @@ import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
@@ -125,8 +130,11 @@ import com.sparkweather.core.model.GeocodingResult
 import com.sparkweather.core.model.LocationList
 import com.sparkweather.core.model.SavedLocation
 import com.sparkweather.core.model.WeatherCondition
+import com.sparkweather.core.model.WeatherSceneState
 import com.sparkweather.core.model.WeatherSnapshot
 import com.sparkweather.core.model.formatTemp
+import com.sparkweather.core.shaders.CitySkies
+import com.sparkweather.core.shaders.CitySkyPicture
 import com.sparkweather.core.shaders.GlassTouchState
 import com.sparkweather.core.shaders.PixelLiquidGlassCapsule
 import com.sparkweather.core.shaders.PixelLiquidGlassCircleButton
@@ -182,6 +190,7 @@ internal fun WeatherLocationsScreen(
     isActive: () -> Boolean,
     hiddenLocationId: () -> String?,
     searchBarMorphProvider: () -> Float,
+    skies: ListSkies,
     onCardBoundsChanged: (String, Rect?) -> Unit,
     onSelectLocation: (Int, String) -> Unit,
     onEditLocations: (List<SavedLocation>) -> Unit,
@@ -237,7 +246,7 @@ internal fun WeatherLocationsScreen(
         }
     }
 
-    Box(modifier = modifier.fillMaxSize()) {
+    Box(modifier = modifier.fillMaxSize().tellsOfTouch(skies.skies)) {
         LocationsScene(
             locations = locations,
             snapshots = snapshots,
@@ -245,6 +254,7 @@ internal fun WeatherLocationsScreen(
             epochMinute = epochMinute,
             listState = listState,
             hiddenLocationId = hiddenLocationId,
+            skies = skies,
             onCardBoundsChanged = onCardBoundsChanged,
             onSelectLocation = onSelectLocation,
             isEditing = isEditing,
@@ -364,6 +374,7 @@ private fun LocationsScene(
     epochMinute: State<Long>,
     listState: LazyListState,
     hiddenLocationId: () -> String?,
+    skies: ListSkies,
     onCardBoundsChanged: (String, Rect?) -> Unit,
     onSelectLocation: (Int, String) -> Unit,
     isEditing: Boolean,
@@ -498,7 +509,8 @@ private fun LocationsScene(
                                 useFahrenheit = useFahrenheit,
                                 epochMinute = epochMinute,
                                 pixelSizePx = pixelSizePx,
-                                isCutShort = true
+                                isCutShort = true,
+                                skies = skies
                             )
                         }
                     }
@@ -874,7 +886,37 @@ private fun SearchResultRows(
     if (results.citiesUnavailable) Note(stringResource(R.string.locations_search_airports_only))
 }
 
+/** The moving skies of the cards, and the weather each city's is made of. */
+@Immutable
+internal class ListSkies(
+    val skies: CitySkies,
+    val sceneOf: (SavedLocation, WeatherSnapshot?) -> WeatherSceneState
+)
+
+/** Skies leave time for whatever a touch on the list sets in motion. */
+private fun Modifier.tellsOfTouch(skies: CitySkies): Modifier = pointerInput(skies) {
+    awaitPointerEventScope {
+        while (true) {
+            skies.onTouch(awaitPointerEvent(PointerEventPass.Initial).changes.any { it.pressed })
+        }
+    }
+}
+
 private fun searchBarScale(morphT: Float): Float = 0.52f + 0.48f * morphT.coerceIn(0f, 1f)
+
+/**
+ * In edit mode a card gives up room at both sides. Its sky keeps the full card's width and is only cut
+ * off, so it stays still behind the edges that move in, and is not painted anew for every width between.
+ */
+@Composable
+private fun Modifier.asWideAsAFullCard(): Modifier {
+    val window = LocalWindowInfo.current.containerSize.width
+    return layout { measurable, constraints ->
+        val width = maxOf(window - 2 * CityCardSidePadding.roundToPx(), constraints.maxWidth)
+        val sky = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+        layout(constraints.maxWidth, sky.height) { sky.place((constraints.maxWidth - width) / 2, 0) }
+    }
+}
 
 @Composable
 internal fun CityCardSummaryContent(
@@ -885,7 +927,9 @@ internal fun CityCardSummaryContent(
     pixelSizePx: Float,
     modifier: Modifier = Modifier,
     /** In a lower space the card is cut at the bottom and nothing in it moves, as in edit mode. */
-    isCutShort: Boolean = false
+    isCutShort: Boolean = false,
+    /** Without them the card has a still picture of its weather, as the widget it stands for does. */
+    skies: ListSkies? = null
 ) {
     val typo = PixelTheme.typography
     val strings = rememberAppStrings()
@@ -920,18 +964,26 @@ internal fun CityCardSummaryContent(
         } else {
             Modifier.fillMaxSize()
         }
-        MiniPixelSky(
-            condition = condition,
-            isDaylight = isDaylight,
-            citySeed = citySeed,
-            modifier = whole
-        )
+        if (skies != null) {
+            val scene = remember(skies, location, snapshot) { skies.sceneOf(location, snapshot) }
+            CitySkyPicture(skies.skies, location.id, scene, pixelSizePx, whole.asWideAsAFullCard())
+        } else {
+            MiniPixelSky(
+                condition = condition,
+                isDaylight = isDaylight,
+                citySeed = citySeed,
+                modifier = whole
+            )
+        }
 
-        // Subtle readability veil (lighter in daylight so daytime cities pop)
-        Box(
-            modifier = whole
-                .background(if (isDaylight) Color(0x1C08131E) else Color(0x28060B12))
-        )
+        // Subtle readability veil (lighter in daylight so daytime cities pop). The living skies are
+        // dark enough by themselves, and their sun must stay white
+        if (skies == null) {
+            Box(
+                modifier = whole
+                    .background(if (isDaylight) Color(0x1C08131E) else Color(0x28060B12))
+            )
+        }
 
         // The iPhone's lines: name and place at the left, the temperature large and thin at the right
         Row(

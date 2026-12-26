@@ -44,14 +44,14 @@ internal fun nightClarity(canBeClear: Float, elevation: Float, cover: Float): Fl
  *  - green: a number the star's cells share, for its tint and twinkle
  *  - blue: the [nightClarity] at which the star starts to appear; 0 is always out
  */
-class StarField(val width: Int, val height: Int) {
+class StarField(val width: Int, val height: Int, seed: Int = SEED) {
     val map = IntArray(width * height) { OPAQUE }
 
     /** Cells of the stars bright enough to flare, as x, y pairs. */
     val brightStars: IntArray
 
     init {
-        val random = Random(SEED)
+        val random = Random(seed)
         val area = width.toFloat() * height
         val bright = ArrayList<Int>()
 
@@ -115,20 +115,20 @@ class StarField(val width: Int, val height: Int) {
         return true
     }
 
-    private companion object {
+    internal companion object {
         const val SEED = 20271
-        const val OPAQUE = 0xFF shl 24
-        const val SHAPE_STRIDE = 3
+        private const val OPAQUE = 0xFF shl 24
+        private const val SHAPE_STRIDE = 3
 
         // dx, dy, share of the star's brightness
-        val POINT = floatArrayOf(0f, 0f, 1f)
-        val PAIR = floatArrayOf(0f, 0f, 1f, 1f, 0f, 0.55f)
-        val BLOCK = floatArrayOf(0f, 0f, 1f, 1f, 0f, 0.62f, 0f, 1f, 0.62f, 1f, 1f, 0.34f)
-        val SOFT_PLUS = cross(0.34f)
-        val PLUS = cross(0.56f)
-        val HERO = cross(0.76f, 0.36f)
+        private val POINT = floatArrayOf(0f, 0f, 1f)
+        private val PAIR = floatArrayOf(0f, 0f, 1f, 1f, 0f, 0.55f)
+        private val BLOCK = floatArrayOf(0f, 0f, 1f, 1f, 0f, 0.62f, 0f, 1f, 0.62f, 1f, 1f, 0.34f)
+        private val SOFT_PLUS = cross(0.34f)
+        private val PLUS = cross(0.56f)
+        private val HERO = cross(0.76f, 0.36f)
 
-        fun cross(vararg arms: Float): FloatArray {
+        private fun cross(vararg arms: Float): FloatArray {
             val cells = arrayListOf(0f, 0f, 1f)
             arms.forEachIndexed { i, share ->
                 val d = i + 1f

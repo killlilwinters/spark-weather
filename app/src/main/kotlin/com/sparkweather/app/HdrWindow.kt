@@ -90,6 +90,9 @@ internal fun desiredHeadroom(scene: WeatherSceneState): Float {
     }
 }
 
+/** Whose sky is in sight. Each has layers of its own, and Android drops the textures of the other. */
+internal enum class ShownSky { NONE, CITY, LIST }
+
 /** Remembers for [TOUCH_HOLD_MS] that a finger lit up glass. */
 internal class TouchHold {
     private var isLit = false
@@ -106,10 +109,11 @@ internal class TouchHold {
 }
 
 /**
- * Puts the window in HDR while [scene] has light to show or a finger lights up glass, and tells both
+ * Puts the window in HDR while a sky has light to show, which wants [skyRoom], see [desiredHeadroom],
+ * or a finger lights up glass, and tells both
  * how bright they may be.
  *
- * The sky's light counts only while nothing opaque [isCovered] it. The light of a finger counts
+ * The sky's light counts only while it is in sight, see [shownSky]. The light of a finger counts
  * everywhere, and so does lightning on the weather map, which asks through [HdrLight.mapRequest]. Under a sky with light the room for it is there already; elsewhere the first touch asks
  * for it, so the glow of that touch grows into HDR only if it is held, and the ones after it have it
  * at once. Off when [isEnabled] is false, in the background, in power saver, and wherever
@@ -117,7 +121,7 @@ internal class TouchHold {
  * the room asked for and the light in it alike, see [LightLevel.atIntensity].
  */
 @Composable
-internal fun rememberHdrLight(isEnabled: Boolean, intensity: Float, scene: WeatherSceneState, isCovered: Boolean): HdrLight {
+internal fun rememberHdrLight(isEnabled: Boolean, intensity: Float, skyRoom: Float, shownSky: ShownSky): HdrLight {
     val light = remember { HdrLight() }
     val context = LocalContext.current
     val intensityEnd = remember(context) { hdrIntensityEnd(context) }
@@ -128,8 +132,8 @@ internal fun rememberHdrLight(isEnabled: Boolean, intensity: Float, scene: Weath
 
     val isSaving = rememberPowerSaver(context)
     val isAllowed by rememberUpdatedState(isEnabled && !isSaving)
-    val forSky by rememberUpdatedState(if (isEnabled && !isSaving && !isCovered) desiredHeadroom(scene) else 1f)
-    val isSkyCovered by rememberUpdatedState(isCovered)
+    val forSky by rememberUpdatedState(if (isEnabled && !isSaving && shownSky != ShownSky.NONE) skyRoom else 1f)
+    val currentSky by rememberUpdatedState(shownSky)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(activity, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -138,7 +142,7 @@ internal fun rememberHdrLight(isEnabled: Boolean, intensity: Float, scene: Weath
                 forSky = { forSky },
                 forMap = { if (isAllowed) light.mapRequest else 1f },
                 isTouched = { isAllowed && light.isGlassLit },
-                isCovered = { isSkyCovered },
+                shownSky = { currentSky },
                 isAllowed = { isAllowed }
             )
         }
@@ -171,7 +175,7 @@ private suspend fun runHdrWindow(
     forSky: () -> Float,
     forMap: () -> Float,
     isTouched: () -> Boolean,
-    isCovered: () -> Boolean,
+    shownSky: () -> ShownSky,
     isAllowed: () -> Boolean
 ) {
     val window = activity.window
@@ -203,16 +207,16 @@ private suspend fun runHdrWindow(
     display.registerHdrSdrRatioChangedListener(activity.mainExecutor, listener)
     try {
         coroutineScope {
-            launch { snapshotFlow { listOf(forSky(), forMap(), isTouched(), isCovered(), isAllowed(), light.intensity) }.collect { wake.trySend(Unit) } }
+            launch { snapshotFlow { listOf(forSky(), forMap(), isTouched(), shownSky(), isAllowed(), light.intensity) }.collect { wake.trySend(Unit) } }
             var last = SystemClock.uptimeMillis()
-            var wasCovered = isCovered()
+            var lastSky = shownSky()
             while (true) {
                 val now = SystemClock.uptimeMillis()
                 // Android drops the textures of what is not drawn. The sky's are made anew as it comes
                 // back, with the room of that moment, which may be a finger's or none
-                val isCoveredNow = isCovered()
-                if (wasCovered && !isCoveredNow) tracker.onLayersMade(display.hdrSdrRatio)
-                wasCovered = isCoveredNow
+                val skyNow = shownSky()
+                if (skyNow != lastSky && skyNow != ShownSky.NONE) tracker.onLayersMade(display.hdrSdrRatio)
+                lastSky = skyNow
                 val intensity = light.intensity
                 val sky = LightLevel.atIntensity(forSky(), intensity)
                 val map = LightLevel.atIntensity(forMap(), intensity)

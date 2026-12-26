@@ -150,7 +150,8 @@ data class WeatherSnapshot(
         precipIntensity = current.precipIntensityNorm,
         windSpeed = ((current.windSpeedMs ?: 0f) / 10f).coerceIn(0.12f, 1.5f),
         lightningFlash = lightningFlash,
-        moonPhase = astronomy.moonPhase
+        moonPhase = astronomy.moonPhase,
+        dayProgress = WeatherSceneState.dayProgress(astronomy.sunriseEpochSec, astronomy.sunsetEpochSec, astronomy.nowEpochSec)
     )
 }
 

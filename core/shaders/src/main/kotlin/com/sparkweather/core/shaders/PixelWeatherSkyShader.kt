@@ -459,17 +459,45 @@ internal val SDR_SKY_AGSL = WEATHER_SKY_AGSL.replace(EMIT_AGSL, "float3 emit(flo
 internal const val FALL_UNIT_PX = 5f
 
 /** One compiled sky. [hasStrikes] if it was made [withStrikes]. */
-private class SkyProgram(agsl: String, val hasStrikes: Boolean = false) {
+internal class SkyProgram(agsl: String, val hasStrikes: Boolean = false) {
     val shader = hdrAwareShader(agsl, rawInputs = setOf("uStars", "uStrikeLight", "uBoltCells"))
     val brush = ShaderBrush(shader)
-    private var stars: StarField? = null
+    private var stars: BitmapShader? = null
 
-    fun setStars(field: StarField) {
-        if (stars === field) return
-        stars = field
-        val bitmap = Bitmap.createBitmap(field.map, field.width, field.height, Bitmap.Config.ARGB_8888)
-        // A buffer, not a picture: raw values, one per cell
-        shader.setInputBuffer("uStars", BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP))
+    /** What of a strike is bound here, so that nothing is set twice. */
+    val strikeInputs = StrikeInputs()
+
+    fun setStars(map: BitmapShader) {
+        if (stars === map) return
+        stars = map
+        shader.setInputBuffer("uStars", map)
+    }
+}
+
+/**
+ * The compiled skies: SDR and HDR, each with and without lightning, made when first needed. Skies
+ * that come in numbers share one, see [CitySkies]: each sets all it has right before it draws.
+ */
+internal class SkyPrograms(change: (String) -> String = { it }) {
+    private val sdr by lazy(LazyThreadSafetyMode.NONE) { SkyProgram(change(SDR_SKY_AGSL)) }
+    private val hdr by lazy(LazyThreadSafetyMode.NONE) { SkyProgram(change(WEATHER_SKY_AGSL)) }
+
+    // The same skies with lightning in them, drawn only while something is lit
+    private val sdrStrikes by lazy(LazyThreadSafetyMode.NONE) { SkyProgram(withStrikes(change(SDR_SKY_AGSL)), hasStrikes = true) }
+    private val hdrStrikes by lazy(LazyThreadSafetyMode.NONE) { SkyProgram(withStrikes(change(WEATHER_SKY_AGSL)), hasStrikes = true) }
+    private val areStrikesWarm = BooleanArray(2)
+
+    /**
+     * The sky to draw: the one with lightning only while something is lit, since the GPU pays for
+     * its length even where it has nothing to do.
+     */
+    fun of(isHdr: Boolean, withStrikes: Boolean): SkyProgram =
+        if (isHdr) { if (withStrikes) hdrStrikes else hdr } else { if (withStrikes) sdrStrikes else sdr }
+
+    /** True once for each kind: its sky with lightning has not been drawn yet. */
+    fun needsWarmStrikes(isHdr: Boolean): Boolean {
+        val i = if (isHdr) 1 else 0
+        return !areStrikesWarm[i].also { areStrikesWarm[i] = true }
     }
 }
 
@@ -564,24 +592,26 @@ internal class SkyFlow {
     }
 }
 
-class WeatherSkyShaderHolder(
-    /** False for a sky that only ever shows one moment, such as a preview: nothing is made ready for lightning. */
-    hasLightning: Boolean = true
+class WeatherSkyShaderHolder internal constructor(
+    hasLightning: Boolean,
+    private val programs: SkyPrograms,
+    /** Another sky, other stars. */
+    private val starSeed: Int = StarField.SEED,
+    hasBolts: Boolean = true
 ) {
+    constructor(
+        /** False for a sky that only ever shows one moment, such as a preview: nothing is made ready for lightning. */
+        hasLightning: Boolean = true
+    ) : this(hasLightning, SkyPrograms())
+
     val upscaleShader = RuntimeShader(NEAREST_UPSCALE_AGSL)
     private val events = NightSkyEvents()
 
     /** The brightest things in the sky, for the glass in front of it. */
     val lights = SkyLights()
     private var stars: StarField? = null
-    private val sdrSky by lazy(LazyThreadSafetyMode.NONE) { SkyProgram(SDR_SKY_AGSL) }
-    private val hdrSky by lazy(LazyThreadSafetyMode.NONE) { SkyProgram(WEATHER_SKY_AGSL) }
-
-    // The same skies with lightning in them, drawn only while something is lit
-    private val sdrStrikes by lazy(LazyThreadSafetyMode.NONE) { SkyProgram(withStrikes(SDR_SKY_AGSL), hasStrikes = true) }
-    private val hdrStrikes by lazy(LazyThreadSafetyMode.NONE) { SkyProgram(withStrikes(WEATHER_SKY_AGSL), hasStrikes = true) }
-    private val lightning = if (hasLightning) SkyLightning() else null
-    private val areStrikesWarm = BooleanArray(2)
+    private var starMap: BitmapShader? = null
+    private val lightning = if (hasLightning) SkyLightning(hasBolts) else null
 
     /** What the screen has to say about lightning, see [LightningControl]. */
     var lightningControl: LightningControl?
@@ -592,7 +622,12 @@ class WeatherSkyShaderHolder(
 
     /** Scattered once per grid size. */
     private fun starField(width: Int, height: Int): StarField =
-        stars?.takeIf { it.width == width && it.height == height } ?: StarField(width, height).also { stars = it }
+        stars?.takeIf { it.width == width && it.height == height } ?: StarField(width, height, starSeed).also {
+            stars = it
+            val bitmap = Bitmap.createBitmap(it.map, width, height, Bitmap.Config.ARGB_8888)
+            // A buffer, not a picture: raw values, one per cell
+            starMap = BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+        }
 
     private var prepared: SkyProgram? = null
 
@@ -639,13 +674,6 @@ class WeatherSkyShaderHolder(
     }
 
     /**
-     * The sky to draw: the one with lightning only while something is lit, since the GPU pays for
-     * its length even where it has nothing to do.
-     */
-    private fun skyFor(isHdr: Boolean, withStrikes: Boolean): SkyProgram =
-        if (isHdr) { if (withStrikes) hdrStrikes else hdrSky } else { if (withStrikes) sdrStrikes else sdrSky }
-
-    /**
      * The sky with lightning, once: drawn right behind the very first sky, with no light in it. Both
      * are then compiled under the splash screen, this one not in the frame a bolt strikes in, and the
      * plain one not in the second frame, which stood still for as long as that took.
@@ -675,7 +703,7 @@ class WeatherSkyShaderHolder(
 
         lightning?.advance(timeSeconds, frame, gridW.toInt(), gridH.toInt(), flow.clouds, isStill)
         val isHdr = headroom > 1f
-        val sky = skyFor(isHdr, withStrikes = lightning?.isLit == true)
+        val sky = programs.of(isHdr, withStrikes = lightning?.isLit == true)
         preparedFrame.copyFrom(frame)
         preparedW = gridW
         preparedH = gridH
@@ -688,12 +716,10 @@ class WeatherSkyShaderHolder(
                 headroom,
                 LightLevel.atIntensity(if (frame.discIsSun) LightLevel.BRIGHT_HEADROOM else LightLevel.NIGHT_HEADROOM, intensity)
             )
-        fill(sky, field, gridW, gridH, timeSeconds, calm, headroom, pixelSizePx, lean, towards)
-        val i = if (isHdr) 1 else 0
-        if (lightning != null && !areStrikesWarm[i]) {
-            areStrikesWarm[i] = true
-            toWarm = skyFor(isHdr, withStrikes = true).takeIf { it !== sky }
-                ?.also { fill(it, field, gridW, gridH, timeSeconds, calm, headroom, pixelSizePx, lean, towards) }
+        fill(sky, gridW, gridH, timeSeconds, calm, headroom, pixelSizePx, lean, towards)
+        if (lightning != null && programs.needsWarmStrikes(isHdr)) {
+            toWarm = programs.of(isHdr, withStrikes = true).takeIf { it !== sky }
+                ?.also { fill(it, gridW, gridH, timeSeconds, calm, headroom, pixelSizePx, lean, towards) }
         }
         prepared = sky
     }
@@ -701,7 +727,6 @@ class WeatherSkyShaderHolder(
     /** Hands [sky] everything there is to know of [preparedFrame]. */
     private fun fill(
         sky: SkyProgram,
-        field: StarField,
         gridW: Float,
         gridH: Float,
         timeSeconds: Float,
@@ -715,7 +740,7 @@ class WeatherSkyShaderHolder(
         val (flareA, flareB) = events.flares
         val fall = events.fallingStar
         val shader = sky.shader
-        sky.setStars(field)
+        starMap?.let(sky::setStars)
         shader.setFloatUniform(
             "uEmission",
             LightLevel.shown(if (frame.discIsSun) LightLevel.SUN else LightLevel.MOON, calm, preparedIntensity),
@@ -745,7 +770,7 @@ class WeatherSkyShaderHolder(
         shader.setFloatUniform("uIsSnow", frame.snow)
         shader.setFloatUniform("uIsStorm", frame.storm)
         shader.setFloatUniform("uIsFog", frame.fog)
-        if (sky.hasStrikes) lightning?.applyTo(shader)
+        if (sky.hasStrikes) lightning?.applyTo(shader, sky.strikeInputs)
         shader.setFloatUniform("uMoonPhase", frame.moonPhase)
         shader.setFloatUniform("uSkyGlow", frame.glowTop, frame.glowBottom, frame.glowCurve)
         shader.setFloatUniform("uRamp", frame.ramp)

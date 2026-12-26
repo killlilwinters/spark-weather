@@ -273,14 +273,18 @@ internal class StrikeTimeline private constructor(
  * comes down. The waits are random (exponential), so there is never a beat to it, and long enough
  * that the sky flashes no more often than it did with one bolt every [FORMER_PERIOD_S].
  */
-internal class StormSchedule(private val random: Random = Random.Default) {
+internal class StormSchedule(
+    private val random: Random = Random.Default,
+    /** Without, it only ever flashes inside the clouds. */
+    private val hasBolts: Boolean = true
+) {
     // The first bolt of a storm does not keep anyone waiting for long
     private var flashesBeforeBolt = 1 + random.nextInt(3)
 
     /** The strike after one that ends at [earliest], or after lightning became possible then. */
     fun next(earliest: Float): StrikePlan {
         val quiet = (MIN_QUIET_S - (MEAN_QUIET_S - MIN_QUIET_S) * ln(1f - random.nextFloat())).coerceAtMost(LONGEST_QUIET_S)
-        val kind = if (flashesBeforeBolt <= 0) StrikeKind.BOLT else StrikeKind.CLOUD_FLASH
+        val kind = if (hasBolts && flashesBeforeBolt <= 0) StrikeKind.BOLT else StrikeKind.CLOUD_FLASH
         return plan(kind, earliest + quiet)
     }
 

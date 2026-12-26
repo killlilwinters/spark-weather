@@ -26,7 +26,7 @@ class SkyDisc private constructor(
         const val MOON_X = 0.76f
         const val MOON_Y = 0.185f
 
-        /** A low sun: under the header's text, to the right, just above the first card. */
+        /** A setting sun: under the header's text, to the right, just above the first card. A rising one is on the left. */
         const val LOW_SUN_X = 0.80f
         const val LOW_SUN_Y = 0.48f
 
@@ -49,8 +49,8 @@ class SkyDisc private constructor(
             }
             val asDay = asDay(elevation, storm, if (scene.condition.isFog) 1f else 0f)
             return SkyDisc(
-                x = sunX(elevation, open, asDay),
-                y = sunY(elevation, open, asDay),
+                x = sunX(elevation, open, asDay, scene.dayProgress),
+                y = sunY(elevation, open, asDay, scene.dayProgress),
                 light = sunLight(elevation, open),
                 isSun = true,
                 isShown = isShown
@@ -86,19 +86,43 @@ class SkyDisc private constructor(
             return maxOf(light, 1f - open)
         }
 
-        /** High by day, at the moon's place in fog, rain and storms. */
+        /** On its arc by day, at the moon's place in fog, rain and storms. */
         internal fun asDay(elevation: Float, storm: Float, fog: Float): Float =
             smoothstep(-4f, 4f, elevation) * (1f - smoothstep(0.35f, 0.55f, storm)) * (1f - fog)
 
-        // First to the right, then down past the text, and a little further as it sets
-        internal fun sunX(elevation: Float, open: Float, asDay: Float): Float =
-            mix(mix(MOON_X, 0.74f, asDay), LOW_SUN_X, (1f - smoothstep(16f, 32f, elevation)) * open)
+        /*
+         * The sun's way over the iPhone's screen, measured at 8, 55 and 89% of the day: a flat arc that
+         * comes in over the left edge at sunrise, is at the top in the middle of the day and leaves over the
+         * right edge. There it would be gone before it sets. Ours turns back in for that and goes
+         * down beside the header's text, so that there is a sun in a sunset.
+         */
+        private const val ARC_WIDTH = 1.16f
+        private const val ARC_TOP = 0.03f
+        private const val ARC_HEIGHT = 0.19f
 
-        internal fun sunY(elevation: Float, open: Float, asDay: Float): Float {
-            val high = ((elevation + 30f) / 75f).coerceIn(0f, 1f)
-            val down = (1f - smoothstep(6f, 26f, elevation)) * open
+        /** Degrees of height over which it turns from the arc to its place at the horizon. */
+        private const val ALL_LOW = 1f
+        private const val ON_THE_ARC = 10f
+
+        /**
+         * Above the arc's lower end a height moves the disc no further. A sky between two scenes counts
+         * from here, or a high sun would hang still first and then dash down in a few frames.
+         */
+        internal fun visibleHeight(elevation: Float): Float = minOf(elevation, ON_THE_ARC)
+
+        private fun low(elevation: Float, open: Float): Float = (1f - smoothstep(ALL_LOW, ON_THE_ARC, elevation)) * open
+
+        internal fun sunX(elevation: Float, open: Float, asDay: Float, dayProgress: Float): Float {
+            val arc = 0.5f + ARC_WIDTH * (dayProgress - 0.5f)
+            val beside = if (dayProgress < 0.5f) 1f - LOW_SUN_X else LOW_SUN_X
+            return mix(mix(MOON_X, arc, asDay), beside, low(elevation, open))
+        }
+
+        internal fun sunY(elevation: Float, open: Float, asDay: Float, dayProgress: Float): Float {
+            val fromNoon = 2f * dayProgress - 1f
+            val arc = ARC_TOP + ARC_HEIGHT * fromNoon * fromNoon
             val sinking = 0.10f * (1f - smoothstep(HORIZON, 5f, elevation)) * open
-            return mix(mix(MOON_Y, 0.19f - 0.05f * high, asDay), LOW_SUN_Y, down) + sinking
+            return mix(mix(MOON_Y, arc, asDay), LOW_SUN_Y, low(elevation, open)) + sinking
         }
 
         internal fun sunLight(elevation: Float, open: Float): Float =
