@@ -1,13 +1,16 @@
 package com.sparkweather.app.widget
 
 import com.sparkweather.app.TestAppStrings
+import com.sparkweather.app.detail.UnitFormat
 import com.sparkweather.core.model.DailyForecastItem
 import com.sparkweather.core.model.DefaultLocations
+import com.sparkweather.core.model.DistanceUnit
 import com.sparkweather.core.model.HourlyForecastItem
 import com.sparkweather.core.model.HourlyIconKind
 import com.sparkweather.core.model.WeatherCondition
 import com.sparkweather.core.model.WeatherSnapshot
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -41,6 +44,57 @@ class WidgetTimelineTest {
         utc,
         en
     )
+
+    @Test
+    fun waveBadgeTracksTheForecastHourAndDisappearsWhenUnavailable() {
+        val first = fetched.withMinute(0).toEpochSecond()
+        val waves = com.sparkweather.core.model.WaveForecast(first * 1000, first, listOf(0.8f, 0f, null))
+        fun waveAt(minutes: Long) = widgetForecast(
+            snapshot.copy(waves = waves), fetched.plusMinutes(minutes).toInstant().toEpochMilli(), 5f, utc, en
+        ).waveHeightM
+        assertNull(at(0).waveHeightM)
+        assertEquals(0.8f, waveAt(19))
+        assertEquals(0f, waveAt(20))
+        assertNull(waveAt(80))
+        assertNull(waveAt(140))
+    }
+
+    @Test
+    fun waveBadgeYieldsToWarningsAndSavedTimesOnTightWidgets() {
+        val row = (250 - 2 * 12) * 3 / 5
+        // 16 px DotGothic: 104 px for the saved time, 96 for the location warning.
+        assertEquals(0, waveBadgeSpace(68, row - 104))
+        assertEquals(0, waveBadgeSpace(68, row - 96))
+        assertEquals(0, waveBadgeSpace(68, 71))
+        assertEquals(72, waveBadgeSpace(68, 72))
+        assertEquals(72, waveBadgeSpace(68, row - 40))
+    }
+
+    @Test
+    fun theSmallWidgetShowsHighAndLowBeforeTheWaves() {
+        // "H:12° L:-3°" at 8 px a letter, and "0.64 m"
+        val highLow = 11 * 8
+        val value = 6 * 8
+        assertEquals(0, compactWaveSpace(value, highLow, inner = 160 - 2 * 12))
+        assertEquals(value + 24, compactWaveSpace(value, highLow, inner = 200 - 2 * 12))
+        // A widget no wider than its high and low has no room at all
+        assertEquals(0, compactWaveSpace(value, highLow, inner = highLow))
+        assertEquals(0, compactWaveSpace(value, highLow, inner = highLow - 20))
+    }
+
+    @Test
+    fun wavesAreShownPastThreeHoursAndSpokenAfterTheSummary() {
+        val first = fetched.withMinute(0).toEpochSecond()
+        val waves = com.sparkweather.core.model.WaveForecast(first * 1000, first, List(120) { 0.64f })
+        val forecast = widgetForecast(
+            snapshot.copy(waves = waves), fetched.plusHours(9).toInstant().toEpochMilli(), 5f, utc, en
+        )
+        assertEquals(0.64f, forecast.waveHeightM)
+        val content = WidgetContent.Weather("Kyiv", forecast, note = null)
+        assertTrue(describeWidget(content, UnitFormat(en)).contains(". Wave height: 0.64 m. "))
+        assertTrue(describeWidget(content, UnitFormat(en, distance = DistanceUnit.MI)).contains(". Wave height: 2.1 ft. "))
+        assertFalse(describeWidget(content.copy(forecast = forecast.copy(waveHeightM = null)), UnitFormat(en)).contains("Wave"))
+    }
 
     @Test
     fun freshDataKeepsFetchedValuesAndShowsNoAge() {

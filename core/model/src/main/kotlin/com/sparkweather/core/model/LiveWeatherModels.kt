@@ -141,7 +141,8 @@ data class WeatherSnapshot(
      * The fetched current conditions were too old to show, so [current] comes from the stored
      * forecast. Set only on a snapshot read for a later moment, which is never stored.
      */
-    val isOutdated: Boolean = false
+    val isOutdated: Boolean = false,
+    val waves: WaveForecast? = null
 ) {
     fun toSceneState(lightningFlash: Float = 0f): WeatherSceneState = WeatherSceneState(
         condition = current.condition,
@@ -153,6 +154,39 @@ data class WeatherSnapshot(
         moonPhase = astronomy.moonPhase,
         dayProgress = WeatherSceneState.dayProgress(astronomy.sunriseEpochSec, astronomy.sunsetEpochSec, astronomy.nowEpochSec)
     )
+}
+
+/** Keep both ends of a marine lookup: GPS drift must not move either end of the cached query. */
+@Serializable
+data class MarineSite(val latitude: Double, val longitude: Double, val seaLatitude: Double, val seaLongitude: Double)
+
+/**
+ * Hourly significant wave height in meters. An empty series caches a negative coastal lookup.
+ *
+ * Its age only says when to ask again, see [isRecentAt]. What may be shown is up to the hours: they
+ * are good for as long as they cover the moment, also without a connection.
+ */
+@Serializable
+data class WaveForecast(
+    val checkedAtMs: Long,
+    val startEpochSec: Long,
+    val metres: List<Float?>,
+    val site: MarineSite? = null
+) {
+    /** Whether there is a sea near enough at all, whatever the hour. */
+    val isCoastal: Boolean get() = metres.isNotEmpty()
+
+    /** Nothing newer is worth asking for yet. Age is wall time, never the hour scrubbed to on the map. */
+    fun isRecentAt(nowMs: Long): Boolean =
+        nowMs - checkedAtMs in 0 until (if (isCoastal) 3 else 24) * 3_600_000L
+
+    /** Whether there is a reading for all of the hour from [epochSec] on. In a half-hour zone it lies in two samples. */
+    fun coversHour(epochSec: Long): Boolean = heightAt(epochSec) != null && heightAt(epochSec + 3599L) != null
+
+    fun heightAt(epochSec: Long): Float? {
+        if (epochSec < startEpochSec) return null
+        return metres.getOrNull(((epochSec - startEpochSec) / 3600L).toInt())
+    }
 }
 
 @Serializable

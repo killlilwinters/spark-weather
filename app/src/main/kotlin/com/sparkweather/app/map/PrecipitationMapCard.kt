@@ -87,7 +87,7 @@ private val CORNER = 12.dp
 @Composable
 internal fun PrecipitationMapCard(
     location: SavedLocation,
-    locations: List<SavedLocation>,
+    pins: List<PinSpace>,
     prefs: AppPreferences,
     snapshot: WeatherSnapshot?,
     morph: MapMorph,
@@ -96,13 +96,21 @@ internal fun PrecipitationMapCard(
     val strings = rememberAppStrings()
     val mapName = location.mapName(strings)
     val value = placeTemperature(snapshot, prefs)
-    val badge by rememberUpdatedState<@Composable () -> Unit> { PlaceDot(value, mapName, mapCellPx(prefs.pixelSizePx)) }
+    val wave = currentWaveLabel(snapshot, prefs)
+    val badge by rememberUpdatedState<@Composable () -> Unit> {
+        PlaceDot(value, mapName, mapCellPx(prefs.pixelSizePx), wave)
+    }
     val origin = remember { MapOrigin(CORNER, badge = { badge() }, matchesMap = true) }
     var hasStorms by remember(location.id) { mutableStateOf(false) }
-    val cardCd = stringResource(
-        if (hasStorms) R.string.map_precip_card_storms_cd else R.string.map_precip_card_cd,
-        mapName
-    )
+    val cardCd = if (wave == null) {
+        stringResource(if (hasStorms) R.string.map_precip_card_storms_cd else R.string.map_precip_card_cd, mapName)
+    } else {
+        stringResource(
+            if (hasStorms) R.string.map_precip_card_storms_waves_cd else R.string.map_precip_card_waves_cd,
+            mapName,
+            wave
+        )
+    }
 
     PixelLiquidGlassCard(cornerRadius = 30.dp, modifier = Modifier.fillMaxWidth()) {
         PinnedCardColumn(
@@ -126,7 +134,7 @@ internal fun PrecipitationMapCard(
                     }
             ) {
                 val size = IntSize(constraints.maxWidth, constraints.maxHeight)
-                PlayingMap(location, locations, prefs, size, origin, morph, onStorms = { hasStorms = it })
+                PlayingMap(location, pins, prefs, size, origin, morph, onStorms = { hasStorms = it })
                 badge()
             }
         }
@@ -162,6 +170,7 @@ internal fun WindMapCard(
 /** The ground and names under the rain, ready to draw, and the film that plays on it. */
 @Stable
 private class CardScene(
+    val key: StageKey,
     val plate: MapPlate,
     val frame: MapFrame,
     val film: MapFilm?,
@@ -180,6 +189,12 @@ private class CardScene(
     /** Read while drawing, which the sky's tick asks for: writing it must not ask again. */
     @Volatile var shown = images?.first()
         private set
+
+    fun mayGiveWayTo(next: CardScene): Boolean = mayReplaceCard(
+        isSameGround = key == next.key,
+        shownHasRain = film != null, nextHasRain = next.film != null,
+        shownIsWhole = plate.missing.isEmpty(), nextIsWhole = next.plate.missing.isEmpty()
+    )
 
     /** [isLive] lets snow twinkle and storms flash: only while the film plays, never in a still picture. */
     suspend fun paint(epochSec: Double, strength: Float, isLive: Boolean = false) {
@@ -203,10 +218,22 @@ private class CardScene(
     }
 }
 
+/**
+ * Whether what has been loaded so far may take the place of the card on screen. The steps of one ground
+ * always do. One made for other pins waits until it lacks nothing the old one has.
+ */
+internal fun mayReplaceCard(
+    isSameGround: Boolean,
+    shownHasRain: Boolean,
+    nextHasRain: Boolean,
+    shownIsWhole: Boolean,
+    nextIsWhole: Boolean
+): Boolean = isSameGround || ((nextHasRain || !shownHasRain) && (nextIsWhole || !shownIsWhole))
+
 @Composable
 private fun PlayingMap(
     location: SavedLocation,
-    locations: List<SavedLocation>,
+    pins: List<PinSpace>,
     prefs: AppPreferences,
     size: IntSize,
     origin: MapOrigin,
@@ -217,7 +244,7 @@ private fun PlayingMap(
     val density = LocalDensity.current.density
     val screen = LocalWindowInfo.current.containerSize
     val cellPx = mapCellPx(prefs.pixelSizePx)
-    val key = remember(location, locations, screen, cellPx) { stageKey(location, locations, screen, cellPx) }
+    val key = remember(location, pins, screen, cellPx) { stageKey(location, pins, screen, cellPx) }
     val backdrop = LocalGlassBackdrop.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
 
@@ -237,15 +264,17 @@ private fun PlayingMap(
     }
 
     val strings = rememberAppStrings()
-    var scene by remember(key, size) { mutableStateOf<CardScene?>(null) }
-    var noticeRes by remember(key, size) { mutableIntStateOf(R.string.map_loading) }
+    // Not by the pins: the map on screen stays until one that leaves room for a new badge or city is ready
+    var scene by remember(key.view, size) { mutableStateOf<CardScene?>(null) }
+    var noticeRes by remember(key.view, size) { mutableIntStateOf(R.string.map_loading) }
     /** Redraws a still picture; while it plays, the sky's tick does. */
     var revision by remember { mutableIntStateOf(0) }
     if (isNear && isInFront) {
         LaunchedEffect(key, size) {
             val assets = WeatherMapAssets.get(context)
             while (true) {
-                val isFinal = loadScene(assets, key, location, locations, size, density) { next ->
+                val isFinal = loadScene(assets, key, location, size, density) { next ->
+                    if (scene?.mayGiveWayTo(next) == false) return@loadScene
                     next.paint(System.currentTimeMillis() / 1000.0, if (morph.isShown) 0f else 1f)
                     onStorms(next.storms?.isNear(System.currentTimeMillis() / 1000.0, MapSpan.TWELVE_HOURS.aheadHours.toInt()) == true)
                     scene = next
@@ -347,7 +376,6 @@ private suspend fun loadScene(
     assets: WeatherMapAssets,
     key: StageKey,
     location: SavedLocation,
-    locations: List<SavedLocation>,
     size: IntSize,
     density: Float,
     show: suspend (CardScene) -> Unit
@@ -376,17 +404,17 @@ private suspend fun loadScene(
         )
         val scale = pixelsPerWorld(camera.zoom, density)
         CardScene(
-            plate, frame, film,
+            key, plate, frame, film,
             storms = Thunderstorms(grid).takeIf { film != null && it.isForecast },
             camera = camera, halfWidth = width / 2 / scale, halfHeight = height / 2 / scale
         )
     }
 
-    val ready = assets.stage(key)
+    val ready = assets.stage(key, forCard = true)
     val plate = if (ready != null) ready else {
         val card = CardWindow(camera.x, camera.y, width, height)
         val previews = Channel<MapPlate>(Channel.CONFLATED)
-        val job = async { assets.prepareStage(key, density, pinSpaces(locations), card) { previews.trySend(it) } }
+        val job = async { assets.prepareStage(key, density, card) { previews.trySend(it) } }
         // Without names there is no ground either: better a notice than an empty square
         previews.receive().takeIf { it.cardLabels.isNotEmpty() }?.let { show(sceneOf(it)) }
         job.await()
@@ -408,7 +436,7 @@ internal fun placeTemperature(snapshot: WeatherSnapshot?, prefs: AppPreferences)
 
 /** Marks the place on a card: a small disc with the temperature, its middle on the spot. */
 @Composable
-internal fun PlaceDot(value: String, name: String, cellPx: Int) {
+internal fun PlaceDot(value: String, name: String, cellPx: Int, wave: String?) {
     Box(contentAlignment = Alignment.Center) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.size(DOT).drawBehind { drawPlaceDisc(cellPx.toFloat()) }) {
             Text(
@@ -424,6 +452,7 @@ internal fun PlaceDot(value: String, name: String, cellPx: Int) {
             maxLines = 1,
             modifier = Modifier.offset(y = DOT / 2 + 10.dp)
         )
+        if (wave != null) MapWaveBadge(wave, cellPx, Modifier.offset(y = DOT / 2 + 31.dp))
     }
 }
 

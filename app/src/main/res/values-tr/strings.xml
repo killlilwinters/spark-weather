@@ -95,6 +95,10 @@
     <string name="unit_inhg">inHg</string>
     <string name="unit_km">km</string>
     <string name="unit_mi">mil</string>
+    <string name="unit_m">m</string>
+    <string name="unit_ft">fit</string>
+    <string name="wave_height_value">%1$s %2$s</string>
+    <string name="wave_height_range">%1$s–%2$s %3$s</string>
     <string name="unit_ug_m3">µg/m³</string>
     <string name="unit_celsius_full">Celsius (°C)</string>
     <string name="unit_fahrenheit_full">Fahrenheit (°F)</string>
@@ -307,6 +311,7 @@
     <string name="hourly_header_cd">Saatlik tahmin, %1$s. %2$s</string>
     <string name="hourly_open_details_action">ayrıntıları aç</string>
     <string name="hourly_empty">Kaydedilmiş saatlik tahmin sona erdi.</string>
+    <string name="waves_empty">Dalga verisi şu anda bulunmuyor.</string>
     <!-- Keep short: sits inside a 56 dp strip column -->
     <string name="hourly_strip_sunrise">Doğuş</string>
     <string name="hourly_strip_sunset">Batış</string>
@@ -372,6 +377,7 @@
     <string name="card_pressure_cd">Basınç %1$s</string>
     <string name="card_pressure_trend_cd">Basınç %1$s, %2$s</string>
 
+    <string name="card_wave_height">DALGA YÜKSEKLİĞİ</string>
     <string name="card_wind_map_title">RÜZGÂR HARİTASI</string>
 
     <!-- Short sentences at the foot of the square metric cards -->
@@ -478,6 +484,7 @@
     <string name="detail_metric_sunrise">Gün doğumu</string>
     <string name="detail_metric_sunset">Gün batımı</string>
     <string name="detail_metric_moon">Ay</string>
+    <string name="detail_metric_waves">Dalga yüksekliği</string>
     <string name="detail_switcher_conditions_subtitle">Gerçek · Hissedilen</string>
     <string name="detail_switcher_cd">Gösterilen: %1$s, başka birini seçin</string>
 
@@ -896,9 +903,13 @@
     <string name="map_unavailable">Harita yok</string>
     <string name="map_no_forecast">Tahmin yok</string>
     <string name="map_card_cd">%1$s haritası, %2$s: %3$s. Tam haritayı açar</string>
+    <string name="map_card_waves_cd">%1$s haritası, %2$s: %3$s. Dalga yüksekliği: %4$s. Tam haritayı açar</string>
     <string name="map_precip_card_cd">Yağış haritası, %1$s. Tam haritayı açar</string>
+    <string name="map_precip_card_waves_cd">Yağış haritası, %1$s. Dalga yüksekliği: %2$s. Tam haritayı açar</string>
     <string name="map_precip_card_storms_cd">Yağış haritası, %1$s. Önümüzdeki 12 saatte haritada gök gürültülü fırtına var. Tam haritayı açar</string>
+    <string name="map_precip_card_storms_waves_cd">Yağış haritası, %1$s. Önümüzdeki 12 saatte haritada gök gürültülü fırtına var. Dalga yüksekliği: %2$s. Tam haritayı açar</string>
     <string name="map_pin_cd">%1$s, %2$s: %3$s</string>
+    <string name="map_pin_waves_cd">%1$s, %2$s: %3$s. Dalga yüksekliği: %4$s</string>
     <string name="map_close_cd">Haritayı kapat</string>
     <string name="map_choose_layer_cd">Katman seçin, şu an %1$s</string>
     <string name="map_centre_on_cd">Haritayı ortala: %1$s</string>
@@ -958,6 +969,7 @@
     <string name="widget_updated_today">Günc. %1$s</string>
     <string name="widget_updated_day">Günc. %1$s %2$s</string>
     <string name="widget_cd_summary">%1$s, %2$s, %3$s. En yüksek %4$s, en düşük %5$s.</string>
+    <string name="widget_cd_waves">Dalga yüksekliği: %1$s.</string>
     <string name="widget_cd_next_hours">Sonraki saatler: %1$s.</string>
     <string name="widget_cd_next_days">Sonraki günler: %1$s.</string>
     <string name="widget_cd_day_range">%1$s %2$s ile %3$s arasında</string>

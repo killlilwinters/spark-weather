@@ -24,6 +24,7 @@ import com.sparkweather.app.detail.DetailStore
 import com.sparkweather.app.detail.unitFormat
 import com.sparkweather.app.map.MapMorph
 import com.sparkweather.app.map.MapOrigin
+import com.sparkweather.app.map.PinSpace
 import com.sparkweather.app.map.PrecipitationMapCard
 import com.sparkweather.app.map.WindMapCard
 import com.sparkweather.app.map.fadesBehindMap
@@ -51,7 +52,7 @@ internal val CardGap = 10.dp
 internal fun CityPage(
     assembly: PageAssembly,
     location: SavedLocation,
-    locations: List<SavedLocation>,
+    mapPins: List<PinSpace>,
     snapshot: WeatherSnapshot,
     demoOverride: WeatherCondition?,
     prefs: AppPreferences,
@@ -153,12 +154,24 @@ internal fun CityPage(
                     } else {
                         PrecipitationMapCard(
                             location = location,
-                            locations = locations,
+                            pins = mapPins,
                             prefs = prefs,
                             snapshot = snapshot,
                             morph = mapMorph,
                             onOpen = { onOpenMap(it, WeatherMapLayer.PRECIPITATION) }
                         )
+                    }
+                }
+                if (parts > CityPagePart.WAVES && demoOverride == null) {
+                    // Asked of a reading and not of the minute: the card comes and goes with the data only,
+                    // which waits for the end of a swipe
+                    val waves = remember(snapshot) {
+                        snapshot.waves?.takeIf {
+                            it.coversHour(snapshot.hourly.firstOrNull()?.epochSec ?: (System.currentTimeMillis() / 1000))
+                        }
+                    }
+                    if (waves != null) {
+                        WaveHeightCard(waves, units) { onOpenDetail(DetailRequest(DetailMetric.WAVES)) }
                     }
                 }
                 if (parts > CityPagePart.METRICS) {

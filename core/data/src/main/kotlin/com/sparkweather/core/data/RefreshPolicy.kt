@@ -51,8 +51,10 @@ internal fun millisUntilRefresh(place: SavedLocation, stored: WeatherSnapshot?, 
 /**
  * Which forecasts may be asked for without the user: it remembers what is being asked for and what
  * failed. A refresh the user asks for does not consult it. Call from the main thread.
+ *
+ * [isConnectionForAll] says whether a request without any answer holds back the other cities too.
  */
-class RefreshGate {
+class RefreshGate(private val isConnectionForAll: Boolean = true) {
     private class Hold(val strikes: Int, val untilMs: Long)
 
     private val asking = HashMap<String, Int>()
@@ -95,7 +97,7 @@ class RefreshGate {
         ofCity[id] = next(ofCity[id], error, nowMs)
         val isForAll = when (error) {
             is OpenMeteoHttpException -> error.code == 429 || error.code >= 500
-            else -> error is IOException
+            else -> isConnectionForAll && error is IOException
         }
         // Requests that were out side by side and fail together count once
         val running = ofAll?.takeIf { nowMs < it.untilMs }
@@ -111,11 +113,14 @@ class RefreshGate {
         ofCity.remove(id)
     }
 
+    private fun heldUntilMs(id: String): Long = max(ofCity[id]?.untilMs ?: 0L, ofAll?.untilMs ?: 0L)
+
+    fun isHeld(id: String, nowMs: Long): Boolean = heldUntilMs(id) > nowMs
+
     /** As the plain [millisUntilRefresh]; a request already out counts as just made. */
     fun millisUntilRefresh(place: SavedLocation, stored: WeatherSnapshot?, nowMs: Long): Long {
         if (isAsking(place.id)) return REFRESH_AGE_MS
-        val held = max(ofCity[place.id]?.untilMs ?: 0L, ofAll?.untilMs ?: 0L)
-        return millisUntilRefresh(place, stored, held, nowMs)
+        return millisUntilRefresh(place, stored, heldUntilMs(place.id), nowMs)
     }
 
     private fun next(old: Hold?, error: Throwable, nowMs: Long): Hold {

@@ -36,13 +36,20 @@ class WidgetRefreshWorker(context: Context, params: WorkerParameters) : Coroutin
         val cityIds = ids.map(store::locationId).toSet()
         var failed = false
         // The current location uses the coordinates the app last saved: no background location.
-        cache.getSavedLocations().filter { it.id in cityIds }.forEach { location ->
+        val cities = cache.getSavedLocations().filter { it.id in cityIds }
+        cities.forEach { location ->
             val snapshot = cache.getSnapshot(location.id)
             val fresh = snapshot != null && !snapshot.location.isAwayFrom(location) &&
                 System.currentTimeMillis() - snapshot.fetchedAtEpochMs < FreshForMs
             if (!fresh && repository.refresh(location).isFailure) failed = true
         }
         Widgets.update(context, ids)
+        // Only now, as the weather never waits for the server of the waves
+        val gotWaves = cities.map { location ->
+            val stored = cache.getSnapshot(location.id) ?: return@map false
+            repository.refreshWaves(location).let { it != null && it != stored.waves }
+        }
+        if (true in gotWaves) Widgets.update(context, ids)
         // A periodic run just waits for its next turn; a one-off has no other.
         return if (failed && NowName in tags && runAttemptCount < 3) Result.retry() else Result.success()
     }

@@ -56,8 +56,8 @@ internal fun cornerInsets(radius: Float, cell: Float): FloatArray =
 
 /** A stepped rounded rectangle on the current pixel grid, behind the content. */
 @Composable
-internal fun Modifier.pixelBackground(color: Color, radius: Dp): Modifier {
-    val cell = LocalPixelCell.current.coerceAtLeast(1f)
+internal fun Modifier.pixelBackground(color: Color, radius: Dp, pixelCell: Float = LocalPixelCell.current): Modifier {
+    val cell = pixelCell.coerceAtLeast(1f)
     val hasEdge = LocalAccessibilityStyle.current.increaseContrast
     return drawWithCache {
         val corner = radius.toPx().coerceAtMost(size.minDimension / 2f)

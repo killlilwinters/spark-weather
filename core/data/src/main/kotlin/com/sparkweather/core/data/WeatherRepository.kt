@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import com.sparkweather.core.model.DefaultLocations
 import com.sparkweather.core.model.SavedLocation
+import com.sparkweather.core.model.WaveForecast
 import com.sparkweather.core.model.WeatherCondition
 import com.sparkweather.core.model.WeatherSnapshot
 import kotlinx.coroutines.CancellationException
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.time.Instant
 
 class WeatherRepository(
@@ -25,7 +27,8 @@ class WeatherRepository(
     private val sunCalc: SunCalcService = SunCalcService(),
     val locationProvider: DeviceLocationProvider = DeviceLocationProvider(context)
 ) {
-    private val assets = context.applicationContext.assets
+    private val app = context.applicationContext
+    private val assets = app.assets
     private val listWrites = Mutex()
     private val airportIndex by lazy {
         assets.open("airports.tsv").bufferedReader().useLines { AirportIndex(it) }
@@ -41,12 +44,12 @@ class WeatherRepository(
 
     /** As fetched, apart from the sun and moon: read it for the present with [readAt] before showing it. */
     suspend fun loadCachedOrClearSky(location: SavedLocation): WeatherSnapshot =
-        cache.getSnapshot(location.id)?.let(::withSkyOfNow) ?: clearSky(location)
+        cache.getSnapshot(location.id)?.let(::withSkyOfNow)?.withWavesOf(location) ?: clearSky(location)
 
     /** The stored forecast if it is newer than one fetched at [thanMs]: the widgets fetch too. */
     suspend fun loadNewer(location: SavedLocation, thanMs: Long): WeatherSnapshot? {
         if ((cache.getFetchedAt(location.id) ?: return null) <= thanMs) return null
-        return cache.getSnapshot(location.id)?.let(::withSkyOfNow)
+        return cache.getSnapshot(location.id)?.let(::withSkyOfNow)?.withWavesOf(location)
     }
 
     /** [snapshot] with the sun and moon of this moment, worked out on the phone. */
@@ -62,6 +65,29 @@ class WeatherRepository(
 
     fun clearSky(location: SavedLocation): WeatherSnapshot = clearSky(location, sunCalc)
 
+    /**
+     * The waves at [location], asked for if the stored ones are no longer recent, and stored with its
+     * weather. Call it after [refresh], once the weather is on screen, which never waits for this. Null
+     * if there are none to show; no failure takes stored ones away. [isAsked] is for the user's own wish.
+     */
+    suspend fun refreshWaves(location: SavedLocation, isAsked: Boolean = false): WaveForecast? =
+        withContext(Dispatchers.IO) {
+            val stored = cache.getSnapshot(location.id)?.waves
+            val waves = MarineRequests.get(app).wavesFor(
+                location, stored, isAsked,
+                onFailure = { Log.w(TAG, "Marine forecast unavailable", it) }
+            ) {
+                client.fetchMarine(location.latitude, location.longitude)
+                    .near(location.latitude, location.longitude, System.currentTimeMillis())
+            }
+            if (waves != null && waves != stored) cache.saveWaves(location.id, waves)
+            waves
+        }
+
+    /** The city [id] is somewhere else now, see [RefreshGate.moved]. */
+    suspend fun wavesMoved(id: String) = withContext(Dispatchers.IO) { MarineRequests.get(app).moved(id) }
+
+    /** The weather of [location]. The result has the stored waves with it, for new ones see [refreshWaves]. */
     suspend fun refresh(location: SavedLocation): Result<WeatherSnapshot> = runCatching {
         coroutineScope {
             val forecastDeferred = async {
@@ -81,7 +107,7 @@ class WeatherRepository(
                 airQuality = aqi,
                 fetchedAtEpochMs = System.currentTimeMillis()
             ).copy(sunEvents = sunCalc.sunEvents(location.latitude, location.longitude, tz))
-            cache.saveSnapshot(snapshot)
+            val saved = cache.saveSnapshot(snapshot)
             // The list may have been reordered, or this place removed, while the request ran
             cache.updateLocation(snapshot.location)
             Log.i(
@@ -90,7 +116,7 @@ class WeatherRepository(
                     "${snapshot.current.conditionLabel}, AQI=${snapshot.airQuality?.europeanAqi}, " +
                     "hourly=${snapshot.hourly.size}, daily=${snapshot.daily.size}"
             )
-            snapshot
+            saved
         }
     }.onFailure { err ->
         // A screen that closed has not been refused anything

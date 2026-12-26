@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
@@ -43,6 +44,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
@@ -71,18 +73,34 @@ import kotlinx.coroutines.withContext
 import kotlin.math.round
 import kotlin.random.Random
 
-private data class CardKey(
+/** What a card shows, whatever the hour: while it is the same, a new picture takes the place of the old one. */
+internal data class CardView(
     val locationId: String,
     val latitude: Double,
     val longitude: Double,
     val layer: WeatherMapLayer,
     val size: IntSize,
-    val cellPx: Int,
-    val hour: Long,
-    val language: String
+    val cellPx: Int
 )
 
-private class CardPicture(val image: ImageBitmap, val series: PointSeries?, val isFinal: Boolean)
+internal data class CardKey(val view: CardView, val hour: Long, val language: String, val hasWaves: Boolean)
+
+internal fun cardKey(
+    location: SavedLocation,
+    layer: WeatherMapLayer,
+    size: IntSize,
+    cellPx: Int,
+    snapshot: WeatherSnapshot?,
+    language: String,
+    nowMs: Long
+) = CardKey(
+    CardView(location.id, location.latitude, location.longitude, layer, size, cellPx),
+    hour = nowMs / 3_600_000L,
+    language = language,
+    hasWaves = snapshot.isCoastal
+)
+
+private class CardPicture(val image: ImageBitmap, val series: PointSeries?, val hour: Long, val isFinal: Boolean)
 
 private val pictures = LruCache<CardKey, CardPicture>(6)
 
@@ -109,31 +127,41 @@ internal fun WeatherMapCard(
     val direction = LocalLayoutDirection.current
     val canvasLayer = rememberGraphicsLayer()
     val cellPx = mapCellPx(prefs.pixelSizePx)
-    val hour = System.currentTimeMillis() / 3_600_000L
     var size by remember { mutableStateOf(IntSize.Zero) }
-    val key = CardKey(location.id, location.latitude, location.longitude, layer, size, cellPx, hour, strings.locale.language)
-    var picture by remember(key) { mutableStateOf(pictures.get(key)) }
-    var noticeRes by remember(key) { mutableStateOf(R.string.map_loading) }
+    val wave = currentWaveLabel(snapshot, prefs)
+    val key = cardKey(location, layer, size, cellPx, snapshot, strings.locale.language, System.currentTimeMillis())
+    // The one on screen stays until the next one is ready
+    var picture by remember(key.view) { mutableStateOf(pictures.get(key)) }
+    var noticeRes by remember(key.view) { mutableStateOf(R.string.map_loading) }
 
     LaunchedEffect(key) {
         if (size.width <= 0 || size.height <= 0) return@LaunchedEffect
         val assets = WeatherMapAssets.get(context)
-        while (picture?.isFinal != true) {
-            val next = renderCard(assets, key, location, density, direction, canvasLayer)
-            if (next != null) {
-                picture = next
-                pictures.put(key, next)
+        var made = pictures.get(key)
+        if (made != null) picture = made
+        while (made?.isFinal != true) {
+            made = renderCard(assets, key, location, density, direction, canvasLayer)
+            if (made != null) {
+                picture = made
+                pictures.put(key, made)
             } else {
                 noticeRes = R.string.map_unavailable
+                // Weather of an earlier hour must not pass for that of now
+                if (picture?.hour != key.hour) picture = null
             }
-            if (next?.isFinal != true) delay(60_000L)
+            if (made?.isFinal != true) delay(60_000L)
         }
     }
 
     val now = System.currentTimeMillis() / 1000.0
     val reading = readingFor(layer, picture?.series, snapshot, 0f, now, prefs, strings)
     val mapName = location.mapName(strings)
-    val cardCd = stringResource(R.string.map_card_cd, stringResource(layer.titleRes()), mapName, reading.description)
+    val layerName = stringResource(layer.titleRes())
+    val cardCd = if (wave == null) {
+        stringResource(R.string.map_card_cd, layerName, mapName, reading.description)
+    } else {
+        stringResource(R.string.map_card_waves_cd, layerName, mapName, reading.description, wave)
+    }
     val weatherRegistry = LocalWeatherCardRegistry.current
     val cornerRadiusPx = with(density) { 16.dp.toPx() }
     val occlusionKey = remember { Any() }
@@ -183,6 +211,13 @@ internal fun WeatherMapCard(
                     mapName,
                     style = PixelTheme.typography.caption.copy(color = PixelWeatherPalette.TextPrimary)
                 )
+                if (wave != null) {
+                    // Hangs below the name without a height of its own, or the pin would leave its place
+                    MapWaveBadge(wave, cellPx, Modifier.layout { measurable, constraints ->
+                        val badge = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+                        layout(badge.width, 0) { badge.place(0, 0) }
+                    })
+                }
             }
         }
     }
@@ -197,26 +232,26 @@ private suspend fun renderCard(
     direction: LayoutDirection,
     layer: GraphicsLayer
 ): CardPicture? = coroutineScope {
-    val camera = MapCamera(WebMercator.x(key.longitude), WebMercator.y(key.latitude), REGIONAL_MAP_ZOOM)
-    val width = key.size.width.toFloat()
-    val height = key.size.height.toFloat()
+    val camera = MapCamera(WebMercator.x(key.view.longitude), WebMercator.y(key.view.latitude), REGIONAL_MAP_ZOOM)
+    val width = key.view.size.width.toFloat()
+    val height = key.view.size.height.toFloat()
     // The full map's own points, so opening it asks only for what lies around the card
     val window = gridWindow(camera, width, height, density.density)
-    val source = key.layer.source
+    val source = key.view.layer.source
     val status = async { assets.grids.refresh(source, window, listOf(location)) }
 
-    val geometry = PlateGeometry.around(camera, width, height, density.density, key.cellPx, 0.02f)
-    val pin = listOf(PinSpace(camera.x, camera.y, location.name))
-    var plate = assets.renderer.render(geometry, key.cellPx, density.density, pin)
+    val geometry = PlateGeometry.around(camera, width, height, density.density, key.view.cellPx, 0.02f)
+    val pin = listOf(PinSpace(camera.x, camera.y, location.name, key.hasWaves))
+    var plate = assets.renderer.render(geometry, key.view.cellPx, density.density, pin)
     if (plate.missing.isNotEmpty()) {
         plate.missing.map { async { assets.tiles.load(it) } }.awaitAll()
-        plate = assets.renderer.render(geometry, key.cellPx, density.density, pin)
+        plate = assets.renderer.render(geometry, key.view.cellPx, density.density, pin)
     }
 
     val isForecastComplete = status.await() == GridStatus.Complete
     val grid = assets.grids.cached(source, window)
     if (!grid.covers) return@coroutineScope null
-    val field = MapField.build(key.layer, grid)
+    val field = MapField.build(key.view.layer, grid)
     val series = assets.grids.cachedPlaces(source, listOf(location))[location.id]
     val now = System.currentTimeMillis() / 1000.0
 
@@ -225,9 +260,9 @@ private suspend fun renderCard(
         geometry,
         round((geometry.left - camera.x) * scale + width / 2).toFloat(),
         round((geometry.top - camera.y) * scale + height / 2).toFloat(),
-        key.cellPx.toFloat()
+        key.view.cellPx.toFloat()
     )
-    val streaks = if (key.layer != WeatherMapLayer.WIND) null else withContext(Dispatchers.Default) {
+    val streaks = if (key.view.layer != WeatherMapLayer.WIND) null else withContext(Dispatchers.Default) {
         WindStreaks(Random(7)).apply {
             val wind = WindMoment(grid)
             if (wind.moveTo(now)) {
@@ -236,7 +271,7 @@ private suspend fun renderCard(
                         seconds = 0.05f,
                         wind = wind,
                         cells = geometry.cellsPerWorld,
-                        cellsPerDp = density.density / key.cellPx,
+                        cellsPerDp = density.density / key.view.cellPx,
                         left = camera.x - width / 2 / scale,
                         top = camera.y - height / 2 / scale,
                         right = camera.x + width / 2 / scale,
@@ -247,10 +282,10 @@ private suspend fun renderCard(
         }
     }
     val shader = WeatherMapShader()
-    layer.record(density, direction, key.size) {
-        drawGround(frame, plate, field, key.layer, now, shader, strength = 1f)
+    layer.record(density, direction, key.view.size) {
+        drawGround(frame, plate, field, key.view.layer, now, shader, strength = 1f)
         streaks?.let { drawIntoCanvas { canvas -> it.draw(canvas.nativeCanvas, geometry, frame.originX, frame.originY, frame.cellPx) } }
         drawLabels(frame, plate.labels)
     }
-    CardPicture(layer.toImageBitmap(), series, isForecastComplete && plate.missing.isEmpty())
+    CardPicture(layer.toImageBitmap(), series, key.hour, isForecastComplete && plate.missing.isEmpty())
 }

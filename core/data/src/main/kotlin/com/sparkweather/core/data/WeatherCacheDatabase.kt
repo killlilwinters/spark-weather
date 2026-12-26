@@ -6,6 +6,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import com.sparkweather.core.model.DefaultLocations
 import com.sparkweather.core.model.SavedLocation
+import com.sparkweather.core.model.WaveForecast
 import com.sparkweather.core.model.WeatherSnapshot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -128,15 +129,17 @@ class WeatherCacheDatabase(context: Context) :
     }
 
     suspend fun getSnapshot(locationId: String): WeatherSnapshot? = withContext(Dispatchers.IO) {
-        readableDatabase.rawQuery(
-            "SELECT payload_json FROM weather_snapshots WHERE location_id = ? LIMIT 1",
-            arrayOf(locationId)
-        ).use { cursor ->
-            if (!cursor.moveToFirst()) return@withContext null
-            runCatching {
-                json.decodeFromString(WeatherSnapshot.serializer(), cursor.getString(0))
-            }.getOrNull()
-        }
+        readSnapshot(readableDatabase, locationId)
+    }
+
+    private fun readSnapshot(db: SQLiteDatabase, locationId: String): WeatherSnapshot? = db.rawQuery(
+        "SELECT payload_json FROM weather_snapshots WHERE location_id = ? LIMIT 1",
+        arrayOf(locationId)
+    ).use { cursor ->
+        if (!cursor.moveToFirst()) return null
+        runCatching {
+            json.decodeFromString(WeatherSnapshot.serializer(), cursor.getString(0))
+        }.getOrNull()
     }
 
     /** When the stored forecast was fetched, without reading the forecast itself. */
@@ -147,7 +150,33 @@ class WeatherCacheDatabase(context: Context) :
         ).use { if (it.moveToFirst()) it.getLong(0) else null }
     }
 
-    suspend fun saveSnapshot(snapshot: WeatherSnapshot) = withContext(Dispatchers.IO) {
+    /** Stores new weather and returns it as stored: with the waves of the same place that were there. */
+    suspend fun saveSnapshot(snapshot: WeatherSnapshot): WeatherSnapshot = withContext(Dispatchers.IO) {
+        inTransaction { db ->
+            snapshot.withNewestWaves(readSnapshot(db, snapshot.location.id)?.waves).also(::writeSnapshot)
+        }
+    }
+
+    /** Adds [waves] to the weather stored for a city, whoever has renewed that meanwhile. Nothing if it is gone. */
+    suspend fun saveWaves(locationId: String, waves: WaveForecast) = withContext(Dispatchers.IO) {
+        inTransaction { db ->
+            val stored = readSnapshot(db, locationId) ?: return@inTransaction
+            val next = stored.withNewestWaves(waves)
+            if (next !== stored) writeSnapshot(next)
+        }
+    }
+
+    private inline fun <T> inTransaction(block: (SQLiteDatabase) -> T): T {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            return block(db).also { db.setTransactionSuccessful() }
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    private fun writeSnapshot(snapshot: WeatherSnapshot) {
         val values = ContentValues().apply {
             put("location_id", snapshot.location.id)
             put("payload_json", json.encodeToString(WeatherSnapshot.serializer(), snapshot))

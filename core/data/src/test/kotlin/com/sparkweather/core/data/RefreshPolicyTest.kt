@@ -143,6 +143,17 @@ class RefreshPolicyTest {
     }
 
     @Test
+    fun aGateOfASecondServerHoldsOnlyTheCityThatGotNoAnswer() {
+        val gate = RefreshGate(isConnectionForAll = false)
+        gate.failed(place.id, offline, now)
+        assertTrue(gate.isHeld(place.id, now))
+        assertFalse(gate.isHeld(DefaultLocations.tokyo.id, now))
+        assertFalse(gate.isHeld(place.id, now + MINUTE))
+        gate.failed(place.id, refusal, now)
+        assertTrue(gate.isHeld(DefaultLocations.tokyo.id, now))
+    }
+
+    @Test
     fun successAndAMoveLiftTheHold() {
         val gate = RefreshGate()
         gate.failed(place.id, offline, now)

@@ -16,12 +16,15 @@ import com.sparkweather.app.AppStrings
 import com.sparkweather.app.ContextStrings
 import com.sparkweather.app.MainActivity
 import com.sparkweather.app.R
+import com.sparkweather.app.detail.UnitFormat
+import com.sparkweather.app.detail.unitFormat
 import com.sparkweather.app.displayLocationName
 import com.sparkweather.core.data.DeviceLocationProvider
 import com.sparkweather.core.data.PreferencesRepository
 import com.sparkweather.core.data.SunCalcService
 import com.sparkweather.core.data.WeatherCacheDatabase
 import com.sparkweather.core.data.isAwayFrom
+import com.sparkweather.core.data.withWavesOf
 import com.sparkweather.core.model.DefaultLocations
 import com.sparkweather.core.model.SavedLocation
 import com.sparkweather.core.model.WeatherSnapshot
@@ -56,10 +59,11 @@ internal object Widgets {
         val manager = AppWidgetManager.getInstance(app) ?: return
         lock.withLock {
             val locations = WeatherCacheDatabase.get(app).getSavedLocations()
-            val useFahrenheit = PreferencesRepository(app).preferences.first().useFahrenheit
-            val renderer = WidgetRenderer(app)
+            val prefs = PreferencesRepository(app).preferences.first()
+            val units = prefs.unitFormat(ContextStrings(app))
+            val renderer = WidgetRenderer(app, units)
             ids.forEach { id ->
-                runCatching { draw(app, manager, renderer, id, locations, useFahrenheit) }
+                runCatching { draw(app, manager, renderer, id, locations, units) }
                     .onFailure { Log.w(TAG, "Widget $id not drawn", it) }
             }
         }
@@ -82,21 +86,21 @@ internal object Widgets {
         renderer: WidgetRenderer,
         id: Int,
         locations: List<SavedLocation>,
-        useFahrenheit: Boolean
+        units: UnitFormat
     ) {
-        val strings = ContextStrings(context)
+        val strings = units.strings
         val cityId = WidgetStore(context).locationId(id)
         val location = locations.firstOrNull { it.id == cityId }
         val content = content(context, cityId, location, strings)
         val click = if (location == null) configureIntent(context, id) else openAppIntent(context, id, location.id)
-        val description = describe(content, useFahrenheit, strings)
+        val description = describeWidget(content, units)
         val density = context.resources.displayMetrics.density
         val cellPx = density.roundToInt().coerceAtLeast(2)
 
         val views = sizes(manager.getAppWidgetOptions(id)).associateWith { size ->
             val width = (size.width * density).roundToInt()
             val height = (size.height * density).roundToInt()
-            val image = renderer.encode(content, width, height, cellPx, useFahrenheit)
+            val image = renderer.encode(content, width, height, cellPx, units.useFahrenheit)
             Log.i(TAG, "Widget $id ${width}x$height px, payload ${image.size} bytes")
             RemoteViews(context.packageName, R.layout.widget_frame).apply {
                 setImageViewIcon(R.id.widget_image, Icon.createWithData(image, 0, image.size))
@@ -142,7 +146,7 @@ internal object Widgets {
                 strings.get(R.string.widget_location_off_detail)
             )
         }
-        val snapshot = WeatherCacheDatabase.get(context).getSnapshot(location.id)
+        val snapshot = WeatherCacheDatabase.get(context).getSnapshot(location.id)?.withWavesOf(location)
             ?: return WidgetContent.Message(strings.displayLocationName(location), strings.get(R.string.widget_no_data_detail))
 
         val now = System.currentTimeMillis()
@@ -166,39 +170,6 @@ internal object Widgets {
         )
     }
 
-    private fun describe(content: WidgetContent, useF: Boolean, strings: AppStrings): String = when (content) {
-        is WidgetContent.Message -> "${content.title}. ${content.detail}"
-        is WidgetContent.Weather -> buildString {
-            val forecast = content.forecast
-            val unknown = strings.get(R.string.unknown)
-            fun temp(value: Int?) = value?.let { formatTemp(it, useF) } ?: unknown
-            append(
-                strings.get(
-                    R.string.widget_cd_summary,
-                    content.city,
-                    temp(forecast.tempC),
-                    forecast.conditionLabel,
-                    temp(forecast.highC),
-                    temp(forecast.lowC)
-                )
-            )
-            content.note?.let { append(" $it.") }
-            forecast.updatedLabel?.let { append(" $it.") }
-            if (forecast.hours.size > 1) {
-                val hoursList = forecast.hours.drop(1).take(5).joinToString { "${it.label} ${temp(it.tempC)}" }
-                append(" ")
-                append(strings.get(R.string.widget_cd_next_hours, hoursList))
-            }
-            if (forecast.days.size > 1) {
-                val daysList = forecast.days.drop(1).take(5).joinToString {
-                    strings.get(R.string.widget_cd_day_range, it.label, temp(it.lowC), temp(it.highC))
-                }
-                append(" ")
-                append(strings.get(R.string.widget_cd_next_days, daysList))
-            }
-        }
-    }
-
     private fun openAppIntent(context: Context, widgetId: Int, locationId: String): PendingIntent {
         val intent = Intent(context, MainActivity::class.java)
             .setData("sparkweather://widget/$widgetId".toUri())
@@ -213,5 +184,40 @@ internal object Widgets {
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         return PendingIntent.getActivity(context, widgetId, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    }
+}
+
+/** What a screen reader says for a widget. */
+internal fun describeWidget(content: WidgetContent, units: UnitFormat): String = when (content) {
+    is WidgetContent.Message -> "${content.title}. ${content.detail}"
+    is WidgetContent.Weather -> buildString {
+        val strings = units.strings
+        val forecast = content.forecast
+        val unknown = strings.get(R.string.unknown)
+        fun temp(value: Int?) = value?.let { formatTemp(it, units.useFahrenheit) } ?: unknown
+        val summary = strings.get(
+            R.string.widget_cd_summary,
+            content.city,
+            temp(forecast.tempC),
+            forecast.conditionLabel,
+            temp(forecast.highC),
+            temp(forecast.lowC)
+        )
+        val waves = forecast.waveHeightM?.let { strings.get(R.string.widget_cd_waves, units.waveHeight(it)) }
+        append(if (waves == null) summary else strings.get(R.string.sentence_after_sentence, summary, waves))
+        content.note?.let { append(" $it.") }
+        forecast.updatedLabel?.let { append(" $it.") }
+        if (forecast.hours.size > 1) {
+            val hoursList = forecast.hours.drop(1).take(5).joinToString { "${it.label} ${temp(it.tempC)}" }
+            append(" ")
+            append(strings.get(R.string.widget_cd_next_hours, hoursList))
+        }
+        if (forecast.days.size > 1) {
+            val daysList = forecast.days.drop(1).take(5).joinToString {
+                strings.get(R.string.widget_cd_day_range, it.label, temp(it.lowC), temp(it.highC))
+            }
+            append(" ")
+            append(strings.get(R.string.widget_cd_next_days, daysList))
+        }
     }
 }

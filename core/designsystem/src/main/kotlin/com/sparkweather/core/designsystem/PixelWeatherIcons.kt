@@ -298,6 +298,27 @@ fun pixelWeatherIconGrid(kind: HourlyIconKind): List<String> {
     return grid
 }
 
+/** Shared with the bitmap renderer used by home screen widgets. */
+val WaveIconGrid = listOf(
+    "................",
+    "................",
+    "........CCCC....",
+    "......CCWWWWCC..",
+    ".....CWWWWWWWWC.",
+    "....CWWWBB..CWC.",
+    "....CWWBB....C..",
+    "...CWWWBB.......",
+    "..CWWWWBBB......",
+    ".CWWWWWWBBB..CC.",
+    "CWWWCCWWWBBCCWWC",
+    "WWCCWWCCCCCWWWWW",
+    "WWWWWWWWWWWWWWBB",
+    "BBBBBBBBBBBBBBBB",
+    "................",
+    "................"
+)
+val WaveIconPalette = mapOf('C' to Color(0xFFE2FAFF), 'W' to Color(0xFF5DCFFF), 'B' to Color(0xFF2688DA))
+
 /**
  * Upgraded high-DPI 20x20 outline UI & dock icons matching 32352.png cleanly.
  */
@@ -397,6 +418,7 @@ fun PixelTinyIcon(
             "....................",
             "...................."
         )
+        "wave", "wave_blue" -> WaveIconGrid
         "drop", "drop_blue" -> listOf(
             "....................",
             ".........WW.........",
@@ -1237,7 +1259,16 @@ fun PixelTinyIcon(
         )
     }
 
-    val palette = if (type == "drop_blue") {
+    val palette = if (type == "wave_blue") {
+        WaveIconPalette
+    } else if (type == "wave") {
+        mapOf(
+            // The body has the color of every other icon, and nothing is brighter than it
+            'W' to tint,
+            'C' to tint.copy(alpha = tint.alpha * 0.72f),
+            'B' to tint.copy(alpha = tint.alpha * 0.55f)
+        )
+    } else if (type == "drop_blue") {
         mapOf(
             'W' to Color(0xFF5DC4FF),
             'C' to Color(0xFFD8F5FF)
