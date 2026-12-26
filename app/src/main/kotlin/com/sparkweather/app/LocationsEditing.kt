@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
@@ -40,8 +41,13 @@ import com.sparkweather.core.shaders.GlassTouchState
 import com.sparkweather.core.shaders.PixelLiquidGlassControl
 import com.sparkweather.core.shaders.trackGlassTouch
 
-/** Width of the delete button and of the drag handle beside a card in edit mode. */
-internal val EditControlWidth = 44.dp
+/** What a finger has for the delete button and for the drag handle: from the edge of the screen to the card. */
+internal val EditControlWidth = 52.dp
+
+/** Both controls have their middle this far from the edge of the screen. */
+private val ControlMiddle = 32.dp
+private val MinusSize = 22.dp
+private val HandleSize = 22.dp
 
 /**
  * A card being dragged to a new position. While the finger is down the order lives here, so that
@@ -170,14 +176,18 @@ internal fun DragHandle(
             },
         contentAlignment = Alignment.CenterEnd
     ) {
-        PixelTinyIcon(type = "drag", tint = PixelWeatherPalette.TextSecondary, modifier = Modifier.size(22.dp))
+        PixelTinyIcon(
+            type = "drag",
+            tint = PixelWeatherPalette.TextSecondary,
+            modifier = Modifier.padding(end = ControlMiddle - HandleSize / 2).size(HandleSize)
+        )
     }
 }
 
 /** What the edit controls refract: they stand on the list, so not the scene that contains them. */
 internal class ListBackdrop(val layer: GraphicsLayer, val pixelSizePx: Float, val tintAmount: Float)
 
-/** Asks to delete; a second tap on the red bin that appears does it. */
+/** Asks to delete; a second tap on the red bin that appears does it, see [SwipeToDelete]. */
 @Composable
 internal fun RemoveButton(name: String, backdrop: ListBackdrop, onClick: () -> Unit) {
     val touch = remember { GlassTouchState() }
@@ -191,27 +201,8 @@ internal fun RemoveButton(name: String, backdrop: ListBackdrop, onClick: () -> U
             .semantics { contentDescription = removeCd },
         contentAlignment = Alignment.CenterStart
     ) {
-        DeleteGlass(touch, backdrop, Modifier.size(28.dp)) {
-            PixelTinyIcon(type = "minus", tint = Color.White, modifier = Modifier.size(22.dp))
-        }
-    }
-}
-
-@Composable
-internal fun ConfirmDeleteButton(name: String, backdrop: ListBackdrop, onClick: () -> Unit) {
-    val touch = remember { GlassTouchState() }
-    val deleteCd = stringResource(R.string.locations_delete_cd, name)
-    Box(
-        modifier = Modifier
-            .width(EditControlWidth)
-            .fillMaxHeight()
-            .trackGlassTouch(touch)
-            .clickable(interactionSource = null, indication = null, onClick = onClick)
-            .semantics { contentDescription = deleteCd },
-        contentAlignment = Alignment.CenterEnd
-    ) {
-        DeleteGlass(touch, backdrop, Modifier.size(38.dp)) {
-            PixelTinyIcon(type = "trash", tint = Color.White, modifier = Modifier.size(22.dp))
+        DeleteGlass(touch, backdrop, Modifier.padding(start = ControlMiddle - MinusSize / 2).size(MinusSize)) {
+            PixelTinyIcon(type = "minus", tint = Color.White, modifier = Modifier.size(18.dp))
         }
     }
 }
