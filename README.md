@@ -54,7 +54,7 @@ Every sky uses an 8×8 ordered Bayer matrix over curated colour ramps. In **Sett
 
 ### Weather That Moves Between Cities
 
-Swipe across your saved cities and the sky transforms in stages with your finger: precipitation clears, the sun or moon and ambient light shift, clouds gather or thin out, and the next city's rain or snow begins. When a city's weather changes in place, it transitions through the same stages.
+Swipe across your saved cities and the sky transforms in stages with your finger: precipitation clears, the sun or moon and ambient light shift, clouds gather or thin out, and the next city's rain or snow begins. You can also move a finger along the dots in the dock to run through your cities, with a light tick for each. When a city's weather changes in place, it transitions through the same stages.
 
 <p align="center">
   <img src="docs/screenshots/pixel-2_5x.png" width="265" alt="Clear daytime sky with sunlit clouds" />
@@ -76,7 +76,7 @@ Thunderstorms mostly flash inside the clouds, with roughly one in five strikes b
 
 ### Tilt, Water on the Glass & Frozen Buttons
 
-- **Gravity Effects:** Rain and snow fall along the sideways tilt of your phone. Hold the phone above you with the screen facing down and drops land on the inside of the glass—splashing, pinning until they grow heavy enough to slide, refracting the scene behind them, and tapping lightly through haptics. Snowflakes melt from their tips into small droplets. The cards are glass too and keep their content dry.
+- **Gravity Effects:** Rain and snow fall along the sideways tilt of your phone. Hold the phone above you with the screen facing down and drops land on the inside of the glass—splashing, pinning until they grow heavy enough to slide, refracting the scene behind them, and tapping lightly through haptics. Snowflakes melt from their tips into small droplets. The cards are glass too: they keep their content dry, and the water runs on behind their frost as a soft blur.
 - **Frozen Glass:** When a city is below 0 °C, the glass buttons in its dock ice over. Pull a button firmly past a normal tap to crack the frost for the rest of the session.
 
 <p align="center">

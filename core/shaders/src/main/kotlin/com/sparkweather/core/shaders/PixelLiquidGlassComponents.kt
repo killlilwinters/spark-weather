@@ -418,6 +418,7 @@ fun HoistedBackdropHost(
                                 val gridH = ceil(size.height / safePx).toInt().coerceAtLeast(1)
                                 val blurW = SKY_BLUR_W
                                 val blurH = SKY_BLUR_H
+                                val wholeSize = size
                                 state.blurScaleX = size.width / blurW.toFloat()
                                 state.blurScaleY = size.height / blurH.toFloat()
 
@@ -467,6 +468,10 @@ fun HoistedBackdropHost(
                                     ) {
                                         // Not from the bands: scaling a texture would smooth its cells
                                         skyHolder.drawPrepared(this, size = Size(gridW.toFloat(), gridH.toFloat()))
+                                    }
+                                    // Water that runs on behind the cards shows through their frost
+                                    if (drops != null) {
+                                        drawWaterBehindFrost(drops.simulation, wholeSize.width / density, wholeSize.height / density)
                                     }
                                 }
                                 skyBlurLayer.record(
