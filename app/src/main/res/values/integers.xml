@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- How long each picture of a moving widget stays, as SeaWindow.FRAME_MS -->
+    <integer name="widget_film_frame_ms">100</integer>
+</resources>

@@ -161,6 +161,15 @@ internal data class UnitFormat(
 
     fun waveHeight(m: Float?): String = m?.let { shownWave(waveValue(it)) } ?: NO_VALUE
 
+    /** A height that stands right above its range: all three with the same decimals, "0.80 m" over "0.72–3.18 m". */
+    fun waveHeightAndRange(m: Float, lowM: Float, highM: Float): Pair<String, String> {
+        val (now, low, high) = listOf(m, lowM, highM).map { height ->
+            decimals(waveValue(height), if (wavesInFeet) 1 else 2).let { if (it.all { c -> c == '0' || !c.isDigit() }) "0" else it }
+        }
+        val range = if (low == high) strings.get(R.string.wave_height_value, high, waveLabel) else strings.get(R.string.wave_height_range, low, high, waveLabel)
+        return strings.get(R.string.wave_height_value, now, waveLabel) to range
+    }
+
     /** From the lowest to the highest, or one figure where the two read the same. */
     fun waveRange(lowM: Float, highM: Float): String {
         val low = waveNumber(waveValue(lowM))

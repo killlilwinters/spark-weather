@@ -957,7 +957,35 @@
     <string name="widget_medium_description">Current weather and the next hours</string>
     <string name="widget_large_name">Weather · Forecast</string>
     <string name="widget_large_description">Current weather, the next hours and the coming days</string>
+    <string name="widget_daily_name">Weather · Days</string>
+    <string name="widget_daily_description">Today and the next days for one city</string>
+    <string name="widget_details_name">Weather · Your Details</string>
+    <string name="widget_details_description">Only the details you pick, in your order</string>
+    <string name="widget_tile_name">Weather · Single Card</string>
+    <string name="widget_tile_description">One card of the app, such as UV index, wind or sunset</string>
+    <string name="widget_moon_name">Moon</string>
+    <string name="widget_moon_description">The Moon as it hangs in the sky of your city</string>
+    <string name="widget_waves_name">Waves</string>
+    <string name="widget_waves_description">A window onto the sea, with waves as high as they are right now</string>
     <string name="widget_config_title">Widget city</string>
+    <!-- The screen that sets a widget up. Classic, Sky, Glass and Tinted stand side by side and should be short -->
+    <string name="widget_setup_title">Edit Widget</string>
+    <string name="widget_setup_preview">Preview of the widget</string>
+    <string name="widget_setup_card">Card</string>
+    <string name="widget_setup_details">Details</string>
+    <string name="widget_setup_details_note">Shown in the order you pick them, as many as fit. With none, the widget is a window onto the sky.</string>
+    <string name="widget_look_classic">Classic</string>
+    <string name="widget_look_sky">Sky</string>
+    <string name="widget_look_glass">Glass</string>
+    <string name="widget_look_tinted">Tinted</string>
+    <string name="widget_look_classic_note">The widget as it has always looked.</string>
+    <string name="widget_look_sky_note">The sky over the city, drawn as in the app.</string>
+    <string name="widget_look_glass_note">Your wallpaper shows through. Android lets no widget blur or bend it.</string>
+    <string name="widget_look_tinted_note">Glass in the colors of your wallpaper.</string>
+    <string name="widget_setup_app_pixels">Same Pixels as the App</string>
+    <string name="widget_setup_app_pixels_note">Follows Pixel Size in the settings of the app</string>
+    <string name="widget_setup_moving">Moving Water</string>
+    <string name="widget_setup_moving_note">Stands still in Battery Saver and while animations are off</string>
     <string name="widget_app_name">Spark</string>
     <string name="widget_choose_city">Tap to choose a city</string>
     <string name="widget_city_removed">City removed</string>
@@ -967,9 +995,18 @@
     <string name="widget_no_data_detail">No data yet. It loads when online.</string>
     <string name="widget_no_hourly">No hourly data</string>
     <string name="widget_high_low">H:%1$s L:%2$s</string>
+    <!-- %1$s is a time: "5PM" or "17:00". Up to it, and from it on -->
+    <string name="widget_rain_until">Rain until %1$s</string>
+    <string name="widget_snow_until">Snow until %1$s</string>
+    <string name="widget_rain_from">Rain from %1$s</string>
+    <string name="widget_snow_from">Snow from %1$s</string>
+    <!-- %1$s is a city -->
+    <string name="widget_no_sea">No sea near %1$s</string>
     <string name="widget_updated_today">Updated %1$s</string>
     <string name="widget_updated_day">Updated %1$s %2$s</string>
     <string name="widget_cd_summary">%1$s, %2$s, %3$s. High %4$s, low %5$s.</string>
+    <!-- What a measurement is called, and its value: "Wind: 4 m/s." -->
+    <string name="widget_cd_value">%1$s: %2$s.</string>
     <string name="widget_cd_waves">Wave height: %1$s.</string>
     <string name="widget_cd_next_hours">Next hours: %1$s.</string>
     <string name="widget_cd_next_days">Next days: %1$s.</string>

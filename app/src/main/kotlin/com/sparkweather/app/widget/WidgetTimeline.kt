@@ -39,7 +39,7 @@ internal data class WidgetForecast(
     val waveHeightM: Float?
 )
 
-private const val StaleAfterMs = 90 * 60_000L
+internal const val StaleAfterMs = 90 * 60_000L
 private val ClockFormat24 = DateTimeFormatter.ofPattern("HH:mm", Locale.US)
 private val ClockFormat12 = DateTimeFormatter.ofPattern("h:mm a", Locale.US)
 
@@ -99,7 +99,7 @@ internal fun widgetForecast(
     )
 }
 
-private fun updatedLabel(fetchedMs: Long, nowMs: Long, zone: ZoneId, strings: AppStrings, is24Hour: Boolean): String {
+internal fun updatedLabel(fetchedMs: Long, nowMs: Long, zone: ZoneId, strings: AppStrings, is24Hour: Boolean): String {
     val fetched = Instant.ofEpochMilli(fetchedMs).atZone(zone)
     val clock = fetched.format(if (is24Hour) ClockFormat24 else ClockFormat12)
     return if (fetched.toLocalDate() == Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()) {
@@ -109,7 +109,7 @@ private fun updatedLabel(fetchedMs: Long, nowMs: Long, zone: ZoneId, strings: Ap
     }
 }
 
-private fun WeatherCondition.iconKind(): HourlyIconKind = when (this) {
+internal fun WeatherCondition.iconKind(): HourlyIconKind = when (this) {
     WeatherCondition.CLEAR_DAY, WeatherCondition.SUNSET -> HourlyIconKind.SUN
     WeatherCondition.CLEAR_NIGHT -> HourlyIconKind.CLEAR_NIGHT
     WeatherCondition.PARTLY_CLOUDY_NIGHT -> HourlyIconKind.PARTLY_CLOUDY_NIGHT
