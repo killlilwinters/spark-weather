@@ -92,6 +92,7 @@ class WidgetConfigActivity : ComponentActivity() {
 
     private fun keep(widgetId: Int, draft: WidgetDraft) {
         val app = applicationContext
+        Widgets.onWatched()
         WidgetStore(app).apply {
             setLocationId(widgetId, draft.location.id)
             setSettings(widgetId, draft.settings)
@@ -107,6 +108,11 @@ class WidgetConfigActivity : ComponentActivity() {
             setResult(RESULT_OK, resultFor(widgetId))
             finish()
         }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        Widgets.offer = null
     }
 
     private fun resultFor(widgetId: Int) = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)

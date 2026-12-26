@@ -43,13 +43,15 @@ class SeaSurface(val heightM: Float, seed: Int, val loopS: Float) {
         sheets[0].prepareFoam(breaking(heightM))
     }
 
-    /** Works out the water at [t], a share of the loop. */
-    fun moveTo(t: Float) = sheets.forEach { it.moveTo(t) }
+    /** Works out the water at [t], a share of the loop. The sheets know nothing of each other, so [atOnce] they take a thread each. */
+    fun moveTo(t: Float, atOnce: Boolean = false) {
+        if (atOnce) sheets.parallelStream().forEach { it.moveTo(t) } else sheets.forEach { it.moveTo(t) }
+    }
 
     /** Lets foam form and fade up to the moment [moveTo] went to last. */
     fun foamAfter(seconds: Float) = sheets[0].foamAfter(seconds)
 
-    internal inner class Sheet(private val n: Int, val size: Float, from: Float, to: Float, random: SeaRandom) {
+    internal inner class Sheet(val n: Int, val size: Float, from: Float, to: Float, random: SeaRandom) {
         private val step = 2f * PI.toFloat() / size
         private val real = FloatArray(n * n)
         private val imaginary = FloatArray(n * n)
@@ -61,13 +63,15 @@ class SeaSurface(val heightM: Float, seed: Int, val loopS: Float) {
         var slopeVariance = 0f
             private set
 
-        // Where the water of a place comes from, how high it stands there and how steep it is
-        val height = FloatArray(n * n)
-        val fromX = FloatArray(n * n)
-        val fromZ = FloatArray(n * n)
-        val slopeX = FloatArray(n * n)
-        val slopeZ = FloatArray(n * n)
-        val foam = FloatArray(n * n)
+        /**
+         * How high the water of a place stands, how steep it is, where it comes from and its foam: [HEIGHT] to
+         * [FOAM] of each place side by side. Whoever draws asks for all of them at once, for a million places in
+         * no order, and a phone waits longer for memory than it reckons.
+         */
+        val water = FloatArray(n * n * FIELDS)
+
+        /** False where the waves are too low for it. */
+        val hasFoam: Boolean get() = breaksBelow != -1f
         private var fold = FloatArray(0)
         private var breaksBelow = -1f
 
@@ -166,17 +170,19 @@ class SeaSurface(val heightM: Float, seed: Int, val loopS: Float) {
                     fz = z - sz * perMetre
                 }
                 val i = z * n + x
-                height[i] = sample(a, fx, fz)
-                fromX[i] = (fx - x) / perMetre
-                fromZ[i] = (fz - z) / perMetre
+                water[i * FIELDS + HEIGHT] = sample(a, fx, fz)
+                water[i * FIELDS + FROM_X] = (fx - x) / perMetre
+                water[i * FIELDS + FROM_Z] = (fz - z) / perMetre
             }
             val twice = perMetre / 2f
             for (z in 0 until n) for (x in 0 until n) {
-                val i = z * n + x
-                slopeX[i] = (height[z * n + (x + 1 and n - 1)] - height[z * n + (x - 1 and n - 1)]) * twice
-                slopeZ[i] = (height[(z + 1 and n - 1) * n + x] - height[(z - 1 and n - 1) * n + x]) * twice
+                val i = (z * n + x) * FIELDS
+                water[i + SLOPE_X] = (heightAt(x + 1, z) - heightAt(x - 1, z)) * twice
+                water[i + SLOPE_Z] = (heightAt(x, z + 1) - heightAt(x, z - 1)) * twice
             }
         }
+
+        private fun heightAt(x: Int, z: Int) = water[((z and n - 1) * n + (x and n - 1)) * FIELDS + HEIGHT]
 
         fun prepareFoam(share: Float) {
             fold = FloatArray(n * n)
@@ -208,18 +214,38 @@ class SeaSurface(val heightM: Float, seed: Int, val loopS: Float) {
         }
 
         fun foamAfter(seconds: Float) {
-            if (breaksBelow == -1f) return
+            if (!hasFoam) return
             foldNow()
             val stays = exp(-seconds / FOAM_S)
             val rises = 1f - exp(-seconds / 0.12f)
-            for (i in foam.indices) {
+            for (i in fold.indices) {
                 val fresh = ((breaksBelow - fold[i]) * 9f).coerceIn(0f, 1f)
-                val old = foam[i] * stays
-                foam[i] = if (fresh > old) old + (fresh - old) * rises else old
+                val old = water[i * FIELDS + FOAM] * stays
+                water[i * FIELDS + FOAM] = if (fresh > old) old + (fresh - old) * rises else old
             }
         }
 
-        fun sample(field: FloatArray, fx: Float, fz: Float): Float {
+        /** The height at a place, for whoever wants nothing else. */
+        fun heightAt(fx: Float, fz: Float): Float {
+            place(fx, fz) { corner00, corner10, corner01, corner11, tx, tz ->
+                val p = water[corner00] + (water[corner10] - water[corner00]) * tx
+                val q = water[corner01] + (water[corner11] - water[corner01]) * tx
+                return p + (q - p) * tz
+            }
+        }
+
+        /** The four entries of [water] around a place in the fields, and how far it is from the first towards the others. */
+        inline fun <T> place(fx: Float, fz: Float, use: (Int, Int, Int, Int, Float, Float) -> T): T {
+            val x0 = floor(fx)
+            val z0 = floor(fz)
+            val left = x0.toInt() and n - 1
+            val right = left + 1 and n - 1
+            val near = (z0.toInt() and n - 1) * n
+            val far = (z0.toInt() + 1 and n - 1) * n
+            return use((near + left) * FIELDS, (near + right) * FIELDS, (far + left) * FIELDS, (far + right) * FIELDS, fx - x0, fz - z0)
+        }
+
+        private fun sample(field: FloatArray, fx: Float, fz: Float): Float {
             val x0 = floor(fx)
             val z0 = floor(fz)
             val tx = fx - x0
@@ -238,6 +264,15 @@ class SeaSurface(val heightM: Float, seed: Int, val loopS: Float) {
     }
 
     companion object {
+        // What stands side by side for each place of a sheet, and room to begin the next one evenly
+        internal const val HEIGHT = 0
+        internal const val SLOPE_X = 1
+        internal const val SLOPE_Z = 2
+        internal const val FROM_X = 3
+        internal const val FROM_Z = 4
+        internal const val FOAM = 5
+        internal const val FIELDS = 8
+
         private const val GRAVITY = 9.81f
         private const val PEAK_TO_HEIGHT = 13f
         private const val LEAST_PEAK_M = 2.4f

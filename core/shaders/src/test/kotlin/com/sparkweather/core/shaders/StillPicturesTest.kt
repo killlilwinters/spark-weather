@@ -46,7 +46,7 @@ class StillPicturesTest {
     @Test
     fun theSeaEndsAsItBegan() {
         val sea = SeaSurface(1.4f, seed = 5, loopS = 8f)
-        fun water(t: Float) = sea.apply { moveTo(t) }.sheets.flatMap { sheet -> (0 until 40).map { sheet.sample(sheet.height, it * 0.37f, it * 0.91f) } }
+        fun water(t: Float) = sea.apply { moveTo(t) }.sheets.flatMap { sheet -> (0 until 40).map { sheet.heightAt(it * 0.37f, it * 0.91f) } }
         val first = water(0f)
         water(1f).forEachIndexed { i, height -> assertEquals(first[i], height, 0.002f) }
         val half = water(0.5f)
@@ -64,7 +64,7 @@ class StillPicturesTest {
             for (t in 0 until 4) {
                 sea.moveTo(t / 4f)
                 for (x in 0 until 60) for (z in 0 until 60) {
-                    val height = sea.sheets.sumOf { it.sample(it.height, x * sea.peakM / 12f, z * sea.peakM / 12f).toDouble() }
+                    val height = sea.sheets.sumOf { it.heightAt(x * sea.peakM / 12f, z * sea.peakM / 12f).toDouble() }
                     sum += height
                     squares += height * height
                     n++

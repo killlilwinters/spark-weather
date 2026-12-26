@@ -100,8 +100,14 @@ internal class WidgetStudio(private val context: Context, prefs: AppPreferences,
     fun isMoving(kind: WidgetKind, subject: WidgetSubject, settings: WidgetSettings): Boolean =
         mayMove && kind == WidgetKind.WAVES && !settings.isStill && subject is WidgetSubject.Weather && subject.reading.waveHeightM != null
 
-    /** When the waves in [subject] were asked for. */
-    fun checkedAt(subject: WidgetSubject): Long? = (subject as? WidgetSubject.Weather)?.reading?.shown?.waves?.checkedAtMs
+    /** Everything a film depends on but its place, see [FilmStamp.content]. */
+    fun filmContent(kind: WidgetKind, subject: WidgetSubject, items: List<TileMetric>, settings: WidgetSettings): Int {
+        val weather = subject as? WidgetSubject.Weather
+        return listOf(
+            settings.encode(), style, describeWidget(kind, subject, items, units), weather?.reading?.shown?.waves?.checkedAtMs,
+            weather?.seaLight?.let(FilmStamp::lightStep)
+        ).hashCode()
+    }
 
     fun views(
         kind: WidgetKind,
@@ -109,14 +115,8 @@ internal class WidgetStudio(private val context: Context, prefs: AppPreferences,
         look: WidgetLook,
         items: List<TileMetric>,
         size: SizeF,
-        click: PendingIntent?,
-        isMoving: Boolean = false,
-        /** Asked between the pictures of a film; no ends in the still picture. */
-        isWanted: () -> Boolean = { true },
-        /** Somebody is waiting for it. */
-        isUrgent: Boolean = false
+        click: PendingIntent?
     ): RemoteViews {
-        if (isMoving) moving(kind, subject, look, items, size, click, isWanted, isUrgent)?.let { return it }
         val picture = picture(kind, subject, look, items, size)
         val content = picture.content
         // The colors of a tinted widget are in its layout, so they follow the wallpaper without waking the app
@@ -128,43 +128,63 @@ internal class WidgetStudio(private val context: Context, prefs: AppPreferences,
         }
     }
 
-    private fun moving(
-        kind: WidgetKind,
-        subject: WidgetSubject,
-        look: WidgetLook,
-        items: List<TileMetric>,
-        size: SizeF,
-        click: PendingIntent?,
-        isWanted: () -> Boolean,
-        isUrgent: Boolean
-    ): RemoteViews? {
+    /** Begins a film, or null if there is nothing that moves. Quick: the work is in [Making.goOn]. */
+    fun making(kind: WidgetKind, subject: WidgetSubject, look: WidgetLook, items: List<TileMetric>, size: SizeF): Making? {
         val picture = painter.draw(kind, subject, look, items, (size.width * density).roundToInt(), (size.height * density).roundToInt(), isMoving = true)
-        val film = picture.film ?: return null
-        val isTinted = look.material == WidgetMaterial.TINTED
-        val started = System.nanoTime()
-        val frames = paced(isUrgent) { painters -> film.frames(painters).takeWhile { isWanted() }.toList() }
-        if (frames.size < SeaWindow.FRAMES) return null
-        // See PalettePng.padded: a few small pictures may go as they are
-        val least = if (frames.sumOf { it.size } > MOST_INLINE_BYTES) SHARED_FROM_BYTES else 0
-        val all = RemoteViews.RemoteCollectionItems.Builder().setHasStableIds(true).setViewTypeCount(1)
-        frames.forEachIndexed { i, frame ->
-            val png = PalettePng.padded(frame, least)
-            all.addItem(i.toLong(), RemoteViews(context.packageName, if (isTinted) R.layout.widget_film_frame_tinted else R.layout.widget_film_frame).apply {
-                setImageViewIcon(R.id.widget_image, Icon.createWithData(png, 0, png.size))
-            })
+        return picture.film?.let { Making(picture, it, look.material == WidgetMaterial.TINTED, describeWidget(kind, subject, items, units)) }
+    }
+
+    /**
+     * A film on its way. Android stops work in the background whenever it likes, on a warm phone after
+     * seconds, so it can be left at any picture and gone on with later.
+     */
+    inner class Making(private val picture: WidgetPicture, private val film: WidgetFilm, private val isTinted: Boolean, private val description: String) {
+        private val frames = ArrayList<ByteArray>()
+        private var painters = 1
+        private val coming = film.frames { painters }.iterator()
+        private var spentNs = 0L
+
+        @Synchronized
+        fun isReady() = frames.size == SeaWindow.FRAMES
+
+        /** Works until the film is ready, and true then, or until it is not wanted ([isWanted]) any more. [isUrgent]: somebody waits for it. */
+        @Synchronized
+        fun goOn(isUrgent: () -> Boolean, isWanted: () -> Boolean): Boolean {
+            if (isReady()) return true
+            val started = System.nanoTime()
+            // Asked anew for each picture: the setup screen, or the app, may have gone meanwhile
+            while (frames.size < SeaWindow.FRAMES && isWanted()) paced(isUrgent()) { threads ->
+                painters = threads
+                frames += coming.next()
+            }
+            spentNs += System.nanoTime() - started
+            Log.i(TAG, "${film.width}x${film.height} px film, ${frames.size} of ${SeaWindow.FRAMES}, ${frames.sumOf { it.size } / 1024} KB, made in ${spentNs / 1_000_000} ms by $painters")
+            return isReady()
         }
-        Log.i(TAG, "${film.width}x${film.height} px film of ${frames.size}, ${frames.sumOf { it.size } / 1024} KB, made in ${(System.nanoTime() - started) / 1_000_000} ms")
-        return RemoteViews(context.packageName, if (isTinted) R.layout.widget_film_tinted else R.layout.widget_film).apply {
-            show(R.id.widget_ground, picture.ground, picture)
-            show(R.id.widget_image, checkNotNull(picture.content), picture)
-            setRemoteAdapter(R.id.widget_film, all.build())
-            fun margin(side: Int, px: Int) = setViewLayoutMargin(R.id.widget_film, side, px.toFloat(), TypedValue.COMPLEX_UNIT_PX)
-            margin(RemoteViews.MARGIN_LEFT, film.left)
-            margin(RemoteViews.MARGIN_TOP, film.top)
-            margin(RemoteViews.MARGIN_RIGHT, picture.width - film.left - film.width)
-            margin(RemoteViews.MARGIN_BOTTOM, picture.height - film.top - film.height)
-            setContentDescription(R.id.widget_image, describeWidget(kind, subject, items, units))
-            if (click != null) setOnClickPendingIntent(R.id.widget_root, click)
+
+        /** What the launcher gets, once it is ready. */
+        fun views(click: PendingIntent?): RemoteViews {
+            // See PalettePng.padded: a few small pictures may go as they are
+            val least = if (frames.sumOf { it.size } > MOST_INLINE_BYTES) SHARED_FROM_BYTES else 0
+            val all = RemoteViews.RemoteCollectionItems.Builder().setHasStableIds(true).setViewTypeCount(1)
+            frames.forEachIndexed { i, frame ->
+                val png = PalettePng.padded(frame, least)
+                all.addItem(i.toLong(), RemoteViews(context.packageName, if (isTinted) R.layout.widget_film_frame_tinted else R.layout.widget_film_frame).apply {
+                    setImageViewIcon(R.id.widget_image, Icon.createWithData(png, 0, png.size))
+                })
+            }
+            return RemoteViews(context.packageName, if (isTinted) R.layout.widget_film_tinted else R.layout.widget_film).apply {
+                show(R.id.widget_ground, picture.ground, picture)
+                show(R.id.widget_image, checkNotNull(picture.content), picture)
+                setRemoteAdapter(R.id.widget_film, all.build())
+                fun margin(side: Int, px: Int) = setViewLayoutMargin(R.id.widget_film, side, px.toFloat(), TypedValue.COMPLEX_UNIT_PX)
+                margin(RemoteViews.MARGIN_LEFT, film.left)
+                margin(RemoteViews.MARGIN_TOP, film.top)
+                margin(RemoteViews.MARGIN_RIGHT, picture.width - film.left - film.width)
+                margin(RemoteViews.MARGIN_BOTTOM, picture.height - film.top - film.height)
+                setContentDescription(R.id.widget_image, description)
+                if (click != null) setOnClickPendingIntent(R.id.widget_root, click)
+            }
         }
     }
 

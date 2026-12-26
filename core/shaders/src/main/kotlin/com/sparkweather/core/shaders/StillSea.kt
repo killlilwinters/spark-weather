@@ -82,6 +82,15 @@ class StillSea(private val surface: SeaSurface, private val view: SeaView, scene
     private val thin = FloatArray(3)
     private val lamp = FloatArray(3)
     private val far = FloatArray(3)
+    private val looks = Looks()
+    private val bodyLight: Float
+    private val thinLight: Float
+    private val farLight: Float
+
+    // The place of a spot in each sheet, from the search for its height to the look at its slope
+    private val corners = IntArray(sheets.size * 4)
+    private val across = FloatArray(sheets.size)
+    private val along = FloatArray(sheets.size)
 
     init {
         // Water has the color of the light that comes back out of it, so it darkens with the day
@@ -105,6 +114,9 @@ class StillSea(private val surface: SeaSurface, private val view: SeaView, scene
         val low = 1f - smoothstep(0.04f, 0.42f, view.radians)
         if (view.light.isMoon) set(lamp, 0.86f, 0.92f, 1f) else set(lamp, 1f, mix(0.97f, 0.78f, low), mix(0.90f, 0.46f, low))
         mirror.at(0.02f, 0.5f).copyInto(far)
+        bodyLight = light(body)
+        thinLight = light(thin)
+        farLight = light(far)
         palette = Palette(body, thin, far, lamp, mirror, lit)
     }
 
@@ -134,18 +146,18 @@ class StillSea(private val surface: SeaSurface, private val view: SeaView, scene
         cover.fill(0f)
         val side = (x + 0.5f - columns / 2f) / view.focal
         val toLight = (x + 0.5f - view.lightX) / view.focal
-        var z = nearest
         var highest = rows.toFloat()
-        while (z < FARTHEST_M && highest > 0f) {
-            val between = z * (stride - 1f)
-            look(side, toLight, z, between)
-            val y = view.horizon + view.focal * (eye - height) / z
+        var i = 0
+        while (i < looks.count && highest > 0f) {
+            height = heightAt(side, i)
+            val y = view.horizon + view.focal * (eye - height) / looks.z[i]
             if (y < highest) {
-                shade(side, z)
+                lean(i)
+                shade(side, toLight, i)
                 gather(max(0f, y), highest)
                 highest = y
             }
-            z += between
+            i++
         }
         for (y in 0 until rows) {
             val share = cover[y]
@@ -176,52 +188,129 @@ class StillSea(private val surface: SeaSurface, private val view: SeaView, scene
     private var height = 0f
     private var slopeX = 0f
     private var slopeZ = 0f
-    private var hidden = 0f
     private var froth = 0f
     private var glint = 0f
-    private var lightSide = 0f
     private var brightness = 0f
 
     /** How much of the spot is water with light coming through it. */
     private var leaf = 0f
 
-    /** Finds the water at a distance [z]: its height, its slope and what is too fine to be seen there. */
-    private fun look(side: Float, toLight: Float, z: Float, between: Float) {
-        lightSide = toLight
+    /**
+     * The distances that every column looks at, and what depends on nothing but the distance. A picture has
+     * some hundred thousand spots and a film eighty pictures, so whatever can be known before is.
+     */
+    private inner class Looks {
+        val z: FloatArray
+        val count: Int
+
+        /** The size of what can be told apart there. */
+        val size: FloatArray
+
+        /** How much of each sheet is seen, three to a distance. */
+        val shown: FloatArray
+
+        // What is too fine to be seen still turns the surface: Bruneton and others, "Real-time Realistic Ocean Lighting"
+        val rough: FloatArray
+        val fresnelPower: FloatArray
+        val fresnelPart: FloatArray
+        val spread: FloatArray
+
+        val haze: FloatArray
+        val lift: FloatArray
+
+        init {
+            val distances = ArrayList<Float>()
+            var next = nearest
+            while (next < FARTHEST_M) {
+                distances += next
+                next += next * (stride - 1f)
+            }
+            z = distances.toFloatArray()
+            count = z.size
+            size = FloatArray(count) { max(z[it] / view.focal, z[it] * (stride - 1f) * 0.6f) }
+            shown = FloatArray(count * sheets.size)
+            rough = FloatArray(count)
+            for (i in 0 until count) {
+                var hidden = 0f
+                for (s in sheets.indices) {
+                    val typical = if (s == 0) surface.peakM * 0.6f else sheets[s].size / 7f
+                    val part = 1f - smoothstep(0.25f, 1.1f, size[i] / typical)
+                    hidden += sheets[s].slopeVariance * (1f - part * part)
+                    shown[i * sheets.size + s] = part
+                }
+                rough[i] = sqrt(hidden / 2f)
+            }
+            fresnelPower = FloatArray(count) { 5f * exp(-2.69f * rough[it]) }
+            fresnelPart = FloatArray(count) { 1f + 22.7f * rough[it].pow(1.5f) }
+            spread = FloatArray(count) { 0.0011f + rough[it] * rough[it] }
+            haze = FloatArray(count) { 1f - exp(-z[it] / HAZE_M) }
+            lift = FloatArray(count) { mix(0.45f, 1f, smoothstep(nearest, nearest * 2.6f, z[it])) }
+        }
+    }
+
+    /** Finds the water at the distance [i] of the [looks]. That is all there is to know of a spot behind a wave. */
+    private fun heightAt(side: Float, i: Int): Float {
+        val z = looks.z[i]
         val wx = side * z
         // The sheets lie askew, so that no row of theirs lines up with a row of the picture
         var px = wx * TURN_COS + z * TURN_SIN
         var pz = -wx * TURN_SIN + z * TURN_COS
-        val size = max(z / view.focal, between * 0.6f)
-        height = 0f
-        var sx = 0f
-        var sz = 0f
-        hidden = 0f
-        froth = 0f
-        for (i in sheets.indices) {
-            val sheet = sheets[i]
-            val typical = if (i == 0) surface.peakM * 0.6f else sheet.size / 7f
-            val shown = 1f - smoothstep(0.25f, 1.1f, size / typical)
-            hidden += sheet.slopeVariance * (1f - shown * shown)
+        var sum = 0f
+        for (s in sheets.indices) {
+            val shown = looks.shown[i * sheets.size + s]
             if (shown <= 0f) continue
-            val gx = px * sheet.perMetre
-            val gz = pz * sheet.perMetre
-            height += sheet.sample(sheet.height, gx, gz) * shown
-            sx += sheet.sample(sheet.slopeX, gx, gz) * shown
-            sz += sheet.sample(sheet.slopeZ, gx, gz) * shown
-            // Shorter waves ride on the water of the longer ones, and so does foam
-            px += sheet.sample(sheet.fromX, gx, gz) * shown
-            pz += sheet.sample(sheet.fromZ, gx, gz) * shown
-            if (i == 0) {
-                froth = sheet.sample(sheet.foam, px * sheet.perMetre, pz * sheet.perMetre)
+            val sheet = sheets[s]
+            val water = sheet.water
+            sheet.place(px * sheet.perMetre, pz * sheet.perMetre) { c00, c10, c01, c11, tx, tz ->
+                corners[s * 4] = c00
+                corners[s * 4 + 1] = c10
+                corners[s * 4 + 2] = c01
+                corners[s * 4 + 3] = c11
+                across[s] = tx
+                along[s] = tz
+                sum += between(water, SeaSurface.HEIGHT, c00, c10, c01, c11, tx, tz) * shown
+                // Shorter waves ride on the water of the longer ones, and so does foam
+                px += between(water, SeaSurface.FROM_X, c00, c10, c01, c11, tx, tz) * shown
+                pz += between(water, SeaSurface.FROM_Z, c00, c10, c01, c11, tx, tz) * shown
+            }
+            if (s == 0) {
                 foamX = px
                 foamZ = pz
             }
         }
-        height *= mix(0.45f, 1f, smoothstep(nearest, nearest * 2.6f, z))
+        return sum * looks.lift[i]
+    }
+
+    /** How steep the spot that [heightAt] has just found is, and how much foam lies on it. */
+    private fun lean(i: Int) {
+        var sx = 0f
+        var sz = 0f
+        for (s in sheets.indices) {
+            val shown = looks.shown[i * sheets.size + s]
+            if (shown <= 0f) continue
+            val water = sheets[s].water
+            val c00 = corners[s * 4]
+            val c10 = corners[s * 4 + 1]
+            val c01 = corners[s * 4 + 2]
+            val c11 = corners[s * 4 + 3]
+            sx += between(water, SeaSurface.SLOPE_X, c00, c10, c01, c11, across[s], along[s]) * shown
+            sz += between(water, SeaSurface.SLOPE_Z, c00, c10, c01, c11, across[s], along[s]) * shown
+        }
         slopeX = sx * TURN_COS - sz * TURN_SIN
         slopeZ = sx * TURN_SIN + sz * TURN_COS
-        if (froth > 0f) froth = lace(froth, size)
+        froth = 0f
+        val sheet = sheets[0]
+        if (!sheet.hasFoam || looks.shown[i * sheets.size] <= 0f) return
+        froth = sheet.place(foamX * sheet.perMetre, foamZ * sheet.perMetre) { c00, c10, c01, c11, tx, tz ->
+            between(sheet.water, SeaSurface.FOAM, c00, c10, c01, c11, tx, tz)
+        }
+        if (froth > 0f) froth = lace(froth, looks.size[i])
+    }
+
+    private fun between(water: FloatArray, field: Int, c00: Int, c10: Int, c01: Int, c11: Int, tx: Float, tz: Float): Float {
+        val p = water[c00 + field] + (water[c10 + field] - water[c00 + field]) * tx
+        val q = water[c01 + field] + (water[c11 + field] - water[c01 + field]) * tx
+        return p + (q - p) * tz
     }
 
     private var foamX = 0f
@@ -237,7 +326,8 @@ class StillSea(private val surface: SeaSurface, private val view: SeaView, scene
         return smoothstep(holes - 0.16f, holes + 0.16f, amount.pow(0.8f) * 1.25f - 0.12f) * mix(1f, 0.62f + 0.38f * (1f - fine), 0.8f)
     }
 
-    private fun shade(side: Float, z: Float) {
+    private fun shade(side: Float, toLight: Float, i: Int) {
+        val z = looks.z[i]
         // From the spot to the eye
         val vx = -side * z
         val vy = eye - height
@@ -249,9 +339,8 @@ class StillSea(private val surface: SeaSurface, private val view: SeaView, scene
         val nx = -slopeX * normal
         val nz = -slopeZ * normal
         val facing = (ex * nx + ey * normal + ez * nz).coerceIn(0f, 1f)
-        // Waves too fine to see still turn the surface: Bruneton and others, "Real-time Realistic Ocean Lighting"
-        val rough = sqrt(hidden / 2f)
-        val fresnel = (0.02f + 0.98f * (1f - facing).pow(5f * exp(-2.69f * rough)) / (1f + 22.7f * rough.pow(1.5f))).coerceIn(0f, 1f)
+        val rough = looks.rough[i]
+        val fresnel = (0.02f + 0.98f * (1f - facing).pow(looks.fresnelPower[i]) / looks.fresnelPart[i]).coerceIn(0f, 1f)
 
         // Where the mirrored light comes from. A slope that would mirror the water mirrors the sky over it.
         val rx = 2f * facing * nx - ex
@@ -267,30 +356,31 @@ class StillSea(private val surface: SeaSurface, private val view: SeaView, scene
         val through = crest * (0.25f + 0.75f * steep) * 0.62f
         // The deep side of a wave is seen into, and is dark
         val depth = 1f - 0.55f * smoothstep(-0.02f, 0.38f, slopeZ) * (1f - crest)
-        val water = mix(light(body) * depth, light(thin), through)
-        val haze = 1f - exp(-z / HAZE_M)
+        val water = mix(bodyLight * depth, thinLight, through)
+        val haze = looks.haze[i]
         // The backs of waves lie flat to the eye and hold most of the sky
         val back = 1f + 0.9f * smoothstep(0.02f, 0.30f, -slopeZ)
-        brightness = 1.1f * mix(mix(water, light(mirrored) * dim, (fresnel * back).coerceAtMost(1f)), light(far), haze * 0.6f)
+        brightness = 1.1f * mix(mix(water, light(mirrored) * dim, (fresnel * back).coerceAtMost(1f)), farLight, haze * 0.6f)
         leaf = through * (1f - fresnel) * (1f - haze)
-        glint = if (view.light.strength > 0f && view.radians > -0.01f) glitter(ey, ez, rough) * fresnel(facing) else 0f
+        glint = if (view.light.strength > 0f && view.radians > -0.01f) glitter(toLight, ey, ez, looks.spread[i]) * fresnel(facing) else 0f
     }
 
     private fun fresnel(facing: Float) = 0.02f + 0.98f * (1f - facing).pow(5)
 
+    private val lightCos = cos(max(view.radians, 0.015f))
+    private val lightSin = sin(max(view.radians, 0.015f))
+
     /** How much of the sun or moon the spot mirrors: how near its slope is to the one that would. */
-    private fun glitter(ey: Float, ez: Float, rough: Float): Float {
-        val el = max(view.radians, 0.015f)
+    private fun glitter(lightSide: Float, ey: Float, ez: Float, spread: Float): Float {
         // The light stands over its own column, at a distance without end
-        val along = cos(el) / sqrt(1f + lightSide * lightSide)
+        val along = lightCos / sqrt(1f + lightSide * lightSide)
         val lx = -lightSide * along
         val lz = along
         val hx = lx
-        val hy = sin(el) + ey
+        val hy = lightSin + ey
         val hz = lz + ez
         val needX = -hx / hy
         val needZ = -hz / hy
-        val spread = 0.0011f + rough * rough
         val dx = slopeX - needX
         val dz = slopeZ - needZ
         val chance = exp(-(dx * dx + dz * dz) / (2f * spread)) / (6.2832f * spread)

@@ -28,10 +28,14 @@ abstract class PixelWidgetProvider : AppWidgetProvider() {
         appWidgetManager: AppWidgetManager,
         appWidgetId: Int,
         newOptions: Bundle
-    ) = inBackground { Widgets.update(context, intArrayOf(appWidgetId)) }
+    ) {
+        Widgets.onWatched()
+        inBackground { Widgets.update(context, intArrayOf(appWidgetId)) }
+    }
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
         WidgetStore(context).remove(appWidgetIds)
+        Widgets.forget(appWidgetIds)
         if (Widgets.idsWithForecast(context).isEmpty()) WidgetWork.cancel(context)
     }
 

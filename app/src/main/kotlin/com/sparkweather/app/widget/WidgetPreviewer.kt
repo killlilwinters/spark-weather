@@ -9,7 +9,7 @@ import com.sparkweather.core.model.AppPreferences
 import com.sparkweather.core.model.SavedLocation
 
 /** Makes the very views a launcher would get, for a widget that is still being set up. Off the main thread. */
-internal class WidgetPreviewer(private val context: Context, prefs: AppPreferences, private val kind: WidgetKind, private val size: SizeF) {
+internal class WidgetPreviewer(private val widgetId: Int, private val context: Context, prefs: AppPreferences, private val kind: WidgetKind, private val size: SizeF) {
     private val units = prefs.unitFormat(ContextStrings(context))
     private val classic by lazy { WidgetRenderer(context, units) }
     private val studio by lazy { WidgetStudio(context, prefs, units) }
@@ -26,7 +26,10 @@ internal class WidgetPreviewer(private val context: Context, prefs: AppPreferenc
         val items = settings.items(kind)
         val subject = subject(location, items)
         if (!studio.isMoving(kind, subject, settings)) return null
-        return studio.views(kind, subject, look, items, size, click = null, isMoving = true, isWanted = isWanted, isUrgent = true).takeIf { isWanted() }
+        val making = studio.making(kind, subject, look, items, size) ?: return null
+        // Here in front the phone's fast cores work on it, so the widget takes it over as far as it has come
+        Widgets.offer = FilmOffer(widgetId, studio.filmContent(kind, subject, items, settings), size, making)
+        return if (making.goOn(isUrgent = { true }, isWanted)) making.views(click = null) else null
     }
 
     private suspend fun subject(location: SavedLocation, items: List<TileMetric>): WidgetSubject =

@@ -23,28 +23,28 @@ class WidgetFilmTest {
         // The last column and row are cut off, as where a widget is no whole number of cells wide
         val width = 5 * columns - 3
         val height = 5 * rows - 1
-        val shown = read(PalettePng.encode(cells, columns, 5, width, height))
+        val shown = read(PalettePng.encode(cells, columns, 5, RowSpans(width, height)))
         assertArrayEquals(IntArray(width * height) { cells[it / width / 5 * columns + it % width / 5] }, shown)
     }
 
     @Test
     fun outsideTheCornersThereIsNothing() {
-        val shown = read(PalettePng.encode(IntArray(16) { -1 }, 4, 4, 16, 16) { x, y -> x + y > 6 })
-        assertEquals(0, shown[0])
+        val shown = read(PalettePng.encode(IntArray(16) { -1 }, 4, 4, RowSpans(16, 16) { x, y -> x + y > 6 }))
+        assertArrayEquals(IntArray(256) { if (it % 16 + it / 16 > 6) -1 else 0 }, shown)
         assertEquals(-1, shown[16 * 16 - 1])
     }
 
     @Test
     fun moreColorsThanAPaletteHoldsStayClose() {
         val cells = IntArray(40 * 40) { 0xFF000000.toInt() or (it % 40 * 6 shl 16) or (it / 40 * 6) }
-        val shown = read(PalettePng.encode(cells, 40, 1, 40, 40))
+        val shown = read(PalettePng.encode(cells, 40, 1, RowSpans(40, 40)))
         val worst = cells.indices.maxOf { i -> listOf(16, 8, 0).maxOf { kotlin.math.abs((cells[i] shr it and 255) - (shown[i] shr it and 255)) } }
         assertTrue("off by $worst", worst in 1..32)
     }
 
     @Test
     fun paddingChangesTheSizeAndNotThePicture() {
-        val png = PalettePng.encode(IntArray(64) { 0xFF102030.toInt() + it }, 8, 3, 24, 24)
+        val png = PalettePng.encode(IntArray(64) { 0xFF102030.toInt() + it }, 8, 3, RowSpans(24, 24))
         val padded = PalettePng.padded(png, 16 * 1024)
         assertTrue(padded.size >= 16 * 1024)
         assertArrayEquals(read(png), read(padded))

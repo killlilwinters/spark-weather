@@ -92,7 +92,7 @@ internal object WidgetSheets {
         val isTinted = shown.look.material == WidgetMaterial.TINTED
         folder.mkdirs()
         // Read back from the very bytes that the launcher gets
-        return film.frames(painters = 4).mapIndexed { n, png ->
+        return film.frames { 4 }.mapIndexed { n, png ->
             val water = ImageIO.read(png.inputStream())
             val image = BufferedImage(w, h, BufferedImage.TYPE_INT_RGB)
             for (y in 0 until h) for (x in 0 until w) {

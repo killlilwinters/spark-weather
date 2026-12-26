@@ -174,6 +174,21 @@ class WidgetPainterTest {
         assertTrue("$off pixels differ", off < whole.size / 200)
     }
 
+    /** Android may stop the work at any picture and give it other cores when it goes on. */
+    @Test
+    fun aFilmIsTheSameHoweverManyMakeIt() {
+        val coast = InventedWeather.content(InventedWeather.sea(InventedWeather.clear, 1.2f))
+        val film = picture(WidgetKind.WAVES, coast, 330, 180, isMoving = true).film!!
+        val alone = film.frames().take(9).toList()
+        var painters = 4
+        val together = film.frames { painters.also { painters = 5 - painters } }.take(9).toList()
+        alone.indices.forEach { assertArrayEquals("picture $it", alone[it], together[it]) }
+        film.pictures().take(9).forEachIndexed { i, pixels ->
+            val shown = javax.imageio.ImageIO.read(alone[i].inputStream())
+            assertArrayEquals("picture $i", pixels, IntArray(pixels.size) { shown.getRGB(it % film.width, it / film.width) })
+        }
+    }
+
     @Test
     fun anInlandCityHasNoSeaAndSaysSo() {
         val inland = InventedWeather.content(InventedWeather.snow)

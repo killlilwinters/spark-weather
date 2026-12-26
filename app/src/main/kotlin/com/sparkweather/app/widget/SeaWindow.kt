@@ -5,6 +5,8 @@ import com.sparkweather.core.shaders.SeaLight
 import com.sparkweather.core.shaders.SeaSurface
 import com.sparkweather.core.shaders.SeaView
 import com.sparkweather.core.shaders.StillSea
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 /** How the sea is seen through a widget: where its horizon is and how near it seems. All in cells. */
@@ -43,15 +45,16 @@ internal class SeaWindow(
     val top: Int = if (!fall.isDry) 0 else (view.horizon - rows * (0.02f + 0.035f * heightM).coerceAtMost(0.2f)).toInt().coerceAtLeast(0)
 
     /** The water at its first moment, over [sky]; 0 where the sky is seen. */
-    fun still(sky: IntArray): IntArray = open(sky, 1).next().copyOf()
+    fun still(sky: IntArray): IntArray = open(sky).next(1).copyOf()
 
     /** The water in motion: the same first moment, then on through a loop. */
-    fun open(sky: IntArray, painters: Int = 1): Water = Water(sky, painters)
+    fun open(sky: IntArray): Water = Water(sky)
 
-    inner class Water(sky: IntArray, painters: Int) {
+    inner class Water(private val sky: IntArray) {
         // Waves that differ by less than this look the same, and the picture need not be made again
         private val surface = SeaSurface((heightM * 10f).roundToInt().coerceAtLeast(1) / 10f, seed, LOOP_S)
-        private val parts = List(painters) { StillSea(surface, view, scene, sky) }
+        private val painting = ArrayList<StillSea>()
+        private val nextColumn = AtomicInteger()
         private val out = IntArray(columns * rows)
         private var frame = 0
 
@@ -63,13 +66,20 @@ internal class SeaWindow(
             }
         }
 
-        /** Overwritten by the next one. */
-        fun next(): IntArray {
-            surface.moveTo(frame++ % FRAMES / FRAMES.toFloat())
+        /** Painted by this many [painters] at once. Overwritten by the next one. */
+        fun next(painters: Int): IntArray {
+            surface.moveTo(frame++ % FRAMES / FRAMES.toFloat(), atOnce = painters > 1)
             surface.foamAfter(LOOP_S / FRAMES)
-            if (parts.size == 1) return parts[0].paint(out).also(::cutAbove)
-            parts.indices.toList().parallelStream().forEach { i ->
-                parts[i].paint(out, columns * i / parts.size until columns * (i + 1) / parts.size)
+            while (painting.size < painters) painting += StillSea(surface, view, scene, sky)
+            if (painters == 1) return painting[0].paint(out).also(::cutAbove)
+            // A few columns at a time: a phone has fast and slow cores, and nobody is to wait for the slow ones
+            nextColumn.set(0)
+            painting.take(painters).parallelStream().forEach { painter ->
+                while (true) {
+                    val from = nextColumn.getAndAdd(COLUMNS_AT_ONCE)
+                    if (from >= columns) break
+                    painter.paint(out, from until min(columns, from + COLUMNS_AT_ONCE))
+                }
             }
             cutAbove(out)
             return out
@@ -86,6 +96,7 @@ internal class SeaWindow(
         const val FRAMES = 80
         const val FRAME_MS = 100
         private const val WARM_UP = 30
+        private const val COLUMNS_AT_ONCE = 8
 
         /** Like a photo taken with a normal lens. */
         private const val FOCAL_DP = 324f

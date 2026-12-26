@@ -122,12 +122,12 @@ internal class WidgetGround(
         val columns = sea.columns
         val rows = sea.rows
         val first = sea.top
-        return WidgetFilm(0, first * cell, width, height - first * cell, cell, columns, { x, y -> isInside(x, y + first * cell) }) { painters ->
-            val water = sea.open(plain, painters)
+        return WidgetFilm(0, first * cell, width, height - first * cell, cell, columns, { x, y -> isInside(x, y + first * cell) }) {
+            val water = sea.open(plain)
             val picture = IntArray(columns * rows)
             var frame = 0
-            val next: () -> IntArray = {
-                val now = water.next()
+            val next: (Int) -> IntArray = { painters ->
+                val now = water.next(painters)
                 for (i in picture.indices) picture[i] = if (now[i] != 0) now[i] else if (isCalm[i]) plain[i] else open[i]
                 soften(picture, columns, rows, isCalm)
                 sea.fall.draw(picture, frame++ % SeaWindow.FRAMES / SeaWindow.FRAMES.toFloat(), isCalm)
