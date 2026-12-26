@@ -291,6 +291,7 @@ fun HoistedBackdropHost(
     val grid = remember { SkyGrid() }
     // The first sky is the scene's own: nothing changes into it
     val director = remember { SkyDirector().also { it.snapTo(scene) } }
+    val pace = remember { SkyPace() }
     val aim = remember { SkyAim() }
     val lean = remember { FallLean() }
     // Switched off or under Reduce Motion there is no such thing: nothing comes towards the glass
@@ -353,9 +354,8 @@ fun HoistedBackdropHost(
                     // Whatever was asked for while nothing ticked is simply there
                     if (isFirst) director.snapTo(aim) else director.advance(aim, now)
                     isFirst = false
-                    if (grid.width > 0 && currentlyMoving()) {
-                        parts = SkyBands.countFor(view.display?.refreshRate ?: 60f)
-                    }
+                    pace.follow(director.crossesHorizon, director.frame)
+                    if (grid.width > 0) parts = pace.bands(currentlyMoving(), view.display?.refreshRate ?: 60f)
                     if (parts > 1) {
                         skyHolder.intensity = hdr.intensity
                         skyHolder.prepare(grid.width.toFloat(), grid.height.toFloat(), director.frame, now, currentState.pixelSizePx, headroom = hdr.headroom, lean = lean, towards = currentDrops?.towards ?: 0f)
@@ -371,7 +371,7 @@ fun HoistedBackdropHost(
                     if (!goesOn) break
                 }
                 val spent = if (parts > 1) (System.nanoTime() - tick) / 1_000_000L else 0L
-                delay((SKY_TICK_MS - spent).coerceAtLeast(0L))
+                delay(pace.pauseMs(spent))
             }
         } finally {
             grid.isTicking = false

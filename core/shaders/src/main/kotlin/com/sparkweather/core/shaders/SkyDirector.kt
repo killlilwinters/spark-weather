@@ -86,7 +86,7 @@ internal class SkyDirector {
     /** True while the sky is not simply that of one scene. */
     val isChanging: Boolean get() = from != to || !settleStart.isNaN()
 
-    /** A fast-moving disc needs a fresh picture on every display frame, including after release. */
+    /** Whether the sun gives way to the moon or the moon to the sun, see [SkyPace]. */
     val crossesHorizon: Boolean get() {
         val a = from ?: return false
         val b = to ?: return false
