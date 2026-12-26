@@ -7,6 +7,7 @@ import com.sparkweather.core.model.MoonPhaseEvent
 import com.sparkweather.core.model.MoonPhaseKind
 import org.shredzone.commons.suncalc.MoonIllumination
 import org.shredzone.commons.suncalc.MoonPhase
+import org.shredzone.commons.suncalc.MoonPosition
 import org.shredzone.commons.suncalc.MoonTimes
 import java.time.Duration
 import java.time.Instant
@@ -66,6 +67,10 @@ class MoonAstronomy(
     /** Lit fraction of the disc, 0..1. */
     fun illumination(epochSec: Long): Double =
         MoonIllumination.compute().on(Instant.ofEpochSecond(epochSec)).execute().fraction
+
+    /** How high the Moon stands over the horizon of this place; negative below it. */
+    fun altitudeDeg(epochSec: Long): Double =
+        MoonPosition.compute().on(Instant.ofEpochSecond(epochSec)).at(latitude, longitude).execute().altitude
 
     fun geometry(epochSec: Long): MoonGeometry = LunarEphemeris(epochSec).geometry()
 

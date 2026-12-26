@@ -458,7 +458,7 @@ internal val SDR_SKY_AGSL = WEATHER_SKY_AGSL.replace(EMIT_AGSL, "float3 emit(flo
  * 2.5x, where their look is approved. Measured in cells, everything that falls moved, swayed and
  * spread four times as far across the screen at 4x as at 1x.
  */
-internal const val FALL_UNIT_PX = 5f
+const val FALL_UNIT_PX = 5f
 
 /** One compiled sky. [hasStrikes] if it was made [withStrikes]. */
 internal class SkyProgram(agsl: String, val hasStrikes: Boolean = false) {

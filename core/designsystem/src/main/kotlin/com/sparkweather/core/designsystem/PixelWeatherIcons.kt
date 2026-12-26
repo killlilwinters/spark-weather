@@ -319,16 +319,9 @@ val WaveIconGrid = listOf(
 )
 val WaveIconPalette = mapOf('C' to Color(0xFFE2FAFF), 'W' to Color(0xFF5DCFFF), 'B' to Color(0xFF2688DA))
 
-/**
- * Upgraded high-DPI 20x20 outline UI & dock icons matching 32352.png cleanly.
- */
-@Composable
-fun PixelTinyIcon(
-    type: String,
-    tint: Color = PixelWeatherPalette.TextPrimary,
-    modifier: Modifier = Modifier
-) {
-    val grid = when (type) {
+/** The grid of an interface icon, mostly 20x20: 'W' and 'Y' are its color, 'C' a softer one. */
+fun pixelTinyIconGrid(type: String): List<String> {
+    return when (type) {
         "map" -> listOf(
             "....................",
             "....................",
@@ -1258,6 +1251,18 @@ fun PixelTinyIcon(
             "....WWWW...."
         )
     }
+}
+
+/**
+ * Upgraded high-DPI 20x20 outline UI & dock icons matching 32352.png cleanly.
+ */
+@Composable
+fun PixelTinyIcon(
+    type: String,
+    tint: Color = PixelWeatherPalette.TextPrimary,
+    modifier: Modifier = Modifier
+) {
+    val grid = pixelTinyIconGrid(type)
 
     val palette = if (type == "wave_blue") {
         WaveIconPalette

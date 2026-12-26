@@ -277,18 +277,25 @@ class DetailRepository internal constructor(
         Log.w(TAG, "$message: ${error.message}")
     }
 
-    private companion object {
-        const val TAG = "SparkDetail"
-        const val FIRST_YEAR = 1970
-        const val ARCHIVE_LAG_DAYS = 10
-        const val PARALLEL_REQUESTS = 4
-        const val DETAIL_FRESH_MS = 30 * 60_000L
-        const val AQI_RETRY_MS = 5 * 60_000L
-        const val RECENT_FRESH_MS = 60 * 60_000L
-        const val KIND_DETAIL = "detail"
-        const val KIND_HISTORY = "history:"
-        const val KIND_BAND = "band"
-        const val KIND_RECENT = "recent"
+    companion object {
+        /** For widgets: whatever is not stored fails to load, and nothing is ever downloaded. */
+        fun onlyStored(context: Context) = DetailRepository(
+            WeatherCacheDatabase.get(context),
+            HttpText { throw IOException("Only what is stored") },
+            System::currentTimeMillis
+        )
+
+        private const val TAG = "SparkDetail"
+        private const val FIRST_YEAR = 1970
+        private const val ARCHIVE_LAG_DAYS = 10
+        private const val PARALLEL_REQUESTS = 4
+        private const val DETAIL_FRESH_MS = 30 * 60_000L
+        private const val AQI_RETRY_MS = 5 * 60_000L
+        private const val RECENT_FRESH_MS = 60 * 60_000L
+        private const val KIND_DETAIL = "detail"
+        private const val KIND_HISTORY = "history:"
+        private const val KIND_BAND = "band"
+        private const val KIND_RECENT = "recent"
     }
 }
 
