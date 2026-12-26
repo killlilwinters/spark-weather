@@ -428,6 +428,8 @@
     <string name="settings_title">Настройки</string>
     <string name="settings_easier_text_title">Удобочитаемый текст</string>
     <string name="settings_easier_text_summary">Обычный шрифт для мелкого текста. Заголовки остаются пиксельными.</string>
+    <string name="settings_landmarks_title">Достопримечательности</string>
+    <string name="settings_landmarks_summary">Показывать пиксельную панораму каждого города. В некоторых городах есть и нарисованные вручную достопримечательности.</string>
     <string name="settings_hdr_title">HDR (эксперимент)</string>
     <string name="settings_hdr_summary">Солнце, луна, звёзды и стекло под пальцем светятся ярче белого.</string>
     <string name="settings_hdr_unavailable">Недоступно: этот телефон не даёт приложениям яркость HDR.</string>

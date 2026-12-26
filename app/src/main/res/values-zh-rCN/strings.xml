@@ -425,6 +425,8 @@
     <string name="settings_title">设置</string>
     <string name="settings_easier_text_title">易读文字</string>
     <string name="settings_easier_text_summary">小号文字使用常规字体，标题仍为像素风格。</string>
+    <string name="settings_landmarks_title">城市地标</string>
+    <string name="settings_landmarks_summary">为每座城市显示像素风格的天际线。部分城市还会显示手绘的当地地标。</string>
     <string name="settings_hdr_title">HDR（实验性）</string>
     <string name="settings_hdr_summary">太阳、月亮、星星和被触碰的玻璃会比白色更亮。</string>
     <string name="settings_hdr_unavailable">不可用：这部手机未向应用开放 HDR 亮度。</string>

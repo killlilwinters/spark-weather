@@ -425,6 +425,8 @@
     <string name="settings_title">設定</string>
     <string name="settings_easier_text_title">読みやすい文字</string>
     <string name="settings_easier_text_summary">小さな文字を通常のフォントで表示します。見出しはピクセル文字のままです。</string>
+    <string name="settings_landmarks_title">街の名所</string>
+    <string name="settings_landmarks_summary">すべての都市で街並みをドット絵で表示します。一部の都市では手描きの名所も楽しめます。</string>
     <string name="settings_hdr_title">HDR（試験的）</string>
     <string name="settings_hdr_summary">太陽、月、星、触れたガラスが白よりも明るく輝きます。</string>
     <string name="settings_hdr_unavailable">利用できません。このスマートフォンでは、アプリがHDRの明るさを使えません。</string>

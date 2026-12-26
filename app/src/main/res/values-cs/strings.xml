@@ -428,6 +428,8 @@
     <string name="settings_title">Nastavení</string>
     <string name="settings_easier_text_title">Čitelnější text</string>
     <string name="settings_easier_text_summary">Malý text používá běžné písmo. Nadpisy zůstanou pixelové.</string>
+    <string name="settings_landmarks_title">Dominanty měst</string>
+    <string name="settings_landmarks_summary">Zobrazí pixelové panorama každého města. V některých městech uvidíte i ručně kreslené památky.</string>
     <string name="settings_hdr_title">HDR (experimentální)</string>
     <string name="settings_hdr_summary">Slunce, Měsíc, hvězdy a sklo při dotyku září jasněji než bílá.</string>
     <string name="settings_hdr_unavailable">Nedostupné: tento telefon aplikacím jas HDR nenabízí.</string>

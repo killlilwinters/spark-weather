@@ -427,6 +427,8 @@
     <string name="settings_title">Réglages</string>
     <string name="settings_easier_text_title">Texte plus lisible</string>
     <string name="settings_easier_text_summary">Police classique pour les petits textes. Les titres restent pixelisés.</string>
+    <string name="settings_landmarks_title">Monuments emblématiques</string>
+    <string name="settings_landmarks_summary">Affiche la silhouette de chaque ville en pixels. Certaines présentent aussi des monuments dessinés à la main.</string>
     <string name="settings_hdr_title">HDR (expérimental)</string>
     <string name="settings_hdr_summary">Le soleil, la lune, les étoiles et le verre touché brillent plus que le blanc.</string>
     <string name="settings_hdr_unavailable">Non disponible\u00A0: ce téléphone ne propose pas la luminosité HDR aux applis.</string>

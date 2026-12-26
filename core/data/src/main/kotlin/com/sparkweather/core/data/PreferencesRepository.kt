@@ -43,6 +43,7 @@ class PreferencesRepository(private val context: Context) {
     private val keyVibrations = booleanPreferencesKey("vibrations")
     private val keyFrozenGlass = booleanPreferencesKey("frozen_glass")
     private val keyGravityEffects = booleanPreferencesKey("gravity_effects")
+    private val keyCityLandmarks = booleanPreferencesKey("city_landmarks")
 
     val preferences: Flow<AppPreferences> = context.applicationContext.weatherPrefsStore.data.map { p ->
         val typo = p[keyTypography]
@@ -72,7 +73,8 @@ class PreferencesRepository(private val context: Context) {
             hdrIntensity = HdrIntensity.clean(p[keyHdrIntensity] ?: HdrIntensity.DEFAULT),
             vibrations = p[keyVibrations] ?: true,
             frozenGlass = p[keyFrozenGlass] ?: true,
-            gravityEffects = p[keyGravityEffects] ?: true
+            gravityEffects = p[keyGravityEffects] ?: true,
+            cityLandmarks = p[keyCityLandmarks] ?: false
         )
     }
 
@@ -157,6 +159,10 @@ class PreferencesRepository(private val context: Context) {
 
     suspend fun setGravityEffects(enabled: Boolean) {
         context.applicationContext.weatherPrefsStore.edit { it[keyGravityEffects] = enabled }
+    }
+
+    suspend fun setCityLandmarks(enabled: Boolean) {
+        context.applicationContext.weatherPrefsStore.edit { it[keyCityLandmarks] = enabled }
     }
 
     suspend fun setSelectedLocationId(id: String) {

@@ -427,6 +427,8 @@
     <string name="settings_title">Iestatījumi</string>
     <string name="settings_easier_text_title">Vieglāk lasāms teksts</string>
     <string name="settings_easier_text_summary">Sīkajam tekstam izmanto parastu fontu. Virsraksti paliek pikseļoti.</string>
+    <string name="settings_landmarks_title">Pilsētas apskates vietas</string>
+    <string name="settings_landmarks_summary">Rādīt katras pilsētas panorāmu pikseļos. Dažās pilsētās redzamas arī ar roku zīmētas apskates vietas.</string>
     <string name="settings_hdr_title">HDR (eksperimentāls)</string>
     <string name="settings_hdr_summary">Saule, Mēness, zvaigznes un stikls, kam pieskaraties, spīd spožāk nekā balta krāsa.</string>
     <string name="settings_hdr_unavailable">Nav pieejams: šis tālrunis lietotnēm nepiedāvā HDR spilgtumu.</string>

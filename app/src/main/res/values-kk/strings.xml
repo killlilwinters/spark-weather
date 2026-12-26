@@ -426,6 +426,8 @@
     <string name="settings_title">Баптаулар</string>
     <string name="settings_easier_text_title">Оқуға жеңіл мәтін</string>
     <string name="settings_easier_text_summary">Ұсақ мәтін кәдімгі қаріппен жазылады. Тақырыптар пиксельді күйінде қалады.</string>
+    <string name="settings_landmarks_title">Қаланың көрікті жерлері</string>
+    <string name="settings_landmarks_summary">Әр қаланың пиксельді көрінісін көрсетеді. Кейбір қалаларда қолмен салынған көрікті жерлер де бар.</string>
     <string name="settings_hdr_title">HDR (эксперименттік)</string>
     <string name="settings_hdr_summary">Күн, ай, жұлдыздар және саусақ тиген шыны ақ түстен де жарық болып көрінеді.</string>
     <string name="settings_hdr_unavailable">Қолжетімсіз: бұл телефон қолданбаларға HDR жарықтығын бермейді.</string>

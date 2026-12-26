@@ -426,6 +426,8 @@
     <string name="settings_title">Instellingen</string>
     <string name="settings_easier_text_title">Beter leesbare tekst</string>
     <string name="settings_easier_text_summary">Kleine tekst krijgt een gewoon lettertype. Koppen blijven in pixels.</string>
+    <string name="settings_landmarks_title">Bezienswaardigheden</string>
+    <string name="settings_landmarks_summary">Toon voor elke stad een skyline in pixelstijl. In sommige steden zie je ook met de hand getekende bezienswaardigheden.</string>
     <string name="settings_hdr_title">HDR (experimenteel)</string>
     <string name="settings_hdr_summary">De zon, de maan, sterren en aangeraakt glas stralen helderder dan wit.</string>
     <string name="settings_hdr_unavailable">Niet beschikbaar: deze telefoon biedt apps geen HDR-helderheid.</string>

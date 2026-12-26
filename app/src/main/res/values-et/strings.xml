@@ -426,6 +426,8 @@
     <string name="settings_title">Seaded</string>
     <string name="settings_easier_text_title">Kergemini loetav tekst</string>
     <string name="settings_easier_text_summary">Väike tekst kuvatakse tavalises kirjas. Pealkirjad jäävad piksliliseks.</string>
+    <string name="settings_landmarks_title">Linna vaatamisväärsused</string>
+    <string name="settings_landmarks_summary">Kuva iga linna siluett pikselkunstina. Mõnes linnas on näha ka käsitsi joonistatud vaatamisväärsusi.</string>
     <string name="settings_hdr_title">HDR (katseline)</string>
     <string name="settings_hdr_summary">Päike, kuu, tähed ja puudutatud klaas säravad valgest eredamalt.</string>
     <string name="settings_hdr_unavailable">Pole saadaval: see telefon ei võimalda rakendustel HDR-heledust kasutada.</string>

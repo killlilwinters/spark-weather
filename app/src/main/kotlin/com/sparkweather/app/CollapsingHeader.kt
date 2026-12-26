@@ -148,6 +148,7 @@ private class HeaderHeights {
     // Where the hero and the first card rest, set while the header is measured
     var restTop by mutableIntStateOf(0)
     var cardTop by mutableIntStateOf(0)
+    var roomBelow by mutableIntStateOf(0)
 
     val hero: Int get() = title + temperature + condition + details
 }
@@ -167,6 +168,7 @@ internal fun CollapsingWeatherHeader(
     snapshot: WeatherSnapshot,
     demoOverride: WeatherCondition?,
     missing: String?,
+    showLandmark: Boolean,
     useFahrenheit: Boolean,
     scrollState: ScrollState,
     pinLine: CardPinLine,
@@ -281,7 +283,10 @@ internal fun CollapsingWeatherHeader(
     val compactFade = with(density) { 24.dp.toPx() }
 
     // Takes all the room down to the first card, and sets the hero in it
-    val placing = Modifier.fillMaxWidth().layout { measurable, constraints ->
+    val scenery = if (showLandmark) {
+        cityLandmark(snapshot, demoOverride, cell, { heights.roomBelow }, { scrollState.value - shift() })
+    } else Modifier
+    val placing = Modifier.fillMaxWidth().then(scenery).layout { measurable, constraints ->
         val hero = measurable.measure(constraints.copy(minHeight = 0))
         val place = HeroGeometry.place(
             window = placement.windowHeightPx.toFloat(),
@@ -292,6 +297,7 @@ internal fun CollapsingWeatherHeader(
         )
         heights.restTop = place.heroTop.roundToInt()
         heights.cardTop = place.cardTop.roundToInt()
+        heights.roomBelow = heights.cardTop - heights.restTop - hero.height
         layout(hero.width, heights.cardTop - columnTopPx) { hero.place(0, heights.restTop - columnTopPx) }
     }
 

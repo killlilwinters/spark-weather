@@ -427,6 +427,8 @@
     <string name="settings_title">Ajustes</string>
     <string name="settings_easier_text_title">Texto más legible</string>
     <string name="settings_easier_text_summary">Usa una fuente normal para el texto pequeño. Los títulos siguen pixelados.</string>
+    <string name="settings_landmarks_title">Lugares emblemáticos</string>
+    <string name="settings_landmarks_summary">Muestra la silueta de cada ciudad en píxeles. Algunas incluyen lugares emblemáticos dibujados a mano.</string>
     <string name="settings_hdr_title">HDR (experimental)</string>
     <string name="settings_hdr_summary">El sol, la luna, las estrellas y el cristal que tocas brillan más que el blanco.</string>
     <string name="settings_hdr_unavailable">No disponible: este móvil no ofrece brillo HDR a las apps.</string>

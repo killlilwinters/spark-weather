@@ -426,6 +426,8 @@
     <string name="settings_title">Settings</string>
     <string name="settings_easier_text_title">Easier-to-Read Text</string>
     <string name="settings_easier_text_summary">Uses a regular font for small text. Headings stay pixelated.</string>
+    <string name="settings_landmarks_title">City Landmarks</string>
+    <string name="settings_landmarks_summary">Show a pixel skyline for every city. Some include hand-drawn local landmarks.</string>
     <string name="settings_hdr_title">HDR (Experimental)</string>
     <string name="settings_hdr_summary">The sun, moon, stars and touched glass shine brighter than white.</string>
     <string name="settings_hdr_unavailable">Not available: this phone does not offer HDR brightness to apps.</string>

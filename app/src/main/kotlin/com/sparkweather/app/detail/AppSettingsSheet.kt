@@ -171,6 +171,7 @@ internal fun AppSettingsSheet(
                     prefsRepository.setTypographyMode(defaults.typographyMode)
                     prefsRepository.setFrozenGlass(defaults.frozenGlass)
                     prefsRepository.setGravityEffects(defaults.gravityEffects)
+                    prefsRepository.setCityLandmarks(defaults.cityLandmarks)
                     prefsRepository.setHdrEnabled(defaults.hdrEnabled)
                     prefsRepository.setVibrations(defaults.vibrations)
                 }
@@ -436,6 +437,14 @@ private fun ImmersiveEffects(
             caption = stringResource(R.string.settings_gravity_summary),
             checked = prefs.gravityEffects,
             onCheckedChange = { on -> onStore { setGravityEffects(on) } },
+            pixelSizePx = prefs.pixelSizePx,
+            tint = tint
+        )
+        SwitchRow(
+            title = stringResource(R.string.settings_landmarks_title),
+            caption = stringResource(R.string.settings_landmarks_summary),
+            checked = prefs.cityLandmarks,
+            onCheckedChange = { on -> onStore { setCityLandmarks(on) } },
             pixelSizePx = prefs.pixelSizePx,
             tint = tint
         )

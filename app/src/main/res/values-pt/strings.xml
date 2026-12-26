@@ -427,6 +427,8 @@
     <string name="settings_title">Definições</string>
     <string name="settings_easier_text_title">Texto mais legível</string>
     <string name="settings_easier_text_summary">Usa um tipo de letra normal no texto pequeno. Os títulos continuam pixelizados.</string>
+    <string name="settings_landmarks_title">Pontos turísticos</string>
+    <string name="settings_landmarks_summary">Mostra a silhueta de cada cidade em pixels. Algumas cidades também têm pontos turísticos desenhados à mão.</string>
     <string name="settings_hdr_title">HDR (experimental)</string>
     <string name="settings_hdr_summary">O sol, a lua, as estrelas e o vidro em que toca brilham mais do que o branco.</string>
     <string name="settings_hdr_unavailable">Indisponível: este telefone não oferece o brilho HDR às apps.</string>
