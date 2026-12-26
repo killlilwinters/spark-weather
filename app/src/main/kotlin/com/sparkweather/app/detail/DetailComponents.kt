@@ -132,6 +132,14 @@ internal fun ValueRow(
     value: String,
     dot: Color? = null,
     valueColor: Color = PixelWeatherPalette.TextPrimary
+) = ValueRow(AnnotatedString(label), value, dot, valueColor)
+
+@Composable
+internal fun ValueRow(
+    label: AnnotatedString,
+    value: String,
+    dot: Color? = null,
+    valueColor: Color = PixelWeatherPalette.TextPrimary
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),

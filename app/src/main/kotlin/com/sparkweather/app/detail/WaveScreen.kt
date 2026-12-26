@@ -107,14 +107,15 @@ internal fun DetailDay.wavePeriods(zone: ZoneId): List<WavePeriod> {
 
 @Composable
 internal fun WavePeriods(ctx: SheetContext, day: DetailDay) {
-    val rows = remember(day, ctx.zone, ctx.units, ctx.is24Hour) {
+    val rules = rememberUnitTextRules()
+    val rows = remember(day, ctx.zone, ctx.units, ctx.is24Hour, rules) {
         day.wavePeriods(ctx.zone).map { period ->
             val label = ctx.strings.get(
                 R.string.visibility_range_value,
                 ctx.summaries.hourName(period.startSec), ctx.summaries.hourName(period.endSec)
             )
             val value = if (period.low == null || period.high == null) NO_VALUE else ctx.units.waveRange(period.low, period.high)
-            label to value
+            rules.withSmallPeriods(label) to value
         }
     }
     SectionTitle(stringResource(R.string.detail_section_forecast))

@@ -28,7 +28,7 @@ import com.sparkweather.core.shaders.PixelLiquidGlassCard
 @Composable
 internal fun WaveHeightCard(waves: WaveForecast, units: UnitFormat, onOpen: () -> Unit) {
     val minute by rememberEpochMinute()
-    // An hour the forecast lacks reads "--" over a flat line, and the card keeps its place
+    // An hour the forecast lacks reads "--" without a line, which would look like a calm sea, and the card keeps its place
     val height = waves.heightAt(minute * 60)
     val value = remember(units, height) { units.waveHeight(height) }
     val typo = PixelTheme.typography
@@ -42,8 +42,9 @@ internal fun WaveHeightCard(waves: WaveForecast, units: UnitFormat, onOpen: () -
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(value, style = typo.metricValueLarge.copy(fontSize = 26.sp))
                 Spacer(Modifier.weight(1f).padding(horizontal = 16.dp).height(28.dp).drawBehind {
+                    if (height == null) return@drawBehind
                     // A repeating pixel crest, not a time series. Only its amplitude changes.
-                    val amplitude = ((height ?: 0f) / 3f).coerceIn(0f, 1f) * size.height * 0.35f
+                    val amplitude = (height / 3f).coerceIn(0f, 1f) * size.height * 0.35f
                     val columns = (size.width / cell).toInt()
                     for (i in 0 until columns) {
                         val offset = kotlin.math.sin(i * cell / 36.dp.toPx() * 2 * Math.PI)
