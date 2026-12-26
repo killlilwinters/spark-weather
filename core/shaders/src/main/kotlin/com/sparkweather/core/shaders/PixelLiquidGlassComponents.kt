@@ -291,7 +291,8 @@ fun HoistedBackdropHost(
     val grid = remember { SkyGrid() }
     // The first sky is the scene's own: nothing changes into it
     val director = remember { SkyDirector().also { it.snapTo(scene) } }
-    val pace = remember { SkyPace() }
+    val budget = remember { SkyBudget() }
+    val pace = remember { SkyPace(budget) }
     val aim = remember { SkyAim() }
     val lean = remember { FallLean() }
     // Switched off or under Reduce Motion there is no such thing: nothing comes towards the glass
@@ -301,6 +302,7 @@ fun HoistedBackdropHost(
     val view = LocalView.current
     LaunchedEffect(isPaused, isStill, bands, gravity) {
         if (isPaused) return@LaunchedEffect
+        val gpu = GpuTimes(view.context.window()) { vsync, ms -> budget.note(vsync, ms, 1000f / (view.display?.refreshRate ?: 60f)) }
         grid.isTicking = true
         try {
             if (isStill) {
@@ -354,8 +356,10 @@ fun HoistedBackdropHost(
                     // Whatever was asked for while nothing ticked is simply there
                     if (isFirst) director.snapTo(aim) else director.advance(aim, now)
                     isFirst = false
-                    pace.follow(director.crossesHorizon, director.frame)
+                    pace.follow(director.crossesHorizon, director.frame, director.hasMoved, now)
                     if (grid.width > 0) parts = pace.bands(currentlyMoving(), view.display?.refreshRate ?: 60f)
+                    gpu.listen(pace.isTravelling)
+                    if (pace.isTravelling && currentlyMoving()) budget.begin(parts, frameNanos) else budget.rest()
                     if (parts > 1) {
                         skyHolder.intensity = hdr.intensity
                         skyHolder.prepare(grid.width.toFloat(), grid.height.toFloat(), director.frame, now, currentState.pixelSizePx, headroom = hdr.headroom, lean = lean, towards = currentDrops?.towards ?: 0f)
@@ -374,6 +378,7 @@ fun HoistedBackdropHost(
                 delay(pace.pauseMs(spent))
             }
         } finally {
+            gpu.listen(false)
             grid.isTicking = false
         }
     }
