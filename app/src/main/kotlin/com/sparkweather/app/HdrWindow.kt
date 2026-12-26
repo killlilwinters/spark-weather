@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import com.sparkweather.core.model.HdrIntensity
 import com.sparkweather.core.model.WeatherSceneState
 import com.sparkweather.core.shaders.HDR_MIN_SDK
 import com.sparkweather.core.shaders.HdrLight
@@ -64,6 +65,16 @@ private fun hasHdrHeadroom(context: Context, display: Display): Boolean {
     // Without the ratio, Android swaps HDR for a wide-gamut window, which would shift every colour
     if (!display.isHdrSdrRatioAvailable || !context.resources.configuration.isScreenWideColorGamut) return false
     return Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA || display.highestHdrSdrRatio > 1.05f
+}
+
+/**
+ * How far HDR Intensity goes on this display, from the highest ratio Android reports for it, and not
+ * from the one it has right now, which moves with the screen's brightness. Android 15 cannot tell.
+ */
+internal fun hdrIntensityEnd(context: Context): Float {
+    val display = runCatching { context.display }.getOrNull()
+    val highest = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) display?.highestHdrSdrRatio else null
+    return HdrIntensity.end(highest, LightLevel.FAINTEST_HEADROOM)
 }
 
 /** The headroom that suits [scene], or 1 when nothing in it gives off light. */
@@ -108,8 +119,9 @@ internal class TouchHold {
 @Composable
 internal fun rememberHdrLight(isEnabled: Boolean, intensity: Float, scene: WeatherSceneState, isCovered: Boolean): HdrLight {
     val light = remember { HdrLight() }
-    LaunchedEffect(intensity) { light.intensity = intensity }
     val context = LocalContext.current
+    val intensityEnd = remember(context) { hdrIntensityEnd(context) }
+    LaunchedEffect(intensity, intensityEnd) { light.intensity = minOf(intensity, intensityEnd) }
     val activity = LocalActivity.current
     val isSupported = remember(context) { isHdrLightSupported(context) }
     if (activity == null || !isSupported || Build.VERSION.SDK_INT < HDR_MIN_SDK) return light

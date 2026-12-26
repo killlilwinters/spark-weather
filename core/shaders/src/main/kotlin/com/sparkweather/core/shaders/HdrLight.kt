@@ -82,6 +82,9 @@ object LightLevel {
     /** Glass under a finger: as bright as the moon's surroundings allow, so it is there at once at night. */
     const val TOUCH_HEADROOM = 2f
 
+    /** The least that any light asks for: the last to reach the display's limit as intensity rises. */
+    val FAINTEST_HEADROOM = minOf(NIGHT_HEADROOM, TOUCH_HEADROOM, BRIGHT_HEADROOM, STORM_HEADROOM)
+
     /** A brightness of ours at the user's [intensity], which scales only what is above white. */
     fun atIntensity(brightness: Float, intensity: Float): Float = 1f + (brightness - 1f) * intensity
 
