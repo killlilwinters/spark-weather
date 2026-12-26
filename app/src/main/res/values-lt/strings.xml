@@ -97,6 +97,10 @@
     <string name="unit_inhg">inHg</string>
     <string name="unit_km">km</string>
     <string name="unit_mi">mi</string>
+    <string name="unit_m">m</string>
+    <string name="unit_ft">ft</string>
+    <string name="wave_height_value">%1$s %2$s</string>
+    <string name="wave_height_range">%1$s–%2$s %3$s</string>
     <string name="unit_ug_m3">µg/m³</string>
     <string name="unit_celsius_full">Celsijaus (°C)</string>
     <string name="unit_fahrenheit_full">Farenheito (°F)</string>
@@ -309,6 +313,7 @@
     <string name="hourly_header_cd">Valandinė prognozė, %1$s. %2$s</string>
     <string name="hourly_open_details_action">atverti išsamią informaciją</string>
     <string name="hourly_empty">Išsaugota valandinė prognozė baigėsi.</string>
+    <string name="waves_empty">Bangų duomenys šiuo metu nepasiekiami.</string>
     <!-- Keep short: sits inside a 56 dp strip column -->
     <string name="hourly_strip_sunrise">Teka</string>
     <string name="hourly_strip_sunset">Sėda</string>
@@ -481,6 +486,7 @@
     <string name="detail_metric_sunrise">Saulėtekis</string>
     <string name="detail_metric_sunset">Saulėlydis</string>
     <string name="detail_metric_moon">Mėnulis</string>
+    <string name="detail_metric_waves">Bangų aukštis</string>
     <string name="detail_switcher_conditions_subtitle">Faktinė · Jutiminė</string>
     <string name="detail_switcher_cd">Rodoma: %1$s. Pasirinkti kitką</string>
 
@@ -907,9 +913,13 @@
     <string name="map_unavailable">Žemėlapis nepasiekiamas</string>
     <string name="map_no_forecast">Nėra prognozės</string>
     <string name="map_card_cd">Žemėlapis (%1$s), %2$s: %3$s. Atveria visą žemėlapį</string>
+    <string name="map_card_waves_cd">Žemėlapis (%1$s), %2$s: %3$s. Bangų aukštis: %4$s. Atveria visą žemėlapį</string>
     <string name="map_precip_card_cd">Kritulių žemėlapis, %1$s. Atveria visą žemėlapį</string>
+    <string name="map_precip_card_waves_cd">Kritulių žemėlapis, %1$s. Bangų aukštis: %2$s. Atveria visą žemėlapį</string>
     <string name="map_precip_card_storms_cd">Kritulių žemėlapis, %1$s. Per kitas 12 valandų jame numatoma perkūnija. Atveria visą žemėlapį</string>
+    <string name="map_precip_card_storms_waves_cd">Kritulių žemėlapis, %1$s. Per kitas 12 valandų jame numatoma perkūnija. Bangų aukštis: %2$s. Atveria visą žemėlapį</string>
     <string name="map_pin_cd">%1$s, %2$s: %3$s</string>
+    <string name="map_pin_waves_cd">%1$s, %2$s: %3$s. Bangų aukštis: %4$s</string>
     <string name="map_close_cd">Uždaryti žemėlapį</string>
     <string name="map_choose_layer_cd">Pasirinkti sluoksnį, dabar: %1$s</string>
     <string name="map_centre_on_cd">Rodyti centre: %1$s</string>
@@ -973,6 +983,7 @@
     <string name="widget_updated_today">Atnaujinta %1$s</string>
     <string name="widget_updated_day">Atnaujinta %1$s %2$s</string>
     <string name="widget_cd_summary">%1$s, %2$s, %3$s. Aukščiausia %4$s, žemiausia %5$s.</string>
+    <string name="widget_cd_waves">Bangų aukštis: %1$s.</string>
     <string name="widget_cd_next_hours">Artimiausios valandos: %1$s.</string>
     <string name="widget_cd_next_days">Artimiausios dienos: %1$s.</string>
     <string name="widget_cd_day_range">%1$s nuo %2$s iki %3$s</string>

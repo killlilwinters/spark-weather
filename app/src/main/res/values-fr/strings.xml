@@ -96,6 +96,10 @@
     <string name="unit_inhg">inHg</string>
     <string name="unit_km">km</string>
     <string name="unit_mi">mi</string>
+    <string name="unit_m">m</string>
+    <string name="unit_ft">pi</string>
+    <string name="wave_height_value">%1$s %2$s</string>
+    <string name="wave_height_range">%1$s–%2$s %3$s</string>
     <string name="unit_ug_m3">µg/m³</string>
     <string name="unit_celsius_full">Celsius (°C)</string>
     <string name="unit_fahrenheit_full">Fahrenheit (°F)</string>
@@ -308,6 +312,7 @@
     <string name="hourly_header_cd">Prévisions heure par heure, %1$s. %2$s</string>
     <string name="hourly_open_details_action">ouvrir les détails</string>
     <string name="hourly_empty">Les prévisions horaires enregistrées sont terminées.</string>
+    <string name="waves_empty">Les données sur les vagues ne sont pas disponibles pour le moment.</string>
     <!-- Keep short: sits inside a 56 dp strip column -->
     <string name="hourly_strip_sunrise">Lever</string>
     <string name="hourly_strip_sunset">Coucher</string>
@@ -480,6 +485,7 @@
     <string name="detail_metric_sunrise">Lever du soleil</string>
     <string name="detail_metric_sunset">Coucher du soleil</string>
     <string name="detail_metric_moon">Lune</string>
+    <string name="detail_metric_waves">Hauteur des vagues</string>
     <string name="detail_switcher_conditions_subtitle">Réelle · Ressentie</string>
     <string name="detail_switcher_cd">Affichage\u00A0: %1$s, choisir autre chose</string>
 
@@ -902,9 +908,13 @@
     <string name="map_unavailable">Carte indisponible</string>
     <string name="map_no_forecast">Aucune prévision</string>
     <string name="map_card_cd">Carte\u00A0: %1$s, %2$s\u00A0: %3$s. Ouvre la carte complète</string>
+    <string name="map_card_waves_cd">Carte\u00A0: %1$s, %2$s\u00A0: %3$s. Hauteur des vagues\u00A0: %4$s. Ouvre la carte complète</string>
     <string name="map_precip_card_cd">Carte des précipitations, %1$s. Ouvre la carte complète</string>
+    <string name="map_precip_card_waves_cd">Carte des précipitations, %1$s. Hauteur des vagues\u00A0: %2$s. Ouvre la carte complète</string>
     <string name="map_precip_card_storms_cd">Carte des précipitations, %1$s. Orages prévus dans les 12 prochaines heures. Ouvre la carte complète</string>
+    <string name="map_precip_card_storms_waves_cd">Carte des précipitations, %1$s. Orages prévus dans les 12 prochaines heures. Hauteur des vagues\u00A0: %2$s. Ouvre la carte complète</string>
     <string name="map_pin_cd">%1$s, %2$s\u00A0: %3$s</string>
+    <string name="map_pin_waves_cd">%1$s, %2$s\u00A0: %3$s. Hauteur des vagues\u00A0: %4$s</string>
     <string name="map_close_cd">Fermer la carte</string>
     <string name="map_choose_layer_cd">Choisir le calque, actuellement %1$s</string>
     <string name="map_centre_on_cd">Centrer sur %1$s</string>
@@ -966,6 +976,7 @@
     <string name="widget_updated_today">Mis à jour %1$s</string>
     <string name="widget_updated_day">Mis à jour %1$s %2$s</string>
     <string name="widget_cd_summary">%1$s, %2$s, %3$s. Maximale %4$s, minimale %5$s.</string>
+    <string name="widget_cd_waves">Hauteur des vagues\u00A0: %1$s.</string>
     <string name="widget_cd_next_hours">Prochaines heures\u00A0: %1$s.</string>
     <string name="widget_cd_next_days">Prochains jours\u00A0: %1$s.</string>
     <string name="widget_cd_day_range">%1$s de %2$s à %3$s</string>

@@ -94,6 +94,10 @@
     <string name="unit_inhg">inHg</string>
     <string name="unit_km">km</string>
     <string name="unit_mi">mi</string>
+    <string name="unit_m">m</string>
+    <string name="unit_ft">ft</string>
+    <string name="wave_height_value">%1$s %2$s</string>
+    <string name="wave_height_range">%1$s~%2$s %3$s</string>
     <string name="unit_ug_m3">µg/m³</string>
     <string name="unit_celsius_full">섭씨 (°C)</string>
     <string name="unit_fahrenheit_full">화씨 (°F)</string>
@@ -306,6 +310,7 @@
     <string name="hourly_header_cd">시간별 예보, %1$s. %2$s</string>
     <string name="hourly_open_details_action">세부 정보 열기</string>
     <string name="hourly_empty">저장된 시간별 예보가 끝났습니다.</string>
+    <string name="waves_empty">지금은 파고 데이터를 사용할 수 없습니다.</string>
     <!-- Keep short: sits inside a 56 dp strip column -->
     <string name="hourly_strip_sunrise">일출</string>
     <string name="hourly_strip_sunset">일몰</string>
@@ -478,6 +483,7 @@
     <string name="detail_metric_sunrise">일출</string>
     <string name="detail_metric_sunset">일몰</string>
     <string name="detail_metric_moon">달</string>
+    <string name="detail_metric_waves">파고</string>
     <string name="detail_switcher_conditions_subtitle">실제 기온 · 체감 온도</string>
     <string name="detail_switcher_cd">%1$s 표시 중, 다른 항목 선택</string>
 
@@ -892,9 +898,13 @@
     <string name="map_unavailable">지도 사용 불가</string>
     <string name="map_no_forecast">예보 없음</string>
     <string name="map_card_cd">%1$s 지도, %2$s: %3$s. 전체 지도를 엽니다</string>
+    <string name="map_card_waves_cd">%1$s 지도, %2$s: %3$s. 파고: %4$s. 전체 지도를 엽니다</string>
     <string name="map_precip_card_cd">강수 지도, %1$s. 전체 지도를 엽니다</string>
+    <string name="map_precip_card_waves_cd">강수 지도, %1$s. 파고: %2$s. 전체 지도를 엽니다</string>
     <string name="map_precip_card_storms_cd">강수 지도, %1$s. 앞으로 12시간 안에 지도에 뇌우가 나타납니다. 전체 지도를 엽니다</string>
+    <string name="map_precip_card_storms_waves_cd">강수 지도, %1$s. 앞으로 12시간 안에 지도에 뇌우가 나타납니다. 파고: %2$s. 전체 지도를 엽니다</string>
     <string name="map_pin_cd">%1$s, %2$s: %3$s</string>
+    <string name="map_pin_waves_cd">%1$s, %2$s: %3$s. 파고: %4$s</string>
     <string name="map_close_cd">지도 닫기</string>
     <string name="map_choose_layer_cd">레이어 선택, 현재 %1$s</string>
     <string name="map_centre_on_cd">%1$s 중심으로 보기</string>
@@ -952,6 +962,7 @@
     <string name="widget_updated_today">%1$s 업데이트</string>
     <string name="widget_updated_day">%1$s %2$s 업데이트</string>
     <string name="widget_cd_summary">%1$s, %2$s, %3$s. 최고 %4$s, 최저 %5$s.</string>
+    <string name="widget_cd_waves">파고: %1$s.</string>
     <string name="widget_cd_next_hours">다음 몇 시간: %1$s.</string>
     <string name="widget_cd_next_days">다음 며칠: %1$s.</string>
     <string name="widget_cd_day_range">%1$s %2$s에서 %3$s까지</string>

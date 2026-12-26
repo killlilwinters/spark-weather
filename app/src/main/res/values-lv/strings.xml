@@ -96,6 +96,10 @@
     <string name="unit_inhg">inHg</string>
     <string name="unit_km">km</string>
     <string name="unit_mi">jūdzes</string>
+    <string name="unit_m">m</string>
+    <string name="unit_ft">ft</string>
+    <string name="wave_height_value">%1$s %2$s</string>
+    <string name="wave_height_range">%1$s–%2$s %3$s</string>
     <string name="unit_ug_m3">µg/m³</string>
     <string name="unit_celsius_full">Celsija grādi (°C)</string>
     <string name="unit_fahrenheit_full">Fārenheita grādi (°F)</string>
@@ -308,6 +312,7 @@
     <string name="hourly_header_cd">Prognoze pa stundām, %1$s. %2$s</string>
     <string name="hourly_open_details_action">atvērt detaļas</string>
     <string name="hourly_empty">Saglabātā stundu prognoze ir beigusies.</string>
+    <string name="waves_empty">Viļņu dati pašlaik nav pieejami.</string>
     <!-- Keep short: sits inside a 56 dp strip column -->
     <string name="hourly_strip_sunrise">Lēkts</string>
     <string name="hourly_strip_sunset">Riets</string>
@@ -480,6 +485,7 @@
     <string name="detail_metric_sunrise">Saullēkts</string>
     <string name="detail_metric_sunset">Saulriets</string>
     <string name="detail_metric_moon">Mēness</string>
+    <string name="detail_metric_waves">Viļņu augstums</string>
     <string name="detail_switcher_conditions_subtitle">Faktiski · Pēc sajūtām</string>
     <string name="detail_switcher_cd">Redzams: %1$s, izvēlēties citu</string>
 
@@ -902,9 +908,13 @@
     <string name="map_unavailable">Karte nav pieejama</string>
     <string name="map_no_forecast">Nav prognozes</string>
     <string name="map_card_cd">Karte (%1$s), %2$s: %3$s. Atver pilno karti</string>
+    <string name="map_card_waves_cd">Karte (%1$s), %2$s: %3$s. Viļņu augstums: %4$s. Atver pilno karti</string>
     <string name="map_precip_card_cd">Nokrišņu karte, %1$s. Atver pilno karti</string>
+    <string name="map_precip_card_waves_cd">Nokrišņu karte, %1$s. Viļņu augstums: %2$s. Atver pilno karti</string>
     <string name="map_precip_card_storms_cd">Nokrišņu karte, %1$s. Tajā nākamajās 12 stundās ir negaiss. Atver pilno karti</string>
+    <string name="map_precip_card_storms_waves_cd">Nokrišņu karte, %1$s. Tajā nākamajās 12 stundās ir negaiss. Viļņu augstums: %2$s. Atver pilno karti</string>
     <string name="map_pin_cd">%1$s, %2$s: %3$s</string>
+    <string name="map_pin_waves_cd">%1$s, %2$s: %3$s. Viļņu augstums: %4$s</string>
     <string name="map_close_cd">Aizvērt karti</string>
     <string name="map_choose_layer_cd">Izvēlēties slāni, tagad: %1$s</string>
     <string name="map_centre_on_cd">Centrēt karti: %1$s</string>
@@ -966,6 +976,7 @@
     <string name="widget_updated_today">Dati: %1$s</string>
     <string name="widget_updated_day">Dati: %1$s %2$s</string>
     <string name="widget_cd_summary">%1$s, %2$s, %3$s. Maksimums %4$s, minimums %5$s.</string>
+    <string name="widget_cd_waves">Viļņu augstums: %1$s.</string>
     <string name="widget_cd_next_hours">Nākamās stundas: %1$s.</string>
     <string name="widget_cd_next_days">Nākamās dienas: %1$s.</string>
     <string name="widget_cd_day_range">%1$s no %2$s līdz %3$s</string>

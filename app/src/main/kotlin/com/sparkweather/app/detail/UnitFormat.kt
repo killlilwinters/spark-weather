@@ -18,7 +18,7 @@ internal const val NO_VALUE = "--"
 
 /**
  * Every measurement on screen goes through here. Inputs are in the data contract's units
- * (°C, m/s, mm, cm, hPa, km); outputs follow the user's preferences and current locale.
+ * (°C, m/s, mm, cm, hPa, km, m); outputs follow the user's preferences and current locale.
  */
 internal data class UnitFormat(
     val strings: AppStrings,
@@ -143,7 +143,33 @@ internal data class UnitFormat(
 
     fun distanceText(km: Float?): String = km?.let { "${distanceNumber(it)} $distanceLabel" } ?: NO_VALUE
 
+    private val wavesInFeet: Boolean get() = distance == DistanceUnit.MI
+    private val waveLabel: String get() = strings.get(if (wavesInFeet) R.string.unit_ft else R.string.unit_m)
+
+    /** The height of waves, in feet beside miles and in meters beside kilometers. */
+    fun waveValue(m: Float): Float = if (wavesInFeet) m * FEET_PER_METER else m
+
+    /** A calm sea is "0 m", and a step of an axis "0.5 m" and "1 m". */
+    private fun waveNumber(value: Float): String {
+        val text = decimals(value, if (wavesInFeet) 1 else 2)
+        val separator = DecimalFormatSymbols.getInstance(locale).decimalSeparator
+        return if (separator in text) text.trimEnd('0').trimEnd(separator) else text
+    }
+
+    /** The same for a height already in the shown unit. */
+    fun shownWave(value: Float): String = strings.get(R.string.wave_height_value, waveNumber(value), waveLabel)
+
+    fun waveHeight(m: Float?): String = m?.let { shownWave(waveValue(it)) } ?: NO_VALUE
+
+    /** From the lowest to the highest, or one figure where the two read the same. */
+    fun waveRange(lowM: Float, highM: Float): String {
+        val low = waveNumber(waveValue(lowM))
+        val high = waveNumber(waveValue(highM))
+        return if (low == high) waveHeight(highM) else strings.get(R.string.wave_height_range, low, high, waveLabel)
+    }
+
     companion object {
+        private const val FEET_PER_METER = 3.28084f
         private const val MM_PER_INCH = 25.4f
         private const val CM_PER_INCH = 2.54f
     }

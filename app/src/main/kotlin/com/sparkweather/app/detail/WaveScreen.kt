@@ -1,9 +1,5 @@
 package com.sparkweather.app.detail
 
-import android.icu.number.NumberFormatter
-import android.icu.number.NumberRangeFormatter
-import android.icu.number.Precision
-import android.icu.util.MeasureUnit
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
@@ -15,7 +11,6 @@ import com.sparkweather.core.model.WaveForecast
 import com.sparkweather.core.model.WeatherDetailData
 import java.time.LocalDate
 import java.time.ZoneId
-import java.util.Locale
 
 /** Group UTC samples by the coast's date, not the device's. Keep gaps and repeated DST hours. */
 internal fun WaveForecast.detailDays(id: String, zone: ZoneId, today: LocalDate): WeatherDetailData {
@@ -37,19 +32,11 @@ internal fun WaveForecast.detailDays(id: String, zone: ZoneId, today: LocalDate)
     return WeatherDetailData(id, zone.id, checkedAtMs, days)
 }
 
-internal class WaveFormat(locale: Locale) {
-    private val metres = NumberFormatter.with().unit(MeasureUnit.METER).precision(Precision.maxFraction(2))
-    private val single = metres.locale(locale)
-    private val range = NumberRangeFormatter.withLocale(locale).numberFormatterBoth(metres)
-        .collapse(NumberRangeFormatter.RangeCollapse.UNIT)
-
-    fun height(m: Float?): String = if (m == null) NO_VALUE else single.format(m.toDouble()).toString()
-    fun span(low: Float, high: Float): String = if (low == high) height(low)
-        else range.formatRange(low.toDouble(), high.toDouble()).toString()
-}
-
-/** Plot elapsed time, not sample index: a clipped first/last bar can be shorter than an hour. */
-internal class WaveAxis(day: DetailDay, zone: ZoneId) {
+/**
+ * Plot elapsed time, not sample index: a clipped first/last bar can be shorter than an hour. [shown]
+ * turns meters into the unit of the axis beside it.
+ */
+internal class WaveTimeline(day: DetailDay, zone: ZoneId, shown: (Float) -> Float = { it }) {
     private val date = LocalDate.parse(day.date)
     private val start = date.atStartOfDay(zone).toEpochSecond()
     private val end = date.plusDays(1).atStartOfDay(zone).toEpochSecond()
@@ -57,7 +44,7 @@ internal class WaveAxis(day: DetailDay, zone: ZoneId) {
     private fun position(at: Long) = (at - start).toFloat() * count / (end - start)
 
     val bars = ChartBars(
-        FloatArray(count) { day.hours[it].waveHeightM ?: Float.NaN },
+        FloatArray(count) { day.hours[it].waveHeightM?.let(shown) ?: Float.NaN },
         FloatArray(count + 1) { position(day.hours.getOrNull(it)?.epochSec ?: end) }
     ) { 0xFF5DCFFF.toInt() }
 
@@ -69,19 +56,24 @@ internal class WaveAxis(day: DetailDay, zone: ZoneId) {
     }
 }
 
+/** Round steps in the unit it is given in, and never so fine that a calm sea looks rough. */
+internal fun waveAxis(units: UnitFormat, highM: Float): Axis =
+    niceAxis(0f, units.waveValue(highM.coerceAtLeast(CALM_SEA_M)), minStep = 0.1f)
+
+private const val CALM_SEA_M = 0.2f
+
 internal fun SheetContext.wavePage(day: DetailDay): HourlyPage {
-    val format = WaveFormat(strings.locale)
     val values = day.hours.mapNotNull { it.waveHeightM }
     val low = values.min()
     val high = values.max()
-    val axis = niceAxis(0f, high.coerceAtLeast(0.2f), minStep = 0.1f)
-    val title = strings.get(R.string.card_wave_height)
-    val timeline = WaveAxis(day, zone)
+    val axis = waveAxis(units, high)
+    val title = strings.get(R.string.detail_metric_waves)
+    val timeline = WaveTimeline(day, zone, units::waveValue)
     return HourlyPage(
-        headline = Headline(format.span(low, high), title),
+        headline = Headline(units.waveRange(low, high), title),
         scrubbed = { position ->
             val hour = day.hours[timeline.bars.indexAt(position)]
-            Headline(format.height(hour.waveHeightM), title, time = summaries.time(hour.epochSec))
+            Headline(units.waveHeight(hour.waveHeightM), title, time = summaries.time(hour.epochSec))
         },
         chart = ChartSpec(
             slots = day.hours.size,
@@ -90,7 +82,7 @@ internal fun SheetContext.wavePage(day: DetailDay): HourlyPage {
             bars = timeline.bars,
             now = timeline.now(nowSec),
             xTicks = timeline.ticks(zone, ::hourTick),
-            yTicks = axis.ticks { format.height(it) },
+            yTicks = axis.ticks(units::shownWave),
             axisWidth = 56.dp
         )
     )
@@ -115,14 +107,13 @@ internal fun DetailDay.wavePeriods(zone: ZoneId): List<WavePeriod> {
 
 @Composable
 internal fun WavePeriods(ctx: SheetContext, day: DetailDay) {
-    val rows = remember(day, ctx.zone, ctx.strings, ctx.is24Hour) {
-        val format = WaveFormat(ctx.strings.locale)
+    val rows = remember(day, ctx.zone, ctx.units, ctx.is24Hour) {
         day.wavePeriods(ctx.zone).map { period ->
             val label = ctx.strings.get(
                 R.string.visibility_range_value,
                 ctx.summaries.hourName(period.startSec), ctx.summaries.hourName(period.endSec)
             )
-            val value = if (period.low == null || period.high == null) NO_VALUE else format.span(period.low, period.high)
+            val value = if (period.low == null || period.high == null) NO_VALUE else ctx.units.waveRange(period.low, period.high)
             label to value
         }
     }

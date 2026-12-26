@@ -13,6 +13,17 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
+ * The columns of a bar from [left] to [right] on a grid of [width], after the gap to the bar before it.
+ * Every bar keeps at least one: an hour cut short by midnight may be narrower than a column.
+ */
+internal fun barColumns(left: Float, right: Float, width: Int): IntRange {
+    val from = left.toInt().coerceIn(0, width - 1)
+    val until = right.toInt().coerceIn(from + 1, width)
+    val gap = min(max(1, (until - from) / 4), until - from - 1)
+    return from + gap until until
+}
+
+/**
  * Renders a [ChartSpec] at virtual-pixel resolution: one bitmap pixel per grid cell. It runs once
  * per chart and size; afterwards a frame costs a single bitmap draw.
  *
@@ -233,16 +244,14 @@ internal class ChartRaster(private val spec: ChartSpec, val width: Int, val heig
         for (i in 0 until min(spec.slots, bars.values.size)) {
             val value = bars.values[i]
             if (value.isNaN() || value <= spec.min) continue
-            val left = (bars.edge(i) * width / spec.slots).toInt()
-            val right = (bars.edge(i + 1) * width / spec.slots).toInt()
-            val gap = max(1, (right - left) / 4)
+            val columns = barColumns(bars.edge(i) * width / spec.slots, bars.edge(i + 1) * width / spec.slots, width)
             val top = min(rowOf(value), floorRow - 1)
             val color = bars.color(i)
             val alpha = if (spec.now != null && bars.edge(i + 1) <= spec.now) PAST_ALPHA else 1f
-            for (x in left + gap until right) {
+            for (x in columns) {
                 for (y in top..floorRow) {
                     // Corners of the cap are left out, which rounds the bar in pixels
-                    if (y == top && (x == left + gap || x == right - 1)) continue
+                    if (y == top && columns.first < columns.last && (x == columns.first || x == columns.last)) continue
                     blend(x, y, color, alpha)
                 }
             }

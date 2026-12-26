@@ -97,6 +97,10 @@
     <string name="unit_inhg">цалі рт. сл.</string>
     <string name="unit_km">км</string>
     <string name="unit_mi">міль</string>
+    <string name="unit_m">м</string>
+    <string name="unit_ft">фт</string>
+    <string name="wave_height_value">%1$s %2$s</string>
+    <string name="wave_height_range">%1$s–%2$s %3$s</string>
     <string name="unit_ug_m3">мкг/м³</string>
     <string name="unit_celsius_full">Цэльсій (°C)</string>
     <string name="unit_fahrenheit_full">Фарэнгейт (°F)</string>
@@ -309,6 +313,7 @@
     <string name="hourly_header_cd">Пагадзінны прагноз, %1$s. %2$s</string>
     <string name="hourly_open_details_action">адкрыць падрабязнасці</string>
     <string name="hourly_empty">Захаваны пагадзінны прагноз скончыўся.</string>
+    <string name="waves_empty">Даных пра хвалі зараз няма.</string>
     <!-- Keep short: sits inside a 56 dp strip column -->
     <string name="hourly_strip_sunrise">Узыход</string>
     <string name="hourly_strip_sunset">Захад</string>
@@ -481,6 +486,7 @@
     <string name="detail_metric_sunrise">Узыход сонца</string>
     <string name="detail_metric_sunset">Захад сонца</string>
     <string name="detail_metric_moon">Месяц</string>
+    <string name="detail_metric_waves">Вышыня хваль</string>
     <string name="detail_switcher_conditions_subtitle">Насамрэч · Адчуваецца</string>
     <string name="detail_switcher_cd">Паказана: %1$s, выбраць іншае</string>
 
@@ -907,9 +913,13 @@
     <string name="map_unavailable">Карта недаступная</string>
     <string name="map_no_forecast">Няма прагнозу</string>
     <string name="map_card_cd">Карта (%1$s), %2$s: %3$s. Адкрывае поўную карту</string>
+    <string name="map_card_waves_cd">Карта (%1$s), %2$s: %3$s. Вышыня хваль: %4$s. Адкрывае поўную карту</string>
     <string name="map_precip_card_cd">Карта ападкаў, %1$s. Адкрывае поўную карту</string>
+    <string name="map_precip_card_waves_cd">Карта ападкаў, %1$s. Вышыня хваль: %2$s. Адкрывае поўную карту</string>
     <string name="map_precip_card_storms_cd">Карта ападкаў, %1$s. На ёй навальніцы ў наступныя 12 гадзін. Адкрывае поўную карту</string>
+    <string name="map_precip_card_storms_waves_cd">Карта ападкаў, %1$s. На ёй навальніцы ў наступныя 12 гадзін. Вышыня хваль: %2$s. Адкрывае поўную карту</string>
     <string name="map_pin_cd">%1$s, %2$s: %3$s</string>
+    <string name="map_pin_waves_cd">%1$s, %2$s: %3$s. Вышыня хваль: %4$s</string>
     <string name="map_close_cd">Закрыць карту</string>
     <string name="map_choose_layer_cd">Выбраць слой, цяпер: %1$s</string>
     <string name="map_centre_on_cd">Паказаць у цэнтры: %1$s</string>
@@ -973,6 +983,7 @@
     <string name="widget_updated_today">Абноўлена %1$s</string>
     <string name="widget_updated_day">Абноўлена %1$s, %2$s</string>
     <string name="widget_cd_summary">%1$s, %2$s, %3$s. Максімум %4$s, мінімум %5$s.</string>
+    <string name="widget_cd_waves">Вышыня хваль: %1$s.</string>
     <string name="widget_cd_next_hours">Бліжэйшыя гадзіны: %1$s.</string>
     <string name="widget_cd_next_days">Бліжэйшыя дні: %1$s.</string>
     <string name="widget_cd_day_range">%1$s ад %2$s да %3$s</string>

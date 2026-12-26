@@ -95,6 +95,10 @@
     <string name="unit_inhg">inHg</string>
     <string name="unit_km">km</string>
     <string name="unit_mi">mi</string>
+    <string name="unit_m">m</string>
+    <string name="unit_ft">fot</string>
+    <string name="wave_height_value">%1$s %2$s</string>
+    <string name="wave_height_range">%1$s–%2$s %3$s</string>
     <string name="unit_ug_m3">µg/m³</string>
     <string name="unit_celsius_full">Celsius (°C)</string>
     <string name="unit_fahrenheit_full">Fahrenheit (°F)</string>
@@ -307,6 +311,7 @@
     <string name="hourly_header_cd">Timprognos, %1$s. %2$s</string>
     <string name="hourly_open_details_action">öppna detaljerna</string>
     <string name="hourly_empty">Den sparade timprognosen har tagit slut.</string>
+    <string name="waves_empty">Det finns inga vågdata just nu.</string>
     <!-- Keep short: sits inside a 56 dp strip column -->
     <string name="hourly_strip_sunrise">Sol upp</string>
     <string name="hourly_strip_sunset">Sol ned</string>
@@ -479,6 +484,7 @@
     <string name="detail_metric_sunrise">Soluppgång</string>
     <string name="detail_metric_sunset">Solnedgång</string>
     <string name="detail_metric_moon">Månen</string>
+    <string name="detail_metric_waves">Våghöjd</string>
     <string name="detail_switcher_conditions_subtitle">Faktisk · Känns som</string>
     <string name="detail_switcher_cd">Visar %1$s, välj något annat</string>
 
@@ -897,9 +903,13 @@
     <string name="map_unavailable">Kartan saknas</string>
     <string name="map_no_forecast">Ingen prognos</string>
     <string name="map_card_cd">Karta (%1$s), %2$s: %3$s. Öppnar hela kartan</string>
+    <string name="map_card_waves_cd">Karta (%1$s), %2$s: %3$s. Våghöjd: %4$s. Öppnar hela kartan</string>
     <string name="map_precip_card_cd">Nederbördskarta, %1$s. Öppnar hela kartan</string>
+    <string name="map_precip_card_waves_cd">Nederbördskarta, %1$s. Våghöjd: %2$s. Öppnar hela kartan</string>
     <string name="map_precip_card_storms_cd">Nederbördskarta, %1$s. Åska på kartan de kommande 12 timmarna. Öppnar hela kartan</string>
+    <string name="map_precip_card_storms_waves_cd">Nederbördskarta, %1$s. Åska på kartan de kommande 12 timmarna. Våghöjd: %2$s. Öppnar hela kartan</string>
     <string name="map_pin_cd">%1$s, %2$s: %3$s</string>
+    <string name="map_pin_waves_cd">%1$s, %2$s: %3$s. Våghöjd: %4$s</string>
     <string name="map_close_cd">Stäng kartan</string>
     <string name="map_choose_layer_cd">Välj lager, nu %1$s</string>
     <string name="map_centre_on_cd">Centrera på %1$s</string>
@@ -959,6 +969,7 @@
     <string name="widget_updated_today">Uppdaterat %1$s</string>
     <string name="widget_updated_day">Uppdaterat %1$s %2$s</string>
     <string name="widget_cd_summary">%1$s, %2$s, %3$s. Högst %4$s, lägst %5$s.</string>
+    <string name="widget_cd_waves">Våghöjd: %1$s.</string>
     <string name="widget_cd_next_hours">Närmaste timmarna: %1$s.</string>
     <string name="widget_cd_next_days">Kommande dagar: %1$s.</string>
     <string name="widget_cd_day_range">%1$s %2$s till %3$s</string>

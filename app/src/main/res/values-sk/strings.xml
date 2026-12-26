@@ -97,6 +97,10 @@
     <string name="unit_inhg">inHg</string>
     <string name="unit_km">km</string>
     <string name="unit_mi">mi</string>
+    <string name="unit_m">m</string>
+    <string name="unit_ft">ft</string>
+    <string name="wave_height_value">%1$s %2$s</string>
+    <string name="wave_height_range">%1$s–%2$s %3$s</string>
     <string name="unit_ug_m3">µg/m³</string>
     <string name="unit_celsius_full">Celzius (°C)</string>
     <string name="unit_fahrenheit_full">Fahrenheit (°F)</string>
@@ -309,6 +313,7 @@
     <string name="hourly_header_cd">Hodinová predpoveď, %1$s. %2$s</string>
     <string name="hourly_open_details_action">otvoriť podrobnosti</string>
     <string name="hourly_empty">Uložená hodinová predpoveď sa už skončila.</string>
+    <string name="waves_empty">Údaje o vlnách teraz nie sú dostupné.</string>
     <!-- Keep short: sits inside a 56 dp strip column -->
     <string name="hourly_strip_sunrise">Východ</string>
     <string name="hourly_strip_sunset">Západ</string>
@@ -481,6 +486,7 @@
     <string name="detail_metric_sunrise">Východ slnka</string>
     <string name="detail_metric_sunset">Západ slnka</string>
     <string name="detail_metric_moon">Mesiac</string>
+    <string name="detail_metric_waves">Výška vĺn</string>
     <string name="detail_switcher_conditions_subtitle">Reálne · Pocitovo</string>
     <string name="detail_switcher_cd">Zobrazuje sa: %1$s, vybrať iné</string>
 
@@ -907,9 +913,13 @@
     <string name="map_unavailable">Mapa nedostupná</string>
     <string name="map_no_forecast">Bez predpovede</string>
     <string name="map_card_cd">Mapa: %1$s, %2$s: %3$s. Otvorí celú mapu</string>
+    <string name="map_card_waves_cd">Mapa: %1$s, %2$s: %3$s. Výška vĺn: %4$s. Otvorí celú mapu</string>
     <string name="map_precip_card_cd">Mapa zrážok, %1$s. Otvorí celú mapu</string>
+    <string name="map_precip_card_waves_cd">Mapa zrážok, %1$s. Výška vĺn: %2$s. Otvorí celú mapu</string>
     <string name="map_precip_card_storms_cd">Mapa zrážok, %1$s. V nasledujúcich 12 hodinách sú na nej búrky. Otvorí celú mapu</string>
+    <string name="map_precip_card_storms_waves_cd">Mapa zrážok, %1$s. V nasledujúcich 12 hodinách sú na nej búrky. Výška vĺn: %2$s. Otvorí celú mapu</string>
     <string name="map_pin_cd">%1$s, %2$s: %3$s</string>
+    <string name="map_pin_waves_cd">%1$s, %2$s: %3$s. Výška vĺn: %4$s</string>
     <string name="map_close_cd">Zavrieť mapu</string>
     <string name="map_choose_layer_cd">Vybrať vrstvu, teraz: %1$s</string>
     <string name="map_centre_on_cd">Vycentrovať mapu: %1$s</string>
@@ -973,6 +983,7 @@
     <string name="widget_updated_today">Stav: %1$s</string>
     <string name="widget_updated_day">Stav: %1$s %2$s</string>
     <string name="widget_cd_summary">%1$s, %2$s, %3$s. Maximum %4$s, minimum %5$s.</string>
+    <string name="widget_cd_waves">Výška vĺn: %1$s.</string>
     <string name="widget_cd_next_hours">Najbližšie hodiny: %1$s.</string>
     <string name="widget_cd_next_days">Nasledujúce dni: %1$s.</string>
     <string name="widget_cd_day_range">%1$s od %2$s do %3$s</string>

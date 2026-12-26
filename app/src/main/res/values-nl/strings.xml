@@ -95,6 +95,10 @@
     <string name="unit_inhg">inHg</string>
     <string name="unit_km">km</string>
     <string name="unit_mi">mijl</string>
+    <string name="unit_m">m</string>
+    <string name="unit_ft">ft</string>
+    <string name="wave_height_value">%1$s %2$s</string>
+    <string name="wave_height_range">%1$s–%2$s %3$s</string>
     <string name="unit_ug_m3">µg/m³</string>
     <string name="unit_celsius_full">Celsius (°C)</string>
     <string name="unit_fahrenheit_full">Fahrenheit (°F)</string>
@@ -307,6 +311,7 @@
     <string name="hourly_header_cd">Uurverwachting, %1$s. %2$s</string>
     <string name="hourly_open_details_action">details openen</string>
     <string name="hourly_empty">De opgeslagen uurverwachting is afgelopen.</string>
+    <string name="waves_empty">Er zijn nu geen golfgegevens beschikbaar.</string>
     <!-- Keep short: sits inside a 56 dp strip column -->
     <string name="hourly_strip_sunrise">Op</string>
     <string name="hourly_strip_sunset">Onder</string>
@@ -479,6 +484,7 @@
     <string name="detail_metric_sunrise">Zonsopkomst</string>
     <string name="detail_metric_sunset">Zonsondergang</string>
     <string name="detail_metric_moon">Maan</string>
+    <string name="detail_metric_waves">Golfhoogte</string>
     <string name="detail_switcher_conditions_subtitle">Werkelijk · Voelt als</string>
     <string name="detail_switcher_cd">Je ziet %1$s, kies iets anders</string>
 
@@ -897,9 +903,13 @@
     <string name="map_unavailable">Kaart niet beschikbaar</string>
     <string name="map_no_forecast">Geen verwachting</string>
     <string name="map_card_cd">Kaart (%1$s), %2$s: %3$s. Opent de volledige kaart</string>
+    <string name="map_card_waves_cd">Kaart (%1$s), %2$s: %3$s. Golfhoogte: %4$s. Opent de volledige kaart</string>
     <string name="map_precip_card_cd">Neerslagkaart, %1$s. Opent de volledige kaart</string>
+    <string name="map_precip_card_waves_cd">Neerslagkaart, %1$s. Golfhoogte: %2$s. Opent de volledige kaart</string>
     <string name="map_precip_card_storms_cd">Neerslagkaart, %1$s. Met onweer in de komende 12 uur. Opent de volledige kaart</string>
+    <string name="map_precip_card_storms_waves_cd">Neerslagkaart, %1$s. Met onweer in de komende 12 uur. Golfhoogte: %2$s. Opent de volledige kaart</string>
     <string name="map_pin_cd">%1$s, %2$s: %3$s</string>
+    <string name="map_pin_waves_cd">%1$s, %2$s: %3$s. Golfhoogte: %4$s</string>
     <string name="map_close_cd">Sluit kaart</string>
     <string name="map_choose_layer_cd">Kies kaartlaag, nu %1$s</string>
     <string name="map_centre_on_cd">Centreer op %1$s</string>
@@ -959,6 +969,7 @@
     <string name="widget_updated_today">Bijgewerkt %1$s</string>
     <string name="widget_updated_day">Bijgewerkt %1$s %2$s</string>
     <string name="widget_cd_summary">%1$s, %2$s, %3$s. Maximaal %4$s, minimaal %5$s.</string>
+    <string name="widget_cd_waves">Golfhoogte: %1$s.</string>
     <string name="widget_cd_next_hours">Komende uren: %1$s.</string>
     <string name="widget_cd_next_days">Komende dagen: %1$s.</string>
     <string name="widget_cd_day_range">%1$s %2$s tot %3$s</string>

@@ -95,6 +95,10 @@
     <string name="unit_inhg">inHg</string>
     <string name="unit_km">km</string>
     <string name="unit_mi">mi</string>
+    <string name="unit_m">m</string>
+    <string name="unit_ft">ft</string>
+    <string name="wave_height_value">%1$s %2$s</string>
+    <string name="wave_height_range">%1$s–%2$s %3$s</string>
     <string name="unit_ug_m3">µg/m³</string>
     <string name="unit_celsius_full">Celsius (°C)</string>
     <string name="unit_fahrenheit_full">Fahrenheit (°F)</string>
@@ -307,6 +311,7 @@
     <string name="hourly_header_cd">Tunniprognoos, %1$s. %2$s</string>
     <string name="hourly_open_details_action">ava üksikasjad</string>
     <string name="hourly_empty">Salvestatud tunniprognoos on lõppenud.</string>
+    <string name="waves_empty">Laineandmed pole praegu saadaval.</string>
     <!-- Keep short: sits inside a 56 dp strip column -->
     <string name="hourly_strip_sunrise">Tõus</string>
     <string name="hourly_strip_sunset">Loojang</string>
@@ -372,7 +377,7 @@
     <string name="card_pressure_cd">Õhurõhk %1$s</string>
     <string name="card_pressure_trend_cd">Õhurõhk %1$s, %2$s</string>
 
-    <string name="card_wave_height">LAINE KÕRGUS</string>
+    <string name="card_wave_height">LAINEKÕRGUS</string>
     <string name="card_wind_map_title">TUULEKAART</string>
 
     <!-- Short sentences at the foot of the square metric cards -->
@@ -479,6 +484,7 @@
     <string name="detail_metric_sunrise">Päikesetõus</string>
     <string name="detail_metric_sunset">Päikeseloojang</string>
     <string name="detail_metric_moon">Kuu</string>
+    <string name="detail_metric_waves">Lainekõrgus</string>
     <string name="detail_switcher_conditions_subtitle">Tegelik · Tajutav</string>
     <string name="detail_switcher_cd">Kuvatud: %1$s, vali muu</string>
 
@@ -897,9 +903,13 @@
     <string name="map_unavailable">Kaart pole saadaval</string>
     <string name="map_no_forecast">Prognoosi pole</string>
     <string name="map_card_cd">Kaart: %1$s, %2$s: %3$s. Avab täiskaardi</string>
+    <string name="map_card_waves_cd">Kaart: %1$s, %2$s: %3$s. Lainekõrgus: %4$s. Avab täiskaardi</string>
     <string name="map_precip_card_cd">Sademete kaart, %1$s. Avab täiskaardi</string>
+    <string name="map_precip_card_waves_cd">Sademete kaart, %1$s. Lainekõrgus: %2$s. Avab täiskaardi</string>
     <string name="map_precip_card_storms_cd">Sademete kaart, %1$s. Järgmise 12 tunni jooksul on kaardil äikest. Avab täiskaardi</string>
+    <string name="map_precip_card_storms_waves_cd">Sademete kaart, %1$s. Järgmise 12 tunni jooksul on kaardil äikest. Lainekõrgus: %2$s. Avab täiskaardi</string>
     <string name="map_pin_cd">%1$s, %2$s: %3$s</string>
+    <string name="map_pin_waves_cd">%1$s, %2$s: %3$s. Lainekõrgus: %4$s</string>
     <string name="map_close_cd">Sule kaart</string>
     <string name="map_choose_layer_cd">Vali kiht, praegu %1$s</string>
     <string name="map_centre_on_cd">Vii kaardi keskele: %1$s</string>
@@ -959,6 +969,7 @@
     <string name="widget_updated_today">Uuendatud %1$s</string>
     <string name="widget_updated_day">Uuendatud %1$s %2$s</string>
     <string name="widget_cd_summary">%1$s, %2$s, %3$s. Maksimum %4$s, miinimum %5$s.</string>
+    <string name="widget_cd_waves">Lainekõrgus: %1$s.</string>
     <string name="widget_cd_next_hours">Järgmised tunnid: %1$s.</string>
     <string name="widget_cd_next_days">Järgmised päevad: %1$s.</string>
     <string name="widget_cd_day_range">%1$s %2$s kuni %3$s</string>

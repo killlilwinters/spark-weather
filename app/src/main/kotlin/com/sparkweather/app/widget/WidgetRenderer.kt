@@ -9,12 +9,11 @@ import android.graphics.Rect
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.withTranslation
-import com.sparkweather.app.ContextStrings
 import com.sparkweather.app.PixelSkyPainter
 import com.sparkweather.app.R
+import com.sparkweather.app.detail.UnitFormat
 import com.sparkweather.core.designsystem.PixelWeatherIconPalette
 import com.sparkweather.core.designsystem.PixelWeatherPalette
-import com.sparkweather.app.detail.WaveFormat
 import com.sparkweather.core.designsystem.WaveIconGrid
 import com.sparkweather.core.designsystem.WaveIconPalette
 import com.sparkweather.core.designsystem.pixelWeatherIconGrid
@@ -40,16 +39,22 @@ private const val Pad = 12
 private const val CornerRadius = 20
 private const val IconW = 20
 
-/** Includes the gap between the badge and neighbouring text. */
+/** The wave icon and the gap after it. */
+private const val WaveIconW = 20
+
+/** What a wave badge takes from [room], with the gap to the text beside it. 0 leaves the badge out. */
 internal fun waveBadgeSpace(width: Int, room: Int): Int = if (width + 4 <= room) width + 4 else 0
+
+/** The same in the last row of the small widget, where the high and the low come first. */
+internal fun compactWaveSpace(valueWidth: Int, highLowWidth: Int, inner: Int): Int =
+    waveBadgeSpace(valueWidth + WaveIconW, inner - highLowWidth)
 
 /**
  * Draws a widget at art resolution, then enlarges it by a whole factor with no filtering. The result
  * is sent as lossless WebP, which keeps the hard edges and is far smaller than the pixels.
  */
-internal class WidgetRenderer(context: Context) {
-    private val strings = ContextStrings(context)
-    private val waves by lazy { WaveFormat(strings.locale) }
+internal class WidgetRenderer(context: Context, private val units: UnitFormat) {
+    private val strings = units.strings
     private val noHourlyText = strings.get(R.string.widget_no_hourly)
     private val todayLabel = strings.get(R.string.today_short)
     private val font = context.resources.getFont(DesignR.font.dotgothic16_regular)
@@ -142,10 +147,11 @@ internal class WidgetRenderer(context: Context) {
                 room >= IconW -> icon(canvas, icon, width - Pad - IconW, tempTop + (bigSize - 18) / 2, 1)
             }
         }
-        val waveWidth = waveBadge(canvas, forecast, width - Pad, bottom, inner)
-        val room = inner - waveWidth
         val range = highLow(forecast, useF)
-        if (waveWidth == 0 || measure(range, Small) <= room) text(canvas, range, Pad, bottom, room)
+        text(canvas, range, Pad, bottom, inner)
+        waveValue(forecast)?.let {
+            if (compactWaveSpace(measure(it, Small), measure(range, Small), inner) > 0) drawWaves(canvas, it, width - Pad, bottom)
+        }
         text(canvas, content.note ?: forecast.updatedLabel ?: forecast.conditionLabel, Pad, bottom - Small - 2, inner, MutedColor)
     }
 
@@ -344,19 +350,23 @@ internal class WidgetRenderer(context: Context) {
 
     /** Reserve only what fits; never truncate a measurement or its unit. */
     private fun waveBadge(canvas: Canvas, forecast: WidgetForecast, right: Int, top: Int, room: Int): Int {
-        val height = forecast.waveHeightM ?: return 0
-        val value = waves.height(height)
-        val width = measure(value, Small) + 20
-        val reserved = waveBadgeSpace(width, room)
-        if (reserved == 0) return 0
-        val left = right - width
+        val value = waveValue(forecast) ?: return 0
+        val reserved = waveBadgeSpace(measure(value, Small) + WaveIconW, room)
+        if (reserved > 0) drawWaves(canvas, value, right, top)
+        return reserved
+    }
+
+    private fun waveValue(forecast: WidgetForecast): String? = forecast.waveHeightM?.let(units::waveHeight)
+
+    private fun drawWaves(canvas: Canvas, value: String, right: Int, top: Int) {
+        val width = measure(value, Small)
+        val left = right - width - WaveIconW
         WaveIconGrid.forEachIndexed { y, row ->
             row.forEachIndexed { x, cell ->
                 WaveIconPalette[cell]?.let { rect(canvas, left + x, top + y, 1, 1, it.toArgb()) }
             }
         }
-        text(canvas, value, left + 20, top, width - 20)
-        return reserved
+        text(canvas, value, left + WaveIconW, top, width)
     }
 
     private fun icon(canvas: Canvas, kind: HourlyIconKind, left: Int, top: Int, scale: Int) {
