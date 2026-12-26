@@ -71,6 +71,7 @@ import com.sparkweather.core.shaders.LocalHdrLight
 import com.sparkweather.core.shaders.MAP_ANCHOR_WRAP
 import com.sparkweather.core.shaders.MapEffects
 import com.sparkweather.core.shaders.MapFlash
+import com.sparkweather.core.shaders.MapSnow
 import com.sparkweather.core.shaders.WeatherMapShader
 import kotlinx.coroutines.delay
 import kotlin.math.abs
@@ -119,12 +120,11 @@ internal fun WeatherMapSurface(
     val hasStorms by remember(state) { derivedStateOf { state.storms != null } }
     if (isLive && !LocalAccessibilityStyle.current.reduceMotion) {
         LaunchedEffect(state, live) { animateWeather(state, live) { liveFrame = it } }
-        // Room above white for the middle of a flash, where the display has any
-        if (hasStorms) {
-            DisposableEffect(hdr) {
-                hdr.mapRequest = LightLevel.NIGHT_HEADROOM
-                onDispose { hdr.mapRequest = 1f }
-            }
+        // Room above white for snowflakes and flashes, where the display has any. A storm on the map
+        // asks for as much as one in the sky, all the time and never per flash
+        DisposableEffect(hdr, hasStorms) {
+            hdr.mapRequest = if (hasStorms) LightLevel.STORM_HEADROOM else LightLevel.NIGHT_HEADROOM
+            onDispose { hdr.mapRequest = 1f }
         }
     }
 
@@ -155,7 +155,11 @@ internal fun WeatherMapSurface(
                     liveFrame
                     val frame = state.frame()
                     val effects = frame?.let {
-                        live.on(it.plate, state.timeSec, state.storms, MapFlash.peakGain(hdr.mapHeadroom, hdr.intensity))
+                        live.on(
+                            it.plate, state.timeSec, state.storms,
+                            flashPeak = MapFlash.peakGain(hdr.mapHeadroom, hdr.intensity),
+                            snowPeak = MapSnow.peakGain(hdr.mapHeadroom, hdr.intensity)
+                        )
                     }
                     drawGround(
                         frame, state.plate, state.field, state.layer, state.timeSec, shader, state.weatherStrength, effects

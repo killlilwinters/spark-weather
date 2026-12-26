@@ -185,7 +185,36 @@ class MapWeatherEffectsTest {
         assertTrue(MapFlash.peakGain(LightLevel.NIGHT_HEADROOM) > 1.15f)
         // Encoded, so squared and a bit it is the light: within what the display was asked for
         assertTrue(Math.pow(MapFlash.peakGain(LightLevel.NIGHT_HEADROOM).toDouble(), 2.4) <= LightLevel.NIGHT_HEADROOM)
-        assertTrue(MapFlash.LEVEL < LightLevel.LIGHTNING)
+        // Both the spark and the brightest flakes are at white without headroom, and shine with it
+        assertEquals(1f, MapSnow.peakGain(1f), 0f)
+        assertTrue(MapSnow.peakGain(LightLevel.NIGHT_HEADROOM) > 1.15f)
+        assertTrue(MapSnow.peakGain(LightLevel.STORM_HEADROOM) < MapFlash.peakGain(LightLevel.STORM_HEADROOM))
+    }
+
+    @Test
+    fun aFlakeGlowsOnTheCellsBesideItAndAlwaysLessThanAFlake() {
+        val steps = (0..2 * MapSnow.TONES).map(MapSnow::lightOf)
+        assertEquals(steps.sorted().distinct(), steps)
+        assertEquals(1f, steps.last(), 0f)
+        assertEquals(0, MapSnow.fleck(MapSnow.TONES, 2))
+        assertEquals(0, MapSnow.fleck(0, 1))
+        assertEquals(MapSnow.GLOW, MapSnow.lightOf(MapSnow.fleck(MapSnow.TONES, 1)), 1e-6f)
+        assertTrue(MapSnow.fleck(1, 0) > MapSnow.fleck(MapSnow.TONES, 1))
+    }
+
+    @Test
+    fun aSparkIsASmallStarWhileTheStrokeIsBright() {
+        fun cells(radius: Float, light: Float, shown: Float = 1f): Set<Pair<Int, Int>> {
+            val arm = MapFlash.sparkArm(radius, light)
+            return (-9..9).flatMap { y -> (-9..9).map { it to y } }
+                .filter { (x, y) -> MapFlash.isSpark(abs(x), abs(y), arm, shown) }.toSet()
+        }
+        assertTrue("none between strokes", cells(10f, 0.4f).isEmpty())
+        assertTrue("none outside the cloud", cells(10f, 1f, shown = 0.05f).isEmpty())
+        val full = cells(10f, 1f)
+        assertTrue(3 to 0 in full && 0 to -3 in full && 4 to 0 !in full && 2 to 2 !in full)
+        assertTrue(cells(10f, 0.6f).size < full.size)
+        assertTrue("even the smallest has its rays", 1 to 0 in cells(1f, 0.6f))
     }
 
     @Test
@@ -204,7 +233,7 @@ class MapWeatherEffectsTest {
     fun theShaderKnowsEveryNumberItIsGiven() {
         assertFalse(WEATHER_MAP_AGSL.contains("\${"))
         for (name in listOf(
-            "uAnchor", "uSnowOn", "uCoverScale", "uSnowLife", "uSnowAge", "uSnowStill", "uFlashOn", "uFlashPeak"
+            "uAnchor", "uSnowOn", "uCoverScale", "uSnowLife", "uSnowAge", "uSnowStill", "uFlashOn", "uFlashPeak", "uSnowPeak"
         )) assertTrue(name, Regex("uniform \\w+ $name;").containsMatchIn(WEATHER_MAP_AGSL))
         assertTrue(WEATHER_MAP_AGSL.contains("uniform float4 uFlash[${MapFlash.MAX}];"))
         // Wrapped for an HDR window it is still one program with one entry point

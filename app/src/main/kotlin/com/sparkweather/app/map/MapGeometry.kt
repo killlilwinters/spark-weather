@@ -1,6 +1,7 @@
 package com.sparkweather.app.map
 
 import com.sparkweather.core.data.GridWindow
+import com.sparkweather.core.model.GridVariable
 import com.sparkweather.core.model.WeatherGrid
 import com.sparkweather.core.model.WebMercator
 import kotlin.math.ceil
@@ -72,6 +73,32 @@ internal fun gridWindow(
     val r0 = (floor((camera.y - heightPx / 2 / scale) * perWorld).toInt() - spare).coerceAtLeast(0)
     val r1 = (ceil((camera.y + heightPx / 2 / scale) * perWorld).toInt() + spare).coerceAtMost(perWorld)
     return GridWindow(level, c0, r0, c1 - c0 + 1, r1 - r0 + 1)
+}
+
+/** Share of this grid's points that [other] has a value of [variable] for in its first step. */
+private fun WeatherGrid.shareKnownBy(other: WeatherGrid, variable: GridVariable): Float {
+    val values = other.slice(variable, 0) ?: return 0f
+    var known = 0
+    for (row in 0 until rows) for (column in 0 until columns) {
+        // The nearest point will do: this only weighs one forecast against another
+        val c = ((left + column * spacing - other.left) / other.spacing).roundToInt()
+        val r = ((top + row * spacing - other.top) / other.spacing).roundToInt()
+        if (c in 0 until other.columns && r in 0 until other.rows && !values[r * other.columns + c].isNaN()) known++
+    }
+    return known.toFloat() / (columns * rows)
+}
+
+/**
+ * Whether this forecast for a new view may take the place of [shown]. One with gaps must not wipe
+ * out one without: at the same level it has all that is known of the other, but at another level its
+ * points are others, so while they load ([isFinal] is false) the old picture stays, and after that
+ * whichever fills more of the view.
+ */
+internal fun WeatherGrid.mayReplace(shown: WeatherGrid, variable: GridVariable, isFinal: Boolean): Boolean {
+    if (level == shown.level) return true
+    val own = shareKnownBy(this, variable)
+    val theirs = shareKnownBy(shown, variable)
+    return own >= 1f || theirs == 0f || (isFinal && own >= theirs)
 }
 
 /** True when [this] holds everything the screen shows, its [spare] points aside. */

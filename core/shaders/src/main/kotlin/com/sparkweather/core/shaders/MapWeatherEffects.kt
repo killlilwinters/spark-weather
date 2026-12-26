@@ -4,6 +4,7 @@ import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
+import kotlin.math.sqrt
 
 /**
  * Snowflakes on the map. The ground is cut into blocks of [BLOCK] cells, each with [SLOTS] flakes.
@@ -38,6 +39,18 @@ object MapSnow {
 
     /** How much a flake at full brightness lifts its cell. */
     const val LIFT = 0.35f
+
+    /**
+     * Share of a flake's light on the four cells beside it. Below a third, so that the faintest
+     * flake is still brighter than any glow.
+     */
+    const val GLOW = 0.3f
+
+    /**
+     * Radiance of a flake at its brightest, where white is 1: only an HDR display shows more of it
+     * than white. In the middle tone it is half-way there.
+     */
+    const val LEVEL = LightLevel.FLARE
 
     private const val HASH = 289f
 
@@ -85,6 +98,22 @@ object MapSnow {
 
     /** The step of brightness a flake is drawn with, 0..[TONES]. */
     fun tone(brightness: Float, presence: Float): Int = floor(brightness * presence * TONES + 0.5f).toInt()
+
+    /**
+     * Light of a flake of [tone] on a cell [away] cells from it, as one of 2 x [TONES] steps from
+     * faint to bright, 0 for none: first its glow, then the flake.
+     */
+    fun fleck(tone: Int, away: Int): Int = when {
+        tone == 0 || away > 1 -> 0
+        away == 1 -> tone
+        else -> TONES + tone
+    }
+
+    /** What such a step is worth, 0..1. */
+    fun lightOf(fleck: Int): Float = if (fleck <= TONES) GLOW * fleck / TONES else (fleck - TONES).toFloat() / TONES
+
+    /** What a flake's colour is multiplied by at its brightest, see [MapFlash.peakGain]. 1 without headroom. */
+    fun peakGain(headroom: Float, intensity: Float = 1f): Float = LightLevel.shown(LEVEL, headroom, intensity).pow(1f / 2.4f)
 }
 
 /** Where every kind of flake is in its life. Still, each block shows one flake and keeps it. */
@@ -117,7 +146,7 @@ class SnowClock {
 /**
  * How lightning looks on the map: never a bolt, only its light scattered by the precipitation it
  * is in. Brightest in the middle and where the cloud is thick, nothing outside the cloud, in a few
- * dithered tones.
+ * dithered tones. While a stroke is at its brightest, a small white spark stands in its middle.
  */
 object MapFlash {
     /** Flashes the shader takes at once. */
@@ -134,10 +163,27 @@ object MapFlash {
     const val BLUE = 1f
 
     /**
-     * Radiance of the middle of a flash, where white is 1: scattered light, well below the bolt in
-     * the sky. Only an HDR display shows more of it than white.
+     * Radiance of the spark in the middle of a flash, where white is 1: like the bolt in the sky it
+     * takes all the room there is. Only an HDR display shows more of it than white.
      */
-    const val LEVEL = LightLevel.FLARE
+    const val LEVEL = LightLevel.LIGHTNING
+    /** Share of that gain that the brightest tone of the scattered light gets. */
+    const val CLOUD = 0.75f
+
+    /** Length of the spark's four rays at full light, as a share of the flash's radius: 5 to 9 dp. */
+    const val SPARK = 0.3f
+    /** Light below which there is no spark: it is gone between two strokes. */
+    const val SPARK_FROM = 0.5f
+    /** Precipitation that shows less than this of the light has no spark either. */
+    const val SPARK_CLOUD = 0.15f
+
+    /** Cells from the middle to the end of a ray, or less than 0 for no spark. */
+    fun sparkArm(radius: Float, light: Float): Float =
+        if (light < SPARK_FROM) -1f else max(radius * SPARK * (light - SPARK_FROM) / (1f - SPARK_FROM), 1f)
+
+    /** Whether a cell [dx] and [dy] cells from the middle belongs to the spark: a star with four thin rays. */
+    fun isSpark(dx: Int, dy: Int, arm: Float, shown: Float): Boolean =
+        arm >= 0f && shown > SPARK_CLOUD && sqrt(dx.toFloat()) + sqrt(dy.toFloat()) <= sqrt(arm) + 0.001f
 
     /** Light at a distance from the middle, as its square over the square of the radius. */
     fun falloff(distanceSquared: Float): Float = max(1f - distanceSquared, 0f).let { it * it }
@@ -166,8 +212,8 @@ object MapFlash {
     }
 
     /**
-     * What the brightest tone is multiplied by, as the shader's encoded colours take it. 1 without
-     * headroom, so that in SDR a flash only ever reaches white.
+     * What the spark is multiplied by, as the shader's encoded colours take it. 1 without
+     * headroom, so that in SDR a flash only ever reaches white. The light around it gets [CLOUD] of that.
      */
     fun peakGain(headroom: Float, intensity: Float = 1f): Float = LightLevel.shown(LEVEL, headroom, intensity).pow(1f / 2.4f)
 }
@@ -180,6 +226,8 @@ class MapEffects {
     var flashCount = 0
     /** See [MapFlash.peakGain]. */
     var flashPeak = 1f
+    /** See [MapSnow.peakGain]. */
+    var snowPeak = 1f
 
     fun clearFlashes() {
         flashCount = 0
