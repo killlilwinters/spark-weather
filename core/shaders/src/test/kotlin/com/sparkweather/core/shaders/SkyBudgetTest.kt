@@ -85,7 +85,7 @@ class SkyBudgetTest {
     @Test
     fun whatWasTooMuchIsNotTriedAgainAtOnce() {
         // Cheap enough to try, and too much then
-        val phone = Phone(skyMs = 12f, restMs = 6f, refreshRate = 60f)
+        val phone = Phone(skyMs = 11f, restMs = 6f, refreshRate = 60f)
         assertEquals(2, phone.swipe().last())
         val afterFirst = phone.late
         assertTrue("$afterFirst", afterFirst in 1..6)
@@ -158,6 +158,37 @@ class SkyBudgetTest {
         assertEquals(1, bands.last())
         phone.refreshRate = 120f
         assertEquals(SkyBands.countFor(120f), phone.swipe().first())
+    }
+
+    @Test
+    fun aDisplayThatSlowsDownAtRestIsNotLearnedAnew() {
+        // One that has to be told only once, and one that need not try with every swipe
+        val fast = Phone(skyMs = 3f, restMs = 3f, refreshRate = 120f)
+        val slow = Phone(skyMs = 6f, restMs = 3.5f, refreshRate = 120f)
+        fun swipeAndRest(phone: Phone): List<Int> {
+            phone.refreshRate = 120f
+            val bands = phone.swipe()
+            phone.budget.prepare(phone.cells, 1000f / 60f)
+            phone.rest(2f)
+            return bands
+        }
+        swipeAndRest(fast)
+        assertEquals(List(40) { 1 }, swipeAndRest(fast))
+        swipeAndRest(slow)
+        val late = slow.late
+        assertTrue("$late", late in 1..6)
+        repeat(5) { swipeAndRest(slow) }
+        assertEquals(late, slow.late)
+    }
+
+    @Test
+    fun oneFailureIsNotFollowedByAnother() {
+        val phone = Phone(skyMs = 5f, restMs = 3f, refreshRate = 60f)
+        assertEquals(1, phone.swipe().last())
+        phone.skyMs = 24f
+        phone.restMs = 5f
+        phone.swipe()
+        assertTrue("${phone.late}", phone.late <= 6)
     }
 
     @Test

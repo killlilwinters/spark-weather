@@ -17,9 +17,21 @@ import kotlin.math.ceil
  * in every frame, a slow one keeps to the usual bands. Where Android does not tell, nothing is learned.
  */
 internal class SkyBudget {
+    /** What is known of one refresh rate. Many displays change theirs with every touch, and then back. */
+    private class Learned(val periodMs: Float) {
+        var fits = SkyBands.MAX_BANDS
+
+        // What was too much lately, so that it does not go back and forth between two paces
+        var tooFew = 0
+        var tooFewUntil = 0L
+        var tooFewFor = FIRST_PENALTY_NS
+    }
+
+    private val rates = ArrayList<Learned>(MOST_RATES)
+    private var known = Learned(0f)
+
     /** The fewest bands known to fit. As many as there can be until something has been learned. */
-    var fits = SkyBands.MAX_BANDS
-        private set
+    val fits: Int get() = known.fits
 
     /** The bands of the pictures that are measured, and those they would have without a budget. */
     private var painted = 0
@@ -27,7 +39,6 @@ internal class SkyBudget {
     private var isMeasuring = false
     private var since = 0L
     private var cells = 0
-    private var periodMs = 0f
 
     // The frames of this pace since it was last judged, and all of them
     private var measured = 0
@@ -35,26 +46,22 @@ internal class SkyBudget {
     private var frames = 0
     private var lastLate = NEVER
 
-    // What was too much lately, so that it does not go back and forth between two paces
-    private var tooFew = 0
-    private var tooFewUntil = 0L
-    private var tooFewFor = FIRST_PENALTY_NS
-
     /**
      * Call before asking what [fits]: a sky of [cells] pixels on a display with [periodMs] for each frame.
-     * Another size of the pixels or another refresh rate is another task, of which nothing is known.
+     * Another size of the pixels is another task, of which nothing is known.
      */
     fun prepare(cells: Int, periodMs: Float) {
-        if (cells == this.cells && abs(periodMs - this.periodMs) <= SAME_PERIOD_MS) return
+        if (cells == this.cells && isSame(known.periodMs, periodMs)) return
+        if (cells != this.cells || rates.size >= MOST_RATES) rates.clear()
         this.cells = cells
-        this.periodMs = periodMs
-        fits = SkyBands.MAX_BANDS
-        tooFew = 0
-        tooFewUntil = 0L
-        tooFewFor = FIRST_PENALTY_NS
+        var rate: Learned? = null
+        for (i in rates.indices) if (isSame(rates[i].periodMs, periodMs)) rate = rates[i]
+        known = rate ?: Learned(periodMs).also { rates += it }
         painted = 0
         isMeasuring = false
     }
+
+    private fun isSame(a: Float, b: Float) = abs(a - b) <= SAME_PERIOD_MS
 
     /** A picture in [bands] bands begins with the frame of [frameNanos], where [usual] would do without a budget. */
     fun begin(bands: Int, usual: Int, frameNanos: Long) {
@@ -83,6 +90,7 @@ internal class SkyBudget {
         frames++
         measured++
         worst = maxOf(worst, gpuMs)
+        val periodMs = known.periodMs
         val sinceLate = frames - lastLate
         // One late frame can have any reason, two of them close to each other have the same one
         val isClose = sinceLate <= maxOf(2 * painted, CLOSE_FRAMES)
@@ -91,26 +99,27 @@ internal class SkyBudget {
             if (isClose && painted < usual) giveWay(vsyncNanos)
             return
         }
-        if (vsyncNanos >= tooFewUntil) tooFew = 0
+        val isWarned = vsyncNanos < known.tooFewUntil
         if (measured < maxOf(painted, FRAMES_TO_JUDGE)) return
         // As if the sky were all there is in a frame, so it never promises too much
         val sure = ceil(worst * painted / (periodMs * SHARE)).toInt()
-        // Much of a frame is not the sky, though. With time to spare one band less is worth a try
-        val tried = if (worst <= periodMs * SPARE_SHARE) painted - 1 else painted
-        val next = minOf(sure, tried).coerceAtLeast(tooFew + 1)
+        // Much of a frame is not the sky, though. With time to spare one band less is worth a try, but
+        // not soon after a try has failed
+        val tried = if (!isWarned && worst <= periodMs * SPARE_SHARE) painted - 1 else painted
+        val next = minOf(sure, tried).coerceAtLeast(if (isWarned) known.tooFew + 1 else 1)
         if (next < painted && !isClose) settleOn(next) else startOver()
     }
 
     /** Straight back to the usual pace: on the way there every step would cost late frames of its own. */
     private fun giveWay(now: Long) {
-        tooFew = painted
-        tooFewUntil = now + tooFewFor
-        tooFewFor = (tooFewFor * 2).coerceAtMost(LONGEST_PENALTY_NS)
+        known.tooFew = painted
+        known.tooFewUntil = now + known.tooFewFor
+        known.tooFewFor = (known.tooFewFor * 2).coerceAtMost(LONGEST_PENALTY_NS)
         settleOn(SkyBands.MAX_BANDS)
     }
 
     private fun settleOn(bands: Int) {
-        fits = bands.coerceIn(1, SkyBands.MAX_BANDS)
+        known.fits = bands.coerceIn(1, SkyBands.MAX_BANDS)
         // Frames on their way still have the old bands: the next picture begins anew
         painted = 0
         isMeasuring = false
@@ -135,6 +144,7 @@ internal class SkyBudget {
         const val FIRST_PENALTY_NS = 20_000_000_000L
         const val LONGEST_PENALTY_NS = 320_000_000_000L
         const val SAME_PERIOD_MS = 0.5f
+        const val MOST_RATES = 6
     }
 }
 
