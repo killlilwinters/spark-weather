@@ -421,6 +421,8 @@
     <string name="settings_title">Налаштування</string>
     <string name="settings_easier_text_title">Читабельніший текст</string>
     <string name="settings_easier_text_summary">Звичайний шрифт для дрібного тексту. Заголовки лишаються піксельними.</string>
+    <string name="settings_landmarks_title">Визначні місця</string>
+    <string name="settings_landmarks_summary">Показувати піксельну панораму кожного міста. У деяких містах також видно намальовані вручну пам’ятки.</string>
     <string name="settings_hdr_title">HDR (експериментально)</string>
     <string name="settings_hdr_summary">Сонце, місяць, зорі та скло при дотику світяться яскравіше за білий.</string>
     <string name="settings_hdr_unavailable">Недоступно: цей телефон не надає застосункам яскравість HDR.</string>

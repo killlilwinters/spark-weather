@@ -431,6 +431,8 @@
     <string name="settings_title">Innstillinger</string>
     <string name="settings_easier_text_title">Mer lesbar tekst</string>
     <string name="settings_easier_text_summary">Bruker en vanlig skrift for liten tekst. Overskriftene er fortsatt pikselerte.</string>
+    <string name="settings_landmarks_title">Landemerker</string>
+    <string name="settings_landmarks_summary">Vis silhuetten av hver by i pikselgrafikk. Noen byer har også håndtegnede landemerker.</string>
     <string name="settings_hdr_title">HDR (eksperimentelt)</string>
     <string name="settings_hdr_summary">Solen, månen, stjernene og glass du berører, skinner sterkere enn hvitt.</string>
     <string name="settings_hdr_unavailable">Ikke tilgjengelig: Denne telefonen tilbyr ikke HDR-lysstyrke til apper.</string>

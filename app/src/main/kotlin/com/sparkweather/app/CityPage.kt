@@ -103,6 +103,8 @@ internal fun CityPage(
                     snapshot = snapshot,
                     demoOverride = demoOverride,
                     missing = note.takeIf { !hasWeather },
+                    showLandmark = prefs.cityLandmarks && hasWeather,
+                    pageAlpha = { mapMorph.page.value },
                     useFahrenheit = prefs.useFahrenheit,
                     scrollState = scroll,
                     pinLine = pinLine,

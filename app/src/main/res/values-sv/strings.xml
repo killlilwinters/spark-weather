@@ -431,6 +431,8 @@
     <string name="settings_title">Inställningar</string>
     <string name="settings_easier_text_title">Lättläst text</string>
     <string name="settings_easier_text_summary">Använder ett vanligt typsnitt för liten text. Rubrikerna behåller pixlarna.</string>
+    <string name="settings_landmarks_title">Landmärken</string>
+    <string name="settings_landmarks_summary">Visa varje stads silhuett i pixelgrafik. I vissa städer syns även handritade landmärken.</string>
     <string name="settings_hdr_title">HDR (experimentellt)</string>
     <string name="settings_hdr_summary">Solen, månen, stjärnorna och glas som du rör vid lyser starkare än vitt.</string>
     <string name="settings_hdr_unavailable">Inte tillgängligt: den här telefonen låter inte appar använda HDR-ljusstyrka.</string>

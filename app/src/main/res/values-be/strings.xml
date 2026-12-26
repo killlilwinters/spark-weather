@@ -433,6 +433,8 @@
     <string name="settings_title">Налады</string>
     <string name="settings_easier_text_title">Больш чытэльны тэкст</string>
     <string name="settings_easier_text_summary">Дробны тэкст пішацца звычайным шрыфтам. Загалоўкі застаюцца піксельнымі.</string>
+    <string name="settings_landmarks_title">Славутасці горада</string>
+    <string name="settings_landmarks_summary">Паказваць піксельную панараму кожнага горада. У некаторых гарадах ёсць намаляваныя ўручную славутасці.</string>
     <string name="settings_hdr_title">HDR (эксперымент)</string>
     <string name="settings_hdr_summary">Сонца, месяц, зоркі і шкло пад пальцам ззяюць ярчэй за белае.</string>
     <string name="settings_hdr_unavailable">Недаступна: гэты тэлефон не дае праграмам яркасці HDR.</string>

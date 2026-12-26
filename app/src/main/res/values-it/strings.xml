@@ -432,6 +432,8 @@
     <string name="settings_title">Impostazioni</string>
     <string name="settings_easier_text_title">Testo più leggibile</string>
     <string name="settings_easier_text_summary">Usa un carattere normale per i testi piccoli. I titoli restano in pixel.</string>
+    <string name="settings_landmarks_title">Luoghi simbolo</string>
+    <string name="settings_landmarks_summary">Mostra il profilo di ogni città in pixel. In alcune città si vedono anche monumenti disegnati a mano.</string>
     <string name="settings_hdr_title">HDR (sperimentale)</string>
     <string name="settings_hdr_summary">Il sole, la luna, le stelle e il vetro che tocchi brillano più del bianco.</string>
     <string name="settings_hdr_unavailable">Non disponibile: questo telefono non offre alle app la luminosità HDR.</string>

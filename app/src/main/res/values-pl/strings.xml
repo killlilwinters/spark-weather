@@ -433,6 +433,8 @@
     <string name="settings_title">Ustawienia</string>
     <string name="settings_easier_text_title">Czytelniejszy tekst</string>
     <string name="settings_easier_text_summary">Zwykła czcionka w drobnym tekście. Nagłówki pozostają pikselowe.</string>
+    <string name="settings_landmarks_title">Symbole miast</string>
+    <string name="settings_landmarks_summary">Wyświetl pikselową panoramę każdego miasta. W niektórych miastach widać też ręcznie rysowane zabytki.</string>
     <string name="settings_hdr_title">HDR (eksperymentalne)</string>
     <string name="settings_hdr_summary">Słońce, księżyc, gwiazdy i dotykane szkło świecą jaśniej niż biel.</string>
     <string name="settings_hdr_unavailable">Niedostępne: ten telefon nie udostępnia aplikacjom jasności HDR.</string>

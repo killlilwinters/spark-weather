@@ -431,6 +431,8 @@
     <string name="settings_title">Einstellungen</string>
     <string name="settings_easier_text_title">Besser lesbarer Text</string>
     <string name="settings_easier_text_summary">Normale Schrift für kleinen Text. Überschriften bleiben verpixelt.</string>
+    <string name="settings_landmarks_title">Wahrzeichen</string>
+    <string name="settings_landmarks_summary">Zeigt für jede Stadt eine Skyline aus Pixeln. In einigen Städten sind auch handgezeichnete Wahrzeichen zu sehen.</string>
     <string name="settings_hdr_title">HDR (experimentell)</string>
     <string name="settings_hdr_summary">Sonne, Mond, Sterne und berührtes Glas leuchten heller als Weiß.</string>
     <string name="settings_hdr_unavailable">Nicht verfügbar: Dieses Handy stellt Apps keine HDR-Helligkeit bereit.</string>

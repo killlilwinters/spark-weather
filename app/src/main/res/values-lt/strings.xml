@@ -433,6 +433,8 @@
     <string name="settings_title">Nustatymai</string>
     <string name="settings_easier_text_title">Aiškesnis tekstas</string>
     <string name="settings_easier_text_summary">Smulkus tekstas rašomas įprastu šriftu. Antraštės lieka pikselinės.</string>
+    <string name="settings_landmarks_title">Miesto įžymybės</string>
+    <string name="settings_landmarks_summary">Rodyti kiekvieno miesto panoramą pikseliais. Kai kuriuose miestuose matyti ir ranka pieštos įžymybės.</string>
     <string name="settings_hdr_title">HDR (eksperimentinis)</string>
     <string name="settings_hdr_summary">Saulė, Mėnulis, žvaigždės ir liečiamas stiklas šviečia ryškiau už baltą spalvą.</string>
     <string name="settings_hdr_unavailable">Nepasiekiama: šis telefonas nesuteikia programoms HDR ryškumo.</string>

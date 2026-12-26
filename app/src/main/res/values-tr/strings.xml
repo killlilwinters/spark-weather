@@ -431,6 +431,8 @@
     <string name="settings_title">Ayarlar</string>
     <string name="settings_easier_text_title">Daha okunaklı metin</string>
     <string name="settings_easier_text_summary">Küçük metinlerde normal yazı tipi kullanılır. Başlıklar pikselli kalır.</string>
+    <string name="settings_landmarks_title">Şehrin simgeleri</string>
+    <string name="settings_landmarks_summary">Her şehir için piksel tarzında bir silüet gösterir. Bazı şehirlerde elle çizilmiş yerel simgeler de yer alır.</string>
     <string name="settings_hdr_title">HDR (deneysel)</string>
     <string name="settings_hdr_summary">Güneş, Ay, yıldızlar ve dokunulan cam beyazdan daha parlak ışıldar.</string>
     <string name="settings_hdr_unavailable">Kullanılamıyor: Bu telefon uygulamalara HDR parlaklığı sunmuyor.</string>

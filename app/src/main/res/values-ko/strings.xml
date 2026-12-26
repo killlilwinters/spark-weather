@@ -430,6 +430,8 @@
     <string name="settings_title">설정</string>
     <string name="settings_easier_text_title">읽기 쉬운 텍스트</string>
     <string name="settings_easier_text_summary">작은 글씨에 일반 서체를 사용합니다. 제목은 픽셀 서체로 유지됩니다.</string>
+    <string name="settings_landmarks_title">도시 명소</string>
+    <string name="settings_landmarks_summary">모든 도시의 풍경을 픽셀 아트로 표시합니다. 일부 도시에서는 손으로 그린 명소도 볼 수 있습니다.</string>
     <string name="settings_hdr_title">HDR (실험적 기능)</string>
     <string name="settings_hdr_summary">해, 달, 별과 손이 닿은 유리가 흰색보다 밝게 빛납니다.</string>
     <string name="settings_hdr_unavailable">사용할 수 없음: 이 휴대전화는 앱에 HDR 밝기를 제공하지 않습니다.</string>

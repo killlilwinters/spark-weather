@@ -214,7 +214,9 @@ data class AppPreferences(
     /** Glass buttons of a city below zero are iced over. */
     val frozenGlass: Boolean = true,
     /** Rain and snow lean with the phone, and land on the glass once the screen faces the ground. */
-    val gravityEffects: Boolean = true
+    val gravityEffects: Boolean = true,
+    /** A local pixel-art skyline in the space above the first forecast card. */
+    val cityLandmarks: Boolean = false
 )
 
 object DefaultLocations {
