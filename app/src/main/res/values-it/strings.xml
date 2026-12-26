@@ -411,6 +411,8 @@
     <string name="locations_search_offline">La ricerca delle città non è disponibile. Controlla la connessione.</string>
     <string name="locations_search_airports_only">La ricerca delle città non è disponibile. Vengono mostrati solo gli aeroporti.</string>
     <string name="locations_search_empty">Nessuna città o aeroporto trovato</string>
+    <string name="locations_in_list">Già nel tuo elenco</string>
+    <string name="locations_you_are_here">Già nel tuo elenco come “La mia posizione”</string>
     <string name="locations_airport_cd">Aeroporto</string>
     <string name="locations_reorder_cd">Riordina %1$s</string>
     <string name="locations_move_up">Sposta su</string>

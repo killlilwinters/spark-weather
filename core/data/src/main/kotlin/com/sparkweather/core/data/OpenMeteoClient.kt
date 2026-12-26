@@ -140,7 +140,8 @@ class OpenMeteoClient(
                     country = it.country.orEmpty(),
                     latitude = it.latitude,
                     longitude = it.longitude,
-                    timezoneId = it.timezone ?: "UTC"
+                    timezoneId = it.timezone ?: "UTC",
+                    population = it.population ?: 0
                 )
             }
         }
@@ -446,5 +447,6 @@ data class OpenMeteoGeoItemDto(
     val country: String? = null,
     val latitude: Double,
     val longitude: Double,
-    val timezone: String? = null
+    val timezone: String? = null,
+    val population: Int? = null
 )

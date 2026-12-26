@@ -410,6 +410,8 @@
     <string name="locations_search_offline">Қала іздеу қолжетімсіз. Байланысты тексеріңіз.</string>
     <string name="locations_search_airports_only">Қала іздеу қолжетімсіз. Тек әуежайлар көрсетілген.</string>
     <string name="locations_search_empty">Ондай қала не әуежай табылмады</string>
+    <string name="locations_in_list">Тізіміңізде бар</string>
+    <string name="locations_you_are_here">Тізіміңізде «Менің орным» ретінде бар</string>
     <string name="locations_airport_cd">Әуежай</string>
     <string name="locations_reorder_cd">Ретін өзгерту: %1$s</string>
     <string name="locations_move_up">Жоғары жылжыту</string>

@@ -410,6 +410,8 @@
     <string name="locations_search_offline">Die Städtesuche ist nicht verfügbar. Prüfe deine Verbindung.</string>
     <string name="locations_search_airports_only">Die Städtesuche ist nicht verfügbar. Es werden nur Flughäfen angezeigt.</string>
     <string name="locations_search_empty">Keine passenden Städte oder Flughäfen</string>
+    <string name="locations_in_list">Bereits in deiner Liste</string>
+    <string name="locations_you_are_here">Bereits als „Mein Standort“ in deiner Liste</string>
     <string name="locations_airport_cd">Flughafen</string>
     <string name="locations_reorder_cd">%1$s verschieben</string>
     <string name="locations_move_up">Nach oben</string>

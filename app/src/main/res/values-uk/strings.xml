@@ -400,6 +400,8 @@
     <string name="locations_search_offline">Пошук міст недоступний. Перевірте зʼєднання.</string>
     <string name="locations_search_airports_only">Пошук міст недоступний. Показано лише аеропорти.</string>
     <string name="locations_search_empty">Міст або аеропортів не знайдено</string>
+    <string name="locations_in_list">Уже є у вашому списку</string>
+    <string name="locations_you_are_here">Уже є у вашому списку як «Моє місце»</string>
     <string name="locations_airport_cd">Аеропорт</string>
     <string name="locations_reorder_cd">Перемістити %1$s</string>
     <string name="locations_move_up">Вгору</string>

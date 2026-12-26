@@ -351,7 +351,7 @@ internal fun AppStrings.displayHourLabel(canonical: String): String =
 internal fun AppStrings.displayLocationName(location: SavedLocation): String =
     when {
         !location.isCurrentLocation -> location.name
-        location.name == "My Location" -> get(R.string.my_location)
+        location.name == DefaultLocations.UNNAMED -> get(R.string.my_location)
         location.name == DefaultLocations.losAngeles.name -> get(R.string.default_city)
         else -> location.name
     }

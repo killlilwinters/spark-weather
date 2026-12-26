@@ -412,6 +412,8 @@
     <string name="locations_search_offline">Wyszukiwanie miast jest niedostępne. Sprawdź połączenie.</string>
     <string name="locations_search_airports_only">Wyszukiwanie miast jest niedostępne. Widoczne są tylko lotniska.</string>
     <string name="locations_search_empty">Nie znaleziono miast ani lotnisk</string>
+    <string name="locations_in_list">Już jest na Twojej liście</string>
+    <string name="locations_you_are_here">Już jest na Twojej liście jako „Moja lokalizacja”</string>
     <string name="locations_airport_cd">Lotnisko</string>
     <string name="locations_reorder_cd">Zmień kolejność: %1$s</string>
     <string name="locations_move_up">Przenieś w górę</string>

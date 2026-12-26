@@ -20,6 +20,14 @@ import java.time.ZoneId
 import java.util.Locale
 import kotlin.coroutines.resume
 
+/** Without a network Android cannot name a place. As long as it is the same one as [known], its name still holds. */
+internal fun SavedLocation.orNamedAs(known: SavedLocation): SavedLocation =
+    if (name == DefaultLocations.UNNAMED && known.isLocated && !isAwayFrom(known)) {
+        copy(name = known.name, admin1 = known.admin1, country = known.country)
+    } else {
+        this
+    }
+
 class DeviceLocationProvider(context: Context) {
     private val appContext = context.applicationContext
 
@@ -50,7 +58,7 @@ class DeviceLocationProvider(context: Context) {
         val city = address?.locality
             ?: address?.subAdminArea
             ?: address?.adminArea
-            ?: "My Location"
+            ?: DefaultLocations.UNNAMED
 
         return SavedLocation(
             id = DefaultLocations.MY_LOCATION_ID,

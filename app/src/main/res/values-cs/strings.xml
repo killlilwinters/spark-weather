@@ -412,6 +412,8 @@
     <string name="locations_search_offline">Hledání měst není dostupné. Zkontrolujte připojení.</string>
     <string name="locations_search_airports_only">Hledání měst není dostupné. Zobrazují se jen letiště.</string>
     <string name="locations_search_empty">Žádné takové město ani letiště</string>
+    <string name="locations_in_list">Už je ve vašem seznamu</string>
+    <string name="locations_you_are_here">Už je ve vašem seznamu jako „Moje poloha“</string>
     <string name="locations_airport_cd">Letiště</string>
     <string name="locations_reorder_cd">Přesunout: %1$s</string>
     <string name="locations_move_up">Nahoru</string>

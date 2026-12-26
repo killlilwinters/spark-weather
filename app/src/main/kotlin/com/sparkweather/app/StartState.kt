@@ -4,6 +4,7 @@ import android.content.Context
 import com.sparkweather.core.data.PreferencesRepository
 import com.sparkweather.core.data.WeatherRepository
 import com.sparkweather.core.model.AppPreferences
+import com.sparkweather.core.model.LocationList
 import com.sparkweather.core.model.SavedLocation
 import com.sparkweather.core.model.WeatherSnapshot
 import kotlinx.coroutines.Dispatchers
@@ -17,12 +18,13 @@ import kotlinx.coroutines.withContext
  * a stand-in sky and turn into the real one while the user is looking.
  */
 internal class StartState(
+    /** As stored: not every one has a page, see [LocationList.shown]. */
     val locations: List<SavedLocation>,
     val snapshots: Map<String, WeatherSnapshot>,
     val prefs: AppPreferences
 ) {
     /** The page a widget asked for, else the first. */
-    fun pageOf(cityId: String?): Int = locations.indexOfFirst { it.id == cityId }.coerceAtLeast(0)
+    fun pageOf(cityId: String?): Int = LocationList.pageOf(locations, cityId).coerceAtLeast(0)
 
     companion object {
         suspend fun load(context: Context): StartState = withContext(Dispatchers.Default) {

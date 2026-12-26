@@ -409,6 +409,8 @@
     <string name="locations_search_offline">都市を検索できません。接続を確認してください。</string>
     <string name="locations_search_airports_only">都市を検索できません。空港のみ表示しています。</string>
     <string name="locations_search_empty">一致する都市や空港はありません</string>
+    <string name="locations_in_list">リストに追加済みです</string>
+    <string name="locations_you_are_here">「現在地」としてリストに表示されています</string>
     <string name="locations_airport_cd">空港</string>
     <string name="locations_reorder_cd">%1$sを並べ替え</string>
     <string name="locations_move_up">上へ移動</string>

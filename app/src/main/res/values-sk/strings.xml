@@ -412,6 +412,8 @@
     <string name="locations_search_offline">Vyhľadávanie miest nie je dostupné. Skontrolujte pripojenie.</string>
     <string name="locations_search_airports_only">Vyhľadávanie miest nie je dostupné. Zobrazujú sa iba letiská.</string>
     <string name="locations_search_empty">Nenašlo sa žiadne mesto ani letisko</string>
+    <string name="locations_in_list">Už je vo vašom zozname</string>
+    <string name="locations_you_are_here">Už je vo vašom zozname ako „Moja poloha“</string>
     <string name="locations_airport_cd">Letisko</string>
     <string name="locations_reorder_cd">Zmeniť poradie: %1$s</string>
     <string name="locations_move_up">Posunúť nahor</string>

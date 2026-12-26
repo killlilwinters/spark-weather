@@ -411,6 +411,8 @@
     <string name="locations_search_offline">City search is unavailable. Check the connection.</string>
     <string name="locations_search_airports_only">City search is unavailable. Showing airports only.</string>
     <string name="locations_search_empty">No matching cities or airports</string>
+    <string name="locations_in_list">Already in your list</string>
+    <string name="locations_you_are_here">Already in your list as My Location</string>
     <string name="locations_airport_cd">Airport</string>
     <string name="locations_reorder_cd">Reorder %1$s</string>
     <string name="locations_move_up">Move up</string>

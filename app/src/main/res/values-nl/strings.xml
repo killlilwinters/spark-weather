@@ -410,6 +410,8 @@
     <string name="locations_search_offline">Steden zoeken lukt nu niet. Controleer je verbinding.</string>
     <string name="locations_search_airports_only">Steden zoeken lukt nu niet. Je ziet alleen luchthavens.</string>
     <string name="locations_search_empty">Geen steden of luchthavens gevonden</string>
+    <string name="locations_in_list">Staat al in je lijst</string>
+    <string name="locations_you_are_here">Staat al in je lijst als ‘Mijn locatie’</string>
     <string name="locations_airport_cd">Luchthaven</string>
     <string name="locations_reorder_cd">Verplaats %1$s</string>
     <string name="locations_move_up">Omhoog</string>

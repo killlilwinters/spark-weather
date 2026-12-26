@@ -411,6 +411,8 @@
     <string name="locations_search_offline">Pilsētu meklēšana nav pieejama. Pārbaudiet savienojumu.</string>
     <string name="locations_search_airports_only">Pilsētu meklēšana nav pieejama. Redzamas tikai lidostas.</string>
     <string name="locations_search_empty">Neviena pilsēta vai lidosta nav atrasta</string>
+    <string name="locations_in_list">Jau ir jūsu sarakstā</string>
+    <string name="locations_you_are_here">Jau ir jūsu sarakstā kā “Mana vieta”</string>
     <string name="locations_airport_cd">Lidosta</string>
     <string name="locations_reorder_cd">Pārvietot: %1$s</string>
     <string name="locations_move_up">Pārvietot augšup</string>
