@@ -116,7 +116,16 @@ Tap the map card to morph into a full-screen interactive map rendered from OpenF
 
 ### Home-Screen Widgets
 
-Three resizable pixel-art home-screen widgets—**Weather · Small**, **Weather · Hourly**, and **Weather · Forecast**—rendered cleanly to bitmaps from your cached forecasts and refreshed in the background.
+Eight pixel-art widgets, drawn from the forecasts Spark has already stored:
+
+- **Weather · Small, Hourly and Forecast:** the forecast in three sizes. They keep the look they have always had until you choose another.
+- **Weather · Days:** the coming days at a glance.
+- **Weather · Your Details:** a city with the measurements you pick, in your order.
+- **Weather · Single Card:** any card of the app as a widget of its own, from a round gauge on a single cell to a wide card with the coming hours.
+- **Moon:** its phase as it hangs in your sky, with the next moonrise or moonset.
+- **Waves:** a window onto a moving sea, with waves as high as the forecast says and lit by the real sun or moon.
+
+Touch and hold a widget to edit it: its city, its look (**Sky**, **Glass** or **Tinted** in the colors of your wallpaper), how clear the glass is, and its pixel size. Android gives widgets no way to blur or bend the wallpaper, so their glass is a simpler one than the app's. On Android 15 and later the widget picker shows your own city.
 
 ### Settings & Accessibility
 
