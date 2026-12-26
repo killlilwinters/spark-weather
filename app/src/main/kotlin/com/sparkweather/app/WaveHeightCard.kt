@@ -28,7 +28,7 @@ import com.sparkweather.core.shaders.PixelLiquidGlassCard
 @Composable
 internal fun WaveHeightCard(waves: WaveForecast, units: UnitFormat, onOpen: () -> Unit) {
     val minute by rememberEpochMinute()
-    // An hour the forecast lacks reads "--" without a line, which would look like a calm sea, and the card keeps its place
+    // The page leaves the card out in an hour without a reading. "--" is only for the moment until it does
     val height = waves.heightAt(minute * 60)
     val value = remember(units, height) { units.waveHeight(height) }
     val typo = PixelTheme.typography

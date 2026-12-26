@@ -167,7 +167,7 @@ internal fun CityPage(
                     // which waits for the end of a swipe
                     val waves = remember(snapshot) {
                         snapshot.waves?.takeIf {
-                            it.lastsUntil(snapshot.hourly.firstOrNull()?.epochSec ?: (System.currentTimeMillis() / 1000))
+                            it.coversHour(snapshot.hourly.firstOrNull()?.epochSec ?: (System.currentTimeMillis() / 1000))
                         }
                     }
                     if (waves != null) {

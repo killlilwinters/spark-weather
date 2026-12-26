@@ -180,11 +180,8 @@ data class WaveForecast(
     fun isRecentAt(nowMs: Long): Boolean =
         nowMs - checkedAtMs in 0 until (if (isCoastal) 3 else 24) * 3_600_000L
 
-    /** Whether any reading is left from the hour of [epochSec] on. */
-    fun lastsUntil(epochSec: Long): Boolean {
-        val from = ((epochSec - startEpochSec) / 3600L).coerceIn(0L, metres.size.toLong()).toInt()
-        return (from until metres.size).any { metres[it] != null }
-    }
+    /** Whether there is a reading for all of the hour from [epochSec] on. In a half-hour zone it lies in two samples. */
+    fun coversHour(epochSec: Long): Boolean = heightAt(epochSec) != null && heightAt(epochSec + 3599L) != null
 
     fun heightAt(epochSec: Long): Float? {
         if (epochSec < startEpochSec) return null

@@ -64,19 +64,25 @@ class MarineForecastTest {
         val late = snapshot.readAt(now + 20 * hour)
         assertFalse(late.waves!!.isRecentAt(now + 20 * hour)) // Time to ask again, not to hide them
         assertEquals(0.8f, late.waves!!.heightAt(now / 1000 + 20 * 3600))
-        assertTrue(late.waves!!.lastsUntil(now / 1000 + 167 * 3600))
+        assertTrue(late.waves!!.coversHour(now / 1000 + 167 * 3600))
         // Past the stored hours there is nothing, never a made-up figure
         assertNull(late.waves!!.heightAt(now / 1000 + 168 * 3600))
-        assertFalse(late.waves!!.lastsUntil(now / 1000 + 168 * 3600))
+        assertFalse(late.waves!!.coversHour(now / 1000 + 168 * 3600))
         // The age of the waves is no reason to read the weather anew
         assertEquals(snapshot.copy(waves = null).millisUntilReadingChanges(now), snapshot.millisUntilReadingChanges(now))
     }
 
-    @Test fun emptyHoursAtTheEndCountAsNothingLeft() {
-        val waves = marine.near(43.21, 27.91, 123).let { it.copy(metres = it.metres + null) }
-        assertTrue(waves.lastsUntil(0))
-        assertTrue(waves.lastsUntil(10800))
-        assertFalse(waves.lastsUntil(14400))
+    @Test fun anHourWithoutAReadingIsNotCovered() {
+        val waves = WaveForecast(123, 3600, listOf(0.5f, null, 0.7f, 0.8f))
+        assertFalse(waves.coversHour(0)) // Before the first
+        assertTrue(waves.coversHour(3600))
+        assertFalse(waves.coversHour(7200)) // The gap, although later hours follow
+        assertTrue(waves.coversHour(10800))
+        assertFalse(waves.coversHour(18000)) // After the last
+        // A city's hour in a half-hour zone needs both samples it lies in
+        assertFalse(waves.coversHour(5400))
+        assertTrue(waves.coversHour(12600))
+        assertFalse(waves.coversHour(16200))
     }
 
     @Test fun aFailureAndAHoldKeepTheStoredWaves() = runBlocking {
