@@ -21,8 +21,10 @@ internal class SkyBudget {
     var fits = SkyBands.MAX_BANDS
         private set
 
-    /** The bands of the pictures that are measured now, 0 while none are. */
+    /** The bands of the pictures that are measured, and those they would have without a budget. */
     private var painted = 0
+    private var usual = 0
+    private var isMeasuring = false
     private var since = 0L
     private var cells = 0
     private var periodMs = 0f
@@ -39,22 +41,31 @@ internal class SkyBudget {
     private var tooFewFor = FIRST_PENALTY_NS
 
     /**
-     * A sky of [cells] pixels in [bands] bands begins with the frame of [frameNanos], on a display with
-     * [periodMs] for each. Another size of the pixels or another refresh rate is another task.
+     * Call before asking what [fits]: a sky of [cells] pixels on a display with [periodMs] for each frame.
+     * Another size of the pixels or another refresh rate is another task, of which nothing is known.
      */
-    fun begin(bands: Int, frameNanos: Long, cells: Int, periodMs: Float) {
-        if (cells != this.cells || abs(periodMs - this.periodMs) > SAME_PERIOD_MS) {
-            this.cells = cells
-            this.periodMs = periodMs
-            fits = SkyBands.MAX_BANDS
-            tooFew = 0
-            tooFewUntil = 0L
-            tooFewFor = FIRST_PENALTY_NS
-            painted = 0
-        }
+    fun prepare(cells: Int, periodMs: Float) {
+        if (cells == this.cells && abs(periodMs - this.periodMs) <= SAME_PERIOD_MS) return
+        this.cells = cells
+        this.periodMs = periodMs
+        fits = SkyBands.MAX_BANDS
+        tooFew = 0
+        tooFewUntil = 0L
+        tooFewFor = FIRST_PENALTY_NS
+        painted = 0
+        isMeasuring = false
+    }
+
+    /** A picture in [bands] bands begins with the frame of [frameNanos], where [usual] would do without a budget. */
+    fun begin(bands: Int, usual: Int, frameNanos: Long) {
+        this.usual = usual
+        if (isMeasuring && bands == painted) return
+        since = frameNanos
+        isMeasuring = true
+        // After a short rest at the same pace, what was late before it still counts: a swipe can be over
+        // before two of its frames are reported
         if (bands == painted) return
         painted = bands
-        since = frameNanos
         frames = 0
         lastLate = NEVER
         startOver()
@@ -62,20 +73,23 @@ internal class SkyBudget {
 
     /** The frames from now on have no such picture. */
     fun rest() {
-        painted = 0
+        isMeasuring = false
     }
 
     /** What the frame of [vsyncNanos] cost the GPU. */
     fun note(vsyncNanos: Long, gpuMs: Float) {
         // The first frame of a pace can have the time of the one before it, when the renderer catches up
-        if (painted == 0 || vsyncNanos <= since || gpuMs <= 0f) return
+        if (!isMeasuring || vsyncNanos <= since || gpuMs <= 0f) return
         frames++
         measured++
         worst = maxOf(worst, gpuMs)
+        val sinceLate = frames - lastLate
+        // One late frame can have any reason, two of them close to each other have the same one
+        val isClose = sinceLate <= maxOf(2 * painted, CLOSE_FRAMES)
         if (gpuMs > periodMs) {
-            // One late frame can have any reason, two of them close to each other have the same one
-            if (frames - lastLate <= maxOf(2 * painted, CLOSE_FRAMES)) return giveWay(vsyncNanos)
             lastLate = frames
+            if (isClose && painted < usual) giveWay(vsyncNanos)
+            return
         }
         if (vsyncNanos >= tooFewUntil) tooFew = 0
         if (measured < maxOf(painted, FRAMES_TO_JUDGE)) return
@@ -84,20 +98,22 @@ internal class SkyBudget {
         // Much of a frame is not the sky, though. With time to spare one band less is worth a try
         val tried = if (worst <= periodMs * SPARE_SHARE) painted - 1 else painted
         val next = minOf(sure, tried).coerceAtLeast(tooFew + 1)
-        if (next < painted) settleOn(next) else startOver()
+        if (next < painted && !isClose) settleOn(next) else startOver()
     }
 
+    /** Straight back to the usual pace: on the way there every step would cost late frames of its own. */
     private fun giveWay(now: Long) {
         tooFew = painted
         tooFewUntil = now + tooFewFor
         tooFewFor = (tooFewFor * 2).coerceAtMost(LONGEST_PENALTY_NS)
-        settleOn(painted + 1)
+        settleOn(SkyBands.MAX_BANDS)
     }
 
     private fun settleOn(bands: Int) {
         fits = bands.coerceIn(1, SkyBands.MAX_BANDS)
         // Frames on their way still have the old bands: the next picture begins anew
         painted = 0
+        isMeasuring = false
     }
 
     private fun startOver() {

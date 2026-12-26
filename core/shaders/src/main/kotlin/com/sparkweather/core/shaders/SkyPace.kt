@@ -29,7 +29,10 @@ internal class SkyPace(private val budget: SkyBudget = SkyBudget()) {
         private set
     private var lastMove = Float.NaN
 
-    /** Call on every tick with the sky it is going to show. [hasTravelled] if it is not the one of the last tick. */
+    /**
+     * Call on every tick with the sky it is going to show. [hasTravelled] if pages on the move have made it
+     * another than on the last tick.
+     */
     fun follow(crossesHorizon: Boolean, sky: SkyFrame, hasTravelled: Boolean = false, now: Float = 0f) {
         if (hasTravelled) lastMove = now
         isTravelling = hasTravelled || !lastMove.isNaN() && now - lastMove < TRAVEL_REST_S
@@ -50,7 +53,7 @@ internal class SkyPace(private val budget: SkyBudget = SkyBudget()) {
 
     /** The bands of this picture, one for each frame. One while nothing moves over the sky. */
     fun bands(isMoving: Boolean, refreshRate: Float): Int {
-        val usual = when {
+        usual = when {
             isHurried -> hurriedBands(refreshRate)
             isMoving -> SkyBands.countFor(refreshRate)
             else -> 1
@@ -58,6 +61,10 @@ internal class SkyPace(private val budget: SkyBudget = SkyBudget()) {
         isAhead = isMoving && isTravelling && budget.fits < SkyBands.countFor(refreshRate)
         return if (isAhead) minOf(usual, budget.fits) else usual
     }
+
+    /** What [bands] would be without a budget. */
+    var usual = 1
+        private set
 
     /** True if the next picture may follow at once because the phone has the time for it. */
     private var isAhead = false

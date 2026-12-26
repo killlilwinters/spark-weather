@@ -356,13 +356,17 @@ fun HoistedBackdropHost(
                     // Whatever was asked for while nothing ticked is simply there
                     if (isFirst) director.snapTo(aim) else director.advance(aim, now)
                     isFirst = false
-                    pace.follow(director.crossesHorizon, director.frame, director.hasMoved, now)
+                    // Not the map on its way over a sky that changes by itself: what that costs is not the sky's
+                    pace.follow(director.crossesHorizon, director.frame, director.hasMoved && aim.mayPlay, now)
                     val refreshRate = view.display?.refreshRate ?: 60f
                     val pagesMove = currentlyMoving()
-                    if (grid.width > 0) parts = pace.bands(pagesMove, refreshRate)
+                    if (grid.width > 0) {
+                        budget.prepare(grid.width * grid.height, 1000f / refreshRate)
+                        parts = pace.bands(pagesMove, refreshRate)
+                    }
                     val isMeasured = pagesMove && pace.isTravelling && grid.width > 0
                     gpu.listen(isMeasured)
-                    if (isMeasured) budget.begin(parts, frameNanos, grid.width * grid.height, 1000f / refreshRate) else budget.rest()
+                    if (isMeasured) budget.begin(parts, pace.usual, frameNanos) else budget.rest()
                     if (parts > 1) {
                         skyHolder.intensity = hdr.intensity
                         skyHolder.prepare(grid.width.toFloat(), grid.height.toFloat(), director.frame, now, currentState.pixelSizePx, headroom = hdr.headroom, lean = lean, towards = currentDrops?.towards ?: 0f)

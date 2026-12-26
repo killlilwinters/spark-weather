@@ -19,8 +19,9 @@ class SkyBudgetTest {
         fun swipe(pictures: Int = 40): List<Int> = List(pictures) {
             val period = 1000f / refreshRate
             pace.follow(crossesHorizon = false, SkyFrame(), hasTravelled = true, now = now / 1e9f)
+            budget.prepare(cells, period)
             val bands = pace.bands(isMoving = true, refreshRate)
-            budget.begin(bands, now, cells, period)
+            budget.begin(bands, pace.usual, now)
             repeat(bands) { band ->
                 val cost = restMs + skyMs / bands + if (band == bands - 1) lastMs else 0f
                 if (cost > period) late++
@@ -31,10 +32,10 @@ class SkyBudgetTest {
             bands
         }
 
-        fun rest(seconds: Int) {
+        fun rest(seconds: Float) {
             budget.rest()
             reports.clear()
-            now += seconds * 1_000_000_000L
+            now += (seconds * 1e9).roundToLong()
         }
     }
 
@@ -91,11 +92,11 @@ class SkyBudgetTest {
         phone.swipe(200)
         assertEquals(afterFirst, phone.late)
         // Later it is, and then not for twice as long
-        phone.rest(30)
+        phone.rest(30f)
         phone.swipe(200)
         val afterSecond = phone.late
         assertTrue(afterSecond > afterFirst)
-        phone.rest(30)
+        phone.rest(30f)
         phone.swipe(100)
         assertEquals(afterSecond, phone.late)
     }
@@ -104,9 +105,46 @@ class SkyBudgetTest {
     fun aPhoneThatGrowsHotGoesBack() {
         val phone = Phone(skyMs = 5f, restMs = 3f, refreshRate = 60f)
         assertEquals(1, phone.swipe().last())
-        phone.skyMs = 40f
+        phone.skyMs = 24f
         phone.restMs = 6f
         assertEquals(SkyBands.countFor(60f), phone.swipe().last())
+        // Two of them, and those already on their way
+        assertTrue("${phone.late}", phone.late <= 6)
+    }
+
+    @Test
+    fun theWayBackHasNoStepsInBetween() {
+        val phone = Phone(skyMs = 2f, restMs = 2f, refreshRate = 120f)
+        assertEquals(1, phone.swipe().last())
+        phone.skyMs = 12f
+        phone.restMs = 5.5f
+        assertEquals(SkyBands.countFor(120f), phone.swipe().last())
+        assertTrue("${phone.late}", phone.late <= 6)
+    }
+
+    @Test
+    fun swipesTooShortToJudgeAddUp() {
+        val phone = Phone(skyMs = 5f, restMs = 3f, refreshRate = 60f)
+        assertEquals(1, phone.swipe().last())
+        phone.skyMs = 24f
+        phone.restMs = 6f
+        repeat(6) {
+            phone.rest(0.5f)
+            phone.swipe(5)
+        }
+        assertEquals(SkyBands.MAX_BANDS, phone.budget.fits)
+        phone.rest(0.5f)
+        assertEquals(SkyBands.countFor(60f), phone.swipe(1).last())
+    }
+
+    @Test
+    fun aPhoneLateAtTheUsualPaceIsNotHeldBackLater() {
+        val phone = Phone(skyMs = 36f, restMs = 6f, refreshRate = 60f)
+        phone.swipe(100)
+        phone.skyMs = 4f
+        phone.restMs = 3f
+        phone.rest(1f)
+        assertEquals(1, phone.swipe().last())
     }
 
     @Test
@@ -114,19 +152,19 @@ class SkyBudgetTest {
         val phone = Phone(skyMs = 5f, restMs = 3f, refreshRate = 60f)
         phone.swipe()
         phone.cells *= 16
-        phone.budget.begin(1, 0L, phone.cells, 1000f / 60f)
-        assertEquals(SkyBands.MAX_BANDS, phone.budget.fits)
-        phone.swipe()
-        assertEquals(1, phone.budget.fits)
+        // From the first picture on
+        val bands = phone.swipe()
+        assertEquals(SkyBands.countFor(60f), bands.first())
+        assertEquals(1, bands.last())
         phone.refreshRate = 120f
-        phone.budget.begin(1, 0L, phone.cells, 1000f / 120f)
-        assertEquals(SkyBands.MAX_BANDS, phone.budget.fits)
+        assertEquals(SkyBands.countFor(120f), phone.swipe().first())
     }
 
     @Test
     fun framesOfEarlierPicturesDoNotCount() {
         val budget = SkyBudget()
-        budget.begin(3, frameNanos = 100, cells = 1, periodMs = 16f)
+        budget.prepare(cells = 1, periodMs = 16f)
+        budget.begin(3, usual = 3, frameNanos = 100)
         repeat(10) { budget.note(vsyncNanos = 100, gpuMs = 1f) }
         assertEquals(SkyBands.MAX_BANDS, budget.fits)
         // Nor does a phone that does not tell
